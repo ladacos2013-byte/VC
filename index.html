@@ -67,8 +67,8 @@ nav button.on{color:var(--brand);font-weight:700}
 :root[data-theme=dark] nav button.on{color:var(--acc)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) nav button.on{color:var(--acc)}}
 .hide{display:none!important}
-.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.g3 label{margin-top:6px;font-size:13px;line-height:1.3;min-height:2.6em}
+.g3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.g3 label{margin-top:6px;font-size:13px;line-height:1.3}
 @media(max-width:480px){.g3{grid-template-columns:minmax(0,1fr)}.g3 label{min-height:0}}
 .sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 label.addBtn{display:grid;place-items:center;cursor:pointer}
@@ -156,8 +156,7 @@ label.addBtn{display:grid;place-items:center;cursor:pointer}
     <h2 style="margin-top:16px">Cần bác tài hỗ trợ bê vác cùng</h2>
     <div class="g3">
       <div><label for="pcs">Số kiện hàng</label><input id="pcs" type="number" inputmode="numeric" min="1" placeholder="1"></div>
-      <div><label for="far">Bê từ chỗ đỗ xe</label><select id="far"><option value="0">Dưới 20 m</option><option value="1">20–50 m</option><option value="2">50–100 m</option><option value="3">Trên 100 m</option></select></div>
-      <div><label for="floor">Lên tầng (không thang máy)</label><select id="floor"><option value="0">Tầng trệt</option><option value="1">Tầng 1</option><option value="2">Tầng 2</option><option value="3">Tầng 3</option><option value="4">Tầng 4</option><option value="5">Tầng 5 trở lên</option></select></div>
+      <div><label for="bv">Khối lượng cần bê vác</label><select id="bv"><option value="0">Không cần bê vác</option><option value="1">10–30 kg · 30.000 đ</option><option value="2">31–50 kg · 50.000 đ</option><option value="3">51–100 kg · 100.000 đ</option></select></div>
     </div>
   </div>
 
@@ -329,21 +328,23 @@ function icon(id){
   const L=id==='van'?30:id==='t1'?34:38;
   return `<rect x="2" y="${id==='van'?12:6}" width="${L}" height="${id==='van'?18:24}" rx="3" fill="#0078d4"/><path d="M${L+3} 14h8l9 8v8h-17z" fill="#7fbff0"/><circle cx="12" cy="32" r="5" fill="currentColor"/><circle cx="44" cy="32" r="5" fill="currentColor"/>`;
 }
+// Phí bác tài hỗ trợ bê vác theo khối lượng
+const BV=[null,['10–30 kg',30000],['31–50 kg',50000],['51–100 kg',100000]];
 // Khối lượng ước theo loại xe khi khách chưa nhập
 const GUESS_KG={bike:5,van:100,t1:300,t2:600};
 // Phí hạ hàng và bê vào kho (số liệu MẪU): phí theo xe + theo khối lượng + quãng bê + số kiện
 const KHO_BASE={bike:0,van:40000,t1:80000,t2:120000};
 function khoFee(){
-  const kgIn=parseFloat($('kg').value)||0,kg=kgIn||GUESS_KG[st.veh],n=Math.max(1,parseInt($('pcs').value)||1),far=+$('far').value;
+  const kgIn=parseFloat($('kg').value)||0,kg=kgIn||GUESS_KG[st.veh],n=Math.max(1,parseInt($('pcs').value)||1);
   let t=KHO_BASE[st.veh]+Math.ceil(Math.max(0,kg-100)/100)*15000+Math.max(0,n-10)*1000;
-  t*=[1,1.1,1.25,1.4][far];
-  return {t:Math.round(t/5000)*5000,kg,guess:!kgIn,n,far};
+  return {t:Math.round(t/5000)*5000,kg,guess:!kgIn,n};
 }
-function khoNote(){const k=khoFee();return `Tài xế hạ hàng khỏi xe, bê vào kho và xếp gọn. Ước tính ${fmt(k.t)} cho khoảng ${k.kg} kg${k.guess?' (ước theo loại xe, nhập khối lượng để tính đúng)':''}, ${k.n} kiện${k.far?', bê xa '+['','20–50','50–100','trên 100'][k.far]+' m':''}.`}
+function khoNote(){const k=khoFee();return `Tài xế hạ hàng khỏi xe, bê vào kho và xếp gọn. Ước tính ${fmt(k.t)} cho khoảng ${k.kg} kg${k.guess?' (ước theo loại xe, nhập khối lượng để tính đúng)':''}, ${k.n} kiện.`}
 function calc(){
   const k=km();if(!k) return null;const v=VEH.find(v=>v.id===st.veh),ship=price(v,k.d);
   const lines=[[`Cước ${v.n.toLowerCase()} (${String(k.d).replace('.',',')} km)`,ship]];
   for(const o of OPTS) if(st.opt[o.id]) lines.push([o.n,o.p(ship)]);
+  const bv=BV[+$('bv').value];if(bv) lines.push([`Bác tài hỗ trợ bê vác (${bv[0]})`,bv[1]]);
   if(k.n>1) lines.push([`Thêm ${k.n-1} điểm giao`,(k.n-1)*(v.id==='bike'?8000:30000)]);
   const val=+$('val').value||0;if($('ins').checked&&val) lines.push([`Bảo hiểm hàng (giá trị ${fmt(Math.min(val,30000000))})`,Math.max(5000,Math.min(val,30000000)*0.005)]);
   return {k,v,lines,total:lines.reduce((s,l)=>s+vnd(l[1]),0)};
@@ -400,7 +401,7 @@ function book(){
   const c=calc();if(!c) return;
   const ds=drops(),o={id:'VC'+String(Date.now()).slice(-6),t:Date.now(),at:atTime(),from:$('from').value.trim(),to:ds.join(' → '),drops:ds,
     otp:ds.map(()=>String(1000+Math.floor(Math.random()*9000))),pics:st.pics.slice(),val:+$('val').value||0,ins:$('ins').checked,what:$('what').value.trim()||'Hàng hoá',
-    veh:c.v.n,km:c.k.d,total:c.total,cod:+$('cod').value||0,note:$('note').value.trim(),pay:$('pay').value,drv:DRIVERS[Date.now()%3]};
+    veh:c.v.n,km:c.k.d,total:c.total,cod:+$('cod').value||0,note:$('note').value.trim(),pay:$('pay').value,bv:(BV[+$('bv').value]||[''])[0],drv:DRIVERS[Date.now()%3]};
   st.pics=[];thumbs();orders.unshift(o);saveOrders();track(o.id);toast(o.at?'Đã hẹn đơn '+o.id:'Đã đặt đơn '+o.id);
 }
 function track(id){
@@ -419,7 +420,7 @@ function paint(){
   else d.classList.add('hide');
   $('tInfo').innerHTML=`<h2>Chi tiết</h2><div class="row"><span class="mute">Lấy</span><span>${esc(o.from)}</span></div><div class="row"><span class="mute">Giao</span><span>${esc(o.to)}</span></div>
    <div class="row"><span class="mute">Hàng</span><span>${esc(o.what)}</span></div>${o.cod?`<div class="row"><span class="mute">Thu hộ</span><span>${fmt(o.cod)}</span></div>`:''}
-   ${o.note?`<div class="row"><span class="mute">Ghi chú</span><span>${esc(o.note)}</span></div>`:''}<div class="row"><span class="mute">Thanh toán</span><span>${esc(o.pay)}</span></div>${o.bo?`<div class="row"><span class="mute">Bo tài xế</span><span>${fmt(o.bo)}</span></div>`:''}
+   ${o.note?`<div class="row"><span class="mute">Ghi chú</span><span>${esc(o.note)}</span></div>`:''}${o.bv?`<div class="row"><span class="mute">Bê vác</span><span>Bác tài hỗ trợ, ${esc(o.bv)}</span></div>`:''}<div class="row"><span class="mute">Thanh toán</span><span>${esc(o.pay)}</span></div>${o.bo?`<div class="row"><span class="mute">Bo tài xế</span><span>${fmt(o.bo)}</span></div>`:''}
    ${o.ins&&o.val?`<div class="row"><span class="mute">Bảo hiểm</span><span>Giá trị ${fmt(Math.min(o.val,30000000))}</span></div>`:''}
    ${o.pics&&o.pics.length?`<div class="thumbs">${o.pics.map((p,i)=>`<div><img src="${esc(p)}" alt="Ảnh hàng ${i+1}"></div>`).join('')}</div>`:''}
    <div class="row t"><span>Phí giao</span><span>${fmt(o.total)}</span></div>`;
@@ -451,7 +452,7 @@ function list(){
 
 // Sự kiện
 $('pcs').addEventListener('input',render);
-['far','floor'].forEach(i=>$(i).addEventListener('change',render));
+$('bv').addEventListener('change',render);
 ['from','to','what','kg','cod'].forEach(i=>$(i).addEventListener('input',()=>{if(i==='what'||i==='kg')st.auto=true;render()}));
 $('veh').addEventListener('click',e=>{const b=e.target.closest('.v');if(b){st.veh=b.dataset.id;st.auto=false;render()}});
 $('opts').addEventListener('change',e=>{const c=e.target.dataset.o;if(c){st.opt[c]=e.target.checked;render()}});
