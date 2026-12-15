@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VC giao hàng</title>
 <meta name="claude:search" content="Bản mẫu app đặt xe giao hàng VC chạy trên điện thoại. Người dùng nhập điểm lấy và điểm giao, mô tả hàng, app gợi ý loại xe phù hợp, báo giá ngay, đặt đơn và theo dõi trạng thái giao hàng. Giao diện xanh dương đậm với điểm nhấn vàng, thanh điều hướng dưới cùng giống các app gọi xe và giao hàng.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f3cff">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -370,6 +375,8 @@ $('sList').addEventListener('click',e=>{const b=e.target.closest('[data-del]');i
 // Mở sẵn một đơn mẫu để thấy giá ngay
 $('from').value='Chợ Bến Thành, Quận 1';$('to').value='Landmark 81, Bình Thạnh';$('what').value='Tài liệu';
 chips();render();
+// Cho phép cài app lên điện thoại và mở khi mạng yếu
+if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 }
 </script>
 </body>
