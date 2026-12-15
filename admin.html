@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VC quản lý cước</title>
+<meta name="claude:search" content="Trang quản lý bảng giá cước của app giao hàng VC. Chủ app chỉnh giá mở cửa, giá mỗi km theo loại xe, giờ cao điểm, ghép đơn, bê vác, bảo hiểm, xem thử giá rồi sao chép bảng giá để lưu lên GitHub. Giao diện xanh dương và trắng dạng biểu mẫu.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f6fa,#0a1a2b);--card:light-dark(#fff,#13283f);--ink:light-dark(#0b1024,#eef1ff);--mute:light-dark(#5b6380,#9aa3c7);--line:light-dark(#dfe7f0,#23405e);--brand:#0078d4;--brand2:light-dark(#e5f1fb,#10304d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+header{background:var(--brand);color:#fff;padding:18px max(16px,5vw) 22px}
+header .logo{font-weight:800;font-size:22px;display:flex;gap:8px;align-items:center}
+header .logo b{background:#fff;color:var(--brand);border-radius:8px;padding:0 7px}
+header h1{font-size:32px;line-height:1.1;margin:12px 0 4px}
+header p{margin:0;color:#d7ebfa;max-width:60ch}
+main{max-width:1000px;margin:0 auto;padding:16px max(16px,3vw) 120px;display:grid;gap:14px}
+.card{background:var(--card);border-radius:16px;padding:16px;box-shadow:0 4px 18px rgb(11 16 36/.07)}
+.card h2{font-size:19px;margin:0 0 4px}
+.card .hint{color:var(--mute);font-size:14px;margin:0 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 14px}
+label{display:block;font-size:14px;color:var(--mute);font-weight:500;margin-bottom:4px}
+input,textarea{width:100%;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);min-height:46px}
+input:focus,textarea:focus{border-color:var(--brand);outline:none}
+input.chg{border-color:#d9480f;background:light-dark(#fff4ee,#2b1c14)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:end;margin-bottom:8px}
+.x{border:0;background:none;color:var(--mute);font-size:24px;height:46px}
+.btn{border:0;border-radius:12px;min-height:46px;padding:0 16px;font-weight:700;cursor:pointer}
+.b1{background:var(--brand);color:#fff}.b2{background:var(--brand2);color:var(--ink)}
+.prev{width:100%;border-collapse:collapse;font-size:15px}
+.prev td,.prev th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}
+.prev td:first-child,.prev th:first-child{text-align:left}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px max(16px,3vw) calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;z-index:5}
+.bar span{color:var(--mute);font-size:14px}
+ol{margin:6px 0 10px;padding-left:22px}
+ol li{margin:4px 0}
+textarea{min-height:180px;font:13px/1.45 ui-monospace,Consolas,monospace}
+a{color:var(--brand);font-weight:600}
+.hide{display:none!important}
+.scroll{overflow-x:auto}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><b>VC</b> quản lý</div>
+  <h1>Bảng giá cước</h1>
+  <p>Sửa giá ở đây, xem thử ngay ở bảng bên dưới, rồi bấm <b>Lưu bảng giá</b> để đưa lên GitHub. Ô viền cam là ô đã thay đổi.</p>
+</header>
+<main>
+  <div class="card">
+    <h2>Xem thử giá</h2>
+    <p class="hint">Cước một chuyến theo số km, chưa tính tuỳ chọn thêm.</p>
+    <div class="grid" style="margin-bottom:8px"><div><label for="pkm">Quãng đường (km)</label><input id="pkm" type="number" inputmode="decimal" value="5" min="0"></div></div>
+    <div class="scroll"><table class="prev"><thead><tr><th>Xe</th><th>Giờ thường</th><th>Giờ cao điểm</th><th>Ghép đơn</th></tr></thead><tbody id="prev"></tbody></table></div>
+  </div>
+  <div id="form" style="display:grid;gap:14px"></div>
+  <div class="card hide" id="out">
+    <h2>Đưa bảng giá mới lên app</h2>
+    <ol>
+      <li>Bấm <b>Sao chép</b>.</li>
+      <li>Bấm <a id="ghLink" href="https://github.com/ladacos2013-byte/VC/edit/main/gia-cuoc.json" target="_blank" rel="noopener">Mở file giá trên GitHub</a> (cần đăng nhập GitHub).</li>
+      <li>Trong khung chữ trên GitHub: bấm vào, nhấn <b>Ctrl + A</b> rồi <b>Ctrl + V</b> để dán đè.</li>
+      <li>Bấm nút xanh <b>Commit changes</b> hai lần. Khoảng 1–2 phút sau app dùng giá mới.</li>
+    </ol>
+    <button class="btn b1" id="copy">Sao chép</button>
+    <p class="hint" id="copied" style="margin-top:8px"></p>
+    <textarea id="json" readonly aria-label="Bảng giá dạng chữ"></textarea>
+  </div>
+</main>
+<div class="bar"><span id="stat">Đang tải bảng giá…</span><span style="display:flex;gap:8px"><button class="btn b2" id="reset">Huỷ thay đổi</button><button class="btn b1" id="saveBtn">Lưu bảng giá</button></span></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>(Math.round(n/1000)*1000).toLocaleString('vi-VN')+' đ';
+let orig=null,cfg=null;
+const XE=['bike','van','t1','t2'];
+// Các nhóm ô: [đường dẫn trong bảng giá, nhãn, loại]
+const groups=()=>[
+  ...XE.filter(id=>cfg.xe[id]).map(id=>({t:cfg.xe[id].ten,h:'Cước = giá mở cửa (đã gồm số km đầu) + giá mỗi km tiếp theo.',f:[
+    [`xe.${id}.giaMoCua`,'Giá mở cửa (đ)'],[`xe.${id}.kmMoCua`,'Số km đầu tính trong giá mở cửa'],[`xe.${id}.giaMoiKm`,'Giá mỗi km tiếp theo (đ)'],
+    [`xe.${id}.toiDaKg`,'Chở tối đa (kg)'],[`xe.${id}.phutDen`,'Tài xế đến sau khoảng (phút)'],[`xe.${id}.moTa`,'Mô tả hiện cho khách','t']]})),
+  {t:'Giờ cao điểm',h:'Cước tăng thêm trong hai khung giờ này.',f:[['gioCaoDiem.tangPhanTram','Tăng thêm (%)'],['gioCaoDiem.sangTu','Sáng từ (giờ)'],['gioCaoDiem.sangDen','Sáng đến (giờ)'],['gioCaoDiem.chieuTu','Chiều từ (giờ)'],['gioCaoDiem.chieuDen','Chiều đến (giờ)']]},
+  {t:'Ghép đơn',h:'Đặt trước giờ chốt thì giao trong ngày, sau giờ chốt giao sáng hôm sau.',f:[['ghepDon.giamPhanTram','Giảm cước (%)'],['ghepDon.gioChot','Giờ chốt nhận đơn trong ngày']]},
+  {t:'Tuỳ chọn thêm',h:'Phần trăm tính trên cước chuyến.',f:[['tuyChon.hoaTocPhanTram','Giao hoả tốc (% cước)'],['tuyChon.hangDeVo','Hàng dễ vỡ (đ)'],['tuyChon.quayVePhanTram','Quay về điểm lấy (% cước)'],['tuyChon.bocXep','Bốc xếp, có người phụ (đ)'],['tuyChon.nguoiDiCung','Người đi cùng xe (đ)']]},
+  {t:'Hạ hàng và bê vào kho',h:'Phí theo xe, cộng thêm theo khối lượng trên 100 kg và số kiện từ kiện thứ 11.',f:[['beVaoKho.van','Xe van (đ)'],['beVaoKho.t1','Xe tải 1 tấn (đ)'],['beVaoKho.t2','Xe tải 2 tấn (đ)'],['beVaoKho.moi100kgThem','Mỗi 100 kg thêm (đ)'],['beVaoKho.moiKienTu11','Mỗi kiện từ kiện 11 (đ)']]},
+  {t:'Thêm điểm giao',h:'Cộng cho mỗi điểm giao từ điểm thứ 2.',f:[['themDiemGiao.xeMay','Xe máy (đ / điểm)'],['themDiemGiao.xeKhac','Xe van, xe tải (đ / điểm)']]},
+  {t:'Bảo hiểm hàng',h:'Phí tính theo giá trị hàng khách khai.',f:[['baoHiem.phanTram','Phí (% giá trị)'],['baoHiem.toiThieu','Phí tối thiểu (đ)'],['baoHiem.denToiDa','Đền tối đa (đ)']]}
+];
+const get=(o,p)=>p.split('.').reduce((a,k)=>a?.[k],o);
+const set=(o,p,v)=>{const k=p.split('.'),l=k.pop();k.reduce((a,x)=>a[x],o)[l]=v};
+
+function build(){
+  $('form').innerHTML=groups().map(g=>`<div class="card"><h2>${esc(g.t)}</h2><p class="hint">${esc(g.h)}</p><div class="grid">${g.f.map(([p,l,t])=>
+    `<div><label for="f_${p}">${esc(l)}</label><input id="f_${p}" data-p="${p}" ${t?'':'type="number" inputmode="decimal" min="0"'} value="${esc(get(cfg,p))}"></div>`).join('')}</div></div>`).join('')+
+   `<div class="card"><h2>Bác tài hỗ trợ bê vác</h2><p class="hint">Các mức khối lượng khách chọn, theo thứ tự từ nhẹ đến nặng.</p><div id="bv"></div><button class="btn b2" id="bvAdd">+ Thêm mức</button></div>`;
+  bvBuild();mark();preview();
+}
+function bvBuild(){
+  $('bv').innerHTML=cfg.beVac.map((b,i)=>`<div class="row"><div><label for="bvt${i}">Mức ${i+1}</label><input id="bvt${i}" data-bv="${i}" data-k="ten" value="${esc(b.ten)}"></div>
+    <div><label for="bvg${i}">Phí (đ)</label><input id="bvg${i}" data-bv="${i}" data-k="gia" type="number" inputmode="numeric" min="0" value="${esc(b.gia)}"></div>
+    <button class="x" data-del="${i}" aria-label="Xoá mức ${i+1}">×</button></div>`).join('');
+}
+function mark(){
+  let n=0;
+  document.querySelectorAll('[data-p]').forEach(i=>{const c=String(get(cfg,i.dataset.p))!==String(get(orig,i.dataset.p));i.classList.toggle('chg',c);n+=c});
+  document.querySelectorAll('[data-bv]').forEach(i=>{const o=orig.beVac[i.dataset.bv],c=!o||String(o[i.dataset.k])!==String(cfg.beVac[i.dataset.bv][i.dataset.k]);i.classList.toggle('chg',c);n+=c});
+  if(cfg.beVac.length!==orig.beVac.length)n++;
+  $('stat').textContent=n?`${n} thay đổi chưa lưu`:'Chưa có thay đổi';
+  try{localStorage.setItem('vc_admin_draft',JSON.stringify(cfg))}catch(e){}
+}
+function preview(){
+  const d=+$('pkm').value||0,g=cfg.gioCaoDiem;
+  $('prev').innerHTML=XE.filter(id=>cfg.xe[id]).map(id=>{const x=cfg.xe[id],p=x.giaMoCua+Math.max(0,d-x.kmMoCua)*x.giaMoiKm;
+    return `<tr><td>${esc(x.ten)}</td><td>${fmt(p)}</td><td>${fmt(p*(1+g.tangPhanTram/100))}</td><td>${fmt(p*(1-cfg.ghepDon.giamPhanTram/100))}</td></tr>`}).join('');
+}
+$('form').addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.p){set(cfg,t.dataset.p,t.type==='number'?(t.value===''?0:+t.value):t.value)}
+  else if(t.dataset.bv){cfg.beVac[+t.dataset.bv][t.dataset.k]=t.dataset.k==='gia'?+t.value||0:t.value}
+  mark();preview();$('out').classList.add('hide')});
+$('form').addEventListener('click',e=>{
+  if(e.target.id==='bvAdd'){cfg.beVac.push({ten:'',gia:0});bvBuild();mark();$('bvt'+(cfg.beVac.length-1)).focus()}
+  const d=e.target.closest('[data-del]');if(d){cfg.beVac.splice(+d.dataset.del,1);bvBuild();mark()}});
+$('pkm').addEventListener('input',preview);
+$('reset').addEventListener('click',()=>{cfg=structuredClone(orig);build();$('out').classList.add('hide')});
+$('saveBtn').addEventListener('click',()=>{
+  cfg.beVac=cfg.beVac.filter(b=>String(b.ten).trim());bvBuild();
+  $('json').value=JSON.stringify(cfg,null,2);$('out').classList.remove('hide');$('copied').textContent='';$('out').scrollIntoView({behavior:'smooth'})});
+$('copy').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText($('json').value);$('copied').textContent='Đã sao chép. Giờ mở file giá trên GitHub và dán đè.'}
+  catch(e){$('json').select();$('copied').textContent='Trình duyệt chặn sao chép tự động: chữ đã được bôi đen, nhấn Ctrl + C để sao chép.'}});
+
+fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
+  orig=j;let d=null;try{d=JSON.parse(localStorage.getItem('vc_admin_draft'))}catch(e){}
+  cfg=d&&d.xe?d:structuredClone(j);build();
+}).catch(()=>{$('stat').textContent='Không tải được gia-cuoc.json. Mở trang này từ link GitHub Pages của app.'});
+}
+</script>
+</body>
+</html>
