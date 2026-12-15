@@ -73,6 +73,20 @@ nav button.on{color:var(--brand);font-weight:700}
 .boBox .big{font-size:22px;font-weight:800;color:var(--brand)}
 :root[data-theme=dark] .boBox .big{color:#4cc2ff}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .boBox .big{color:#4cc2ff}}
+@media(max-width:480px){.g3{grid-template-columns:minmax(0,1fr)}.g3 label{min-height:0}}
+.sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+label.addBtn{display:grid;place-items:center;cursor:pointer}
+.addBtn{background:none;border:1.5px dashed var(--line);border-radius:12px;min-height:44px;width:100%;margin-top:10px;color:var(--brand);font-weight:600}
+.x{background:none;border:0;color:var(--mute);font-size:22px;width:44px;height:44px;flex:none}
+.inrow{display:flex;gap:4px;align-items:center}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.thumbs div{position:relative}
+.thumbs img{width:76px;height:76px;object-fit:cover;border-radius:10px;display:block}
+.thumbs button{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;border:0;background:#0b1024;color:#fff;font-size:16px;line-height:1}
+.otp{font-size:30px;font-weight:800;letter-spacing:6px;color:var(--brand)}
+.stars{display:flex;gap:4px}
+.stars button{background:none;border:0;font-size:34px;line-height:1;width:48px;height:48px;color:var(--line)}
+.stars button.on{color:#f5a623}
 .boBox ul{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--mute)}
 .row{display:flex;justify-content:space-between;gap:10px;padding:4px 0}
 .row.t{font-weight:800;font-size:18px;border-top:1px dashed var(--line);margin-top:6px;padding-top:10px}
@@ -123,8 +137,13 @@ nav button.on{color:var(--brand);font-weight:700}
       <span class="dot a"></span><div><label for="from">Lấy hàng tại</label><input id="from" list="places" placeholder="Nhập địa chỉ lấy hàng" autocomplete="off"></div>
       <span class="dot b"></span><div><label for="to">Giao đến</label><input id="to" list="places" placeholder="Nhập địa chỉ giao" autocomplete="off"></div>
     </div>
+    <div class="addr" id="stops"></div>
+    <button class="addBtn" id="addStop">+ Thêm điểm giao (giao nhiều nơi trong 1 đơn)</button>
     <datalist id="places"></datalist>
     <div class="chips" id="saved"></div>
+    <label>Thời gian lấy hàng</label>
+    <div class="chips" id="when"><button class="chip on" data-w="now">Ngay bây giờ</button><button class="chip" data-w="later">Hẹn giờ</button></div>
+    <input id="at" type="datetime-local" class="hide" style="margin-top:8px" aria-label="Giờ hẹn lấy hàng">
   </div>
 
   <div class="card">
@@ -134,6 +153,11 @@ nav button.on{color:var(--brand);font-weight:700}
     <label for="kg">Khối lượng ước tính (kg)</label>
     <input id="kg" type="number" inputmode="decimal" min="0" placeholder="Không rõ thì bỏ trống">
     <div class="smart hide" id="tip"></div>
+    <label>Ảnh hàng hoá (tối đa 3 ảnh)</label>
+    <input id="pics" class="sr" type="file" accept="image/*" multiple>
+    <label for="pics" class="addBtn" style="margin-top:0">Chụp hoặc chọn ảnh hàng</label>
+    <div class="mute" style="font-size:13px;margin-top:4px">Giúp tài xế chuẩn bị đúng xe và làm bằng chứng tình trạng hàng khi có tranh chấp.</div>
+    <div class="thumbs" id="thumbs"></div>
     <h2 style="margin-top:16px">Bê vác</h2>
     <div class="g3">
       <div><label for="pcs">Số kiện hàng</label><input id="pcs" type="number" inputmode="numeric" min="1" placeholder="1"></div>
@@ -157,6 +181,9 @@ nav button.on{color:var(--brand);font-weight:700}
       <div class="chips" id="boChips"></div>
       <input id="boOwn" class="hide" type="number" inputmode="numeric" min="0" placeholder="Nhập số tiền bo" style="margin-top:8px">
     </div>
+    <label for="val">Giá trị hàng hoá</label>
+    <input id="val" type="number" inputmode="numeric" min="0" placeholder="Ví dụ: 5000000">
+    <label class="opt" style="margin:0;color:inherit"><span>Bảo hiểm hàng hoá<small>Phí 0,5% giá trị (tối thiểu 5.000 đ). Hư hỏng, mất hàng được đền theo giá trị khai báo, tối đa 30 triệu đ.</small></span><input type="checkbox" id="ins"></label>
     <label for="cod">Thu hộ tiền hàng (COD)</label>
     <input id="cod" type="number" inputmode="numeric" min="0" placeholder="0 đ">
     <label for="note">Ghi chú cho tài xế</label>
@@ -180,6 +207,8 @@ nav button.on{color:var(--brand);font-weight:700}
     <div class="driver hide" id="drv"></div>
     <ol class="steps" id="steps"></ol>
   </div>
+  <div class="card hide" id="otpBox"></div>
+  <div class="card hide" id="rate"></div>
   <div class="card" id="tInfo"></div>
   <button class="btn2" id="back" style="width:100%">Về trang đặt đơn</button>
 </section>
@@ -250,7 +279,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){re
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 let saved=load('vc_saved',[{n:'Nhà',a:'Thảo Điền, Thủ Đức'},{n:'Cửa hàng',a:'Chợ Bến Thành, Quận 1'}]);
 let orders=load('vc_orders',[]);
-let st={veh:'bike',opt:{},auto:true};
+let st={veh:'bike',opt:{},auto:true,stops:[],when:'now',pics:[]};
 
 $('places').innerHTML=PLACES.map(p=>`<option value="${esc(p[0])}">`).join('');
 
@@ -261,14 +290,19 @@ function place(s){
   let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0; // địa chỉ lạ: vị trí giả để thử
   return {lat:10.72+(h%1000)/8000,lng:106.62+((h>>10)%1000)/7000,known:false};
 }
-function km(){
-  const a=place($('from').value),b=place($('to').value); if(!a||!b) return null;
+const drops=()=>[$('to').value,...st.stops].map(x=>x.trim()).filter(Boolean);
+function leg(a,b){
   const R=6371,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dg=r(b.lng-a.lng);
   const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dg/2)**2;
-  const d=2*R*Math.asin(Math.sqrt(h))*1.35; // đường đi thực ~ 1,35 lần đường chim bay
-  return {d:Math.max(1,Math.round(d*10)/10),est:!(a.known&&b.known)};
+  return 2*R*Math.asin(Math.sqrt(h))*1.35; // đường đi thực ~ 1,35 lần đường chim bay
 }
-const hr=()=>new Date().getHours();
+function km(){
+  const pts=[$('from').value,...drops()].map(place).filter(Boolean);if(pts.length<2) return null;
+  let d=0;for(let i=1;i<pts.length;i++)d+=leg(pts[i-1],pts[i]);
+  return {d:Math.max(1,Math.round(d*10)/10),est:pts.some(p=>!p.known),n:pts.length-1};
+}
+function atTime(){if(st.when!=='later'||!$('at').value)return null;const t=new Date($('at').value).getTime();return isNaN(t)?null:t}
+const hr=()=>new Date(atTime()||Date.now()).getHours();
 const peak=()=>{const h=hr();return (h>=7&&h<9)||(h>=17&&h<19)};
 function price(v,d){let p=v.base+Math.max(0,d-v.bkm)*v.km;if(peak())p*=1.15;return p}
 
@@ -339,22 +373,41 @@ function calc(){
   const k=km();if(!k) return null;const v=VEH.find(v=>v.id===st.veh),ship=price(v,k.d);
   const lines=[[`Cước ${v.n.toLowerCase()} (${String(k.d).replace('.',',')} km)`,ship]];
   for(const o of OPTS) if(st.opt[o.id]) lines.push([o.n,o.p(ship)]);
+  if(k.n>1) lines.push([`Thêm ${k.n-1} điểm giao`,(k.n-1)*(v.id==='bike'?8000:30000)]);
+  const val=+$('val').value||0;if($('ins').checked&&val) lines.push([`Bảo hiểm hàng (giá trị ${fmt(Math.min(val,30000000))})`,Math.max(5000,Math.min(val,30000000)*0.005)]);
   const bo=boAmount();if(bo) lines.push(['Bo tài xế',bo]);
   return {k,v,lines,total:lines.reduce((s,l)=>s+vnd(l[1]),0)};
 }
 function bill(){
   boRender();
-  const c=calc(),ok=c&&$('from').value.trim()&&$('to').value.trim();
+  const c=calc(),ok=c&&$('from').value.trim()&&$('to').value.trim()&&!(st.when==='later'&&!atTime());
   $('bill').innerHTML=c?c.lines.map(l=>`<div class="row"><span>${esc(l[0])}</span><span>${fmt(l[1])}</span></div>`).join('')+
    (+$('cod').value>0?`<div class="row mute"><span>Thu hộ của người nhận</span><span>${fmt(+$('cod').value)}</span></div>`:'')+
    `<div class="row t"><span>Tổng phí giao</span><span>${fmt(c.total)}</span></div>`:'<p class="mute" style="margin:0">Nhập điểm lấy và điểm giao để xem giá.</p>';
-  $('go').disabled=!ok;$('goP').textContent=c?fmt(c.total):'0 đ';
+  $('go').disabled=!ok;$('goP').textContent=c?fmt(c.total):'0 đ';$('go').firstElementChild.textContent=st.when==='later'?'Hẹn giao':'Đặt xe';
 }
 function chips(){
   $('saved').innerHTML=saved.map((s,i)=>`<button class="chip" data-s="${i}">${esc(s.n)}</button>`).join('');
   $('quick').innerHTML=QUICK.map(q=>`<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('');
   $('sList').innerHTML=saved.map((s,i)=>`<div class="opt"><span>${esc(s.n)}<small>${esc(s.a)}</small></span><button class="btn2" data-del="${i}">Xoá</button></div>`).join('');
 }
+
+// Nhiều điểm giao
+function stopsRender(){
+  $('stops').innerHTML=st.stops.map((v,i)=>`<span class="dot b"></span><div><label for="s${i}">Điểm giao ${i+2}</label><div class="inrow"><input id="s${i}" data-i="${i}" list="places" placeholder="Nhập địa chỉ giao" autocomplete="off" value="${esc(v)}"><button class="x" data-rm="${i}" aria-label="Bỏ điểm giao ${i+2}">×</button></div></div>`).join('');
+  $('addStop').classList.toggle('hide',st.stops.length>=4);
+}
+// Hẹn giờ
+const pad=n=>String(n).padStart(2,'0');
+const local=t=>{const d=new Date(t);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const when=t=>{const d=new Date(t);return `${pad(d.getHours())}:${pad(d.getMinutes())} ngày ${pad(d.getDate())}/${pad(d.getMonth()+1)}`};
+// Ảnh hàng: thu nhỏ trước khi lưu
+function shrink(file){return new Promise(res=>{const img=new Image(),u=URL.createObjectURL(file);
+  img.onload=()=>{const k=Math.min(1,480/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.6))};
+  img.onerror=()=>{URL.revokeObjectURL(u);res(null)};img.src=u})}
+function thumbs(){$('thumbs').innerHTML=st.pics.map((p,i)=>`<div><img src="${esc(p)}" alt="Ảnh hàng ${i+1}"><button data-pic="${i}" aria-label="Xoá ảnh ${i+1}">×</button></div>`).join('')}
+function saveOrders(){try{localStorage.setItem('vc_orders',JSON.stringify(orders))}catch(e){orders.slice(5).forEach(o=>delete o.pics);save('vc_orders',orders)}}
 
 // Điều hướng
 let view='vBook';
@@ -372,19 +425,21 @@ function toast(t){const d=document.createElement('div');d.className='toast';d.te
 const STEPS=['Đang tìm tài xế','Tài xế đang đến lấy hàng','Đã lấy hàng','Đang giao','Giao thành công'];
 const DRIVERS=[['Minh','59-X1 234.56'],['Hùng','51-H2 118.09'],['Lan','59-T3 667.21']];
 let timer=null,cur=null;
-function stage(o){return Math.min(STEPS.length-1,Math.floor((Date.now()-o.t)/4000))} // mỗi bước 4 giây khi chạy thử
+function stage(o){const s=o.at||o.t;if(Date.now()<s)return -1;return Math.min(STEPS.length-1,Math.floor((Date.now()-s)/4000))} // mỗi bước 4 giây khi chạy thử
+const label=o=>{const s=stage(o);return s<0?'Đã hẹn lấy lúc '+when(o.at):STEPS[s]};
 function book(){
   const c=calc();if(!c) return;
-  const o={id:'VC'+String(Date.now()).slice(-6),t:Date.now(),from:$('from').value.trim(),to:$('to').value.trim(),what:$('what').value.trim()||'Hàng hoá',
+  const ds=drops(),o={id:'VC'+String(Date.now()).slice(-6),t:Date.now(),at:atTime(),from:$('from').value.trim(),to:ds.join(' → '),drops:ds,
+    otp:ds.map(()=>String(1000+Math.floor(Math.random()*9000))),pics:st.pics.slice(),val:+$('val').value||0,ins:$('ins').checked,what:$('what').value.trim()||'Hàng hoá',
     veh:c.v.n,km:c.k.d,total:c.total,cod:+$('cod').value||0,note:$('note').value.trim(),pay:$('pay').value,bo:boAmount(),drv:DRIVERS[Date.now()%3]};
-  orders.unshift(o);save('vc_orders',orders);track(o.id);toast('Đã đặt đơn '+o.id);
+  st.pics=[];thumbs();orders.unshift(o);saveOrders();track(o.id);toast(o.at?'Đã hẹn đơn '+o.id:'Đã đặt đơn '+o.id);
 }
 function track(id){
   cur=orders.find(o=>o.id===id);if(!cur) return;show('vTrack');clearInterval(timer);paint();timer=setInterval(paint,500);
 }
 function paint(){
-  const o=cur,s=stage(o),prog=Math.min(1,(Date.now()-o.t)/(4000*(STEPS.length-1)));
-  $('tCode').textContent=`Đơn ${o.id} · ${STEPS[s]}`;
+  const o=cur,s=stage(o),prog=Math.max(0,Math.min(1,(Date.now()-(o.at||o.t))/(4000*(STEPS.length-1))));
+  $('tCode').textContent=`Đơn ${o.id} · ${label(o)}`;
   $('steps').innerHTML=STEPS.map((x,i)=>`<li class="${i<s||s===STEPS.length-1?'done':i===s?'now':''}">${x}</li>`).join('');
   const x=20+prog*260,y=95-prog*70;
   $('map').innerHTML=`<path d="M20 95 L280 25" stroke="currentColor" stroke-opacity=".25" stroke-width="10" fill="none" stroke-linecap="round"/>
@@ -396,12 +451,32 @@ function paint(){
   $('tInfo').innerHTML=`<h2>Chi tiết</h2><div class="row"><span class="mute">Lấy</span><span>${esc(o.from)}</span></div><div class="row"><span class="mute">Giao</span><span>${esc(o.to)}</span></div>
    <div class="row"><span class="mute">Hàng</span><span>${esc(o.what)}</span></div>${o.cod?`<div class="row"><span class="mute">Thu hộ</span><span>${fmt(o.cod)}</span></div>`:''}
    ${o.note?`<div class="row"><span class="mute">Ghi chú</span><span>${esc(o.note)}</span></div>`:''}<div class="row"><span class="mute">Thanh toán</span><span>${esc(o.pay)}</span></div>${o.bo?`<div class="row"><span class="mute">Bo tài xế</span><span>${fmt(o.bo)}</span></div>`:''}
+   ${o.ins&&o.val?`<div class="row"><span class="mute">Bảo hiểm</span><span>Giá trị ${fmt(Math.min(o.val,30000000))}</span></div>`:''}
+   ${o.pics&&o.pics.length?`<div class="thumbs">${o.pics.map((p,i)=>`<div><img src="${esc(p)}" alt="Ảnh hàng ${i+1}"></div>`).join('')}</div>`:''}
    <div class="row t"><span>Phí giao</span><span>${fmt(o.total)}</span></div>`;
-  if(s===STEPS.length-1) clearInterval(timer);
+  const ob=$('otpBox');
+  if(o.otp&&s<STEPS.length-1){ob.classList.remove('hide');ob.innerHTML=`<h2>Mã nhận hàng</h2><p class="mute" style="margin:0 0 8px">Gửi mã cho người nhận. Tài xế chỉ hoàn tất đơn khi người nhận đọc đúng mã, tránh giao nhầm người.</p>`+
+    o.drops.map((d,i)=>`<div class="row" style="align-items:center"><span>${esc(d)}</span><span class="otp">${esc(o.otp[i])}</span></div>`).join('')}
+  else ob.classList.add('hide');
+  if(s===STEPS.length-1){clearInterval(timer);rateRender()}else $('rate').classList.add('hide');
+}
+// Đánh giá + bo thêm sau khi giao
+const TAGS=['Đúng giờ','Cẩn thận với hàng','Thân thiện','Bê vác nhiệt tình'];
+let rs={star:0,tags:[],tip:0};
+function rateRender(){
+  const o=cur,r=$('rate');r.classList.remove('hide');
+  if(o.rate){r.innerHTML=`<h2>Cảm ơn bạn đã đánh giá</h2><div style="font-size:26px;color:#f5a623">${'★'.repeat(o.rate.star)}<span style="color:var(--line)">${'★'.repeat(5-o.rate.star)}</span></div>`+
+    (o.rate.tags.length?`<p class="mute" style="margin:4px 0 0">${o.rate.tags.map(esc).join(' · ')}</p>`:'')+(o.rate.tip?`<p style="margin:6px 0 0">Đã bo thêm <b>${fmt(o.rate.tip)}</b> cho tài xế</p>`:'');return}
+  r.innerHTML=`<h2>Tài xế ${esc(o.drv[0])} giao thế nào?</h2>
+   <div class="stars">${[1,2,3,4,5].map(i=>`<button data-star="${i}" class="${i<=rs.star?'on':''}" aria-label="${i} sao">★</button>`).join('')}</div>
+   <div class="chips">${TAGS.map(t=>`<button class="chip${rs.tags.includes(t)?' on':''}" data-tag="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+   <label>Bo thêm cho tài xế (100% cho tài xế)</label>
+   <div class="chips">${[0,10000,20000,50000].map(v=>`<button class="chip${rs.tip===v?' on':''}" data-tip2="${v}">${v?fmt(v):'Không'}</button>`).join('')}</div>
+   <button class="cta" id="rateGo" style="margin-top:14px;justify-content:center"${rs.star?'':' disabled'}>Gửi đánh giá</button>`;
 }
 function list(){
   $('list').innerHTML=orders.length?orders.map(o=>`<div class="order" data-o="${esc(o.id)}"><b>${esc(o.what)}</b><span>${fmt(o.total)}</span>
-   <span class="mute">${esc(o.from)} → ${esc(o.to)}</span><span class="st">${STEPS[stage(o)]}</span>
+   <span class="mute">${esc(o.from)} → ${esc(o.to)}</span><span class="st">${esc(label(o))}</span>
    <span><button class="btn2" data-again="${esc(o.id)}">Đặt lại</button></span></div>`).join(''):'<div class="empty">Chưa có đơn nào. Đặt đơn đầu tiên ở tab Đặt đơn.</div>';
 }
 
@@ -416,11 +491,27 @@ $('saved').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(
   if(!$('from').value.trim())$('from').value=a;else $('to').value=a;render()});
 $('quick').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b){$('what').value=b.dataset.q;st.auto=true;render()}});
 $('go').addEventListener('click',book);
+$('addStop').addEventListener('click',()=>{st.stops.push('');stopsRender();$('s'+(st.stops.length-1)).focus()});
+$('stops').addEventListener('input',e=>{const i=e.target.dataset.i;if(i!=null){st.stops[+i]=e.target.value;render()}});
+$('stops').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){st.stops.splice(+b.dataset.rm,1);stopsRender();render()}});
+$('when').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;st.when=b.dataset.w;
+  document.querySelectorAll('#when .chip').forEach(c=>c.classList.toggle('on',c===b));
+  const at=$('at');at.classList.toggle('hide',st.when!=='later');at.min=local(Date.now()+15*60000);
+  if(st.when==='later'&&!at.value)at.value=local(Math.ceil((Date.now()+3600000)/1800000)*1800000);render()});
+$('at').addEventListener('input',render);
+['val'].forEach(i=>$(i).addEventListener('input',bill));$('ins').addEventListener('change',bill);
+$('pics').addEventListener('change',async e=>{for(const f of [...e.target.files].slice(0,3-st.pics.length)){const d=await shrink(f);if(d)st.pics.push(d)}e.target.value='';thumbs();
+  if(st.pics.length>=3)toast('Đã đủ 3 ảnh')});
+$('thumbs').addEventListener('click',e=>{const b=e.target.closest('[data-pic]');if(b){st.pics.splice(+b.dataset.pic,1);thumbs()}});
+$('rate').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.star){rs.star=+t.dataset.star}else if(t.dataset.tag){const g=t.dataset.tag;rs.tags=rs.tags.includes(g)?rs.tags.filter(x=>x!==g):[...rs.tags,g]}
+  else if(t.dataset.tip2!=null){rs.tip=+t.dataset.tip2}else if(t.id==='rateGo'){cur.rate={...rs};saveOrders();rs={star:0,tags:[],tip:0};toast('Đã gửi đánh giá')}
+  rateRender()});
 $('back').addEventListener('click',()=>show('vBook'));
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){clearInterval(timer);show(b.dataset.v)}});
 $('list').addEventListener('click',e=>{
   const ag=e.target.closest('[data-again]');
-  if(ag){const o=orders.find(x=>x.id===ag.dataset.again);$('from').value=o.from;$('to').value=o.to;$('what').value=o.what;show('vBook');render();toast('Đã điền lại đơn cũ');return}
+  if(ag){const o=orders.find(x=>x.id===ag.dataset.again),ds=o.drops||[o.to];$('from').value=o.from;$('to').value=ds[0];st.stops=ds.slice(1);stopsRender();$('what').value=o.what;show('vBook');render();toast('Đã điền lại đơn cũ');return}
   const r=e.target.closest('[data-o]');if(r)track(r.dataset.o)});
 $('sAdd').addEventListener('click',()=>{const n=$('sName').value.trim(),a=$('sAddr').value.trim();if(!n||!a){toast('Nhập tên và địa chỉ');return}
   saved.push({n,a});save('vc_saved',saved);$('sName').value=$('sAddr').value='';chips();toast('Đã lưu '+n)});
