@@ -137,6 +137,21 @@ label.addBtn{display:grid;place-items:center;cursor:pointer}
 .mi{width:38px;height:38px;border-radius:11px;background:var(--brand2);display:grid;place-items:center;flex:none;color:var(--acc)}
 .ml{flex:1}.ml small{display:block;color:var(--mute);font-size:13px}
 .chev{color:var(--mute);font-size:20px}
+.sec{font-size:17px;margin:18px 2px 8px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:4px}
+.tile{display:flex;gap:10px;align-items:center;background:var(--card);border:0;border-radius:16px;padding:14px 12px;min-height:66px;text-align:left;box-shadow:0 4px 16px rgb(11 16 36/.06);color:inherit;text-decoration:none;font-size:15px;font-weight:500;line-height:1.3}
+.tile small{display:block;color:var(--mute);font-size:12px;font-weight:400;margin-top:2px}
+.ti{width:38px;height:38px;border-radius:11px;background:var(--brand2);color:var(--acc);display:grid;place-items:center;flex:none}
+.tiles.big2 .tile{min-height:84px;font-size:17px;font-weight:600}
+.hero{background:linear-gradient(135deg,#0078d4,#28a8f0);color:#fff;border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 6px 24px rgb(0 120 212/.25)}
+.medal{width:58px;height:58px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none}
+.prog{height:8px;border-radius:9px;background:rgb(255 255 255/.3);margin-top:12px;overflow:hidden}.prog i{display:block;height:100%;background:#fff;border-radius:9px}
+.herobtn{margin-top:12px;width:100%;background:#fff;color:#0078d4;border:0;border-radius:12px;min-height:44px;font-weight:700}
+.promo{display:flex;gap:12px;align-items:center;width:100%;background:var(--brand2);border:0;border-radius:16px;padding:12px 14px;margin-top:10px;text-align:left}
+.promo small{display:block;color:var(--mute);font-size:13px}
+.nudge{display:flex;gap:10px;align-items:center;width:100%;background:var(--brand2);border:0;border-radius:14px;padding:10px 12px;margin-top:12px;text-align:left}
+.nudge small{display:block;color:var(--mute);font-size:13px}
+.lic{color:var(--mute);flex:none;display:grid;place-items:center;width:28px}
 .prof{display:flex;gap:14px;align-items:center}
 .prof .av{width:64px;height:64px;font-size:26px}
 .pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--brand2);color:var(--acc)}
@@ -828,35 +843,67 @@ const IC={
   set:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   help:'<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
   doc:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
-  out:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>'};
+  out:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',star:'<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"/>',
+  list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',wallet:'<path d="M20 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h15v13H5a2 2 0 0 1-2-2V5"/><circle cx="16" cy="13" r="1.5"/>',
+  lock:'<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',truck:'<rect x="1" y="6" width="14" height="11" rx="1"/><path d="M15 9h4l4 4v4h-8z"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
+  globe:'<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+  bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/>'};
 const mi=(act,ic,t,sub,extra)=>`<li><button data-act="${act}"><span class="mi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${IC[ic]}</svg></span><span class="ml">${t}${sub?`<small>${sub}</small>`:''}</span>${extra||''}<span class="chev" aria-hidden="true">›</span></button></li>`;
 const BIZST={pending:['Đang chờ duyệt','wait'],ok:['Đã kích hoạt','ok'],no:['Bị từ chối','bad']};
+// Hạng thành viên theo tổng điểm đã tích (không trừ điểm đã đổi)
+const TIERS=[['Thành viên',0,'#8a94a6'],['Bạc',100,'#7b8794'],['Vàng',500,'#c98a00'],['Kim cương',1500,'#0078d4']];
+const ptsAll=u=>Math.floor(orders.filter(o=>o.uid===u.ph&&stage(o)===4).reduce((s,o)=>s+o.total,0)/10000);
+function tier(u){const p=ptsAll(u);let i=0;TIERS.forEach((t,k)=>{if(p>=t[1])i=k});const nx=TIERS[i+1];return {p,i,t:TIERS[i],nx,pct:nx?Math.round((p-TIERS[i][1])/(nx[1]-TIERS[i][1])*100):100}}
+const ic=(k,sz=22)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+const tile=(act,k,t,sub,href)=>href?`<a class="tile" href="${href}"><span class="ti">${ic(k)}</span><span>${t}${sub?`<small>${sub}</small>`:''}</span></a>`:`<button class="tile" data-act="${act}"><span class="ti">${ic(k)}</span><span>${t}${sub?`<small>${sub}</small>`:''}</span></button>`;
+const li=(act,k,t,sub,href,extra)=>`<li>${href?`<a href="${href}">`:`<button data-act="${act}">`}<span class="lic">${ic(k,20)}</span><span class="ml">${t}${sub?`<small>${sub}</small>`:''}</span>${extra||''}<span class="chev" aria-hidden="true">›</span>${href?'</a>':'</button>'}</li>`;
 function meRender(){
   orders=VC.orders();const u=me(),el=$('vMe');
-  const tk=u?tickets().filter(t=>t.uid===u.ph&&t.st!=='Đã giải quyết').length:0;
+  const tk=u?tickets().filter(t=>t.uid===u.ph&&t.st!=='Đã giải quyết').length:0,T=u?tier(u):null,S=settings();
   el.innerHTML=(u?`<div class="card"><button class="prof" data-act="profile" style="background:none;border:0;width:100%;text-align:left;padding:0">
       <span class="av">${u.av?`<img src="${esc(u.av)}" alt="">`:esc(u.n[0].toUpperCase())}</span>
-      <span style="flex:1"><b style="font-size:19px">${esc(u.n)}</b><span class="mute" style="display:block">${esc(showPh(u.ph))}${u.email?' · '+esc(u.email):''}</span>
-      <span class="mute" style="display:block">${myOrders().filter(o=>stage(o)===4).length} đơn đã giao · ${pts(u)} điểm thưởng</span></span><span class="chev">›</span></button>
-      ${u.lock?'<div class="note" style="color:var(--bad)">Tài khoản đang bị tạm khoá, chưa đặt đơn được. Liên hệ Trung tâm hỗ trợ.</div>':''}</div>
-    <div class="card"><ul class="menu">
-      ${mi('pay','pay','Phương thức thanh toán',`Ví VC: ${fmt(u.pays.wallet||0)} · mặc định: ${esc(u.pays.def||'Tiền mặt')}`)}
-      ${mi('addr','addr','Địa chỉ hay dùng',`${(u.saved||[]).length} địa chỉ đã lưu`)}
-      ${mi('offers','gift','Ưu đãi của tôi',`${(u.vouchers||[]).filter(v=>!v.used).length} mã riêng · ${pts(u)} điểm`)}
-      ${mi('biz','biz','Tài khoản doanh nghiệp',u.biz?'':'Hoá đơn VAT, công nợ cuối tháng',u.biz?`<span class="pill ${BIZST[u.biz.st][1]}">${BIZST[u.biz.st][0]}</span>`:'')}
-      ${mi('ref','ref','Giới thiệu bạn bè',`Mã của bạn: ${esc(u.ref)}`)}
-    </ul></div>`
+      <span style="flex:1"><b style="font-size:19px">${esc(u.n)} ›</b><span class="mute" style="display:block">${esc(showPh(u.ph))}</span></span></button>
+      ${u.lock?'<div class="note" style="color:var(--bad)">Tài khoản đang bị tạm khoá, chưa đặt đơn được. Liên hệ Trung tâm hỗ trợ.</div>':''}
+      ${!u.email?`<button class="nudge" data-act="profile"><span class="ti">${ic('doc')}</span><span><b>Hoàn thiện hồ sơ</b><small>Thêm email để nhận hoá đơn và khôi phục tài khoản</small></span><span class="chev">›</span></button>`:''}</div>
+    <div class="hero"><div class="lrow" style="align-items:flex-start"><div><span class="pill" style="background:#fff;color:${T.t[2]}">Hạng ${T.t[0]}</span>
+       <div class="big" style="margin-top:6px">${pts(u)} <span style="font-size:16px;font-weight:600">điểm thưởng</span></div>
+       <p style="margin:2px 0 0;font-size:14px;opacity:.9">${T.nx?`Còn ${T.nx[1]-T.p} điểm nữa lên hạng ${T.nx[0]}`:'Bạn đang ở hạng cao nhất'}</p></div>
+       <span class="medal" style="color:${T.t[2]}">${ic('star',34)}</span></div>
+     <div class="prog" role="progressbar" aria-valuenow="${T.pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Tiến độ lên hạng"><i style="width:${T.pct}%"></i></div>
+     <button class="herobtn" data-act="tier">Xem quyền lợi hạng thành viên →</button></div>
+    <div class="tiles big2">${tile('addr','addr','Địa chỉ hay dùng',`${(u.saved||[]).length} địa chỉ`)}${tile('biz','biz','Doanh nghiệp',u.biz?BIZST[u.biz.st][0]:'Hoá đơn VAT, trả sau')}</div>`
    :`<div class="card"><div class="prof"><span class="av" aria-hidden="true">?</span><span style="flex:1"><b style="font-size:19px">Chào bạn</b><span class="mute" style="display:block">Đăng nhập để lưu địa chỉ, dùng ưu đãi và xem lại đơn.</span></span></div>
      <button class="btn1" data-act="login" style="margin-top:14px">Đăng nhập / Đăng ký</button></div>`)+
-   `<div class="card"><ul class="menu">
-      ${mi('settings','set','Cài đặt','Thông báo, ngôn ngữ, giao diện, bảo mật')}
-      ${mi('help','help','Trung tâm hỗ trợ',tk?`${tk} yêu cầu đang xử lý`:'Câu hỏi thường gặp, chat, hotline')}
-      ${mi('docs','doc','Điều khoản & Chính sách')}
-    </ul></div>`+
-   (u?`<div class="card"><ul class="menu">${mi('logout','out','Đăng xuất')}</ul></div>
+   `<h3 class="sec">Tác vụ</h3><div class="tiles">
+     ${tile('pay','pay','Thanh toán',u?`Ví VC ${fmt(u.pays.wallet||0)}`:'')}${tile('offers','gift','Mã khuyến mãi',u?`${(u.vouchers||[]).filter(v=>!v.used).length} mã riêng`:'')}
+     ${tile('help','help','Trung tâm hỗ trợ',tk?`${tk} yêu cầu đang xử lý`:'')}${tile('safety','shield','Trung tâm an toàn')}</div>
+   <h3 class="sec">Tiện ích & Ưu đãi</h3><div class="tiles">
+     ${tile('tier','star','Hạng thành viên',u?`Hạng ${T.t[0]}`:'')}${tile('history','list','Lịch sử đơn')}
+     ${tile('pay','wallet','Ví VC',u?fmt(u.pays.wallet||0):'')}${tile('ref','ref','Giới thiệu bạn bè',u?`Mã ${esc(u.ref)}`:'')}</div>
+   <button class="promo" data-act="ref"><span class="ti">${ic('gift',26)}</span><span style="flex:1"><b>Mời bạn bè, cả hai nhận 20.000 đ</b><small>Quà nhỏ cho mỗi lần giới thiệu thành công</small></span><span class="chev">›</span></button>
+   <h3 class="sec">Quản trị & Hợp tác</h3><div class="card" style="padding:4px 16px"><ul class="menu">
+     ${li('','lock','Trang quản trị VC','Dành cho chủ app: đơn hàng, tài xế, khách hàng, khuyến mãi, bảng giá','admin.html','<span class="pill">Quản trị</span>')}
+     ${li('','truck','Trở thành tài xế VC','Mở app tài xế: nhận đơn, xem thu nhập','driver.html')}
+     ${li('docs','doc','Điều khoản & Chính sách')}${li('company','biz','Thông tin công ty')}${li('privacy','shield','Kiểm soát quyền riêng tư','Dữ liệu VC lưu và cách xoá')}
+   </ul></div>
+   <h3 class="sec">Cài đặt chung</h3><div class="card" style="padding:4px 16px"><ul class="menu">
+     ${li('settings','globe','Ngôn ngữ',S.lang==='en'?'English':'Tiếng Việt')}${li('settings','moon','Giao diện',{auto:'Theo máy',light:'Sáng',dark:'Tối'}[S.theme])}
+     ${li('settings','bell','Thông báo',S.notiOrder?'Đang bật':'Đang tắt')}${li('settings','set','Cài đặt khác','Bảo mật, mặc định khi đặt, chạy thử')}
+   </ul></div>`+
+   (u?`<div class="card" style="padding:4px 16px"><ul class="menu">${li('logout','out','Đăng xuất')}</ul></div>
     <div style="text-align:center;margin:4px 0 20px"><button class="link" data-act="delacc" style="color:var(--bad);font-size:14px">Xoá tài khoản</button></div>`:'')+
    `<p class="mute" style="text-align:center;font-size:13px">VC giao hàng · phiên bản ${VC.VERSION}</p>`;
 }
+function pgTier(){const u=me(),T=tier(u);return ['Hạng thành viên',`<div class="hero"><span class="pill" style="background:#fff;color:${T.t[2]}">Hạng ${T.t[0]}</span><div class="big" style="margin-top:6px">${T.p} điểm đã tích</div>
+   <div class="prog"><i style="width:${T.pct}%"></i></div><p style="margin:8px 0 0;font-size:14px">${T.nx?`Còn ${T.nx[1]-T.p} điểm nữa lên hạng ${T.nx[0]}`:'Bạn đang ở hạng cao nhất'}</p></div>
+  <div class="card"><h2>Quyền lợi theo hạng</h2>${TIERS.map((t,k)=>`<div class="opt"><span><b style="color:${t[2]}">${t[0]}</b>${k===T.i?' <span class="pill ok">Hạng của bạn</span>':''}<small>Từ ${t[1]} điểm · ${['Tích điểm, đổi mã giảm giá','Thêm 1 mã giảm 10% mỗi tháng','Ưu tiên tìm tài xế, hỗ trợ riêng','Miễn phí bảo hiểm hàng đến 5 triệu'][k]}</small></span></div>`).join('')}
+   <p class="mute" style="margin:8px 0 0">1 điểm cho mỗi 10.000 đ phí giao của đơn giao thành công. Đổi điểm ở mục Mã khuyến mãi không làm giảm hạng.</p></div>`]}
+function pgSafety(){return ['Trung tâm an toàn',`<div class="card"><a class="btnx" href="tel:113" style="display:grid;place-items:center;text-decoration:none">Gọi khẩn cấp 113</a>
+   <p class="mute" style="margin:8px 0 0">Gặp sự cố nguy hiểm trên đường, hãy gọi cơ quan chức năng trước, sau đó báo VC.</p></div>
+  <div class="card"><h2>VC bảo vệ đơn hàng của bạn</h2><ul class="menu">
+   ${['Mã nhận hàng 4 số: tài xế chỉ hoàn tất khi người nhận đọc đúng mã','Ảnh lúc lấy và lúc giao: bằng chứng tình trạng hàng','Chia sẻ hành trình: gửi vị trí đơn cho người nhận theo dõi','Số điện thoại được ẩn qua tổng đài khi gọi tài xế','Bảo hiểm hàng hoá: đền theo giá trị khai báo'].map(x=>`<li><div class="opt"><span>${x}</span></div></li>`).join('')}</ul></div>
+  <div class="card"><button class="btn1" data-go="help">Báo sự cố cho VC</button></div>`]}
 // Mở một trang con
 let curPg=null;
 function pg(fn,keep){
@@ -870,7 +917,8 @@ const needLogin=fn=>()=>auth(()=>pg(fn));
 const ACT={
   login:()=>auth(()=>meRender()),
   profile:needLogin(pgProfile),pay:needLogin(pgPay),addr:needLogin(pgAddr),offers:needLogin(pgOffers),biz:needLogin(pgBiz),ref:needLogin(pgRef),
-  settings:()=>pg(pgSettings),help:()=>pg(pgHelp),docs:()=>docs('terms'),
+  settings:()=>pg(pgSettings),help:()=>pg(pgHelp),docs:()=>docs('terms'),company:()=>docs('company'),privacy:()=>docs('privacy'),
+  tier:needLogin(pgTier),safety:()=>pg(pgSafety),history:()=>show('vOrders'),
   logout:()=>confirmBox('Đăng xuất?','Bạn có thể đăng nhập lại bất cứ lúc nào bằng số điện thoại.','Đăng xuất',logout),
   delacc:()=>delAccount()};
 $('vMe').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&ACT[b.dataset.act])ACT[b.dataset.act](b)});
@@ -997,6 +1045,7 @@ const DOCS={
   <h3>Lưu trữ</h3><p>Hoá đơn được lưu theo quy định về kế toán. Dữ liệu khác bị xoá sau khi bạn xoá tài khoản.</p>`],
  comp:['Chính sách bồi thường',`<h3>Có mua bảo hiểm</h3><p>Đền theo giá trị khai báo khi hàng hư hỏng hoặc mất do lỗi vận chuyển, tối đa theo mức bảo hiểm.</p>
   <h3>Không mua bảo hiểm</h3><p>Hỗ trợ tối đa 4 lần phí giao của đơn đó.</p><h3>Không bồi thường</h3><p>Hàng cấm, khai sai giá trị, đóng gói không đúng, hư hỏng do bản chất hàng (hàng tươi sống quá hạn…).</p>`],
+ company:['Thông tin công ty',`<p>Điền thông tin pháp lý trước khi phát hành:</p><ul><li>Tên công ty: …</li><li>Mã số thuế: …</li><li>Địa chỉ trụ sở: …</li><li>Giấy phép kinh doanh vận tải: …</li><li>Email, hotline chăm sóc khách hàng: …</li></ul>`],
  ban:['Quy định hàng cấm',`<ul><li>Ma tuý, chất cấm, vũ khí, đạn dược</li><li>Chất cháy nổ, hoá chất độc hại, bình gas</li><li>Động vật hoang dã, động vật sống nguy hiểm</li><li>Tiền mặt, vàng bạc, đá quý giá trị lớn</li><li>Hàng giả, hàng lậu, hàng không rõ nguồn gốc</li><li>Văn hoá phẩm đồi truỵ, phản động</li></ul>`]};
 function docs(k,fromLogin){
   pg(()=>['Điều khoản & Chính sách',`<div class="seg" style="grid-auto-flow:row;grid-template-columns:1fr 1fr">${Object.entries(DOCS).map(([id,d])=>`<button data-doc2="${id}" class="${id===k?'on':''}">${d[0]}</button>`).join('')}</div>
