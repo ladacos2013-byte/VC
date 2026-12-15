@@ -3,60 +3,109 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VC quản lý cước</title>
-<meta name="claude:search" content="Trang quản lý bảng giá cước của app giao hàng VC. Chủ app chỉnh giá mở cửa, giá mỗi km theo loại xe, giờ cao điểm, ghép đơn, bê vác, bảo hiểm, xem thử giá rồi sao chép bảng giá để lưu lên GitHub. Giao diện xanh dương và trắng dạng biểu mẫu.">
+<title>VC quản lý</title>
+<meta name="claude:search" content="Trang quản lý của app giao hàng VC, có mật khẩu. Tổng quan doanh thu 7 ngày, danh sách đơn hàng, gán tài xế, huỷ đơn, quản lý tài xế, khách hàng và duyệt tài khoản doanh nghiệp, mã khuyến mãi, xử lý khiếu nại, sửa bảng giá cước. Giao diện xanh dương và trắng dạng bảng.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f3f6fa,#0a1a2b);--card:light-dark(#fff,#13283f);--ink:light-dark(#0b1024,#eef1ff);--mute:light-dark(#5b6380,#9aa3c7);--line:light-dark(#dfe7f0,#23405e);--brand:#0078d4;--brand2:light-dark(#e5f1fb,#10304d)}
+:root{color-scheme:light dark;--bg:light-dark(#f3f6fa,#0a1a2b);--card:light-dark(#fff,#13283f);--ink:light-dark(#0b1024,#eef1ff);--mute:light-dark(#5b6380,#9aa3c7);--line:light-dark(#dfe7f0,#23405e);--brand:#0078d4;--brand2:light-dark(#e5f1fb,#10304d);
+--bar:light-dark(#0078d4,#3aa0ea);--grid:light-dark(#e8edf3,#1d3550);--ok:light-dark(#12813f,#3ccf7a);--bad:light-dark(#c42b1c,#ff8a80);--wait:light-dark(#a14d00,#ffb870)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
-button,input,textarea{font:inherit;color:inherit}
+button,input,textarea,select{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--brand);outline-offset:2px}
-header{background:var(--brand);color:#fff;padding:18px max(16px,5vw) 22px}
-header .logo{font-weight:800;font-size:22px;display:flex;gap:8px;align-items:center}
+header{background:var(--brand);color:#fff;padding:16px max(16px,5vw) 0}
+header .logo{font-weight:800;font-size:22px;display:flex;gap:8px;align-items:center;justify-content:space-between}
+header .logo span{display:flex;gap:8px;align-items:center}
 header .logo b{background:#fff;color:var(--brand);border-radius:8px;padding:0 7px}
-header h1{font-size:32px;line-height:1.1;margin:12px 0 4px}
+header h1{font-size:30px;line-height:1.1;margin:12px 0 4px}
 header p{margin:0;color:#d7ebfa;max-width:60ch}
-main{max-width:1000px;margin:0 auto;padding:16px max(16px,3vw) 120px;display:grid;gap:14px}
+.tabs{display:flex;gap:4px;overflow-x:auto;margin-top:14px;scrollbar-width:none}
+.tabs button{flex:none;background:none;border:0;color:#d7ebfa;padding:10px 14px;border-radius:12px 12px 0 0;font-weight:600;white-space:nowrap;min-height:46px;position:relative;cursor:pointer}
+.tabs button.on{background:var(--bg);color:var(--ink)}
+.tabs .n{background:#d9480f;color:#fff;border-radius:99px;font-size:11px;padding:1px 6px;margin-left:4px}
+.lo{background:rgb(255 255 255/.16);border:0;color:#fff;border-radius:10px;padding:6px 12px;font-size:14px;cursor:pointer;min-height:38px}
+main{max-width:1100px;margin:0 auto;padding:16px max(16px,3vw) 120px;display:grid;gap:14px}
 .card{background:var(--card);border-radius:16px;padding:16px;box-shadow:0 4px 18px rgb(11 16 36/.07)}
 .card h2{font-size:19px;margin:0 0 4px}
 .card .hint{color:var(--mute);font-size:14px;margin:0 0 8px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 14px}
 label{display:block;font-size:14px;color:var(--mute);font-weight:500;margin-bottom:4px}
-input,textarea{width:100%;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);min-height:46px}
-input:focus,textarea:focus{border-color:var(--brand);outline:none}
+input,textarea,select{width:100%;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);min-height:46px}
+input:focus,textarea:focus,select:focus{border-color:var(--brand);outline:none}
 input.chg{border-color:#d9480f;background:light-dark(#fff4ee,#2b1c14)}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--brand)}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:end;margin-bottom:8px}
-.x{border:0;background:none;color:var(--mute);font-size:24px;height:46px}
-.btn{border:0;border-radius:12px;min-height:46px;padding:0 16px;font-weight:700;cursor:pointer}
-.b1{background:var(--brand);color:#fff}.b2{background:var(--brand2);color:var(--ink)}
+.x{border:0;background:none;color:var(--mute);font-size:24px;height:46px;cursor:pointer}
+.btn{border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:700;cursor:pointer}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px;border-radius:10px}
+.b1{background:var(--brand);color:#fff}.b2{background:var(--brand2);color:var(--ink)}.b3{background:none;border:1.5px solid var(--bad);color:var(--bad)}
 .prev{width:100%;border-collapse:collapse;font-size:15px}
 .prev td,.prev th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}
 .prev td:first-child,.prev th:first-child{text-align:left}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;min-width:760px}
+.tbl th{text-align:left;color:var(--mute);font-weight:600;padding:8px 8px;border-bottom:1.5px solid var(--line);white-space:nowrap}
+.tbl td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl td.r,.tbl th.r{text-align:right;white-space:nowrap}
+.tbl tr:last-child td{border:0}
+.small{font-size:13px;color:var(--mute)}
 .bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px max(16px,3vw) calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;z-index:5}
 .bar span{color:var(--mute);font-size:14px}
 ol{margin:6px 0 10px;padding-left:22px}
 ol li{margin:4px 0}
-textarea{min-height:180px;font:13px/1.45 ui-monospace,Consolas,monospace}
+textarea{min-height:90px}
+#json{min-height:180px;font:13px/1.45 ui-monospace,Consolas,monospace}
 a{color:var(--brand);font-weight:600}
 .hide{display:none!important}
 .scroll{overflow-x:auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.kpi{background:var(--card);border-radius:16px;padding:14px 16px;box-shadow:0 4px 18px rgb(11 16 36/.07)}
+.kpi p{margin:0;color:var(--mute);font-size:14px}.kpi b{font-size:24px;display:block;line-height:1.2;margin-top:2px}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--brand2);white-space:nowrap}
+.pill.ok{color:var(--ok)}.pill.bad{color:var(--bad)}.pill.wait{color:var(--wait)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;min-height:38px;font-size:14px;cursor:pointer}
+.chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.err{color:var(--bad);font-size:14px;margin-top:6px}.err:empty{display:none}
+.chart{position:relative}
+.chart svg{display:block;width:100%;height:220px;overflow:visible}
+.chart .hit{fill:transparent;cursor:pointer}
+.tip{position:absolute;pointer-events:none;background:#0b1024;color:#fff;font-size:13px;padding:6px 10px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-100%);z-index:2}
+details summary{cursor:pointer;color:var(--brand);font-weight:600;margin-top:8px}
+.tk{border-bottom:1px solid var(--line);padding:12px 0}.tk:last-child{border:0}
+.tk img{width:120px;border-radius:10px;margin-top:6px}
+.login{max-width:420px;margin:40px auto}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#0b1024;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:30}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <header>
-  <div class="logo"><b>VC</b> quản lý</div>
-  <h1>Bảng giá cước</h1>
-  <p>Sửa giá ở đây, xem thử ngay ở bảng bên dưới, rồi bấm <b>Lưu bảng giá</b> để đưa lên GitHub. Ô viền cam là ô đã thay đổi.</p>
+  <div class="logo"><span><b>VC</b> quản lý</span><button class="lo hide" id="logout">Khoá trang</button></div>
+  <h1 id="hT">Trang quản lý</h1>
+  <p id="hP">Đăng nhập để tiếp tục.</p>
+  <div class="tabs hide" id="tabs" role="tablist">
+    <button data-tab="dash" class="on">Tổng quan</button><button data-tab="ord">Đơn hàng</button><button data-tab="drv">Tài xế</button>
+    <button data-tab="cus">Khách hàng<span class="n hide" id="nCus"></span></button><button data-tab="pro">Khuyến mãi</button>
+    <button data-tab="tk">Khiếu nại<span class="n hide" id="nTk"></span></button><button data-tab="price">Bảng giá</button>
+  </div>
 </header>
-<main>
+
+<div id="gate" class="login"></div>
+
+<main id="pDash" class="hide"></main>
+<main id="pOrd" class="hide"></main>
+<main id="pDrv" class="hide"></main>
+<main id="pCus" class="hide"></main>
+<main id="pPro" class="hide"></main>
+<main id="pTk" class="hide"></main>
+
+<main id="pPrice" class="hide">
   <div class="card">
     <h2>Xem thử giá</h2>
-    <p class="hint">Cước một chuyến theo số km, chưa tính tuỳ chọn thêm.</p>
+    <p class="hint">Cước một chuyến theo số km, chưa tính tuỳ chọn thêm. Ô viền cam là ô đã thay đổi. Bấm <b>Lưu bảng giá</b> để đưa lên GitHub.</p>
     <div class="grid" style="margin-bottom:8px"><div><label for="pkm">Quãng đường (km)</label><input id="pkm" type="number" inputmode="decimal" value="5" min="0"></div></div>
     <div class="scroll"><table class="prev"><thead><tr><th>Xe</th><th>Giờ thường</th><th>Giờ cao điểm</th><th>Ghép đơn</th><th>Thuê theo giờ</th></tr></thead><tbody id="prev"></tbody></table></div>
   </div>
@@ -73,11 +122,13 @@ a{color:var(--brand);font-weight:600}
     <p class="hint" id="copied" style="margin-top:8px"></p>
     <textarea id="json" readonly aria-label="Bảng giá dạng chữ"></textarea>
   </div>
+  <div class="bar" id="pbar"><span id="stat">Đang tải bảng giá…</span><span style="display:flex;gap:8px"><button class="btn b2" id="reset">Huỷ thay đổi</button><button class="btn b1" id="saveBtn">Lưu bảng giá</button></span></div>
 </main>
-<div class="bar"><span id="stat">Đang tải bảng giá…</span><span style="display:flex;gap:8px"><button class="btn b2" id="reset">Huỷ thay đổi</button><button class="btn b1" id="saveBtn">Lưu bảng giá</button></span></div>
 
+<script src="vc-core.js"></script>
 <script>
-{
+// Sửa bảng giá cước (chạy khi mở tab Bảng giá)
+function initPrice(){
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>(Math.round(n/1000)*1000).toLocaleString('vi-VN')+' đ';
@@ -157,6 +208,210 @@ fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.jso
   orig=j;let d=null;try{d=JSON.parse(localStorage.getItem('vc_admin_draft'))}catch(e){}
   cfg=d&&d.cfg&&d.base===JSON.stringify(j)?d.cfg:structuredClone(j);build(); // bản nháp chỉ dùng khi bảng giá trên GitHub chưa đổi
 }).catch(()=>{$('stat').textContent='Không tải được gia-cuoc.json. Mở trang này từ link GitHub Pages của app.'});
+}
+</script>
+<script>
+{
+const {$,esc,fmt,vnd,load,save,K,FEE,stage,when,day,label,showPh,normPh,validPh,updOrder,users,updUser,drivers,saveDrivers,drvStats,earn,promos,savePromos,tickets,saveTickets,toast,applyTheme,pad}=VC;
+applyTheme();
+const VN={bike:'Xe máy',van:'Xe van',t1:'Xe tải 1 tấn',t2:'Xe tải 2 tấn'};
+let tab='dash',priceInit=false;
+
+// ===== Mật khẩu quản trị =====
+// Lưu ý: trang tĩnh nên mật khẩu chỉ chặn người dùng thông thường trên máy này. Bản thật cần máy chủ và đăng nhập phía server.
+const hash=async(p,salt)=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+p)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+function gate(){
+  const A=load('vc_admin',null);
+  $('gate').classList.remove('hide');$('tabs').classList.add('hide');$('logout').classList.add('hide');document.querySelectorAll('main').forEach(m=>m.classList.add('hide'));
+  $('hT').textContent='Trang quản lý';$('hP').textContent=A?'Nhập mật khẩu quản trị.':'Lần đầu dùng: tạo mật khẩu quản trị cho máy này.';
+  $('gate').innerHTML=`<div class="card"><h2>${A?'Đăng nhập quản trị':'Tạo mật khẩu quản trị'}</h2>
+   <label for="pw" style="margin-top:10px">Mật khẩu</label><input id="pw" type="password" autocomplete="${A?'current-password':'new-password'}">
+   ${A?'':'<label for="pw2" style="margin-top:10px">Nhập lại mật khẩu</label><input id="pw2" type="password" autocomplete="new-password">'}
+   <div class="err" id="pe"></div><button class="btn b1" id="pgo" style="width:100%;margin-top:12px">${A?'Vào trang quản lý':'Tạo mật khẩu'}</button>
+   <p class="small" style="margin:10px 0 0">Bản chạy thử: mật khẩu chỉ lưu trên trình duyệt này. Khi có máy chủ sẽ đổi sang tài khoản quản trị thật.</p></div>`;
+  const go=async()=>{const p=$('pw').value;
+    if(!A){if(p.length<6){$('pe').textContent='Mật khẩu ít nhất 6 ký tự.';return}if(p!==$('pw2').value){$('pe').textContent='Hai lần nhập chưa khớp.';return}
+      const salt=crypto.getRandomValues(new Uint32Array(2)).join('-');save('vc_admin',{salt,h:await hash(p,salt)})}
+    else if(await hash(p,A.salt)!==A.h){$('pe').textContent='Mật khẩu chưa đúng.';return}
+    sessionStorage.setItem('vc_adm_ok','1');open()};
+  $('pgo').onclick=go;$('gate').onkeydown=e=>{if(e.key==='Enter')go()};
+}
+function open(){
+  $('gate').classList.add('hide');$('tabs').classList.remove('hide');$('logout').classList.remove('hide');show(tab);
+}
+$('logout').onclick=()=>{sessionStorage.removeItem('vc_adm_ok');gate()};
+
+// ===== Chuyển tab =====
+const TT={dash:['Tổng quan','Số liệu từ dữ liệu trên trình duyệt này (bản chạy thử chưa có máy chủ).'],ord:['Đơn hàng','Theo dõi, gán tài xế, huỷ đơn.'],drv:['Tài xế','Thêm, khoá tài xế, xem thu nhập và đánh giá.'],
+  cus:['Khách hàng','Duyệt tài khoản doanh nghiệp, khoá tài khoản.'],pro:['Khuyến mãi','Tạo và tắt mã giảm giá.'],tk:['Khiếu nại','Trả lời khách và cập nhật trạng thái.'],price:['Bảng giá cước','Sửa giá, xem thử, rồi lưu lên GitHub.']};
+const PAGES={dash:'pDash',ord:'pOrd',drv:'pDrv',cus:'pCus',pro:'pPro',tk:'pTk',price:'pPrice'};
+function show(t){
+  tab=t;document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===t);b.setAttribute('aria-selected',b.dataset.tab===t)});
+  for(const [k,id] of Object.entries(PAGES))$(id).classList.toggle('hide',k!==t);
+  $('hT').textContent=TT[t][0];$('hP').textContent=TT[t][1];
+  if(t==='price'&&!priceInit){priceInit=true;initPrice()}
+  draw();
+}
+$('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)show(b.dataset.tab)};
+function draw(){
+  const tk=tickets().filter(t=>t.st==='Mới').length,bz=Object.values(users()).filter(u=>u.biz&&u.biz.st==='pending').length;
+  $('nTk').classList.toggle('hide',!tk);$('nTk').textContent=tk;$('nCus').classList.toggle('hide',!bz);$('nCus').textContent=bz;
+  ({dash,ord,drv,cus,pro,tk:tks,price:()=>{}})[tab]();
+}
+const stPill=o=>{const s=stage(o);return `<span class="pill ${s===-2?'bad':s===4?'ok':s===0&&o.manual?'wait':''}">${esc(label(o))}</span>`};
+
+// ===== Tổng quan =====
+function dash(){
+  const O=VC.orders(),t0=new Date().setHours(0,0,0,0),U=Object.values(users()),D=drivers();
+  const ok=O.filter(o=>stage(o)===4),today=O.filter(o=>o.t>=t0),w=O.filter(o=>o.t>=t0-6*864e5);
+  const gmv=a=>a.reduce((s,o)=>s+o.total,0),rev=a=>a.reduce((s,o)=>s+vnd((o.total+(o.disc||0))*FEE)-(o.disc||0),0);
+  const okw=w.filter(o=>stage(o)===4),cx=w.filter(o=>o.cancel).length;
+  const days=[...Array(7)].map((_,i)=>{const a=t0-(6-i)*864e5,b=a+864e5,d=new Date(a);const L=ok.filter(o=>o.t>=a&&o.t<b);return {k:`${pad(d.getDate())}/${pad(d.getMonth()+1)}`,v:gmv(L),n:L.length}});
+  $('pDash').innerHTML=`<div class="kpis">
+    <div class="kpi"><p>Đơn hôm nay</p><b>${today.length}</b><span class="small">${today.filter(o=>stage(o)===4).length} đã giao</span></div>
+    <div class="kpi"><p>Đang chạy</p><b>${O.filter(o=>{const s=stage(o);return s>=0&&s<4}).length}</b><span class="small">${O.filter(o=>o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0).length} chờ tài xế</span></div>
+    <div class="kpi"><p>Phí giao 7 ngày</p><b>${fmt(gmv(okw))}</b><span class="small">${okw.length} đơn đã giao</span></div>
+    <div class="kpi"><p>VC thu về 7 ngày</p><b>${fmt(rev(okw))}</b><span class="small">${Math.round(FEE*100)}% phí, trừ khuyến mãi</span></div>
+    <div class="kpi"><p>Tỉ lệ huỷ 7 ngày</p><b>${w.length?Math.round(cx/w.length*100):0}%</b><span class="small">${cx} / ${w.length} đơn</span></div>
+    <div class="kpi"><p>Khách hàng</p><b>${U.length}</b><span class="small">${U.filter(u=>u.biz&&u.biz.st==='ok').length} doanh nghiệp</span></div>
+    <div class="kpi"><p>Tài xế đang nhận đơn</p><b>${D.filter(d=>d.on&&!d.lock).length} / ${D.length}</b></div>
+    <div class="kpi"><p>Khiếu nại chưa xong</p><b>${tickets().filter(t=>t.st!=='Đã giải quyết').length}</b></div></div>
+   <div class="card"><h2>Phí giao theo ngày</h2><p class="hint">Tổng phí giao của các đơn đã giao thành công, 7 ngày gần nhất. Rê chuột hoặc chạm vào cột để xem chi tiết.</p>
+    <div class="chart" id="chart"></div>
+    <details><summary>Xem dạng bảng</summary><div class="scroll"><table class="tbl"><thead><tr><th>Ngày</th><th class="r">Số đơn</th><th class="r">Phí giao</th></tr></thead><tbody>${days.map(d=>`<tr><td>${d.k}</td><td class="r">${d.n}</td><td class="r">${fmt(d.v)}</td></tr>`).join('')}</tbody></table></div></details></div>
+   <div class="card"><h2>Đơn mới nhất</h2><div class="scroll"><table class="tbl"><tbody>${O.slice(0,6).map(o=>`<tr><td><b>${esc(o.id)}</b><div class="small">${when(o.t)}</div></td><td>${esc(o.from)} → ${esc(o.to)}</td><td class="r">${fmt(o.total)}</td><td>${stPill(o)}</td></tr>`).join('')||'<tr><td class="small">Chưa có đơn nào.</td></tr>'}</tbody></table></div></div>`;
+  chart(days);
+}
+// Biểu đồ cột 1 chuỗi: cột ≤24px, đầu bo 4px, lưới mảnh, nhãn giá trị chỉ ở cột cao nhất, tooltip khi rê/chạm
+function chart(days){
+  const el=$('chart'),W=Math.max(320,el.clientWidth||600),H=220,L=52,R=8,T=18,B=28,pw=W-L-R,ph=H-T-B;
+  const mx=Math.max(...days.map(d=>d.v)),step=nice(mx/4||50000),top=step*4,bw=Math.min(24,pw/days.length*.5),slot=pw/days.length;
+  const y=v=>T+ph-(v/top)*ph,ck=v=>v>=1e6?(v/1e6).toLocaleString('vi-VN',{maximumFractionDigits:1})+'tr':v>=1e3?Math.round(v/1e3)+'K':String(v);
+  const imax=mx>0?days.findIndex(d=>d.v===mx):-1;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Phí giao 7 ngày gần nhất">`;
+  for(let i=0;i<=4;i++){const v=step*i,yy=y(v);s+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="var(--grid)" stroke-width="1"/><text x="${L-8}" y="${yy+4}" text-anchor="end" font-size="12" fill="var(--mute)">${ck(v)}</text>`}
+  days.forEach((d,i)=>{const cx=L+slot*i+slot/2,x=cx-bw/2,yy=y(d.v),h=T+ph-yy,r=Math.min(4,h);
+    if(h>0)s+=`<path d="M${x} ${T+ph}V${yy+r}Q${x} ${yy} ${x+r} ${yy}H${x+bw-r}Q${x+bw} ${yy} ${x+bw} ${yy+r}V${T+ph}Z" fill="var(--bar)"/>`;
+    if(i===imax)s+=`<text x="${cx}" y="${yy-6}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">${ck(d.v)}</text>`;
+    s+=`<text x="${cx}" y="${H-8}" text-anchor="middle" font-size="12" fill="var(--mute)">${d.k}</text>
+      <rect class="hit" x="${L+slot*i}" y="${T}" width="${slot}" height="${ph}" data-i="${i}" tabindex="0" aria-label="${d.k}: ${d.n} đơn, ${fmt(d.v)}"/>`});
+  el.innerHTML=s+`<line x1="${L}" x2="${W-R}" y1="${T+ph}" y2="${T+ph}" stroke="var(--line)" stroke-width="1"/></svg><div class="tip hide" id="ctip"></div>`;
+  const tip=$('ctip'),sv=el.querySelector('svg');
+  const on=e=>{const r=e.target.closest('.hit');if(!r){tip.classList.add('hide');return}const d=days[+r.dataset.i],k=el.clientWidth/W;
+    tip.innerHTML=`<b>${d.k}</b> · ${d.n} đơn<br>${fmt(d.v)}`;tip.style.left=(L+slot*(+r.dataset.i)+slot/2)*k+'px';tip.style.top=(y(d.v)-8)*k+'px';tip.classList.remove('hide')};
+  sv.addEventListener('pointermove',on);sv.addEventListener('focusin',on);sv.addEventListener('pointerleave',()=>tip.classList.add('hide'));sv.addEventListener('focusout',()=>tip.classList.add('hide'));
+}
+function nice(v){const p=10**Math.floor(Math.log10(v)),f=v/p;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p}
+addEventListener('resize',()=>{if(tab==='dash')dash()});
+
+// ===== Đơn hàng =====
+let of='all',oq='';
+function ord(){
+  const O=VC.orders(),D=drivers(),U=users();
+  const F={all:()=>true,wait:o=>o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0,run:o=>{const s=stage(o);return s>=-1&&s<4},done:o=>stage(o)===4,cx:o=>!!o.cancel};
+  const q=oq.toLowerCase(),L=O.filter(F[of]).filter(o=>!q||[o.id,o.from,o.to,o.uid,o.sn].join(' ').toLowerCase().includes(q));
+  const keep=document.activeElement?.id==='oq';
+  $('pOrd').innerHTML=`<div class="card"><div class="grid" style="align-items:end"><div><label for="oq">Tìm mã đơn, địa chỉ, SĐT khách</label><input id="oq" value="${esc(oq)}"></div>
+    <div class="chips">${[['all','Tất cả'],['wait','Chờ tài xế'],['run','Đang chạy'],['done','Đã giao'],['cx','Đã huỷ']].map(([k,t])=>`<button class="chip${of===k?' on':''}" data-of="${k}">${t} (${O.filter(F[k]).length})</button>`).join('')}</div></div></div>
+   <div class="card"><div class="scroll"><table class="tbl"><thead><tr><th>Đơn</th><th>Khách</th><th>Tuyến</th><th>Xe, tài xế</th><th class="r">Phí</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+   ${L.map(o=>{const s=stage(o),u=U[o.uid];const canAssign=o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0;const dv=D.filter(d=>d.veh===o.vid&&!d.lock);
+     return `<tr><td><b>${esc(o.id)}</b><div class="small">${when(o.t)}</div>${o.at?`<div class="small">Hẹn ${when(o.at)}</div>`:''}</td>
+      <td>${esc(o.sn||u?.n||'')}<div class="small">${esc(showPh(o.uid||''))}</div></td>
+      <td>${esc(o.from)}<div class="small">→ ${esc(o.to)}</div><div class="small">${esc(o.what)}${o.cod?' · COD '+fmt(o.cod):''}</div></td>
+      <td>${esc(o.veh)}<div class="small">${o.drv?esc(o.drv[0]+' · '+o.drv[1]):o.manual?'Chưa có':'Mô phỏng'}</div>${canAssign?`<select data-asg="${esc(o.id)}" aria-label="Gán tài xế cho ${esc(o.id)}" style="min-height:36px;padding:4px 8px;font-size:14px;margin-top:4px"><option value="">Gán tài xế…</option>${dv.map(d=>`<option value="${d.id}">${esc(d.n)}${d.on?'':' (nghỉ)'}</option>`).join('')}</select>`:''}</td>
+      <td class="r">${fmt(o.total)}${o.disc?`<div class="small">mã ${esc(o.promo)} −${fmt(o.disc)}</div>`:''}<div class="small">${esc(o.pay)}</div></td>
+      <td>${stPill(o)}${o.cancel?`<div class="small">${esc(o.cancel.by)}: ${esc(o.cancel.why)}</div>`:''}${o.rate?`<div class="small">★${o.rate.star}${o.rate.tip?' · bo '+fmt(o.rate.tip):''}</div>`:''}</td>
+      <td>${s>=-1&&s<2?`<button class="btn b3 sm" data-ocx="${esc(o.id)}">Huỷ</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="7" class="small">Không có đơn nào.</td></tr>'}
+   </tbody></table></div></div>`;
+  if(keep){const i=$('oq');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
+}
+$('pOrd').addEventListener('input',e=>{if(e.target.id==='oq'){oq=e.target.value;ord()}});
+$('pOrd').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.of){of=b.dataset.of;ord()}
+  if(b.dataset.ocx){const why=prompt('Lý do huỷ đơn '+b.dataset.ocx+' (khách sẽ thấy lý do này):','Không tìm được tài xế phù hợp');if(why==null)return;
+    let o;updOrder(b.dataset.ocx,x=>{x.cancel={t:Date.now(),why:why||'VC huỷ',by:'VC'};o=x});
+    if(o)updUser(o.uid,u=>{if(o.pay==='Ví VC'){u.pays.wallet+=o.total;u.pays.tx=[{t:Date.now(),x:'Hoàn tiền đơn huỷ '+o.id,a:o.total},...(u.pays.tx||[])]}(u.vouchers||[]).forEach(v=>{if(v.used===o.id)v.used=false})});
+    toast('Đã huỷ đơn');ord()}});
+$('pOrd').addEventListener('change',e=>{const id=e.target.dataset.asg;if(!id||!e.target.value)return;const d=drivers().find(x=>x.id===e.target.value);
+  updOrder(id,o=>{if(o.dId||o.cancel)return;o.dId=d.id;o.drv=[d.n,d.plate,d.ph,d.id];o.s=1;o.ts=[o.ts?.[0]||o.t,Date.now()]});toast('Đã gán '+d.n);ord()});
+
+// ===== Tài xế =====
+function drv(){
+  const D=drivers(),O=VC.orders();
+  $('pDrv').innerHTML=`<div class="card"><h2>Thêm tài xế</h2><div class="grid" style="align-items:end;margin-top:8px">
+    <div><label for="dn">Tên</label><input id="dn"></div><div><label for="dp">Số điện thoại</label><input id="dp" type="tel"></div>
+    <div><label for="dv">Loại xe</label><select id="dv">${Object.entries(VN).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div>
+    <div><label for="dpl">Biển số</label><input id="dpl" placeholder="59-X1 123.45"></div><button class="btn b1" id="dadd">Thêm</button></div><div class="err" id="de"></div></div>
+   <div class="card"><div class="scroll"><table class="tbl"><thead><tr><th>Tài xế</th><th>Xe</th><th>Trạng thái</th><th class="r">Chuyến</th><th class="r">Đánh giá</th><th class="r">Thu nhập</th><th></th></tr></thead><tbody>
+   ${D.map(d=>{const s=drvStats(d.id,O),act=O.filter(o=>o.dId===d.id&&(x=>x>=1&&x<4)(stage(o))).length;return `<tr><td><b>${esc(d.n)}</b><div class="small">${esc(showPh(d.ph))} · ${esc(d.id)}</div></td><td>${esc(VN[d.veh]||d.veh)}<div class="small">${esc(d.plate)}</div></td>
+     <td>${d.lock?'<span class="pill bad">Đã khoá</span>':d.on?'<span class="pill ok">Đang nhận đơn</span>':'<span class="pill">Nghỉ</span>'}${act?`<div class="small">${act} chuyến đang chạy</div>`:''}</td>
+     <td class="r">${s.trips}</td><td class="r">★ ${String(s.rate).replace('.',',')}</td><td class="r">${fmt(s.earn)}</td>
+     <td><button class="btn ${d.lock?'b2':'b3'} sm" data-lock="${d.id}">${d.lock?'Mở khoá':'Khoá'}</button></td></tr>`}).join('')}</tbody></table></div></div>`;
+}
+$('pDrv').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='dadd'){const n=$('dn').value.trim(),p=normPh($('dp').value),pl=$('dpl').value.trim(),D=drivers();
+    if(!n||!validPh(p)||!pl){$('de').textContent='Nhập tên, số điện thoại đúng và biển số.';return}
+    if(D.some(d=>d.ph===p)){$('de').textContent='Số này đã là tài xế.';return}
+    D.push({id:'D'+(Math.max(0,...D.map(d=>+d.id.slice(1)||0))+1),n,ph:p,plate:pl,veh:$('dv').value,on:false,lock:false});saveDrivers(D);toast('Đã thêm '+n);drv()}
+  if(b.dataset.lock){const D=drivers(),d=D.find(x=>x.id===b.dataset.lock);d.lock=!d.lock;if(d.lock)d.on=false;saveDrivers(D);drv()}});
+
+// ===== Khách hàng =====
+function cus(){
+  const U=Object.values(users()).sort((a,b)=>(b.biz?.st==='pending')-(a.biz?.st==='pending')||b.t-a.t),O=VC.orders();
+  $('pCus').innerHTML=`<div class="card"><div class="scroll"><table class="tbl"><thead><tr><th>Khách</th><th class="r">Đơn</th><th class="r">Đã chi</th><th class="r">Ví VC</th><th>Doanh nghiệp</th><th></th></tr></thead><tbody>
+   ${U.map(u=>{const mo=O.filter(o=>o.uid===u.ph),sp=mo.filter(o=>stage(o)===4).reduce((s,o)=>s+o.total,0),b=u.biz;
+    return `<tr><td><b>${esc(u.n)}</b>${u.lock?' <span class="pill bad">Đã khoá</span>':''}<div class="small">${esc(showPh(u.ph))}${u.email?' · '+esc(u.email):''}</div><div class="small">Từ ${day(u.t)} · mã ${esc(u.ref)}${u.refN?` · mời ${u.refN}`:''}</div></td>
+     <td class="r">${mo.length}</td><td class="r">${fmt(sp)}</td><td class="r">${fmt(u.pays?.wallet||0)}</td>
+     <td>${b?`<b>${esc(b.name)}</b><div class="small">MST ${esc(b.mst)} · ${esc(b.email)}</div>${b.st==='pending'?`<div class="chips" style="margin-top:4px"><button class="btn b1 sm" data-bz="ok" data-u="${u.ph}">Duyệt</button><button class="btn b3 sm" data-bz="no" data-u="${u.ph}">Từ chối</button></div>`:`<span class="pill ${b.st==='ok'?'ok':'bad'}">${b.st==='ok'?'Đã duyệt':'Đã từ chối'}</span>`}`:'<span class="small">–</span>'}</td>
+     <td><button class="btn ${u.lock?'b2':'b3'} sm" data-ul="${u.ph}">${u.lock?'Mở khoá':'Khoá'}</button></td></tr>`}).join('')||'<tr><td class="small" colspan="6">Chưa có khách nào đăng ký.</td></tr>'}</tbody></table></div></div>`;
+}
+$('pCus').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.bz){let why='';if(b.dataset.bz==='no'){why=prompt('Lý do từ chối (khách sẽ thấy):','Thông tin công ty chưa khớp với mã số thuế');if(why==null)return}
+    updUser(b.dataset.u,u=>{u.biz.st=b.dataset.bz;u.biz.why=why;u.inbox=[{t:Date.now(),ti:b.dataset.bz==='ok'?'Tài khoản doanh nghiệp đã được duyệt':'Đăng ký doanh nghiệp bị từ chối',b:b.dataset.bz==='ok'?'Bạn có thể chọn "Công nợ doanh nghiệp" khi thanh toán và nhận hoá đơn VAT tự động.':why,rd:false},...(u.inbox||[])]});cus();draw()}
+  if(b.dataset.ul){updUser(b.dataset.ul,u=>u.lock=!u.lock);cus()}});
+
+// ===== Khuyến mãi =====
+function pro(){
+  const P=promos(),O=VC.orders();
+  $('pPro').innerHTML=`<div class="card"><h2>Tạo mã mới</h2><div class="grid" style="margin-top:8px">
+    <div><label for="pc">Mã</label><input id="pc" style="text-transform:uppercase" placeholder="VD: TET2027"></div>
+    <div><label for="pt">Loại</label><select id="pt"><option value="amt">Giảm số tiền</option><option value="pct">Giảm phần trăm</option></select></div>
+    <div><label for="pv">Mức giảm (đ hoặc %)</label><input id="pv" type="number" min="0"></div><div><label for="pm">Giảm tối đa (đ, 0 = không giới hạn)</label><input id="pm" type="number" min="0" value="0"></div>
+    <div><label for="pmin">Đơn tối thiểu (đ)</label><input id="pmin" type="number" min="0" value="0"></div>
+    <div><label for="pvh">Áp dụng cho xe</label><select id="pvh"><option value="">Mọi loại xe</option><option value="bike">Chỉ xe máy</option><option value="truck">Xe van, xe tải</option></select></div>
+    <div><label for="pper">Lượt mỗi khách (0 = không giới hạn)</label><input id="pper" type="number" min="0" value="0"></div><div><label for="pto">Hết hạn (bỏ trống = không hạn)</label><input id="pto" type="date"></div>
+    <div style="grid-column:1/-1"><label for="pd">Mô tả cho khách</label><input id="pd" placeholder="VD: Giảm 15% đơn xe tải dịp Tết"></div>
+    <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="pf"> Chỉ đơn đầu tiên</label><label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="ppush"> Gửi thông báo cho khách</label></div>
+    <div class="err" id="pe2"></div><button class="btn b1" id="padd" style="margin-top:12px">Tạo mã</button></div>
+   <div class="card"><div class="scroll"><table class="tbl"><thead><tr><th>Mã</th><th>Điều kiện</th><th class="r">Đã dùng</th><th>Bật</th><th></th></tr></thead><tbody>
+   ${P.map((p,i)=>`<tr><td><b>${esc(p.code)}</b><div class="small">${esc(p.d||'')}</div></td><td class="small">${p.t==='pct'?p.v+'%':fmt(p.v)}${p.max?' · tối đa '+fmt(p.max):''}${p.min?' · đơn từ '+fmt(p.min):''}${p.veh?' · '+(p.veh==='bike'?'xe máy':'xe van, tải'):''}${p.first?' · đơn đầu':''}${p.per?` · ${p.per} lượt/khách`:''}${p.to?' · hạn '+esc(p.to):''}</td>
+    <td class="r">${O.filter(o=>o.promo===p.code&&!o.cancel).length}</td><td><input type="checkbox" data-pon="${i}"${p.on!==false?' checked':''} aria-label="Bật mã ${esc(p.code)}"></td><td><button class="btn b3 sm" data-pdel="${i}">Xoá</button></td></tr>`).join('')}</tbody></table></div></div>`;
+}
+$('pPro').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='padd'){const c=$('pc').value.trim().toUpperCase(),v=+$('pv').value,P=promos();
+    if(!/^[A-Z0-9]{3,15}$/.test(c)){$('pe2').textContent='Mã gồm 3–15 chữ cái không dấu hoặc số.';return}if(P.some(p=>p.code===c)){$('pe2').textContent='Mã đã tồn tại.';return}
+    if(!(v>0)||($('pt').value==='pct'&&v>100)){$('pe2').textContent='Mức giảm chưa đúng.';return}
+    P.unshift({code:c,t:$('pt').value,v,max:+$('pm').value||0,min:+$('pmin').value||0,veh:$('pvh').value,per:+$('pper').value||0,to:$('pto').value,first:$('pf').checked,push:$('ppush').checked,on:true,d:$('pd').value.trim()||`Giảm ${$('pt').value==='pct'?v+'%':fmt(v)}`});
+    savePromos(P);toast('Đã tạo mã '+c);pro()}
+  if(b.dataset.pdel){const P=promos();if(!confirm('Xoá mã '+P[+b.dataset.pdel].code+'?'))return;P.splice(+b.dataset.pdel,1);savePromos(P);pro()}});
+$('pPro').addEventListener('change',e=>{const i=e.target.dataset.pon;if(i==null)return;const P=promos();P[+i].on=e.target.checked;savePromos(P)});
+
+// ===== Khiếu nại =====
+function tks(){
+  const T=tickets(),O=VC.orders(),U=users();
+  $('pTk').innerHTML=`<div class="card">${T.map((t,i)=>{const o=O.find(x=>x.id===t.oid);return `<div class="tk"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>${esc(t.type)} · ${esc(t.id)}</b><span class="pill ${t.st==='Đã giải quyết'?'ok':t.st==='Mới'?'wait':''}">${esc(t.st)}</span></div>
+    <div class="small">${when(t.t)} · khách ${esc(U[t.uid]?.n||'')} ${esc(showPh(t.uid))} · đơn ${esc(t.oid)}${o?` (${esc(o.veh)}, ${fmt(o.total)}${o.drv?', tài xế '+esc(o.drv[0]):''}${o.ins?', có bảo hiểm '+fmt(o.val):''})`:''}</div>
+    <p style="margin:6px 0">${esc(t.text)}</p>${t.pic?`<img src="${esc(t.pic)}" alt="Ảnh khách gửi">`:''}
+    <div class="grid" style="margin-top:8px;align-items:end"><div style="grid-column:1/-1"><label for="rp${i}">Trả lời khách</label><textarea id="rp${i}">${esc(t.reply||'')}</textarea></div>
+     <div><label for="ts${i}">Trạng thái</label><select id="ts${i}">${['Mới','Đang xử lý','Đã giải quyết'].map(s=>`<option${s===t.st?' selected':''}>${s}</option>`).join('')}</select></div><button class="btn b1" data-tsv="${i}">Lưu và gửi</button></div></div>`}).join('')||'<p class="small" style="margin:0">Chưa có khiếu nại nào.</p>'}</div>`;
+}
+$('pTk').addEventListener('click',e=>{const i=e.target.closest('[data-tsv]')?.dataset.tsv;if(i==null)return;const T=tickets();T[+i].reply=$('rp'+i).value.trim();T[+i].st=$('ts'+i).value;saveTickets(T);toast('Đã lưu, khách sẽ nhận thông báo');tks();draw()});
+
+// Trang khác đổi dữ liệu → vẽ lại (trừ khi đang gõ)
+addEventListener('storage',()=>{if(sessionStorage.getItem('vc_adm_ok')&&tab!=='price'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))draw()});
+setInterval(()=>{if(sessionStorage.getItem('vc_adm_ok')&&(tab==='dash'||tab==='ord')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))draw()},4000);
+
+sessionStorage.getItem('vc_adm_ok')&&load('vc_admin',null)?open():gate();
 }
 </script>
 </body>
