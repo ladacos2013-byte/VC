@@ -58,7 +58,7 @@ a{color:var(--brand);font-weight:600}
     <h2>Xem thử giá</h2>
     <p class="hint">Cước một chuyến theo số km, chưa tính tuỳ chọn thêm.</p>
     <div class="grid" style="margin-bottom:8px"><div><label for="pkm">Quãng đường (km)</label><input id="pkm" type="number" inputmode="decimal" value="5" min="0"></div></div>
-    <div class="scroll"><table class="prev"><thead><tr><th>Xe</th><th>Giờ thường</th><th>Giờ cao điểm</th><th>Ghép đơn</th></tr></thead><tbody id="prev"></tbody></table></div>
+    <div class="scroll"><table class="prev"><thead><tr><th>Xe</th><th>Giờ thường</th><th>Giờ cao điểm</th><th>Ghép đơn</th><th>Thuê theo giờ</th></tr></thead><tbody id="prev"></tbody></table></div>
   </div>
   <div id="form" style="display:grid;gap:14px"></div>
   <div class="card hide" id="out">
@@ -85,9 +85,10 @@ let orig=null,cfg=null;
 const XE=['bike','van','t1','t2'];
 // Các nhóm ô: [đường dẫn trong bảng giá, nhãn, loại]
 const groups=()=>[
-  ...XE.filter(id=>cfg.xe[id]).map(id=>({t:cfg.xe[id].ten,h:'Cước = giá mở cửa (đã gồm số km đầu) + giá mỗi km tiếp theo.',f:[
+  ...XE.filter(id=>cfg.xe[id]).map(id=>({tid:id,t:cfg.xe[id].ten,h:'Cước = giá mở cửa (đã gồm số km đầu) + tiền các km tiếp theo. Có bậc giá km thì tính theo bậc, không có thì dùng một giá mỗi km.',f:[
     [`xe.${id}.giaMoCua`,'Giá mở cửa (đ)'],[`xe.${id}.kmMoCua`,'Số km đầu tính trong giá mở cửa'],[`xe.${id}.giaMoiKm`,'Giá mỗi km tiếp theo (đ)'],
-    [`xe.${id}.toiDaKg`,'Chở tối đa (kg)'],[`xe.${id}.phutDen`,'Tài xế đến sau khoảng (phút)'],[`xe.${id}.moTa`,'Mô tả hiện cho khách','t']]})),
+    [`xe.${id}.toiDaKg`,'Chở tối đa (kg)'],[`xe.${id}.phutDen`,'Tài xế đến sau khoảng (phút)'],[`xe.${id}.moTa`,'Mô tả hiện cho khách','t'],
+    [`xe.${id}.goiGio.gio`,'Gói thuê theo giờ: số giờ'],[`xe.${id}.goiGio.gia`,'Gói thuê theo giờ: giá (đ, 0 = không có gói)']]})),
   {t:'Giờ cao điểm',h:'Cước tăng thêm trong hai khung giờ này.',f:[['gioCaoDiem.tangPhanTram','Tăng thêm (%)'],['gioCaoDiem.sangTu','Sáng từ (giờ)'],['gioCaoDiem.sangDen','Sáng đến (giờ)'],['gioCaoDiem.chieuTu','Chiều từ (giờ)'],['gioCaoDiem.chieuDen','Chiều đến (giờ)']]},
   {t:'Ghép đơn',h:'Đặt trước giờ chốt thì giao trong ngày, sau giờ chốt giao sáng hôm sau.',f:[['ghepDon.giamPhanTram','Giảm cước (%)'],['ghepDon.gioChot','Giờ chốt nhận đơn trong ngày']]},
   {t:'Tuỳ chọn thêm',h:'Phần trăm tính trên cước chuyến.',f:[['tuyChon.hoaTocPhanTram','Giao hoả tốc (% cước)'],['tuyChon.hangDeVo','Hàng dễ vỡ (đ)'],['tuyChon.quayVePhanTram','Quay về điểm lấy (% cước)'],['tuyChon.bocXep','Bốc xếp, có người phụ (đ)'],['tuyChon.nguoiDiCung','Người đi cùng xe (đ)']]},
@@ -95,14 +96,24 @@ const groups=()=>[
   {t:'Thêm điểm giao',h:'Cộng cho mỗi điểm giao từ điểm thứ 2.',f:[['themDiemGiao.xeMay','Xe máy (đ / điểm)'],['themDiemGiao.xeKhac','Xe van, xe tải (đ / điểm)']]},
   {t:'Bảo hiểm hàng',h:'Phí tính theo giá trị hàng khách khai.',f:[['baoHiem.phanTram','Phí (% giá trị)'],['baoHiem.toiThieu','Phí tối thiểu (đ)'],['baoHiem.denToiDa','Đền tối đa (đ)']]}
 ];
+function kmCost(x,d){
+  if(d<=x.kmMoCua)return 0;const T=(x.bacKm||[]).filter(t=>t.gia>0);if(!T.length)return (d-x.kmMoCua)*x.giaMoiKm;
+  let c=0,from=x.kmMoCua;for(const t of T){const to=t.denKm>0?t.denKm:Infinity;if(to<=from)continue;c+=(Math.min(d,to)-from)*t.gia;from=to;if(d<=to)break}return c;
+}
 const get=(o,p)=>p.split('.').reduce((a,k)=>a?.[k],o);
-const set=(o,p,v)=>{const k=p.split('.'),l=k.pop();k.reduce((a,x)=>a[x],o)[l]=v};
+const set=(o,p,v)=>{const k=p.split('.'),l=k.pop();k.reduce((a,x)=>a[x]??(a[x]={}),o)[l]=v};
 
 function build(){
   $('form').innerHTML=groups().map(g=>`<div class="card"><h2>${esc(g.t)}</h2><p class="hint">${esc(g.h)}</p><div class="grid">${g.f.map(([p,l,t])=>
-    `<div><label for="f_${p}">${esc(l)}</label><input id="f_${p}" data-p="${p}" ${t?'':'type="number" inputmode="decimal" min="0"'} value="${esc(get(cfg,p))}"></div>`).join('')}</div></div>`).join('')+
+    `<div><label for="f_${p}">${esc(l)}</label><input id="f_${p}" data-p="${p}" ${t?'':'type="number" inputmode="decimal" min="0"'} value="${esc(get(cfg,p)??'')}"></div>`).join('')}</div>${g.tid?`<h3 style="font-size:16px;margin:16px 0 4px">Bậc giá theo km</h3><p class="hint">Mỗi bậc: tính đến km thứ mấy và giá mỗi km. Bậc cuối để trống "đến km" nghĩa là áp dụng từ đó trở đi. Không có bậc nào thì dùng "Giá mỗi km tiếp theo".</p><div id="tier_${g.tid}"></div><button class="btn b2" data-tadd="${g.tid}">+ Thêm bậc</button>`:''}</div>`).join('')+
    `<div class="card"><h2>Bác tài hỗ trợ bê vác</h2><p class="hint">Các mức khối lượng khách chọn, theo thứ tự từ nhẹ đến nặng.</p><div id="bv"></div><button class="btn b2" id="bvAdd">+ Thêm mức</button></div>`;
-  bvBuild();mark();preview();
+  bvBuild();XE.forEach(tierBuild);mark();preview();
+}
+function tierBuild(id){
+  const x=cfg.xe[id],el=$('tier_'+id);if(!x||!el)return;x.bacKm=x.bacKm||[];let from=x.kmMoCua;
+  el.innerHTML=x.bacKm.map((t,i)=>{const lab=`Từ km ${Math.floor(from)+1}`;from=t.denKm>0?t.denKm:from;return `<div class="row"><div><label for="td_${id}${i}">${lab} đến km (trống = trở đi)</label><input id="td_${id}${i}" data-tier="${id}" data-i="${i}" data-k="denKm" type="number" inputmode="numeric" min="0" value="${t.denKm>0?esc(t.denKm):''}"></div>
+    <div><label for="tg_${id}${i}">Giá mỗi km (đ)</label><input id="tg_${id}${i}" data-tier="${id}" data-i="${i}" data-k="gia" type="number" inputmode="numeric" min="0" value="${esc(t.gia)}"></div>
+    <button class="x" data-tdel="${id}" data-i="${i}" aria-label="Xoá bậc ${i+1}">×</button></div>`}).join('');
 }
 function bvBuild(){
   $('bv').innerHTML=cfg.beVac.map((b,i)=>`<div class="row"><div><label for="bvt${i}">Mức ${i+1}</label><input id="bvt${i}" data-bv="${i}" data-k="ten" value="${esc(b.ten)}"></div>
@@ -114,19 +125,23 @@ function mark(){
   document.querySelectorAll('[data-p]').forEach(i=>{const c=String(get(cfg,i.dataset.p))!==String(get(orig,i.dataset.p));i.classList.toggle('chg',c);n+=c});
   document.querySelectorAll('[data-bv]').forEach(i=>{const o=orig.beVac[i.dataset.bv],c=!o||String(o[i.dataset.k])!==String(cfg.beVac[i.dataset.bv][i.dataset.k]);i.classList.toggle('chg',c);n+=c});
   if(cfg.beVac.length!==orig.beVac.length)n++;
+  XE.forEach(id=>{if(cfg.xe[id]&&JSON.stringify(cfg.xe[id].bacKm||[])!==JSON.stringify(orig.xe[id]?.bacKm||[]))n++});
   $('stat').textContent=n?`${n} thay đổi chưa lưu`:'Chưa có thay đổi';
-  try{localStorage.setItem('vc_admin_draft',JSON.stringify(cfg))}catch(e){}
+  try{localStorage.setItem('vc_admin_draft',JSON.stringify({base:JSON.stringify(orig),cfg}))}catch(e){}
 }
 function preview(){
   const d=+$('pkm').value||0,g=cfg.gioCaoDiem;
-  $('prev').innerHTML=XE.filter(id=>cfg.xe[id]).map(id=>{const x=cfg.xe[id],p=x.giaMoCua+Math.max(0,d-x.kmMoCua)*x.giaMoiKm;
-    return `<tr><td>${esc(x.ten)}</td><td>${fmt(p)}</td><td>${fmt(p*(1+g.tangPhanTram/100))}</td><td>${fmt(p*(1-cfg.ghepDon.giamPhanTram/100))}</td></tr>`}).join('');
+  $('prev').innerHTML=XE.filter(id=>cfg.xe[id]).map(id=>{const x=cfg.xe[id],p=x.giaMoCua+kmCost(x,d);
+    return `<tr><td>${esc(x.ten)}</td><td>${fmt(p)}</td><td>${fmt(p*(1+g.tangPhanTram/100))}</td><td>${fmt(p*(1-cfg.ghepDon.giamPhanTram/100))}</td><td>${x.goiGio&&x.goiGio.gia>0?fmt(x.goiGio.gia)+' / '+x.goiGio.gio+' giờ':'–'}</td></tr>`}).join('');
 }
 $('form').addEventListener('input',e=>{const t=e.target;
   if(t.dataset.p){set(cfg,t.dataset.p,t.type==='number'?(t.value===''?0:+t.value):t.value)}
+  else if(t.dataset.tier){const x=cfg.xe[t.dataset.tier];x.bacKm[+t.dataset.i][t.dataset.k]=+t.value||0;if(t.dataset.k==='denKm')tierBuild(t.dataset.tier),$(t.id).focus()}
   else if(t.dataset.bv){cfg.beVac[+t.dataset.bv][t.dataset.k]=t.dataset.k==='gia'?+t.value||0:t.value}
   mark();preview();$('out').classList.add('hide')});
 $('form').addEventListener('click',e=>{
+  const ta=e.target.dataset.tadd;if(ta){const x=cfg.xe[ta];x.bacKm=x.bacKm||[];x.bacKm.push({denKm:0,gia:x.giaMoiKm});tierBuild(ta);mark();preview()}
+  if(e.target.dataset.tdel){cfg.xe[e.target.dataset.tdel].bacKm.splice(+e.target.dataset.i,1);tierBuild(e.target.dataset.tdel);mark();preview()}
   if(e.target.id==='bvAdd'){cfg.beVac.push({ten:'',gia:0});bvBuild();mark();$('bvt'+(cfg.beVac.length-1)).focus()}
   const d=e.target.closest('[data-del]');if(d){cfg.beVac.splice(+d.dataset.del,1);bvBuild();mark()}});
 $('pkm').addEventListener('input',preview);
@@ -140,7 +155,7 @@ $('copy').addEventListener('click',async()=>{
 
 fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
   orig=j;let d=null;try{d=JSON.parse(localStorage.getItem('vc_admin_draft'))}catch(e){}
-  cfg=d&&d.xe?d:structuredClone(j);build();
+  cfg=d&&d.cfg&&d.base===JSON.stringify(j)?d.cfg:structuredClone(j);build(); // bản nháp chỉ dùng khi bảng giá trên GitHub chưa đổi
 }).catch(()=>{$('stat').textContent='Không tải được gia-cuoc.json. Mở trang này từ link GitHub Pages của app.'});
 }
 </script>
