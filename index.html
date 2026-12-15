@@ -69,10 +69,6 @@ nav button.on{color:var(--brand);font-weight:700}
 .hide{display:none!important}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .g3 label{margin-top:6px;font-size:13px;line-height:1.3;min-height:2.6em}
-.boBox{border:2px solid var(--brand);border-radius:14px;padding:12px 14px;margin-top:12px;background:var(--brand2)}
-.boBox .big{font-size:22px;font-weight:800;color:var(--brand)}
-:root[data-theme=dark] .boBox .big{color:#4cc2ff}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .boBox .big{color:#4cc2ff}}
 @media(max-width:480px){.g3{grid-template-columns:minmax(0,1fr)}.g3 label{min-height:0}}
 .sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 label.addBtn{display:grid;place-items:center;cursor:pointer}
@@ -87,7 +83,6 @@ label.addBtn{display:grid;place-items:center;cursor:pointer}
 .stars{display:flex;gap:4px}
 .stars button{background:none;border:0;font-size:34px;line-height:1;width:48px;height:48px;color:var(--line)}
 .stars button.on{color:#f5a623}
-.boBox ul{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--mute)}
 .row{display:flex;justify-content:space-between;gap:10px;padding:4px 0}
 .row.t{font-weight:800;font-size:18px;border-top:1px dashed var(--line);margin-top:6px;padding-top:10px}
 .mute{color:var(--mute);font-size:14px}
@@ -175,12 +170,6 @@ label.addBtn{display:grid;place-items:center;cursor:pointer}
   <div class="card">
     <h2>Tuỳ chọn thêm</h2>
     <div class="opts" id="opts"></div>
-    <div class="boBox" id="boBox">
-      <div class="row" style="padding:0"><b>Bo cho tài xế</b><span class="mute">100% tiền bo cho tài xế</span></div>
-      <div id="boWhy"></div>
-      <div class="chips" id="boChips"></div>
-      <input id="boOwn" class="hide" type="number" inputmode="numeric" min="0" placeholder="Nhập số tiền bo" style="margin-top:8px">
-    </div>
     <label for="val">Giá trị hàng hoá</label>
     <input id="val" type="number" inputmode="numeric" min="0" placeholder="Ví dụ: 5000000">
     <label class="opt" style="margin:0;color:inherit"><span>Bảo hiểm hàng hoá<small>Phí 0,5% giá trị (tối thiểu 5.000 đ). Hư hỏng, mất hàng được đền theo giá trị khai báo, tối đa 30 triệu đ.</small></span><input type="checkbox" id="ins"></label>
@@ -340,7 +329,7 @@ function icon(id){
   const L=id==='van'?30:id==='t1'?34:38;
   return `<rect x="2" y="${id==='van'?12:6}" width="${L}" height="${id==='van'?18:24}" rx="3" fill="#0078d4"/><path d="M${L+3} 14h8l9 8v8h-17z" fill="#7fbff0"/><circle cx="12" cy="32" r="5" fill="currentColor"/><circle cx="44" cy="32" r="5" fill="currentColor"/>`;
 }
-// Gợi ý tiền bo theo công bê vác (số liệu MẪU, chỉnh lại khi có giá thật)
+// Khối lượng ước theo loại xe khi khách chưa nhập
 const GUESS_KG={bike:5,van:100,t1:300,t2:600};
 // Phí hạ hàng và bê vào kho (số liệu MẪU): phí theo xe + theo khối lượng + quãng bê + số kiện
 const KHO_BASE={bike:0,van:40000,t1:80000,t2:120000};
@@ -351,47 +340,15 @@ function khoFee(){
   return {t:Math.round(t/5000)*5000,kg,guess:!kgIn,n,far};
 }
 function khoNote(){const k=khoFee();return `Tài xế hạ hàng khỏi xe, bê vào kho và xếp gọn. Ước tính ${fmt(k.t)} cho khoảng ${k.kg} kg${k.guess?' (ước theo loại xe, nhập khối lượng để tính đúng)':''}, ${k.n} kiện${k.far?', bê xa '+['','20–50','50–100','trên 100'][k.far]+' m':''}.`}
-function boSuggest(){
-  let kg=parseFloat($('kg').value)||0;const guess=!kg;if(!kg)kg=GUESS_KG[st.veh];
-  const n=Math.max(1,parseInt($('pcs').value)||1),far=+$('far').value,fl=+$('floor').value,u=Math.max(1,Math.ceil(kg/50));
-  let t=0;const why=[];
-  if(fl){t+=fl*10000*u;why.push(`Bê lên ${fl===5?'tầng 5 trở lên':'tầng '+fl} không thang máy`)}
-  const paid=st.opt.kho&&st.veh!=='bike';
-  if(far&&!paid){t+=far*5000*u;why.push(`Bê xa ${['','20–50','50–100','trên 100'][far]} m từ chỗ đỗ xe`)}
-  if(n>5&&!paid){t+=(n-5)*2000;why.push(`${n} kiện, phải đi nhiều lượt`)}
-  if(paid&&(far||n>5))why.push('Phần bê xa, nhiều kiện đã tính trong phí bê vào kho');
-  if(kg>=100&&(fl||(far&&!paid))){t+=20000;why.push(`Hàng nặng khoảng ${kg} kg${guess?' (ước theo loại xe)':''}`)}
-  t=Math.round(t/5000)*5000;
-  return {t,why,heavy:kg>=100&&(fl>=2||far>=2)};
-}
-function boAmount(){
-  const s=boSuggest().t;
-  if(st.bo==='none')return 0;
-  if(st.bo==='own')return Math.max(0,+$('boOwn').value||0);
-  if(st.bo==='plus')return s+10000;
-  return s;
-}
-function boRender(){
-  const b=boSuggest();
-  if(!st.boUser||(!b.t&&(st.bo==='auto'||st.bo==='plus')))st.bo=b.t?'auto':'none'; // chưa tự chọn thì theo gợi ý
-  $('boWhy').innerHTML=b.t?`<div class="big">VC gợi ý ${fmt(b.t)}</div><ul>${b.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`+
-    (b.heavy&&st.veh!=='bike'&&!st.opt.lift?'<p class="mute" style="margin:6px 0 0"><b>Mẹo:</b> hàng nặng, bê xa hoặc lên cao, nên chọn thêm <b>Bốc xếp</b> để có người phụ, đỡ vất vả và nhanh hơn.</p>':'')
-    :`<p class="mute" style="margin:6px 0 0">${st.opt.kho&&st.veh!=='bike'?'Công hạ hàng, bê vào kho đã tính trong phí dịch vụ: không cần bo thêm.':'Hàng nhẹ, giao tận nơi dễ dàng: không cần bo.'} Bạn vẫn có thể bo nếu muốn.</p>`;
-  const ch=b.t?[['auto','Theo gợi ý '+fmt(b.t)],['plus',fmt(b.t+10000)],['none','Không bo'],['own','Số khác']]:[['none','Không bo'],['own','Tự nhập']];
-  $('boChips').innerHTML=ch.map(c=>`<button class="chip${st.bo===c[0]?' on':''}" data-bo="${c[0]}">${c[1]}</button>`).join('');
-  $('boOwn').classList.toggle('hide',st.bo!=='own');
-}
 function calc(){
   const k=km();if(!k) return null;const v=VEH.find(v=>v.id===st.veh),ship=price(v,k.d);
   const lines=[[`Cước ${v.n.toLowerCase()} (${String(k.d).replace('.',',')} km)`,ship]];
   for(const o of OPTS) if(st.opt[o.id]) lines.push([o.n,o.p(ship)]);
   if(k.n>1) lines.push([`Thêm ${k.n-1} điểm giao`,(k.n-1)*(v.id==='bike'?8000:30000)]);
   const val=+$('val').value||0;if($('ins').checked&&val) lines.push([`Bảo hiểm hàng (giá trị ${fmt(Math.min(val,30000000))})`,Math.max(5000,Math.min(val,30000000)*0.005)]);
-  const bo=boAmount();if(bo) lines.push(['Bo tài xế',bo]);
   return {k,v,lines,total:lines.reduce((s,l)=>s+vnd(l[1]),0)};
 }
 function bill(){
-  boRender();
   const c=calc(),ok=c&&$('from').value.trim()&&$('to').value.trim()&&!(st.when==='later'&&!atTime());
   $('bill').innerHTML=c?c.lines.map(l=>`<div class="row"><span>${esc(l[0])}</span><span>${fmt(l[1])}</span></div>`).join('')+
    (+$('cod').value>0?`<div class="row mute"><span>Thu hộ của người nhận</span><span>${fmt(+$('cod').value)}</span></div>`:'')+
@@ -443,7 +400,7 @@ function book(){
   const c=calc();if(!c) return;
   const ds=drops(),o={id:'VC'+String(Date.now()).slice(-6),t:Date.now(),at:atTime(),from:$('from').value.trim(),to:ds.join(' → '),drops:ds,
     otp:ds.map(()=>String(1000+Math.floor(Math.random()*9000))),pics:st.pics.slice(),val:+$('val').value||0,ins:$('ins').checked,what:$('what').value.trim()||'Hàng hoá',
-    veh:c.v.n,km:c.k.d,total:c.total,cod:+$('cod').value||0,note:$('note').value.trim(),pay:$('pay').value,bo:boAmount(),drv:DRIVERS[Date.now()%3]};
+    veh:c.v.n,km:c.k.d,total:c.total,cod:+$('cod').value||0,note:$('note').value.trim(),pay:$('pay').value,drv:DRIVERS[Date.now()%3]};
   st.pics=[];thumbs();orders.unshift(o);saveOrders();track(o.id);toast(o.at?'Đã hẹn đơn '+o.id:'Đã đặt đơn '+o.id);
 }
 function track(id){
@@ -493,9 +450,8 @@ function list(){
 }
 
 // Sự kiện
-$('boOwn').addEventListener('input',bill);$('pcs').addEventListener('input',render);
+$('pcs').addEventListener('input',render);
 ['far','floor'].forEach(i=>$(i).addEventListener('change',render));
-$('boChips').addEventListener('click',e=>{const b=e.target.closest('[data-bo]');if(b){st.bo=b.dataset.bo;st.boUser=true;bill();if(st.bo==='own')$('boOwn').focus()}});
 ['from','to','what','kg','cod'].forEach(i=>$(i).addEventListener('input',()=>{if(i==='what'||i==='kg')st.auto=true;render()}));
 $('veh').addEventListener('click',e=>{const b=e.target.closest('.v');if(b){st.veh=b.dataset.id;st.auto=false;render()}});
 $('opts').addEventListener('change',e=>{const c=e.target.dataset.o;if(c){st.opt[c]=e.target.checked;render()}});
