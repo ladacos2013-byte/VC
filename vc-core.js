@@ -1,0 +1,115 @@
+// Phần dùng chung cho app khách (index.html), app tài xế (driver.html) và trang quản lý (admin.html).
+// Bản chạy thử chưa có máy chủ: mọi dữ liệu nằm trong bộ nhớ trình duyệt (localStorage).
+// Vì vậy 3 trang chỉ thấy dữ liệu của nhau khi mở trên CÙNG một trình duyệt, cùng địa chỉ web.
+window.VC=(()=>{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const vnd=n=>Math.round(n/1000)*1000;
+const fmt=n=>(n<0?'−':'')+vnd(Math.abs(n)).toLocaleString('vi-VN')+' đ';
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+const K={orders:'vc_orders',users:'vc_users',sess:'vc_session',promos:'vc_promos',drivers:'vc_drivers',tickets:'vc_tickets',set:'vc_settings',seen:'vc_seen',dev:'vc_dev',dsess:'vc_driver_session'};
+const FEE=0.2; // VC giữ 20% phí giao, tài xế nhận 80% và 100% tiền bo (số MẪU)
+const VERSION='2.0.0';
+
+// Trạng thái đơn
+const STEPS=['Đang tìm tài xế','Tài xế đang đến lấy hàng','Đã lấy hàng','Đang giao','Giao thành công'];
+const SIM=4000; // chế độ tài xế mô phỏng: mỗi bước 4 giây
+// -2 đã huỷ · -1 đã hẹn, chưa tới giờ · 0..4 theo STEPS
+function stage(o){
+  if(o.cancel)return -2;
+  if(o.manual){const s=o.s||0;return s===0&&o.at&&Date.now()<o.at?-1:s}
+  const s0=o.at||o.t;if(Date.now()<s0)return -1;return Math.min(4,Math.floor((Date.now()-s0)/SIM));
+}
+const pad=n=>String(n).padStart(2,'0');
+const when=t=>{const d=new Date(t);return `${pad(d.getHours())}:${pad(d.getMinutes())} ngày ${pad(d.getDate())}/${pad(d.getMonth()+1)}`};
+const day=t=>{const d=new Date(t);return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`};
+const stepName=(o,i)=>o.pool&&i===0?'Đang ghép với đơn cùng hướng':STEPS[i];
+const label=o=>{const s=stage(o);return s===-2?'Đã huỷ':s<0?'Đã hẹn lấy lúc '+when(o.at):stepName(o,s)};
+
+// Đơn hàng: luôn đọc lại trước khi ghi để không đè thay đổi của trang khác (app tài xế, admin)
+const orders=()=>load(K.orders,[]);
+function saveOrders(a){if(save(K.orders,a))return true;a.slice(5).forEach(o=>{delete o.pics;delete o.pp;delete o.dp});return save(K.orders,a)}
+function updOrder(id,fn){const a=orders(),o=a.find(x=>x.id===id);if(o)fn(o);saveOrders(a);return a}
+
+// Người dùng (khách hàng), lưu theo số điện thoại
+const users=()=>load(K.users,{});
+function updUser(ph,fn){const a=users();if(!a[ph])return null;fn(a[ph]);save(K.users,a);return a[ph]}
+function putUser(u){const a=users();a[u.ph]=u;save(K.users,a)}
+function delUser(ph){const a=users();delete a[ph];save(K.users,a)}
+
+// Tài xế mẫu
+const DRV0=[
+  {id:'D1',n:'Minh',ph:'0901000001',plate:'59-X1 234.56',veh:'bike',on:true,lock:false},
+  {id:'D2',n:'Hùng',ph:'0901000002',plate:'51-H2 118.09',veh:'van',on:true,lock:false},
+  {id:'D3',n:'Lan',ph:'0901000003',plate:'59-T3 667.21',veh:'t1',on:true,lock:false},
+  {id:'D4',n:'Tuấn',ph:'0901000004',plate:'51-D4 902.33',veh:'t2',on:true,lock:false}];
+function drivers(){const d=load(K.drivers,null);if(d)return d;save(K.drivers,DRV0);return structuredClone(DRV0)}
+const saveDrivers=a=>save(K.drivers,a);
+function drvStats(id,list){
+  const mine=(list||orders()).filter(o=>o.drv&&o.drv[3]===id&&stage(o)===4),r=mine.filter(o=>o.rate);
+  return {trips:mine.length,rate:r.length?Math.round(r.reduce((s,o)=>s+o.rate.star,0)/r.length*10)/10:5,
+    earn:mine.reduce((s,o)=>s+earn(o),0)};
+}
+const earn=o=>vnd((o.total+(o.disc||0))*(1-FEE))+((o.rate&&o.rate.tip)||0); // tài xế nhận theo giá trước khuyến mãi, VC chịu phần giảm giá
+
+// Khuyến mãi mẫu
+const PROMO0=[
+  {code:'VCMOI',t:'pct',v:20,max:30000,min:0,first:true,on:true,d:'Giảm 20% đơn đầu tiên, tối đa 30.000 đ'},
+  {code:'GIAM10K',t:'amt',v:10000,min:50000,on:true,per:3,d:'Giảm 10.000 đ cho đơn từ 50.000 đ, mỗi khách 3 lần'},
+  {code:'XETAI50',t:'amt',v:50000,min:300000,veh:'truck',on:true,d:'Giảm 50.000 đ cho xe van, xe tải, đơn từ 300.000 đ'}];
+function promos(){const p=load(K.promos,null);if(p)return p;save(K.promos,PROMO0);return structuredClone(PROMO0)}
+const savePromos=a=>save(K.promos,a);
+// Tìm mã: ưu tiên mã riêng của khách (quà giới thiệu, đổi điểm), sau đó mã chung
+function findPromo(code,u){
+  code=String(code||'').trim().toUpperCase();if(!code)return null;
+  const vi=u?(u.vouchers||[]).findIndex(v=>v.code===code&&!v.used):-1;
+  if(vi>=0)return {...u.vouchers[vi],vi};
+  const p=promos().find(p=>p.code===code);return p?{...p}:null;
+}
+function promoDisc(p,sub,vid,uOrders){
+  if(!p)return {msg:'Mã không đúng hoặc không tồn tại'};
+  if(p.on===false)return {msg:'Mã đã ngừng áp dụng'};
+  if(p.to&&Date.now()>new Date(p.to+'T23:59:59').getTime())return {msg:'Mã đã hết hạn'};
+  const used=(uOrders||[]).filter(o=>!o.cancel);
+  if(p.first&&used.length)return {msg:'Mã chỉ dùng cho đơn đầu tiên'};
+  if(p.veh==='truck'&&vid==='bike')return {msg:'Mã chỉ dùng cho xe van, xe tải'};
+  if(p.veh==='bike'&&vid!=='bike')return {msg:'Mã chỉ dùng cho xe máy'};
+  if(sub<(p.min||0))return {msg:`Đơn từ ${fmt(p.min)} mới dùng được mã này`};
+  if(p.per&&p.vi==null&&used.filter(o=>o.promo===p.code).length>=p.per)return {msg:'Bạn đã dùng hết lượt của mã này'};
+  let d=p.t==='pct'?sub*p.v/100:p.v;if(p.max)d=Math.min(d,p.max);d=Math.min(d,sub);
+  return {d:vnd(d),p};
+}
+
+// Khiếu nại, hỗ trợ
+const tickets=()=>load(K.tickets,[]);
+const saveTickets=a=>save(K.tickets,a);
+
+// Cài đặt trên máy này
+const SET0={notiOrder:true,notiPromo:true,sound:true,lang:'vi',theme:'auto',defVeh:'auto',sim:true};
+const settings=()=>({...SET0,...load(K.set,{})});
+function setSetting(k,v){const s=settings();s[k]=v;save(K.set,s)}
+function applyTheme(){const t=settings().theme;if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t}
+
+// Số điện thoại Việt Nam
+function normPh(s){let d=String(s||'').replace(/\D/g,'');if(d.startsWith('84')&&d.length===11)d='0'+d.slice(2);return d}
+const validPh=s=>/^0[35789]\d{8}$/.test(normPh(s));
+const showPh=s=>normPh(s).replace(/^(\d{4})(\d{3})(\d{3})$/,'$1 $2 $3');
+
+// Thu nhỏ ảnh trước khi lưu
+function shrink(file,max=480){return new Promise(res=>{const img=new Image(),u=URL.createObjectURL(file);
+  img.onload=()=>{const k=Math.min(1,max/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.6))};
+  img.onerror=()=>{URL.revokeObjectURL(u);res(null)};img.src=u})}
+
+function toast(t,ms=2400){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),ms)}
+const otp6=()=>String(Math.floor(100000+Math.random()*900000));
+function dev(){let d=load(K.dev,null);if(!d){d='M'+Math.random().toString(36).slice(2,10);save(K.dev,d)}return d}
+function devName(){const u=navigator.userAgent;
+  const os=/iPhone|iPad/.test(u)?(/iPad/.test(u)?'iPad':'iPhone'):/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Mac/.test(u)?'Mac':/Linux/.test(u)?'Linux':'Thiết bị';
+  const br=/Edg\//.test(u)?'Edge':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'Trình duyệt';
+  return os+' · '+br}
+
+return {$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
+  drivers,saveDrivers,drvStats,earn,promos,savePromos,findPromo,promoDisc,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
+})();
