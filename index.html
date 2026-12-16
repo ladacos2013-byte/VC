@@ -475,7 +475,7 @@ function render(){
   if(st.mode==='hour'){const v=VEH.find(v=>v.id===st.veh),P=v.pkg,ex=P.giaMoiGioThem||0,h=hrsOf(v);
     $('hrs').innerHTML=Array.from({length:ex?10:1},(_,i)=>P.gio+i).map(n=>`<option value="${n}"${n===h?' selected':''}>${n} giờ · ${fmt(P.gia+(n-P.gio)*ex)}</option>`).join('');
     pn.innerHTML=`<span><b>Gói ${P.gio} giờ ${fmt(P.gia)}</b>${ex?`, mỗi giờ thêm <b>${fmt(ex)}</b>`:''}. Xe và tài xế phục vụ bạn suốt thời gian thuê, đi nhiều điểm không tính thêm phí điểm giao, không tăng giờ cao điểm.${ex?` Giờ thuê tính từ lúc tài xế đến điểm lấy hàng. Dùng quá giờ đã đặt (cho phép trễ ${GRACE()} phút) tính thêm ${fmt(ex)} mỗi giờ, trả tiền mặt cho tài xế khi xong.`:''}</span>`}
-  if(st.mode==='pool')pn.innerHTML=`<span><b>Ghép đơn:</b> tài xế gom nhiều đơn cùng hướng nên rẻ hơn. Hàng đến <b>${poolDay()}</b>. Đặt trước ${CFG.ghepDon.gioChot} giờ để nhận trong ngày. Không tính phụ phí giờ cao điểm. Không dùng được giao hoả tốc. Giao trễ quá hạn ${VC.LATE_MIN} phút, VC tặng bạn mã giảm 20.000 đ.</span>`;
+  if(st.mode==='pool')pn.innerHTML=`<span><b>Ghép đơn:</b> tài xế gom nhiều đơn cùng hướng nên rẻ hơn. Hàng đến <b>${poolDay()}</b>. Đặt trước ${CFG.ghepDon.gioChot} giờ để nhận trong ngày. Không tính phụ phí giờ cao điểm. Không dùng được giao hoả tốc. Giao trễ từ ${VC.LATE_MIN} phút, VC tự tặng bạn mã giảm giá 20.000 đ.</span>`;
   bill();
 }
 function icon(id){
@@ -536,7 +536,7 @@ function bill(){
    `<div class="row t"><span>Tổng phí giao</span><span>${fmt(c.total)}</span></div>
    <p class="mute" style="margin:4px 0 0;font-size:13px">${st.mode==='hour'?'Nếu người nhận không nhận hàng, tài xế chở hàng về trong thời gian thuê, không tính cước chiều về.':(r=>multiDrop()?`Nếu có điểm không nhận hàng, tài xế giao tiếp các điểm còn lại rồi mang hàng về. Bạn trả cước chiều về ${fmt(r.fee)} (${String(r.km).replace('.',',')} km từ điểm giao cuối về điểm lấy), một lần cho cả đơn.`:`Nếu người nhận không nhận hàng, tài xế mang hàng về và bạn trả cước chiều về ${fmt(r.fee)}.`)(retCalc(c))}</p>
    <div class="promise"><div>${ICK}<span><b>Giá đã chốt, không phát sinh</b> khi kẹt xe, đi đường vòng hay chờ đèn đỏ.</span></div>
-   ${(e=>e?`<div>${ICT}<span><b>Giao trước ${VC.dueTxt(e)}</b>${st.mode==='pool'?' (hạn ghép đơn)':atTime()?' theo giờ hẹn':''}. Trễ quá ${VC.LATE_MIN} phút, VC tự tặng bạn mã giảm 20.000 đ.</span></div>`:'')(etaPromise(c))}</div>`:'<p class="mute" style="margin:0">Nhập điểm lấy và điểm giao để xem giá.</p>';
+   ${(e=>e?`<div>${ICT}<span><b>Giao trước ${VC.dueTxt(e)}</b>${st.mode==='pool'?' (hạn ghép đơn)':atTime()?' theo giờ hẹn':''}. Trễ từ ${VC.LATE_MIN} phút, VC tự tặng bạn mã giảm giá 20.000 đ.</span></div>`:'')(etaPromise(c))}</div>`:'<p class="mute" style="margin:0">Nhập điểm lấy và điểm giao để xem giá.</p>';
   $('promoErr').textContent=c&&c.perr?c.perr:'';
   $('promoGo').textContent=st.promo&&c&&!c.perr?'Bỏ mã':'Áp dụng';
   $('promo').value=st.promo||$('promo').value;
@@ -1318,7 +1318,7 @@ function watch(){
   }
   // Trễ quá hạn: tự tặng mã xin lỗi, khách không cần khiếu nại
   for(const o of orders.filter(o=>o.uid===u.ph&&o.eta&&!o.lateGift&&VC.delivered(o))){const d=VC.doneAt(o);
-    if(d&&d>o.eta+VC.LATE_MIN*60000){const late=Math.round((d-o.eta)/60000),G=VC.LATE_GIFT;
+    if(d&&d>=o.eta+VC.LATE_MIN*60000){const late=Math.round((d-o.eta)/60000),G=VC.LATE_GIFT;
       orders=updOrder(o.id,x=>{x.lateGift=G.code});updUser(u.ph,x=>{x.vouchers=[...(x.vouchers||[]),{...G,d:`Xin lỗi vì đơn ${o.id} giao trễ ${late} phút: giảm 20.000 đ`}]});
       notify(u,`Xin lỗi vì đơn ${o.id} giao trễ`,`Đơn giao trễ ${late} phút so với hẹn. VC tặng bạn mã ${G.code} giảm 20.000 đ cho đơn sau.`,'order');promoChips()}}
   for(const t of tickets().filter(t=>t.uid===u.ph&&t.reply)){const k='t'+t.id+t.reply.length;if(!sn[k]){sn[k]=1;ch=true;notify(u,`VC đã trả lời yêu cầu ${t.id}`,t.reply,'order')}}
