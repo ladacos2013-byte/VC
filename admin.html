@@ -287,14 +287,15 @@ const stPill=o=>{const s=stage(o);return `<span class="pill ${s===-2?'bad':s===4
 function dash(){
   const O=VC.orders(),t0=new Date().setHours(0,0,0,0),U=Object.values(users()),D=drivers();
   const ok=O.filter(o=>stage(o)===4),today=O.filter(o=>o.t>=t0),w=O.filter(o=>o.t>=t0-6*864e5);
-  const gmv=a=>a.reduce((s,o)=>s+o.total,0),rev=a=>a.reduce((s,o)=>s+vnd((o.total+(o.disc||0))*FEE)-(o.disc||0),0);
+  // Phí giao = khách trả (cả cước chiều về, quá giờ). VC thu về = phí giao − phần tài xế hưởng (không tính bo)
+  const gmv=a=>a.reduce((s,o)=>{const m=VC.money(o);return s+o.total+m.rf+m.ot},0),rev=a=>a.reduce((s,o)=>{const m=VC.money(o);return s+o.total+m.rf+m.ot-m.fee-m.cd},0);
   const okw=w.filter(o=>stage(o)===4),cx=w.filter(o=>o.cancel).length;
   const days=[...Array(7)].map((_,i)=>{const a=t0-(6-i)*864e5,b=a+864e5,d=new Date(a);const L=ok.filter(o=>o.t>=a&&o.t<b);return {k:`${pad(d.getDate())}/${pad(d.getMonth()+1)}`,v:gmv(L),n:L.length}});
   $('pDash').innerHTML=`<div class="kpis">
-    <div class="kpi"><p>Đơn hôm nay</p><b>${today.length}</b><span class="small">${today.filter(o=>stage(o)===4).length} đã giao</span></div>
+    <div class="kpi"><p>Đơn hôm nay</p><b>${today.length}</b><span class="small">${today.filter(VC.delivered).length} đã giao${(n=>n?` · ${n} hoàn hàng`:'')(today.filter(o=>stage(o)===4&&o.ret).length)}</span></div>
     <div class="kpi"><p>Đang chạy</p><b>${O.filter(o=>{const s=stage(o);return s>=0&&s<4}).length}</b><span class="small">${O.filter(o=>o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0).length} chờ tài xế</span></div>
-    <div class="kpi"><p>Phí giao 7 ngày</p><b>${fmt(gmv(okw))}</b><span class="small">${okw.length} đơn đã giao</span></div>
-    <div class="kpi"><p>VC thu về 7 ngày</p><b>${fmt(rev(okw))}</b><span class="small">${Math.round(FEE*100)}% phí, trừ khuyến mãi</span></div>
+    <div class="kpi"><p>Phí giao 7 ngày</p><b>${fmt(gmv(okw))}</b><span class="small">${okw.filter(VC.delivered).length} đơn đã giao${(n=>n?` · ${n} hoàn hàng`:'')(okw.filter(o=>o.ret).length)}</span></div>
+    <div class="kpi"><p>VC thu về 7 ngày</p><b>${fmt(rev(okw))}</b><span class="small">${Math.round(FEE*100)}% phí, trừ khuyến mãi và phí thu hộ</span></div>
     <div class="kpi"><p>Tỉ lệ huỷ 7 ngày</p><b>${w.length?Math.round(cx/w.length*100):0}%</b><span class="small">${cx} / ${w.length} đơn</span></div>
     <div class="kpi"><p>Khách hàng</p><b>${U.length}</b><span class="small">${U.filter(u=>u.biz&&u.biz.st==='ok').length} doanh nghiệp</span></div>
     <div class="kpi"><p>Tài xế đang nhận đơn</p><b>${D.filter(d=>d.on&&!d.lock).length} / ${D.length}</b></div>
