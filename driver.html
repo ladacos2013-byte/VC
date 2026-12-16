@@ -121,9 +121,9 @@ details.how summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;
 <script src="vc-core.js"></script>
 <script>
 {
-const {hireStart,hireUsed,hireOver,HIRE_GRACE}=VC;
+const {hireStart,hireUsed,hireOver,HIRE_GRACE,graceOf}=VC;
 const {$,esc,fmt,load,save,K,FEE,stage,when,day,label,showPh,normPh,validPh,updOrder,drivers,saveDrivers,drvStats,earn,shrink,toast,otp6,applyTheme,settings,money,isCash,ledger,addSettle,qrPay,doneAt}=VC;
-let CTY=VC.CTY0,XE={van:{phutDen:12}};fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.congTy)CTY=j.congTy;if(j&&j.xe)XE=j.xe}).catch(()=>{});
+let CTY=VC.CTY0,XE={van:{phutDen:12}},GRACE=HIRE_GRACE;fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.congTy)CTY=j.congTy;if(j&&j.xe)XE=j.xe;if(j&&j.thueGio&&j.thueGio.phutChoPhepTre!=null)GRACE=j.thueGio.phutChoPhepTre}).catch(()=>{});
 applyTheme();
 let tab='new',chatId=null,per='today';
 const skip=new Set(JSON.parse(sessionStorage.getItem('vc_skip')||'[]'));
@@ -256,7 +256,7 @@ function howSheet(){sheet(`<h2>Tiền được tính thế nào?</h2>
   <div class="box"><h3><i style="background:#d9480f"></i>Tiền bạn cầm</h3><p style="margin:0">Khi khách hoặc người nhận trả <b>tiền mặt</b>, bạn giữ tiền cước.<br>Khi khách trả qua <b>Ví VC, chuyển khoản, thẻ</b>, tiền về tài khoản công ty, bạn không cầm gì.</p></div>
   <div class="box"><h3><i style="background:var(--mute)"></i>Thu hộ (COD)</h3><p style="margin:0">Công ty không giữ tiền hàng. Bạn <b>ứng trước</b> tiền hàng cho người gửi lúc lấy hàng, rồi <b>thu lại</b> của người nhận. Bạn được hưởng phí thu hộ: đến 1.000.000 đ là 30.000 đ, đến 2.000.000 đ là 50.000 đ.<br></p></div>
   <div class="box"><h3><i style="background:#b45309"></i>Người nhận không nhận hàng</h3><p style="margin:0">Bấm <b>Người nhận không nhận hàng</b>, mang hàng về người gửi. Người gửi trả bạn <b>cước chiều về</b> (bằng cước chính của đơn) bằng tiền mặt, cộng cước chiều đi nếu đơn là Người nhận trả, và trả lại tiền thu hộ bạn đã ứng. Cước chiều về tính như cước thường: bạn hưởng ${Math.round((1-FEE)*100)}%.</p></div>
-  <div class="box"><h3><i style="background:var(--blue)"></i>Thuê xe theo giờ</h3><p style="margin:0">Bấm <b>bắt đầu tính giờ</b> khi đến điểm lấy hàng. Khi xong, nếu khách dùng quá giờ đã đặt hơn ${HIRE_GRACE} phút, app tính thêm theo từng giờ; bạn thu tiền mặt của khách và hưởng ${Math.round((1-FEE)*100)}%. Đơn thuê giờ bị hoàn không tính cước chiều về.</p></div>
+  <div class="box"><h3><i style="background:var(--blue)"></i>Thuê xe theo giờ</h3><p style="margin:0">Bấm <b>bắt đầu tính giờ</b> khi đến điểm lấy hàng. Khi xong, nếu khách dùng quá giờ đã đặt hơn ${GRACE} phút, app tính thêm theo từng giờ; bạn thu tiền mặt của khách và hưởng ${Math.round((1-FEE)*100)}%. Đơn thuê giờ bị hoàn không tính cước chiều về.</p></div>
   <div class="box res"><h3>Đối soát</h3><p style="margin:0">Tiền bạn cầm − thu nhập của bạn:<br>• Ra số <b>dương</b> → bạn nộp phần đó cho công ty.<br>• Ra số <b>âm</b> → công ty chuyển phần đó cho bạn.</p></div>
   <h3 style="margin:14px 0 4px">Ví dụ một ngày</h3>
   <div class="row"><span>Đơn 1: khách trả tiền mặt 100.000 đ</span><span>cầm 100.000 đ</span></div>
@@ -332,7 +332,7 @@ function askStart(id,done){const o=VC.orders().find(z=>z.id===id),now=Date.now()
 // Gọi khi kết thúc đơn thuê giờ: nếu quá giờ thì hỏi tài xế xác nhận số giờ thu thêm, rồi chạy done()
 function finishHour(id,done){const o=VC.orders().find(z=>z.id===id),h=hireOver(o);
   if(!h){done();return}
-  sheet(`<h2>Khách dùng quá giờ</h2><p>Đặt <b>${o.hour} giờ</b>, đã dùng <b>${hm(hireUsed(o))}</b> (tính từ ${when(hireStart(o)).slice(0,5)}, cho phép trễ ${HIRE_GRACE} phút).</p>
+  sheet(`<h2>Khách dùng quá giờ</h2><p>Đặt <b>${o.hour} giờ</b>, đã dùng <b>${hm(hireUsed(o))}</b> (tính từ ${when(hireStart(o)).slice(0,5)}, cho phép trễ ${graceOf(o)} phút).</p>
    <label for="otH">Số giờ thu thêm (tối đa ${h} giờ theo đồng hồ)</label><input id="otH" type="number" inputmode="numeric" min="0" max="${h}" value="${h}">
    <div class="mute" id="otW" style="font-size:13px;margin-top:4px"></div>
    <div class="box res"><div class="row"><span>Thu thêm của khách (tiền mặt)</span><b class="c-hold" id="otF">${fmt(h*o.hx)}</b></div><div class="mute" style="font-size:13px">${fmt(o.hx)} mỗi giờ. Bạn hưởng ${Math.round((1-FEE)*100)}%.</div></div>

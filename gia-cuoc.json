@@ -158,6 +158,9 @@
   "hoanHang": {
     "phanTramCuocChinh": 100
   },
+  "thueGio": {
+    "phutChoPhepTre": 10
+  },
   "congTy": {
     "ten": "Công ty CP Ladacos Việt Nam",
     "mst": "0106359504",

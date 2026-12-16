@@ -29,11 +29,12 @@ const stepName=(o,i)=>o.pool&&i===0?'Đang ghép với đơn cùng hướng':o.r
 // Đơn 'Người nhận trả' bị hoàn: người gửi trả luôn cước chiều đi. Thu hộ: người gửi trả lại tài xế số tiền đã ứng.
 const retFeeOf=o=>o.hour?0:o.retFee??vnd(((o.lines&&o.lines[0]&&o.lines[0][1])||o.total)); // thuê theo giờ: chạy về nằm trong giờ thuê, không tính cước chiều về
 // Thuê theo giờ: tính giờ từ lúc tài xế bấm 'bắt đầu tính giờ' (o.hs), nếu không bấm thì từ lúc lấy hàng (ts[2]).
-// Quá giờ đã đặt hơn HIRE_GRACE phút thì tính thêm, làm tròn lên từng giờ, giá o.hx mỗi giờ (lưu lúc đặt).
-const HIRE_GRACE=10;
+// Quá giờ đã đặt hơn o.hg phút (lưu lúc đặt, từ gia-cuoc.json › thueGio.phutChoPhepTre) thì tính thêm, làm tròn lên từng giờ, giá o.hx mỗi giờ.
+const HIRE_GRACE=10; // mặc định khi đơn cũ chưa lưu o.hg
+const graceOf=o=>o.hg??HIRE_GRACE;
 const hireStart=o=>o.hs||(o.ts&&o.ts[2])||null;
 const hireUsed=(o,now)=>{const s=hireStart(o);return s?Math.max(0,((now||Date.now())-s)/60000):0}; // phút
-const hireOver=(o,now)=>{if(!o.hour||!o.hx)return 0;const m=hireUsed(o,now)-o.hour*60-HIRE_GRACE;return m>0?Math.ceil(m/60):0};
+const hireOver=(o,now)=>{if(!o.hour||!o.hx)return 0;const m=hireUsed(o,now)-o.hour*60-graceOf(o);return m>0?Math.ceil(m/60):0};
 const delivered=o=>stage(o)===4&&!o.ret; // giao thành công thật (không tính đơn hoàn)
 const label=o=>{const s=stage(o);return s===-2?'Đã huỷ':s<0?'Đã hẹn lấy lúc '+when(o.at):stepName(o,s)};
 
@@ -161,5 +162,5 @@ function devName(){const u=navigator.userAgent;
   return os+' · '+br}
 
 return {LATE_MIN,LATE_GIFT,doneAt,etaNote,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
-  drivers,saveDrivers,drvStats,earn,retFeeOf,delivered,HIRE_GRACE,hireStart,hireUsed,hireOver,CASH_PAY,isCash,money,drvDone,ledger,addSettle,setSettle,CTY0,qrPay,promos,savePromos,findPromo,promoDisc,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
+  drivers,saveDrivers,drvStats,earn,retFeeOf,delivered,HIRE_GRACE,graceOf,hireStart,hireUsed,hireOver,CASH_PAY,isCash,money,drvDone,ledger,addSettle,setSettle,CTY0,qrPay,promos,savePromos,findPromo,promoDisc,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
 })();
