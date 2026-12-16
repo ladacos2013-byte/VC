@@ -60,7 +60,7 @@ function draw(){
     <div class="big" style="margin-top:4px">Đơn ${esc(x.id)}</div>
     ${s===-2?`<p class="cx">Đơn đã bị huỷ${o.cancel?.why?': '+esc(o.cancel.why):''}</p>`:`<ol class="steps">${STEPS.map((t,i)=>`<li class="${i<s||s===4?'done':i===s?'now':''}">${t}</li>`).join('')}</ol>`}
     ${en&&s!==-2?`<div class="eta ${en.kind}">${esc(en.txt)}</div>`:''}</div>
-   ${s!==-2&&!(s===4||okd)&&x.otp?`<div class="card" style="text-align:center"><h2>Mã nhận hàng của bạn</h2><div class="otp">${esc(x.otp)}</div><p class="mute" style="margin:0">Đọc mã này cho tài xế <b>khi đã nhận đủ hàng</b>. Không đọc mã qua điện thoại cho người lạ.</p></div>`:''}
+   ${s!==-2&&!(s===4||okd)&&!o?.ret&&x.otp?`<div class="card" style="text-align:center"><h2>Mã nhận hàng của bạn</h2><div class="otp">${esc(x.otp)}</div><p class="mute" style="margin:0">Đọc mã này cho tài xế <b>khi đã nhận đủ hàng</b>. Không đọc mã qua điện thoại cho người lạ.</p></div>`:''}
    ${x.cod&&s!==-2?`<div class="card"><div class="row"><span>Tiền hàng cần trả khi nhận</span><b>${fmt(x.cod)}</b></div></div>`:''}
    ${x.drv&&s>0&&s<4?`<div class="card"><div class="drv"><div class="av">${esc(x.drv[0][0])}</div><div style="flex:1"><b>Tài xế ${esc(x.drv[0])}</b><div class="mute">${esc(x.veh)} · ${esc(x.drv[1])}</div></div>${x.drv[2]?`<a class="btn2" href="tel:${esc(x.drv[2])}">Gọi</a>`:''}</div></div>`:''}
    <div class="card"><div class="row"><span class="mute">Lấy tại</span><span>${esc(x.from)}</span></div><div class="row"><span class="mute">Giao đến</span><span>${esc(x.a)}</span></div><div class="row"><span class="mute">Xe</span><span>${esc(x.veh)}</span></div></div>

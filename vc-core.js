@@ -91,7 +91,7 @@ const qrPay=(b,amt,info)=>`https://img.vietqr.io/image/${b.maBin}-${b.soTk}-comp
 const LATE_MIN=15,LATE_GIFT={code:'XINLOI20K',t:'amt',v:20000,min:0};
 const doneAt=o=>stage(o)!==4?null:o.manual?((o.ts||[])[4]||null):(o.at||o.t)+4*SIM;
 function etaNote(o){ // {txt, kind:'ok'|'late'|'wait'}
-  if(!o.eta||o.cancel)return null;const d=doneAt(o),hm=t=>when(t).slice(0,5);
+  if(!o.eta||o.cancel||o.ret)return null;const d=doneAt(o),hm=t=>when(t).slice(0,5);
   if(d){const m=Math.round((o.eta-d)/60000);return m>=1?{txt:`Giao lúc ${hm(d)}, sớm hơn dự kiến ${m} phút`,kind:'ok'}:m>-LATE_MIN?{txt:`Giao lúc ${hm(d)}, đúng hẹn`,kind:'ok'}:{txt:`Giao lúc ${hm(d)}, trễ ${-m} phút so với hẹn${o.lateGift?'. VC đã tặng bạn mã '+o.lateGift+' để xin lỗi':''}`,kind:'late'}}
   const now=Date.now();if(now<=o.eta)return {txt:`Dự kiến giao trước ${hm(o.eta)}`,kind:'wait'};
   return {txt:`Đơn đang chậm hơn dự kiến ${Math.round((now-o.eta)/60000)} phút. Trễ quá ${LATE_MIN} phút, VC tự tặng bạn mã giảm 20.000 đ`,kind:'late'};
