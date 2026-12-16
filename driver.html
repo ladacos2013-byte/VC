@@ -123,7 +123,7 @@ details.how summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;
 {
 const {hireStart,hireUsed,hireOver,HIRE_GRACE}=VC;
 const {$,esc,fmt,load,save,K,FEE,stage,when,day,label,showPh,normPh,validPh,updOrder,drivers,saveDrivers,drvStats,earn,shrink,toast,otp6,applyTheme,settings,money,isCash,ledger,addSettle,qrPay,doneAt}=VC;
-let CTY=VC.CTY0;fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.congTy)CTY=j.congTy}).catch(()=>{});
+let CTY=VC.CTY0,XE={van:{phutDen:12}};fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.congTy)CTY=j.congTy;if(j&&j.xe)XE=j.xe}).catch(()=>{});
 applyTheme();
 let tab='new',chatId=null,per='today';
 const skip=new Set(JSON.parse(sessionStorage.getItem('vc_skip')||'[]'));
@@ -314,7 +314,21 @@ function refuseSheet(id){const R=['Người nhận từ chối nhận','Không l
 // Thuê theo giờ: đồng hồ giờ thuê và xác nhận quá giờ khi kết thúc
 const hm=m=>`${Math.floor(m/60)} giờ ${Math.floor(m%60)} phút`;
 function hourNote(o){const st=hireStart(o),u=hireUsed(o),h=hireOver(o);
-  return `<div class="note">⏱ <b>Thuê ${o.hour} giờ</b>${o.hx?` · quá giờ ${fmt(o.hx)}/giờ`:''}<br>${st?`Tính giờ từ ${when(st).slice(0,5)} · đã dùng <b>${hm(u)}</b>${h?` · <b class="c-hold">quá ${h} giờ</b>`:''}`:'Chưa bắt đầu tính giờ. Bấm "bắt đầu tính giờ" khi đến điểm lấy hàng.'}</div>`}
+  return `<div class="note">⏱ <b>Thuê ${o.hour} giờ</b>${o.hx?` · quá giờ ${fmt(o.hx)}/giờ`:''}<br>${st?`Tính giờ từ ${when(st).slice(0,5)}${o.hsManual?' (bạn nhập)':''} · đã dùng <b>${hm(u)}</b>${h?` · <b class="c-hold">quá ${h} giờ</b>`:''}`:'Chưa bắt đầu tính giờ. Bấm "bắt đầu tính giờ" khi đến điểm lấy hàng.'}</div>`}
+// Tài xế quên bấm 'bắt đầu tính giờ' mà bấm 'Đã lấy hàng': hỏi giờ đến điểm lấy, đánh dấu do tài xế nhập (o.hsManual)
+function askStart(id,done){const o=VC.orders().find(z=>z.id===id),now=Date.now(),acc=(o.ts&&o.ts[1])||o.t;
+  const guess=Math.min(now,acc+((XE[o.vid]&&XE[o.vid].phutDen)||12)*60000),hhmm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+  sheet(`<h2>Bạn chưa bấm bắt đầu tính giờ</h2><p>Đơn thuê ${o.hour} giờ tính giờ từ lúc bạn <b>đến điểm lấy hàng</b>. Bạn đến lúc mấy giờ?</p>
+   <label for="hsT">Giờ đến điểm lấy</label><input id="hsT" type="time" value="${hhmm(guess)}">
+   <p class="mute" style="font-size:13px;margin:6px 0 0">Gợi ý: lúc nhận đơn ${hhmm(acc)} + thời gian đi đến. Phải từ ${hhmm(acc)} đến ${hhmm(now)}. Công ty và khách sẽ thấy giờ này do bạn nhập.</p>
+   <div class="err" id="hsE"></div>
+   <div class="g2" style="margin-top:10px"><button class="btn2" id="hsNow">Tính từ bây giờ</button><button class="btn1" id="hsOk">Lưu giờ đến</button></div>`,r=>{
+    const fin=t=>{updOrder(id,z=>{z.hs=t;z.hsManual=true});closeSheet();toast('Tính giờ thuê từ '+hhmm(t));done()};
+    r.querySelector('#hsNow').onclick=()=>fin(Date.now());
+    r.querySelector('#hsOk').onclick=()=>{const v=r.querySelector('#hsT').value;if(!v){r.querySelector('#hsE').textContent='Chọn giờ đến.';return}
+      const [H,M]=v.split(':').map(Number),d=new Date();d.setHours(H,M,0,0);let t=d.getTime();if(t>Date.now()+60000)t-=864e5; // giờ sau hiện tại → hôm qua
+      if(t<acc-60000){r.querySelector('#hsE').textContent=`Không được sớm hơn lúc nhận đơn (${hhmm(acc)}).`;return}
+      if(t>Date.now()){t=Date.now()}fin(t)}})}
 // Gọi khi kết thúc đơn thuê giờ: nếu quá giờ thì hỏi tài xế xác nhận số giờ thu thêm, rồi chạy done()
 function finishHour(id,done){const o=VC.orders().find(z=>z.id===id),h=hireOver(o);
   if(!h){done();return}
@@ -371,7 +385,8 @@ $('main').addEventListener('click',e=>{
     if(!cur||cur.dId||cur.cancel){toast('Đơn đã có tài xế khác nhận hoặc đã huỷ');app();return}
     updOrder(x.take,o=>{o.dId=d.id;o.drv=[d.n,d.plate,d.ph,d.id];o.s=1;o.ts=[o.ts?.[0]||o.t,Date.now()]});tab='run';toast('Đã nhận đơn '+x.take);app();return}
   if(x.hs){updOrder(x.hs,o=>{o.hs=Date.now()});toast('Bắt đầu tính giờ thuê');app();return}
-  if(x.step){const o0=VC.orders().find(z=>z.id===x.step);if(o0&&o0.hour&&stage(o0)===3&&!x.hdone){finishHour(o0.id,()=>{b.dataset.hdone='1';b.click()});return}
+  if(x.step){const o0=VC.orders().find(z=>z.id===x.step);if(o0&&o0.hour&&stage(o0)===1&&!o0.hs&&!x.hsdone){askStart(o0.id,()=>{b.dataset.hsdone='1';b.click()});return}
+    if(o0&&o0.hour&&stage(o0)===3&&!x.hdone){finishHour(o0.id,()=>{b.dataset.hdone='1';b.click()});return}
     updOrder(x.step,o=>{o.s=(o.s||0)+1;o.ts=[...(o.ts||[]),Date.now()]});const o=VC.orders().find(z=>z.id===x.step);
     if(stage(o)===4){const g=d.goal||500000,e=todayEarn(d.id);toast(`+${fmt(earn(o))}. ${e>=g?'Bạn đã đạt mục tiêu hôm nay!':'Còn '+fmt(g-e)+' nữa là đạt mục tiêu hôm nay'}`,3500);tab='earn'}else toast(label(o));app();return}
   if(x.refuse){refuseSheet(x.refuse);return}
