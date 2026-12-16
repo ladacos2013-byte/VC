@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Theo dõi đơn VC</title>
+<meta name="claude:search" content="Trang theo dõi đơn hàng VC dành cho người nhận, mở từ link người gửi chia sẻ, không cần cài app. Hiện trạng thái đơn, giờ giao dự kiến, tài xế, biển số, mã nhận hàng 4 số và số tiền thu hộ.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0078d4">
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f6fa,#0a1a2b);--card:light-dark(#fff,#13283f);--ink:light-dark(#0b1024,#eef1ff);--mute:light-dark(#5b6380,#9aa3c7);--line:light-dark(#dfe7f0,#23405e);--brand:#0078d4;--brand2:light-dark(#e5f1fb,#10304d);--acc:light-dark(#0078d4,#4cc2ff);--ok:light-dark(#12813f,#3ccf7a);--bad:light-dark(#c42b1c,#ff8a80)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif}
+.app{max-width:520px;margin:0 auto}
+header{background:var(--brand);color:#fff;padding:16px 16px 56px}
+.logo{font-weight:800;font-size:22px;display:flex;gap:8px;align-items:center}.logo b{background:#fff;color:var(--brand);border-radius:8px;padding:0 7px}
+header h1{font-size:26px;line-height:1.15;margin:14px 0 0}
+main{padding:0 16px 40px;margin-top:-40px}
+.card{background:var(--card);border-radius:18px;padding:16px;box-shadow:0 6px 24px rgb(11 16 36/.08);margin-bottom:14px}
+.card h2{font-size:18px;margin:0 0 8px}
+.mute{color:var(--mute);font-size:14px}
+.big{font-size:22px;font-weight:800;line-height:1.2}
+.otp{font-size:44px;font-weight:800;letter-spacing:10px;color:var(--acc);text-align:center;margin:4px 0}
+.steps{list-style:none;margin:8px 0 0;padding:0}
+.steps li{position:relative;padding:0 0 14px 28px;color:var(--mute)}
+.steps li::before{content:"";position:absolute;left:5px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--line)}
+.steps li.done{color:var(--ink)}.steps li.done::before{background:var(--ok)}
+.steps li.now{color:var(--ink);font-weight:700}.steps li.now::before{background:var(--brand);box-shadow:0 0 0 5px var(--brand2)}
+.eta{border-radius:12px;padding:10px 12px;margin-top:10px;font-weight:600;background:var(--brand2)}
+.eta.ok{background:light-dark(#e3f6ea,#123d27);color:var(--ok)}.eta.late{background:light-dark(#fff1e0,#3d2a12);color:light-dark(#a14d00,#ffb870)}
+.drv{display:flex;gap:12px;align-items:center}
+.av{width:48px;height:48px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px;flex:none}
+.btn{display:grid;place-items:center;background:var(--brand);color:#fff;border-radius:14px;min-height:50px;font-weight:700;text-decoration:none;margin-top:10px}
+.btn2{display:grid;place-items:center;background:var(--brand2);color:var(--ink);border-radius:12px;min-height:44px;padding:0 14px;font-weight:600;text-decoration:none;flex:none}
+.note{background:var(--brand2);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--mute)}
+.row{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.row>span:last-child{text-align:right}
+.cx{color:var(--bad);font-weight:700}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div class="logo"><b>VC</b> giao hàng</div><h1 id="h">Hàng đang đến với bạn</h1></header>
+<main id="m"></main>
+</div>
+<script src="vc-core.js"></script>
+<script>
+{
+const {$,esc,fmt,load,K,stage,stepName,STEPS,when,showPh,etaNote,b64d}=VC;
+const q=new URLSearchParams(location.search),id=q.get('id')||'',d=+q.get('d')||0,snap=b64d(location.hash.slice(1))||{};
+function draw(){
+  // Có đơn trên máy này (cùng trình duyệt) thì dùng dữ liệu trực tiếp, không thì dùng thông tin gói trong link
+  const o=VC.orders().find(x=>x.id===id),live=!!o;
+  if(!o&&!snap.id){$('h').textContent='Không tìm thấy đơn';$('m').innerHTML=`<div class="card"><p class="mute" style="margin:0">Link chưa đúng hoặc đã hết hạn. Hỏi lại người gửi hàng nhé.</p></div>`;return}
+  const x=o?{id:o.id,from:o.from,a:(o.drops||[o.to])[d],rn:o.rcv?.[d]?.n||'',sn:o.sn||'',veh:o.veh,eta:o.eta,otp:o.otp?.[d]||'',cod:d===0?o.cod||0:0,drv:o.drv}:snap;
+  const s=o?stage(o):0,okd=o?.okd?.[d],en=o?etaNote(o):(x.eta?{txt:'Dự kiến giao trước '+when(x.eta).slice(0,5),kind:'wait'}:null);
+  $('h').textContent=s===-2?'Đơn đã bị huỷ':s===4||okd?'Bạn đã nhận hàng':s===3?'Hàng đang trên đường tới bạn':'Hàng đang được chuẩn bị';
+  $('m').innerHTML=`<div class="card"><p class="mute" style="margin:0">${x.rn?'Chào '+esc(x.rn)+', ':''}${esc(x.sn||'Người gửi')} gửi hàng cho bạn</p>
+    <div class="big" style="margin-top:4px">Đơn ${esc(x.id)}</div>
+    ${s===-2?`<p class="cx">Đơn đã bị huỷ${o.cancel?.why?': '+esc(o.cancel.why):''}</p>`:`<ol class="steps">${STEPS.map((t,i)=>`<li class="${i<s||s===4?'done':i===s?'now':''}">${t}</li>`).join('')}</ol>`}
+    ${en&&s!==-2?`<div class="eta ${en.kind}">${esc(en.txt)}</div>`:''}</div>
+   ${s!==-2&&!(s===4||okd)&&x.otp?`<div class="card" style="text-align:center"><h2>Mã nhận hàng của bạn</h2><div class="otp">${esc(x.otp)}</div><p class="mute" style="margin:0">Đọc mã này cho tài xế <b>khi đã nhận đủ hàng</b>. Không đọc mã qua điện thoại cho người lạ.</p></div>`:''}
+   ${x.cod&&s!==-2?`<div class="card"><div class="row"><span>Tiền hàng cần trả khi nhận</span><b>${fmt(x.cod)}</b></div></div>`:''}
+   ${x.drv&&s>0&&s<4?`<div class="card"><div class="drv"><div class="av">${esc(x.drv[0][0])}</div><div style="flex:1"><b>Tài xế ${esc(x.drv[0])}</b><div class="mute">${esc(x.veh)} · ${esc(x.drv[1])}</div></div>${x.drv[2]?`<a class="btn2" href="tel:${esc(x.drv[2])}">Gọi</a>`:''}</div></div>`:''}
+   <div class="card"><div class="row"><span class="mute">Lấy tại</span><span>${esc(x.from)}</span></div><div class="row"><span class="mute">Giao đến</span><span>${esc(x.a)}</span></div><div class="row"><span class="mute">Xe</span><span>${esc(x.veh)}</span></div></div>
+   ${live?'':'<p class="note">Bạn đang xem thông tin lúc người gửi chia sẻ link. Bản chạy thử chưa có máy chủ nên trạng thái chỉ tự cập nhật khi mở trên cùng máy với người gửi.</p>'}
+   <div class="card" style="text-align:center"><b>Bạn cũng cần gửi hàng?</b><p class="mute" style="margin:4px 0 0">Báo giá ngay, giá đã chốt, không phát sinh.</p><a class="btn" href="index.html">Đặt xe với VC</a></div>`;
+}
+draw();setInterval(draw,2000);addEventListener('storage',draw);
+}
+</script>
+</body>
+</html>

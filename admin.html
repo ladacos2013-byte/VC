@@ -87,7 +87,7 @@ details summary{cursor:pointer;color:var(--brand);font-weight:600;margin-top:8px
   <h1 id="hT">Trang quản lý</h1>
   <p id="hP">Đăng nhập để tiếp tục.</p>
   <div class="tabs hide" id="tabs" role="tablist">
-    <button data-tab="dash" class="on">Tổng quan</button><button data-tab="ord">Đơn hàng</button><button data-tab="drv">Tài xế</button>
+    <button data-tab="dash" class="on">Tổng quan</button><button data-tab="ord">Đơn hàng</button><button data-tab="drv">Tài xế<span class="n hide" id="nAp"></span></button>
     <button data-tab="cus">Khách hàng<span class="n hide" id="nCus"></span></button><button data-tab="pro">Khuyến mãi</button>
     <button data-tab="tk">Khiếu nại<span class="n hide" id="nTk"></span></button><button data-tab="price">Bảng giá</button>
   </div>
@@ -255,6 +255,7 @@ function show(t){
 $('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)show(b.dataset.tab)};
 function draw(){
   const tk=tickets().filter(t=>t.st==='Mới').length,bz=Object.values(users()).filter(u=>u.biz&&u.biz.st==='pending').length;
+  const ap=VC.orders().filter(o=>o.appeal&&o.appeal.st==='Chờ duyệt').length;$('nAp').classList.toggle('hide',!ap);$('nAp').textContent=ap;
   $('nTk').classList.toggle('hide',!tk);$('nTk').textContent=tk;$('nCus').classList.toggle('hide',!bz);$('nCus').textContent=bz;
   ({dash,ord,drv,cus,pro,tk:tks,price:()=>{}})[tab]();
 }
@@ -338,7 +339,14 @@ $('pOrd').addEventListener('change',e=>{const id=e.target.dataset.asg;if(!id||!e
 // ===== Tài xế =====
 function drv(){
   const D=drivers(),O=VC.orders();
-  $('pDrv').innerHTML=`<div class="card"><h2>Thêm tài xế</h2><div class="grid" style="align-items:end;margin-top:8px">
+  const AP=O.filter(o=>o.appeal&&o.appeal.st==='Chờ duyệt');
+  $('pDrv').innerHTML=(AP.length?`<div class="card"><h2>Kháng cáo đánh giá (${AP.length})</h2><p class="hint">Gỡ đánh giá thì không tính vào điểm tài xế. Xem ảnh lúc giao và lời khách trước khi quyết định.</p>
+   ${AP.map(o=>`<div class="tk"><b>${esc(o.id)} · tài xế ${esc(o.drv?.[0]||'')}</b> <span style="color:#f5a623">${'★'.repeat(o.rate.star)}</span>
+    <div class="small">Khách ${esc(o.sn||'')}: ${esc((o.rate.tags||[]).join(', ')||'không chọn thẻ')}${o.rate.msg?' · “'+esc(o.rate.msg)+'”':''}</div>
+    <p style="margin:6px 0"><b>Tài xế:</b> ${esc(o.appeal.why)}</p>${o.dp?`<img src="${esc(o.dp)}" alt="Ảnh lúc giao">`:'<div class="small">Không có ảnh lúc giao</div>'}
+    ${(()=>{const en=VC.etaNote(o);return en?`<div class="small">${esc(en.txt)}</div>`:''})()}
+    <div class="chips" style="margin-top:8px"><button class="btn b1 sm" data-apv="${esc(o.id)}" data-v="Đã gỡ">Gỡ đánh giá</button><button class="btn b3 sm" data-apv="${esc(o.id)}" data-v="Từ chối">Giữ nguyên</button></div></div>`).join('')}</div>`:'')+
+   `<div class="card"><h2>Thêm tài xế</h2><div class="grid" style="align-items:end;margin-top:8px">
     <div><label for="dn">Tên</label><input id="dn"></div><div><label for="dp">Số điện thoại</label><input id="dp" type="tel"></div>
     <div><label for="dv">Loại xe</label><select id="dv">${Object.entries(VN).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div>
     <div><label for="dpl">Biển số</label><input id="dpl" placeholder="59-X1 123.45"></div><button class="btn b1" id="dadd">Thêm</button></div><div class="err" id="de"></div></div>
@@ -353,6 +361,8 @@ $('pDrv').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
     if(!n||!validPh(p)||!pl){$('de').textContent='Nhập tên, số điện thoại đúng và biển số.';return}
     if(D.some(d=>d.ph===p)){$('de').textContent='Số này đã là tài xế.';return}
     D.push({id:'D'+(Math.max(0,...D.map(d=>+d.id.slice(1)||0))+1),n,ph:p,plate:pl,veh:$('dv').value,on:false,lock:false});saveDrivers(D);toast('Đã thêm '+n);drv()}
+  if(b.dataset.apv){const v=b.dataset.v,reply=v==='Từ chối'?(prompt('Lý do giữ nguyên (tài xế sẽ thấy):','Đánh giá phù hợp với thông tin đơn')??''):'';
+    updOrder(b.dataset.apv,o=>{o.appeal.st=v;o.appeal.reply=reply;o.appeal.done=Date.now()});toast(v==='Đã gỡ'?'Đã gỡ đánh giá':'Đã giữ nguyên');drv();draw();return}
   if(b.dataset.lock){const D=drivers(),d=D.find(x=>x.id===b.dataset.lock);d.lock=!d.lock;if(d.lock)d.on=false;saveDrivers(D);drv()}});
 
 // ===== Khách hàng =====

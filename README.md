@@ -6,6 +6,7 @@ App đặt xe giao hàng VC (bản chạy thử, trang tĩnh chạy trên GitHub
 | `index.html` | Khách hàng | Đặt đơn, báo giá, mã khuyến mãi, đăng nhập bằng SĐT + mã OTP khi bấm Đặt xe, theo dõi đơn, gọi/nhắn tài xế, huỷ đơn, báo sự cố, hoá đơn. Tab Tài khoản: hồ sơ, thanh toán (Ví VC, ví liên kết, thẻ), địa chỉ, ưu đãi và điểm thưởng, tài khoản doanh nghiệp, giới thiệu bạn bè, cài đặt, trung tâm hỗ trợ, điều khoản, đăng xuất, xoá tài khoản |
 | `driver.html` | Tài xế | Đăng nhập, bật nhận đơn, nhận đơn, chỉ đường, chụp ảnh lấy/giao, nhập mã nhận hàng để hoàn tất, thu nhập |
 | `admin.html` | Chủ app | Có mật khẩu. Tổng quan doanh thu, đơn hàng (gán tài xế, huỷ), tài xế, khách hàng (duyệt doanh nghiệp, khoá), khuyến mãi, khiếu nại, bảng giá cước |
+| `track.html` | Người nhận | Mở từ link người gửi chia sẻ: trạng thái, giờ giao dự kiến, tài xế, mã nhận hàng, tiền thu hộ |
 | `vc-core.js` | Cả 3 trang | Dữ liệu và hàm dùng chung |
 | `gia-cuoc.json` | | Bảng giá cước |
 

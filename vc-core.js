@@ -10,7 +10,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){re
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 const K={orders:'vc_orders',users:'vc_users',sess:'vc_session',promos:'vc_promos',drivers:'vc_drivers',tickets:'vc_tickets',set:'vc_settings',seen:'vc_seen',dev:'vc_dev',dsess:'vc_driver_session'};
 const FEE=0.2; // VC giữ 20% phí giao, tài xế nhận 80% và 100% tiền bo (số MẪU)
-const VERSION='2.0.0';
+const VERSION='2.1.0';
 
 // Trạng thái đơn
 const STEPS=['Đang tìm tài xế','Tài xế đang đến lấy hàng','Đã lấy hàng','Đang giao','Giao thành công'];
@@ -47,11 +47,29 @@ const DRV0=[
 function drivers(){const d=load(K.drivers,null);if(d)return d;save(K.drivers,DRV0);return structuredClone(DRV0)}
 const saveDrivers=a=>save(K.drivers,a);
 function drvStats(id,list){
-  const mine=(list||orders()).filter(o=>o.drv&&o.drv[3]===id&&stage(o)===4),r=mine.filter(o=>o.rate);
+  const mine=(list||orders()).filter(o=>o.drv&&o.drv[3]===id&&stage(o)===4),r=mine.filter(o=>o.rate&&!rateRemoved(o));
   return {trips:mine.length,rate:r.length?Math.round(r.reduce((s,o)=>s+o.rate.star,0)/r.length*10)/10:5,
     earn:mine.reduce((s,o)=>s+earn(o),0)};
 }
+const rateRemoved=o=>!!(o.appeal&&o.appeal.st==='Đã gỡ'); // đánh giá bị gỡ sau khi tài xế kháng cáo thành công
 const earn=o=>vnd((o.total+(o.disc||0))*(1-FEE))+((o.rate&&o.rate.tip)||0); // tài xế nhận theo giá trước khuyến mãi, VC chịu phần giảm giá
+
+// Giờ giao dự kiến: VC hứa dư ra một chút để thường giao SỚM hơn hứa
+const LATE_MIN=15,LATE_GIFT={code:'XINLOI20K',t:'amt',v:20000,min:0};
+const doneAt=o=>stage(o)!==4?null:o.manual?((o.ts||[])[4]||null):(o.at||o.t)+4*SIM;
+function etaNote(o){ // {txt, kind:'ok'|'late'|'wait'}
+  if(!o.eta||o.cancel)return null;const d=doneAt(o),hm=t=>when(t).slice(0,5);
+  if(d){const m=Math.round((o.eta-d)/60000);return m>=1?{txt:`Giao lúc ${hm(d)}, sớm hơn dự kiến ${m} phút`,kind:'ok'}:m>-LATE_MIN?{txt:`Giao lúc ${hm(d)}, đúng hẹn`,kind:'ok'}:{txt:`Giao lúc ${hm(d)}, trễ ${-m} phút so với hẹn${o.lateGift?'. VC đã tặng bạn mã '+o.lateGift+' để xin lỗi':''}`,kind:'late'}}
+  const now=Date.now();if(now<=o.eta)return {txt:`Dự kiến giao trước ${hm(o.eta)}`,kind:'wait'};
+  return {txt:`Đơn đang chậm hơn dự kiến ${Math.round((now-o.eta)/60000)} phút. Trễ quá ${LATE_MIN} phút, VC tự tặng bạn mã giảm 20.000 đ`,kind:'late'};
+}
+// Link theo dõi cho người nhận: thông tin chính gói trong link để mở được trên máy khác
+function b64e(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function b64d(s){try{return JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){return null}}
+function trackLink(o,i){
+  const snap={id:o.id,t:o.t,from:o.from,a:(o.drops||[o.to])[i],rn:o.rcv?.[i]?.n||'',sn:o.sn||'',veh:o.veh,eta:o.eta||0,otp:o.otp?.[i]||'',cod:i===0?o.cod||0:0,drv:o.drv?[o.drv[0],o.drv[1],o.drv[2]]:null};
+  return new URL(`track.html?id=${encodeURIComponent(o.id)}&d=${i}#${b64e(snap)}`,location.href).href;
+}
 
 // Khuyến mãi mẫu
 const PROMO0=[
@@ -110,6 +128,6 @@ function devName(){const u=navigator.userAgent;
   const br=/Edg\//.test(u)?'Edge':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'Trình duyệt';
   return os+' · '+br}
 
-return {$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
+return {LATE_MIN,LATE_GIFT,doneAt,etaNote,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
   drivers,saveDrivers,drvStats,earn,promos,savePromos,findPromo,promoDisc,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
 })();
