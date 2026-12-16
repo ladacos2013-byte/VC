@@ -35,6 +35,7 @@ input:focus{border-color:var(--blue);outline:none}
 .btn1:disabled{opacity:.5}
 .btn2{background:var(--brand2);color:var(--ink);border:0;border-radius:12px;min-height:44px;padding:0 14px;font-weight:600;text-decoration:none;display:inline-grid;place-items:center}
 .btnx{background:none;border:1.5px solid var(--bad);color:var(--bad);border-radius:12px;min-height:44px;padding:0 14px;font-weight:600}
+.link{background:none;border:0;color:var(--blue);font-weight:600;padding:0 4px;min-height:32px;font-size:inherit;text-decoration:underline}
 .row{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.row>span:last-child{text-align:right}
 .mute{color:var(--mute);font-size:14px}
 .big{font-size:30px;font-weight:800;line-height:1.1}
@@ -293,14 +294,16 @@ function reviews(d,mine){
 }
 // Hoàn hàng về người gửi: người gửi trả cước chiều về (+ cước chiều đi nếu Người nhận trả) và trả lại tiền thu hộ đã ứng
 function retDue(o){return o.ret.fee+(o.pay==='Người nhận trả'?o.total:0)}
+// Lý do hoàn: đơn nhiều điểm thì liệt kê từng điểm không nhận
+const retWhy=o=>o.ret.drops?`<div class="mute">${o.ret.drops.map(k=>`Điểm ${k+1} · ${esc(o.rcv?.[k]?.n||o.drops[k])}: ${esc(o.nok?.[k]?.why||'')}`).join('<br>')}</div>`:`<div class="mute">Lý do: ${esc(o.ret.why)}</div>`;
 function retAct(o){const due=retDue(o);
   return `<div class="note" style="background:light-dark(#fff1e0,#3a2a12)"><b>↩ Mang hàng về người gửi</b><br>${esc(o.from)}<br>${esc(o.sn||'')} · <a href="tel:${esc(o.sp||'')}">${esc(showPh(o.sp||''))}</a>
-    <div class="mute">Lý do: ${esc(o.ret.why)}</div><a class="btn2" href="${navLink(o.from)}" target="_blank" rel="noopener" style="margin-top:6px">Chỉ đường về</a></div>
+    ${retWhy(o)}<a class="btn2" href="${navLink(o.from)}" target="_blank" rel="noopener" style="margin-top:6px">Chỉ đường về</a></div>
    <div class="box"><h3>Thu của người gửi khi trả hàng</h3>
     <div class="row"><span>Cước chiều về</span><span>${o.hour?'Không tính (thuê giờ)':fmt(o.ret.fee)}</span></div>
     ${o.pay==='Người nhận trả'?`<div class="row"><span>Cước chiều đi (người nhận chưa trả)</span><span>${fmt(o.total)}</span></div>`:''}
     <div class="row tot"><span>Tổng tiền cước</span><span class="c-hold">${fmt(due)}</span></div>
-    ${o.cod?`<div class="row"><span>Người gửi trả lại tiền thu hộ bạn đã ứng</span><span>${fmt(o.cod)}</span></div><div class="row tot"><span>Tổng thu</span><span class="c-hold">${fmt(due+o.cod)}</span></div>`:''}</div>
+    ${VC.codBack(o)?`<div class="row"><span>Người gửi trả lại tiền thu hộ bạn đã ứng</span><span>${fmt(o.cod)}</span></div><div class="row tot"><span>Tổng thu</span><span class="c-hold">${fmt(due+o.cod)}</span></div>`:''}</div>
    <button class="btn1" data-retok="${esc(o.id)}" style="margin-top:10px">Đã trả hàng và thu tiền</button>`}
 function refuseSheet(id){const R=['Người nhận từ chối nhận','Không liên lạc được người nhận','Sai địa chỉ, không tìm thấy','Người nhận hẹn hôm khác','Khác'];let why=R[0];
   const o=VC.orders().find(z=>z.id===id),fee=VC.retFeeOf(o);
@@ -311,6 +314,21 @@ function refuseSheet(id){const R=['Người nhận từ chối nhận','Không l
     r.querySelector('#rfR').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;why=b.dataset.r;r.querySelectorAll('#rfR .chip').forEach(c=>c.classList.toggle('on',c===b))};
     r.querySelector('#rfN').onclick=closeSheet;
     r.querySelector('#rfY').onclick=()=>{updOrder(id,z=>{z.ret={t:Date.now(),why,fee}});closeSheet();toast('Đã chuyển sang hoàn hàng về người gửi');app()}})}
+// Đơn nhiều điểm: một điểm không nhận → ghi lại, giao tiếp các điểm khác, cuối chuyến mang gói đó về người gửi
+function nokSheet(id,k){const R=['Người nhận từ chối nhận','Không liên lạc được người nhận','Sai địa chỉ, không tìm thấy','Người nhận hẹn hôm khác','Khác'];let why=R[0];
+  const o=VC.orders().find(z=>z.id===id),fee=VC.retFeeOf(o),had=(o.nok||[]).some(Boolean);
+  sheet(`<h2>Điểm ${k+1} không nhận hàng?</h2><p class="mute">${esc(o.drops[k])}${o.rcv?.[k]?' · '+esc(o.rcv[k].n):''}</p>
+   <p>Giao tiếp các điểm còn lại, cuối chuyến mang gói này về người gửi. ${had?'Cước chiều về đã tính cho cả đơn, không cộng thêm.':`Người gửi trả <b>cước chiều về ${fmt(fee)}</b> (một lần cho cả đơn).`}${k===0&&o.cod?` Không thu được ${fmt(o.cod)} thu hộ: người gửi trả lại bạn khi nhận lại hàng.`:''}</p>
+   <div class="chips" id="rfR">${R.map((t,i)=>`<button class="chip${i?'':' on'}" data-r="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+   <p class="mute" style="font-size:13px">Nên gọi người nhận ít nhất 2 lần và chụp ảnh tại điểm giao trước khi hoàn.</p>
+   <div class="g2" style="margin-top:10px"><button class="btn2" id="rfN">Quay lại</button><button class="btnx" id="rfY">Không nhận</button></div>`,r=>{
+    r.querySelector('#rfR').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;why=b.dataset.r;r.querySelectorAll('#rfR .chip').forEach(c=>c.classList.toggle('on',c===b))};
+    r.querySelector('#rfN').onclick=closeSheet;
+    r.querySelector('#rfY').onclick=()=>{updOrder(id,z=>{z.nok=z.nok||[];z.nok[k]={why,t:Date.now()}});closeSheet();toast(`Điểm ${k+1}: không nhận hàng`);app()}})}
+function retGo(id){const o=VC.orders().find(z=>z.id===id);if(!o)return;
+  const ks=o.drops.map((_,k)=>k).filter(k=>o.nok?.[k]),part=o.drops.some((_,k)=>o.okd?.[k]);
+  updOrder(id,z=>{z.ret={t:Date.now(),why:ks.map(k=>`Điểm ${k+1}: ${z.nok[k].why}`).join('; '),fee:VC.retFeeOf(o),drops:ks,part}});
+  toast('Mang hàng hoàn về người gửi');app()}
 // Thuê theo giờ: đồng hồ giờ thuê và xác nhận quá giờ khi kết thúc
 const hm=m=>`${Math.floor(m/60)} giờ ${Math.floor(m%60)} phút`;
 function hourNote(o){const st=hireStart(o),u=hireUsed(o),h=hireOver(o);
@@ -353,7 +371,7 @@ function stepOrder(id,f){const d=meD(),o0=VC.orders().find(z=>z.id===id);if(!o0)
   if(stage(o)===4){const g=d.goal||500000,e=todayEarn(d.id);toast(`+${fmt(earn(o))}. ${e>=g?'Bạn đã đạt mục tiêu hôm nay!':'Còn '+fmt(g-e)+' nữa là đạt mục tiêu hôm nay'}`,3500);tab='earn'}else toast(label(o));app()}
 function retOk(id,f){const o=VC.orders().find(z=>z.id===id);if(!o)return;
   if(o.hour&&!f.h){finishHour(id,()=>retOk(id,{...f,h:1}));return}
-  sheet(`<h2>Xác nhận đã trả hàng</h2><p>Bạn đã trả hàng cho người gửi và thu <b>${fmt(retDue(o))}</b> tiền cước${o.cod?`, nhận lại ${fmt(o.cod)} tiền thu hộ`:''}?</p>
+  sheet(`<h2>Xác nhận đã trả hàng</h2><p>Bạn đã trả hàng cho người gửi và thu <b>${fmt(retDue(o))}</b> tiền cước${VC.codBack(o)?`, nhận lại ${fmt(o.cod)} tiền thu hộ`:''}?</p>
    <div class="g2"><button class="btn2" id="n">Chưa</button><button class="btn1" id="y">Đã xong</button></div>`,r=>{
     r.querySelector('#n').onclick=closeSheet;r.querySelector('#y').onclick=()=>{updOrder(id,z=>{z.ret.done=Date.now();z.s=4;z.ts=[...(z.ts||[]),Date.now()]});
       closeSheet();toast(`Đã hoàn hàng. +${fmt(earn(VC.orders().find(z=>z.id===id)))}`,3500);tab='earn';app()}})}
@@ -372,19 +390,23 @@ function fareNote(o,s){
   return o.cod?'':`<div class="note"><b>Thu ${fmt(o.total)} tiền mặt</b> của người gửi khi lấy hàng</div>`}
 // Thẻ một chuyến đang chạy
 function trip(o){
-  const s=stage(o),i=o.drops.length,ok=o.okd||[];
+  const s=stage(o),i=o.drops.length,ok=o.okd||[],nok=o.nok||[],multi=i>1;
+  const nN=nok.filter(Boolean).length,left=o.drops.filter((_,k)=>!ok[k]&&!nok[k]).length;
   const act=s===1?`<input id="pp_${o.id}" class="sr" type="file" accept="image/*" capture="environment" data-pp="${esc(o.id)}"><label for="pp_${o.id}" class="btn2" style="width:100%;cursor:pointer">Chụp ảnh hàng lúc lấy</label>
       ${o.pp?`<div class="thumbs"><img src="${esc(o.pp)}" alt="Ảnh lúc lấy"></div>`:''}${pickupCash(o)}${o.hour&&!o.hs?`<button class="btn2" data-hs="${esc(o.id)}" style="width:100%;margin-top:8px">⏱ Đã đến điểm lấy, bắt đầu tính giờ</button>`:''}<button class="btn1" data-step="${esc(o.id)}" style="margin-top:8px">${o.cod?'Đã lấy hàng và ứng tiền':'Đã lấy hàng'}</button>`
    :s===2?`<button class="btn1" data-step="${esc(o.id)}">Bắt đầu giao</button>`
    :`${o.drops.map((a,k)=>`<div class="note"><b>Điểm ${k+1}:</b> ${esc(a)}<br>${o.rcv&&o.rcv[k]?`${esc(o.rcv[k].n)} · <a href="tel:${esc(o.rcv[k].p)}">${esc(showPh(o.rcv[k].p))}</a>`:''}
-      <div style="margin-top:6px">${ok[k]?'<span class="ok">✓ Đã xác nhận mã</span>':`<div class="inrow"><input class="otpin" style="min-height:42px" maxlength="4" inputmode="numeric" placeholder="Mã" id="c_${o.id}_${k}" aria-label="Mã nhận hàng điểm ${k+1}"><button class="btn2" data-chk="${esc(o.id)}" data-k="${k}">Kiểm tra</button></div>`}
-      <a class="btn2" href="${navLink(a)}" target="_blank" rel="noopener" style="margin-top:6px">Chỉ đường</a></div></div>`).join('')}
-      ${o.cod?`<div class="note">💵 <b>Thu lại ${fmt(o.cod)}</b> tiền hàng của người nhận (bạn đã ứng trước)${o.pay==='Người nhận trả'?`.<br>Cộng cước ${fmt(o.total)}: <b>tổng thu ${fmt(o.cod+o.total)}</b>`:''}.</div>`:''}
+      ${multi&&k===0&&o.cod?(nok[0]?`<div class="mute" style="margin-top:4px">💵 Không thu được ${fmt(o.cod)} thu hộ. Người gửi trả lại bạn khi nhận lại hàng.</div>`:`<div style="margin-top:4px">💵 <b>Thu ${fmt(o.cod)}</b> tiền hàng thu hộ ở điểm này (bạn đã ứng trước)</div>`):''}
+      <div style="margin-top:6px">${ok[k]?'<span class="ok">✓ Đã giao, đúng mã</span>':nok[k]?`<span class="c-hold"><b>✗ Không nhận:</b> ${esc(nok[k].why)}</span> <button class="link" data-nokx="${esc(o.id)}" data-k="${k}">Hoàn tác</button>`:`<div class="inrow"><input class="otpin" style="min-height:42px" maxlength="4" inputmode="numeric" placeholder="Mã" id="c_${o.id}_${k}" aria-label="Mã nhận hàng điểm ${k+1}"><button class="btn2" data-chk="${esc(o.id)}" data-k="${k}">Kiểm tra</button></div>`}
+      ${ok[k]||nok[k]?'':`<div class="g2" style="margin-top:6px"><a class="btn2" href="${navLink(a)}" target="_blank" rel="noopener">Chỉ đường</a>${multi?`<button class="btnx" data-nok="${esc(o.id)}" data-k="${k}">Không nhận</button>`:''}</div>`}</div></div>`).join('')}
+      ${o.cod&&!multi?`<div class="note">💵 <b>Thu lại ${fmt(o.cod)}</b> tiền hàng của người nhận (bạn đã ứng trước)${o.pay==='Người nhận trả'?`.<br>Cộng cước ${fmt(o.total)}: <b>tổng thu ${fmt(o.cod+o.total)}</b>`:''}.</div>`:''}
       <input id="dp_${o.id}" class="sr" type="file" accept="image/*" capture="environment" data-dp="${esc(o.id)}"><label for="dp_${o.id}" class="btn2" style="width:100%;margin-top:8px;cursor:pointer">Chụp ảnh lúc giao</label>
       ${o.dp?`<div class="thumbs"><img src="${esc(o.dp)}" alt="Ảnh lúc giao"></div>`:''}
-      <button class="btn1" data-step="${esc(o.id)}" style="margin-top:8px"${ok.filter(Boolean).length<i?' disabled':''}>Hoàn tất đơn</button>
-      ${ok.filter(Boolean).length<i?'<p class="mute" style="margin:6px 0 0">Hỏi người nhận mã 4 số để hoàn tất.</p>':''}
-      <button class="btnx" data-refuse="${esc(o.id)}" style="width:100%;margin-top:10px">Người nhận không nhận hàng</button>`;
+      ${nN&&left===0?`<button class="btn1" data-retgo="${esc(o.id)}" style="margin-top:8px">Giao xong, mang hàng hoàn về người gửi</button>
+      <p class="mute" style="margin:6px 0 0">${nN} điểm không nhận. Mang ${nN>1?'các gói':'gói'} hàng đó về trả người gửi.</p>`
+      :`<button class="btn1" data-step="${esc(o.id)}" style="margin-top:8px"${left?' disabled':''}>Hoàn tất đơn</button>
+      ${left?`<p class="mute" style="margin:6px 0 0">${multi?`Còn ${left} điểm. Hỏi mã 4 số, hoặc bấm "Không nhận" nếu người nhận không lấy hàng.`:'Hỏi người nhận mã 4 số để hoàn tất.'}</p>`:''}`}
+      ${multi?'':`<button class="btnx" data-refuse="${esc(o.id)}" style="width:100%;margin-top:10px">Người nhận không nhận hàng</button>`}`;
   const ret=o.ret&&s===3?retAct(o):null;
   return `<div class="card"><div class="row"><h2 style="margin:0">${esc(o.id)}</h2><b class="ok">+${fmt(earn(o))}</b></div>
    <div class="steps">${[1,2,3,4].map(k=>`<span class="${s>=k?'on':''}"></span>`).join('')}</div><b>${esc(label(o))}</b>
@@ -413,6 +435,9 @@ $('main').addEventListener('click',e=>{
   if(x.hs){updOrder(x.hs,o=>{o.hs=Date.now()});toast('Bắt đầu tính giờ thuê');app();return}
   if(x.step){stepOrder(x.step,{});return}
   if(x.refuse){refuseSheet(x.refuse);return}
+  if(x.nok){nokSheet(x.nok,+x.k);return}
+  if(x.nokx){updOrder(x.nokx,z=>{if(z.nok)z.nok[+x.k]=null});toast('Đã hoàn tác');app();return}
+  if(x.retgo){retGo(x.retgo);return}
   if(x.retok){retOk(x.retok,{});return}
   if(x.chk){const o=VC.orders().find(z=>z.id===x.chk),k=+x.k,v=$(`c_${o.id}_${k}`).value.trim();
     if(v!==o.otp[k]){toast('Mã chưa đúng, hỏi lại người nhận');return}

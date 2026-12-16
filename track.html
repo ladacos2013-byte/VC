@@ -54,14 +54,15 @@ function draw(){
   const o=VC.orders().find(x=>x.id===id),live=!!o;
   if(!o&&!snap.id){$('h').textContent='Không tìm thấy đơn';$('m').innerHTML=`<div class="card"><p class="mute" style="margin:0">Link chưa đúng hoặc đã hết hạn. Hỏi lại người gửi hàng nhé.</p></div>`;return}
   const x=o?{id:o.id,from:o.from,a:(o.drops||[o.to])[d],rn:o.rcv?.[d]?.n||'',sn:o.sn||'',veh:o.veh,eta:o.eta,otp:o.otp?.[d]||'',cod:d===0?o.cod||0:0,drv:o.drv}:snap;
-  const s=o?stage(o):0,okd=o?.okd?.[d],en=o?etaNote(o):(x.eta?{txt:'Dự kiến giao trước '+when(x.eta).slice(0,5),kind:'wait'}:null);
-  $('h').textContent=s===-2?'Đơn đã bị huỷ':s===4||okd?'Bạn đã nhận hàng':s===3?'Hàng đang trên đường tới bạn':'Hàng đang được chuẩn bị';
+  const s=o?stage(o):0,okd=o?.okd?.[d],nok=o?.nok?.[d]||(o?.ret&&!o.ret.drops&&!okd?{why:o.ret.why}:null),en=o?etaNote(o):(x.eta?{txt:'Dự kiến giao trước '+when(x.eta).slice(0,5),kind:'wait'}:null);
+  $('h').textContent=s===-2?'Đơn đã bị huỷ':okd||(s===4&&!nok)?'Bạn đã nhận hàng':nok?'Hàng được trả về người gửi':s===3?'Hàng đang trên đường tới bạn':'Hàng đang được chuẩn bị';
   $('m').innerHTML=`<div class="card"><p class="mute" style="margin:0">${x.rn?'Chào '+esc(x.rn)+', ':''}${esc(x.sn||'Người gửi')} gửi hàng cho bạn</p>
     <div class="big" style="margin-top:4px">Đơn ${esc(x.id)}</div>
     ${s===-2?`<p class="cx">Đơn đã bị huỷ${o.cancel?.why?': '+esc(o.cancel.why):''}</p>`:`<ol class="steps">${STEPS.map((t,i)=>`<li class="${i<s||s===4?'done':i===s?'now':''}">${t}</li>`).join('')}</ol>`}
-    ${en&&s!==-2?`<div class="eta ${en.kind}">${esc(en.txt)}</div>`:''}</div>
-   ${s!==-2&&!(s===4||okd)&&!o?.ret&&x.otp?`<div class="card" style="text-align:center"><h2>Mã nhận hàng của bạn</h2><div class="otp">${esc(x.otp)}</div><p class="mute" style="margin:0">Đọc mã này cho tài xế <b>khi đã nhận đủ hàng</b>. Không đọc mã qua điện thoại cho người lạ.</p></div>`:''}
-   ${x.cod&&s!==-2?`<div class="card"><div class="row"><span>Tiền hàng cần trả khi nhận</span><b>${fmt(x.cod)}</b></div></div>`:''}
+    ${en&&s!==-2&&!nok&&!okd?`<div class="eta ${en.kind}">${esc(en.txt)}</div>`:''}</div>
+   ${nok?`<div class="card"><p style="margin:0">Tài xế ghi nhận bạn <b>không nhận hàng</b>: ${esc(nok.why||'')}. Gói hàng được mang về trả ${esc(x.sn||'người gửi')}. Cần nhận lại hàng, bạn hãy liên hệ người gửi.</p></div>`:''}
+   ${s!==-2&&!(s===4||okd)&&!nok&&x.otp?`<div class="card" style="text-align:center"><h2>Mã nhận hàng của bạn</h2><div class="otp">${esc(x.otp)}</div><p class="mute" style="margin:0">Đọc mã này cho tài xế <b>khi đã nhận đủ hàng</b>. Không đọc mã qua điện thoại cho người lạ.</p></div>`:''}
+   ${x.cod&&s!==-2&&!nok?`<div class="card"><div class="row"><span>Tiền hàng cần trả khi nhận</span><b>${fmt(x.cod)}</b></div></div>`:''}
    ${x.drv&&s>0&&s<4?`<div class="card"><div class="drv"><div class="av">${esc(x.drv[0][0])}</div><div style="flex:1"><b>Tài xế ${esc(x.drv[0])}</b><div class="mute">${esc(x.veh)} · ${esc(x.drv[1])}</div></div>${x.drv[2]?`<a class="btn2" href="tel:${esc(x.drv[2])}">Gọi</a>`:''}</div></div>`:''}
    <div class="card"><div class="row"><span class="mute">Lấy tại</span><span>${esc(x.from)}</span></div><div class="row"><span class="mute">Giao đến</span><span>${esc(x.a)}</span></div><div class="row"><span class="mute">Xe</span><span>${esc(x.veh)}</span></div></div>
    ${live?'':'<p class="note">Bạn đang xem thông tin lúc người gửi chia sẻ link. Bản chạy thử chưa có máy chủ nên trạng thái chỉ tự cập nhật khi mở trên cùng máy với người gửi.</p>'}
