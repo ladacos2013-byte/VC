@@ -495,7 +495,7 @@ function calc(){
   return {k,v,lines,sub,disc,pr,perr,total:sub-disc,cod,cf};
 }
 // ---- Thu hộ (COD): công ty không giữ tiền hàng. Tài xế ứng trước cho người gửi lúc lấy hàng, rồi thu lại của người nhận.
-const TH0={toiDa:2000000,bac:[{den:1000000,phi:30000},{den:2000000,phi:50000}],soDonToiThieu:3,taiXeHuongPhanTram:100};
+const TH0={toiDa:2000000,bac:[{den:1000000,phi:30000},{den:2000000,phi:50000}],soDonToiThieu:20,taiXeHuongPhanTram:100};
 const TH=()=>CFG.thuHo||TH0;
 const RETP=()=>CFG.hoanHang?.phanTramCuocChinh??100; // cước chiều về = % cước chính
 const codVal=()=>Math.max(0,Math.round(+$('cod').value||0));
@@ -1121,7 +1121,7 @@ const FAQ=[
  ['Hàng hư hỏng hoặc thất lạc thì sao?','Vào Lịch sử đơn, bấm Khiếu nại, đính kèm ảnh. Đơn có mua bảo hiểm được đền theo giá trị khai báo; không mua bảo hiểm được hỗ trợ tối đa 4 lần phí giao.',/hư|hỏng|vỡ|mất|thất lạc|đền|bồi thường/i],
  ['Mã nhận hàng dùng để làm gì?','Mỗi điểm giao có 1 mã 4 số. Tài xế chỉ hoàn tất đơn khi người nhận đọc đúng mã, tránh giao nhầm người.',/mã nhận|otp|mã giao/i],
  ['Làm sao xuất hoá đơn VAT?','Trong hoá đơn của đơn đã giao, bấm Xuất hoá đơn VAT. Đăng ký Tài khoản doanh nghiệp để hoá đơn tự gửi sau mỗi đơn.',/hoá đơn|hóa đơn|vat|thuế/i],
- ['Thu hộ (COD) hoạt động thế nào?','Tài xế ứng trước tiền hàng (tiền mặt) cho bạn ngay khi lấy hàng, rồi thu lại của người nhận. Phí thu hộ: đến 1.000.000 đ là 30.000 đ, trên 1.000.000 đ đến 2.000.000 đ là 50.000 đ. Tối đa 2.000.000 đ mỗi đơn. Dịch vụ dành cho tài khoản đã giao thành công từ 3 đơn.',/cod|thu hộ/i],
+ ['Thu hộ (COD) hoạt động thế nào?','Tài xế ứng trước tiền hàng (tiền mặt) cho bạn ngay khi lấy hàng, rồi thu lại của người nhận. Phí thu hộ: đến 1.000.000 đ là 30.000 đ, trên 1.000.000 đ đến 2.000.000 đ là 50.000 đ. Tối đa 2.000.000 đ mỗi đơn. Dịch vụ dành cho tài khoản đã giao thành công từ 20 đơn.',/cod|thu hộ/i],
  ['Người nhận không nhận hàng thì sao?','Tài xế mang hàng về trả lại người gửi. Người gửi trả cước chiều về (bằng cước chính của đơn) bằng tiền mặt cho tài xế. Nếu đơn chọn Người nhận trả thì người gửi trả luôn cước chiều đi. Đơn có thu hộ: người gửi trả lại tài xế số tiền đã ứng.',/không nhận|hoàn hàng|trả hàng|boom/i],
  ['Những hàng nào không nhận chở?','Hàng cấm theo pháp luật, chất cháy nổ, vũ khí, động vật sống nguy hiểm, tiền mặt và vàng bạc giá trị lớn. Xem Quy định hàng cấm trong Điều khoản.',/cấm|cháy|nổ/i],
  ['Liên lạc với tài xế thế nào?','Trong màn hình theo dõi đơn có nút Gọi và Nhắn. Số điện thoại hai bên được ẩn qua tổng đài.',/tài xế|tai xe|liên lạc|gọi/i]];
