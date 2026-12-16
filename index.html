@@ -281,7 +281,8 @@ details p{margin:0 0 8px;color:var(--mute)}
     <input id="val" type="number" inputmode="numeric" min="0" placeholder="Ví dụ: 5000000">
     <label class="opt" style="margin:0;color:inherit"><span>Bảo hiểm hàng hoá<small id="insNote"></small></span><input type="checkbox" id="ins"></label>
     <label for="cod">Thu hộ tiền hàng (COD)</label>
-    <input id="cod" type="number" inputmode="numeric" min="0" placeholder="0 đ">
+    <input id="cod" type="number" inputmode="numeric" min="0" placeholder="0 đ" aria-describedby="codNote">
+    <div class="mute" id="codNote" style="font-size:14px;margin-top:4px"></div>
     <label for="note">Ghi chú cho tài xế</label>
     <input id="note" placeholder="Ví dụ: gọi trước khi đến">
     <label for="pay">Thanh toán phí giao</label>
@@ -486,11 +487,26 @@ function calc(){
   const bv=BV()[+$('bv').value];if(bv) lines.push([`Hỗ trợ tài xế bê vác (${bv[0]})`,bv[1]]);
   if(k.n>1&&st.mode!=='hour') lines.push([`Thêm ${k.n-1} điểm giao`,(k.n-1)*(v.id==='bike'?CFG.themDiemGiao.xeMay:CFG.themDiemGiao.xeKhac)]);
   const val=+$('val').value||0,B=CFG.baoHiem,cv=Math.min(val,B.denToiDa);if($('ins').checked&&val) lines.push([`Bảo hiểm hàng (giá trị ${fmt(cv)})`,Math.max(B.toiThieu,cv*B.phanTram/100)]);
+  const cod=codVal(),cf=cod&&codOk().ok&&cod<=TH().toiDa?codFee(cod):0;if(cf)lines.push([`Phí thu hộ (${fmt(cod)})`,cf]);
   const sub=lines.reduce((s,l)=>s+vnd(l[1]),0);
   let disc=0,pr=null,perr='';
   if(st.promo){const r=promoDisc(findPromo(st.promo,me()),sub,v.id,myOrders());if(r.d){disc=r.d;pr=r.p;lines.push([`Mã ${st.promo}`,-disc])}else perr=r.msg}
-  return {k,v,lines,sub,disc,pr,perr,total:sub-disc};
+  return {k,v,lines,sub,disc,pr,perr,total:sub-disc,cod,cf};
 }
+// ---- Thu hộ (COD): công ty không giữ tiền hàng. Tài xế ứng trước cho người gửi lúc lấy hàng, rồi thu lại của người nhận.
+const TH0={toiDa:2000000,bac:[{den:1000000,phi:30000},{den:2000000,phi:50000}],soDonToiThieu:3,taiXeHuongPhanTram:100};
+const TH=()=>CFG.thuHo||TH0;
+const codVal=()=>Math.max(0,Math.round(+$('cod').value||0));
+const codFee=v=>{if(!v)return 0;const B=TH().bac,b=B.find(x=>v<=x.den);return b?b.phi:B[B.length-1].phi};
+function codOk(){const u=me(),need=TH().soDonToiThieu,n=u?myOrders().filter(o=>stage(o)===4).length:0;
+  return {ok:!!u&&n>=need,n,need,u}}
+function codUI(){const el=$('codNote'),inp=$('cod'),q=codOk(),T=TH(),v=codVal();
+  inp.disabled=!q.ok;if(!q.ok&&inp.value)inp.value='';
+  if(!q.ok){el.innerHTML=q.u?`🔒 Thu hộ mở khi bạn đã giao thành công <b>${q.need} đơn</b>. Bạn đã có ${q.n}/${q.need} đơn.`:`🔒 Đăng nhập để dùng thu hộ. Dịch vụ dành cho tài khoản đã giao thành công từ ${q.need} đơn.`;return}
+  const tiers=T.bac.map((b,i)=>`${i?'trên '+fmt(T.bac[i-1].den)+' đến ':'đến '}${fmt(b.den)}: ${fmt(b.phi)}`).join(' · ');
+  el.innerHTML=v>T.toiDa?`<span style="color:var(--bad)">Thu hộ tối đa ${fmt(T.toiDa)} mỗi đơn.</span>`
+   :v?`Phí thu hộ <b>${fmt(codFee(v))}</b>. Tài xế <b>ứng trước ${fmt(v)}</b> tiền mặt cho bạn khi lấy hàng, rồi thu lại của người nhận.`
+   :`Tài xế ứng trước tiền hàng cho bạn khi lấy hàng. Phí ${tiers}. Tối đa ${fmt(T.toiDa)}.`}
 // Giờ hứa giao: thời gian tài xế đến + chạy + bốc dỡ, cộng dư 20% rồi làm tròn lên 5 phút
 function etaPromise(c){
   if(!c||st.mode!=='now')return null;const v=c.v,k=c.k;
@@ -500,9 +516,9 @@ function etaPromise(c){
 const ICK='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 10V7a6 6 0 0 1 12 0v3"/><rect x="4" y="10" width="16" height="12" rx="2"/></svg>';
 const ICT='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 function bill(){
-  const c=calc(),ok=c&&$('from').value.trim()&&$('to').value.trim()&&!(st.when==='later'&&!atTime());
+  codUI();const c=calc(),ok=c&&$('from').value.trim()&&$('to').value.trim()&&!(st.when==='later'&&!atTime());
   $('bill').innerHTML=c?c.lines.map(l=>`<div class="row${l[1]<0?' disc':''}"><span>${esc(l[0])}</span><span>${vnd(l[1])===0?'Miễn phí':fmt(l[1])}</span></div>`).join('')+
-   (+$('cod').value>0?`<div class="row mute"><span>Thu hộ của người nhận</span><span>${fmt(+$('cod').value)}</span></div>`:'')+
+   (c.cf?`<div class="row mute"><span>Tài xế ứng trước cho bạn, thu lại của người nhận</span><span>${fmt(c.cod)}</span></div>`:'')+
    `<div class="row t"><span>Tổng phí giao</span><span>${fmt(c.total)}</span></div>
    <div class="promise"><div>${ICK}<span><b>Giá đã chốt, không phát sinh</b> khi kẹt xe, đi đường vòng hay chờ đèn đỏ.</span></div>
    ${(e=>e?`<div>${ICT}<span><b>Giao trước ${when(e).slice(0,5)}</b>${atTime()?' theo giờ hẹn':''}. Trễ quá ${VC.LATE_MIN} phút, VC tự tặng bạn mã giảm 20.000 đ.</span></div>`:'')(etaPromise(c))}</div>`:'<p class="mute" style="margin:0">Nhập điểm lấy và điểm giao để xem giá.</p>';
@@ -695,13 +711,15 @@ function confirmBook(u){
   if(u.lock){toast('Tài khoản đang bị tạm khoá. Liên hệ hỗ trợ VC.');return}
   orders=VC.orders();const c=calc();if(!c)return;
   if(st.promo&&c.perr){toast(`Mã ${st.promo}: ${c.perr}`);$('promo').focus();return}
+  if(c.cod){const q=codOk();if(!q.ok){toast(`Thu hộ chỉ dành cho tài khoản đã giao thành công ${q.need} đơn (bạn có ${q.n}).`,3500);return}
+    if(c.cod>TH().toiDa){toast(`Thu hộ tối đa ${fmt(TH().toiDa)} mỗi đơn.`);$('cod').focus();return}}
   const pay=$('pay').value;
   if(pay==='Ví VC'&&(u.pays.wallet||0)<c.total){toast(`Ví VC còn ${fmt(u.pays.wallet||0)}, chưa đủ. Nạp thêm ở Tài khoản › Thanh toán.`,3500);return}
   const S=settings(),dl=dropList(),manual=!S.sim,dv=drivers().filter(d=>!d.lock),pick=dv.find(d=>d.veh===c.v.id)||dv[0]||{n:'Minh',plate:'59-X1 234.56',ph:'0901000001',id:'D1'};
   const o={id:'VC'+String(Date.now()).slice(-6),t:Date.now(),at:atTime(),uid:u.ph,sn:st.sOv?st.sOv.n.trim():u.n,sp:st.sOv?normPh(st.sOv.p):u.ph,
     from:$('from').value.trim(),to:dl.map(d=>d.a).join(' → '),drops:dl.map(d=>d.a),rcv:dl.map(d=>({n:d.n,p:normPh(d.p)})),
     otp:dl.map(()=>String(1000+Math.floor(Math.random()*9000))),pics:st.pics.slice(),val:+$('val').value||0,ins:$('ins').checked,what:$('what').value.trim()||'Hàng hoá',
-    vid:c.v.id,veh:c.v.n,km:c.k.d,lines:c.lines.map(l=>[l[0],vnd(l[1])]),sub:c.sub,disc:c.disc,promo:c.disc?st.promo:'',total:c.total,cod:+$('cod').value||0,note:$('note').value.trim(),pay,
+    vid:c.v.id,veh:c.v.n,km:c.k.d,lines:c.lines.map(l=>[l[0],vnd(l[1])]),sub:c.sub,disc:c.disc,promo:c.disc?st.promo:'',total:c.total,cod:c.cf?c.cod:0,codFee:c.cf,codDrv:vnd(c.cf*TH().taiXeHuongPhanTram/100),note:$('note').value.trim(),pay,
     pool:st.mode==='pool'?poolDay():'',hour:st.mode==='hour'?VEH.find(v=>v.id===st.veh).pkg.gio:0,bv:(BV()[+$('bv').value]||[''])[0],
     eta:etaPromise(c),manual,s:0,ts:[Date.now()],drv:manual?null:[pick.n,pick.plate,pick.ph,pick.id],chat:[]};
   if(pay==='Ví VC'||(c.pr&&c.pr.vi!=null))updUser(u.ph,x=>{
@@ -752,7 +770,7 @@ function paint(){
   $('tInfo').innerHTML=`<h2>Chi tiết</h2><div class="row"><span class="mute">Người gửi</span><span>${esc(o.sn||'')}${o.sp?' · '+esc(showPh(o.sp)):''}</span></div>
    <div class="row"><span class="mute">Lấy</span><span>${esc(o.from)}</span></div>
    ${(o.drops||[o.to]).map((a,i)=>`<div class="row"><span class="mute">Giao${o.drops&&o.drops.length>1?' '+(i+1):''}</span><span>${esc(a)}${o.rcv&&o.rcv[i]?`<br><span class="mute">${esc(o.rcv[i].n)} · ${esc(showPh(o.rcv[i].p))}</span>`:''}</span></div>`).join('')}
-   <div class="row"><span class="mute">Hàng</span><span>${esc(o.what)}</span></div>${o.cod?`<div class="row"><span class="mute">Thu hộ</span><span>${fmt(o.cod)}</span></div>`:''}
+   <div class="row"><span class="mute">Hàng</span><span>${esc(o.what)}</span></div>${o.cod?`<div class="row"><span class="mute">Thu hộ</span><span>${fmt(o.cod)}<br><span class="mute">tài xế ứng trước khi lấy hàng</span></span></div>`:''}
    ${o.note?`<div class="row"><span class="mute">Ghi chú</span><span>${esc(o.note)}</span></div>`:''}${o.bv?`<div class="row"><span class="mute">Bê vác</span><span>Bác tài hỗ trợ, ${esc(o.bv)}</span></div>`:''}${o.hour?`<div class="row"><span class="mute">Hình thức</span><span>Thuê trọn gói ${o.hour} giờ</span></div>`:''}${o.pool?`<div class="row"><span class="mute">Ghép đơn</span><span>Giao ${esc(o.pool)}</span></div>`:''}<div class="row"><span class="mute">Thanh toán</span><span>${esc(payLabel(o.pay))}</span></div>
    ${o.ins&&o.val?`<div class="row"><span class="mute">Bảo hiểm</span><span>Giá trị ${fmt(o.val)}</span></div>`:''}
    ${o.pics&&o.pics.length?`<div class="thumbs">${o.pics.map((p,i)=>`<div><img src="${esc(p)}" alt="Ảnh hàng ${i+1}"></div>`).join('')}</div>`:''}
@@ -1091,7 +1109,7 @@ const FAQ=[
  ['Hàng hư hỏng hoặc thất lạc thì sao?','Vào Lịch sử đơn, bấm Khiếu nại, đính kèm ảnh. Đơn có mua bảo hiểm được đền theo giá trị khai báo; không mua bảo hiểm được hỗ trợ tối đa 4 lần phí giao.',/hư|hỏng|vỡ|mất|thất lạc|đền|bồi thường/i],
  ['Mã nhận hàng dùng để làm gì?','Mỗi điểm giao có 1 mã 4 số. Tài xế chỉ hoàn tất đơn khi người nhận đọc đúng mã, tránh giao nhầm người.',/mã nhận|otp|mã giao/i],
  ['Làm sao xuất hoá đơn VAT?','Trong hoá đơn của đơn đã giao, bấm Xuất hoá đơn VAT. Đăng ký Tài khoản doanh nghiệp để hoá đơn tự gửi sau mỗi đơn.',/hoá đơn|hóa đơn|vat|thuế/i],
- ['Thu hộ (COD) trả về lúc nào?','Tiền thu hộ được chuyển vào tài khoản của bạn trong 24 giờ sau khi giao thành công.',/cod|thu hộ/i],
+ ['Thu hộ (COD) hoạt động thế nào?','Tài xế ứng trước tiền hàng (tiền mặt) cho bạn ngay khi lấy hàng, rồi thu lại của người nhận. Phí thu hộ: đến 1.000.000 đ là 30.000 đ, trên 1.000.000 đ đến 2.000.000 đ là 50.000 đ. Tối đa 2.000.000 đ mỗi đơn. Dịch vụ dành cho tài khoản đã giao thành công từ 3 đơn.',/cod|thu hộ/i],
  ['Những hàng nào không nhận chở?','Hàng cấm theo pháp luật, chất cháy nổ, vũ khí, động vật sống nguy hiểm, tiền mặt và vàng bạc giá trị lớn. Xem Quy định hàng cấm trong Điều khoản.',/cấm|cháy|nổ/i],
  ['Liên lạc với tài xế thế nào?','Trong màn hình theo dõi đơn có nút Gọi và Nhắn. Số điện thoại hai bên được ẩn qua tổng đài.',/tài xế|tai xe|liên lạc|gọi/i]];
 function pgHelp(){const u=me(),my=u?tickets().filter(t=>t.uid===u.ph):[];

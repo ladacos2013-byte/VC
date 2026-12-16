@@ -52,16 +52,18 @@ function drvStats(id,list){
     earn:mine.reduce((s,o)=>s+earn(o),0)};
 }
 const rateRemoved=o=>!!(o.appeal&&o.appeal.st==='Đã gỡ'); // đánh giá bị gỡ sau khi tài xế kháng cáo thành công
-const earn=o=>vnd((o.total+(o.disc||0))*(1-FEE))+((o.rate&&o.rate.tip)||0); // tài xế nhận theo giá trước khuyến mãi, VC chịu phần giảm giá
+const earn=o=>money(o).inc; // tài xế nhận theo giá trước khuyến mãi, VC chịu phần giảm giá
 
 // ---- Đối soát tiền giữa tài xế và công ty
-// Khách trả tiền mặt (hoặc người nhận trả) → tài xế cầm tiền cước. Tiền thu hộ (COD) tài xế cũng cầm.
+// Khách trả tiền mặt (hoặc người nhận trả) → tài xế cầm tiền cước.
+// Thu hộ (COD): công ty KHÔNG tham gia. Tài xế ứng tiền hàng cho người gửi lúc lấy hàng, thu lại của người nhận → không vào đối soát.
+//   Phí thu hộ nằm trong cước; tài xế hưởng phần codDrv (mặc định 100%), không bị chia hoa hồng.
 // Ví VC, chuyển khoản, thẻ, ví liên kết, công nợ doanh nghiệp → tiền về tài khoản công ty. Tiền bo khách trả qua app → về công ty.
 // Mỗi đơn: net = tiền tài xế cầm − thu nhập tài xế. net > 0: tài xế nộp lại công ty. net < 0: công ty trả tài xế.
 const CASH_PAY=['Tiền mặt','Người nhận trả'];
 const isCash=o=>CASH_PAY.includes(o.pay);
-function money(o){const fee=vnd((o.total+(o.disc||0))*(1-FEE)),tip=(o.rate&&o.rate.tip)||0,cash=isCash(o)?o.total:0,cod=o.cod||0;
-  return {fee,tip,inc:fee+tip,cash,cod,hold:cash+cod,net:cash+cod-fee-tip}}
+function money(o){const cf=o.codFee||0,cd=o.codDrv??cf,fee=vnd((o.total+(o.disc||0)-cf)*(1-FEE)),tip=(o.rate&&o.rate.tip)||0,cash=isCash(o)?o.total:0,cod=o.cod||0;
+  return {fee,tip,cd,inc:fee+tip+cd,cash,cod,hold:cash,net:cash-fee-tip-cd}}
 const drvDone=(id,list)=>(list||orders()).filter(o=>o.drv&&o.drv[3]===id&&stage(o)===4);
 // Khoản nộp/trả: {id,t,a,how,st,note}. a > 0: tài xế nộp công ty. a < 0: công ty trả tài xế. st: Chờ xác nhận | Đã xác nhận | Từ chối
 function ledger(id,list){const d=drivers().find(x=>x.id===id)||{},S=(d.settle||[]).slice().sort((x,y)=>y.t-x.t),done=drvDone(id,list);

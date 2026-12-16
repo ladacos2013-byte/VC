@@ -180,7 +180,8 @@ function app(){
      (pool.length?pool.map(o=>`<div class="job"><div class="row"><span class="fee">+${fmt(earn(o))}</span><span class="mute">${String(o.km).replace('.',',')} km · ${esc(o.veh)}</span></div><span class="perkm">${perKm(o)}</span> 
        ${o.at?`<span class="pill">Hẹn lấy ${when(o.at)}</span>`:''}${o.pool?' <span class="pill">Ghép đơn</span>':''}${o.hour?` <span class="pill">Thuê ${o.hour} giờ</span>`:''}
        <div class="pt"><i style="background:var(--blue)"></i><span>${esc(o.from)}</span><i style="background:#d9480f"></i><span>${esc(o.to)}</span></div>
-       <div class="mute">${esc(o.what)}${o.bv?' · bê vác '+esc(o.bv):''}${o.cod?' · thu hộ '+fmt(o.cod):''}${o.note?' · '+esc(o.note):''}</div>
+       <div class="mute">${esc(o.what)}${o.bv?' · bê vác '+esc(o.bv):''}${o.note?' · '+esc(o.note):''}</div>
+       ${o.cod?`<div class="note">💵 <b>Thu hộ ${fmt(o.cod)}</b>: bạn ứng trước tiền mặt cho người gửi lúc lấy hàng, rồi thu lại của người nhận. Phí thu hộ <b>+${fmt(money(o).cd)}</b> cho bạn.</div>`:''}
        <span class="tag ${isCash(o)?'cash':'online'}" style="margin-top:6px">${isCash(o)?'Thu tiền mặt '+fmt(o.total):'Khách trả qua app'}</span>
        <div class="g2" style="margin-top:10px"><button class="btn2" data-skip="${esc(o.id)}">Bỏ qua</button><button class="btn1" data-take="${esc(o.id)}" style="min-height:44px;font-size:16px">Nhận đơn</button></div></div>`).join('')
      :`<div class="card" style="text-align:center"><h2>Chưa có đơn mới</h2><p class="mute">Đơn ${esc(VN[d.veh]||d.veh)} sẽ hiện ở đây ngay khi khách đặt.</p>
@@ -208,11 +209,11 @@ const plus=n=>(n>0?'+':'')+fmt(n);
 function moneyTab(d){
   const L=ledger(d.id),[a,b]=range(per),P=L.done.filter(o=>{const t=tDone(o);return t>=a&&t<b}).sort((x,y)=>tDone(y)-tDone(x));
   const M=P.map(money),S=k=>M.reduce((s,x)=>s+x[k],0);
-  const fee=S('fee'),tip=S('tip'),inc=fee+tip,cash=S('cash'),cod=S('cod'),hold=cash+cod,net=hold-inc;
+  const fee=S('fee'),tip=S('tip'),cd=S('cd'),inc=fee+tip+cd,cash=S('cash'),cod=S('cod'),hold=cash,net=hold-inc;
   const nCash=P.filter(isCash).length,nCod=P.filter(o=>o.cod).length,km=P.reduce((s,o)=>s+(o.km||0),0);
   const bal=L.bal,left=bal-L.wait; // số còn lại sau khi trừ khoản đang chờ xác nhận
   const hero=bal>0?`<div class="hero owe"><div class="lb">Bạn cần nộp cho công ty</div><div class="amt">${fmt(bal)}</div>
-      <p>Là tiền cước khách trả tiền mặt và tiền thu hộ bạn đang giữ, đã trừ phần thu nhập của bạn.</p>
+      <p>Là tiền cước khách trả tiền mặt bạn đang giữ, đã trừ phần thu nhập của bạn.</p>
       ${L.wait>0?`<p style="margin-top:6px">⏳ Đang chờ công ty xác nhận ${fmt(L.wait)} bạn đã nộp.${left>0?` Còn phải nộp ${fmt(left)}.`:''}</p>`:''}
       <div class="hb">${left>0?`<button class="w" data-pay="1">Nộp tiền</button>`:''}<button data-how="1">Cách tính</button></div></div>`
    :bal<0?`<div class="hero get"><div class="lb">Công ty cần trả cho bạn</div><div class="amt">${fmt(-bal)}</div>
@@ -225,11 +226,12 @@ function moneyTab(d){
     <div class="box"><h3><i style="background:var(--ok)"></i>① Thu nhập của bạn</h3>
      <div class="row"><span>Phí giao (bạn hưởng ${Math.round((1-FEE)*100)}%)</span><span>${fmt(fee)}</span></div>
      <div class="row"><span>Tiền bo của khách</span><span>${fmt(tip)}</span></div>
+     <div class="row"><span>Phí thu hộ <span class="mute">(${nCod} đơn)</span></span><span>${fmt(cd)}</span></div>
      <div class="row tot"><span>Tổng thu nhập</span><span class="c-in">${fmt(inc)}</span></div></div>
-    <div class="box"><h3><i style="background:#d9480f"></i>② Tiền bạn đã thu của khách</h3>
+    <div class="box"><h3><i style="background:#d9480f"></i>② Tiền cước bạn đã thu của khách</h3>
      <div class="row"><span>Cước khách trả tiền mặt <span class="mute">(${nCash} đơn)</span></span><span>${fmt(cash)}</span></div>
-     <div class="row"><span>Tiền thu hộ COD <span class="mute">(${nCod} đơn)</span></span><span>${fmt(cod)}</span></div>
      <div class="row tot"><span>Tổng tiền đang cầm</span><span class="c-hold">${fmt(hold)}</span></div></div>
+    ${cod?`<div class="box"><h3><i style="background:var(--mute)"></i>Thu hộ (không qua công ty)</h3><div class="row"><span>Bạn ứng cho người gửi rồi thu lại của người nhận <span class="mute">(${nCod} đơn)</span></span><span>${fmt(cod)}</span></div><p class="mute" style="margin:2px 0 0;font-size:13px">Tiền này đi thẳng từ người nhận về bạn, không tính vào đối soát.</p></div>`:''}
     <div class="box res"><div class="row" style="align-items:center"><span><b>③ Kết quả ${PER[per].toLowerCase()}</b><br><span class="mute">② tiền đang cầm − ① thu nhập</span></span>
      <span style="text-align:right">${net>0?`<span class="mute">Nộp công ty</span><br><span class="amt2 c-hold">${fmt(net)}</span>`:net<0?`<span class="mute">Công ty trả bạn</span><br><span class="amt2 c-in">${fmt(-net)}</span>`:`<span class="amt2">0 đ</span>`}</span></div></div>
     ${per!=='all'?`<p class="mute" style="margin:8px 0 0;font-size:13px">Số ở khung màu phía trên là tổng tất cả các ngày, đã trừ các lần nộp/nhận tiền.</p>`:''}</div>`;
@@ -240,21 +242,23 @@ function moneyTab(d){
      return `<div class="trip"><div class="row"><b>${esc(o.id)} <span class="tag ${isCash(o)?'cash':'online'}">${isCash(o)?(o.pay==='Người nhận trả'?'Người nhận trả tiền mặt':'Tiền mặt'):'Khách trả qua app'}</span></b><b class="ok">+${fmt(x.inc)}</b></div>
       <div class="mute">${when(tDone(o))} · ${esc(o.from)} → ${esc(o.to)}</div>
       <div class="mline"><div>Bạn thu<b class="c-hold">${fmt(x.hold)}</b></div><div>Bạn được<b class="c-in">${fmt(x.inc)}</b></div><div>${x.net>0?'Nộp công ty':x.net<0?'Công ty trả':'Chênh lệch'}<b>${fmt(Math.abs(x.net))}</b></div></div>
-      <div class="mute" style="font-size:13px;margin-top:4px">Phí giao ${fmt(o.total+(o.disc||0))}${o.disc?` (khách được giảm ${fmt(o.disc)}, công ty chịu)`:''} · bạn hưởng ${fmt(x.fee)}${x.tip?` · bo ${fmt(x.tip)}`:''}${x.cod?` · thu hộ ${fmt(x.cod)}`:''}${o.rate?` · ★${o.rate.star}`:''}</div></div>`}).join('')}).join('')||'<p class="mute" style="margin:0">Chưa có chuyến nào trong khoảng này.</p>'}</div>`;
+      <div class="mute" style="font-size:13px;margin-top:4px">Phí giao ${fmt(o.total+(o.disc||0)-(o.codFee||0))}${o.disc?` (khách được giảm ${fmt(o.disc)}, công ty chịu)`:''} · bạn hưởng ${fmt(x.fee)}${x.tip?` · bo ${fmt(x.tip)}`:''}${x.cod?` · thu hộ ${fmt(x.cod)} (phí +${fmt(x.cd)} cho bạn)`:''}${o.rate?` · ★${o.rate.star}`:''}</div></div>`}).join('')}).join('')||'<p class="mute" style="margin:0">Chưa có chuyến nào trong khoảng này.</p>'}</div>`;
   const ST={'Chờ xác nhận':'st-wait','Đã xác nhận':'st-ok','Từ chối':'st-no'};
   const hist=`<div class="card"><h2>Lịch sử nộp / nhận tiền</h2>${L.S.map(x=>`<div class="stl"><span><b>${x.a>0?'Bạn nộp công ty':'Công ty trả bạn'}</b><br><span class="mute">${when(x.t)} · ${esc(x.how||'')}${x.note?' · '+esc(x.note):''}</span></span>
      <span style="text-align:right"><b>${fmt(Math.abs(x.a))}</b><br><span class="${ST[x.st]||''}" style="font-size:13px;font-weight:700">${esc(x.st)}</span></span></div>`).join('')||'<p class="mute" style="margin:0">Chưa có lần nộp hoặc nhận tiền nào.</p>'}</div>`;
   return hero+chips+sum+list+hist;
 }
 function howSheet(){sheet(`<h2>Tiền được tính thế nào?</h2>
-  <div class="box"><h3><i style="background:var(--ok)"></i>Bạn được hưởng</h3><p style="margin:0">${Math.round((1-FEE)*100)}% phí giao của mỗi đơn (tính trên giá gốc, kể cả khi khách dùng mã giảm giá) và 100% tiền bo.</p></div>
-  <div class="box"><h3><i style="background:#d9480f"></i>Tiền bạn cầm</h3><p style="margin:0">Khi khách hoặc người nhận trả <b>tiền mặt</b>, bạn giữ tiền cước. Tiền <b>thu hộ (COD)</b> bạn cũng giữ.<br>Khi khách trả qua <b>Ví VC, chuyển khoản, thẻ</b>, tiền về tài khoản công ty, bạn không cầm gì.</p></div>
+  <div class="box"><h3><i style="background:var(--ok)"></i>Bạn được hưởng</h3><p style="margin:0">${Math.round((1-FEE)*100)}% phí giao của mỗi đơn (tính trên giá gốc, kể cả khi khách dùng mã giảm giá), 100% tiền bo và 100% phí thu hộ.</p></div>
+  <div class="box"><h3><i style="background:#d9480f"></i>Tiền bạn cầm</h3><p style="margin:0">Khi khách hoặc người nhận trả <b>tiền mặt</b>, bạn giữ tiền cước.<br>Khi khách trả qua <b>Ví VC, chuyển khoản, thẻ</b>, tiền về tài khoản công ty, bạn không cầm gì.</p></div>
+  <div class="box"><h3><i style="background:var(--mute)"></i>Thu hộ (COD)</h3><p style="margin:0">Công ty không giữ tiền hàng. Bạn <b>ứng trước</b> tiền hàng cho người gửi lúc lấy hàng, rồi <b>thu lại</b> của người nhận. Bạn được hưởng phí thu hộ: đến 1.000.000 đ là 30.000 đ, đến 2.000.000 đ là 50.000 đ.<br>Nếu người nhận không nhận hàng: mang hàng trả lại người gửi và lấy lại tiền đã ứng.</p></div>
   <div class="box res"><h3>Đối soát</h3><p style="margin:0">Tiền bạn cầm − thu nhập của bạn:<br>• Ra số <b>dương</b> → bạn nộp phần đó cho công ty.<br>• Ra số <b>âm</b> → công ty chuyển phần đó cho bạn.</p></div>
   <h3 style="margin:14px 0 4px">Ví dụ một ngày</h3>
   <div class="row"><span>Đơn 1: khách trả tiền mặt 100.000 đ</span><span>cầm 100.000 đ</span></div>
-  <div class="row"><span>Đơn 2: chuyển khoản 50.000 đ, thu hộ 300.000 đ</span><span>cầm 300.000 đ</span></div>
-  <div class="row"><span>Thu nhập: 80% × 150.000 đ</span><span>120.000 đ</span></div>
-  <div class="row" style="font-weight:800"><span>Nộp công ty: 400.000 − 120.000</span><span>280.000 đ</span></div>`)}
+  <div class="row"><span>Đơn 2: chuyển khoản 80.000 đ (cước 50.000 đ + phí thu hộ 30.000 đ), thu hộ 300.000 đ</span><span>cầm 0 đ</span></div>
+  <div class="row"><span>Thu nhập: 80% × 150.000 đ + phí thu hộ 30.000 đ</span><span>150.000 đ</span></div>
+  <div class="row" style="font-weight:800"><span>Kết quả: 100.000 − 150.000</span><span>công ty trả bạn 50.000 đ</span></div>
+  <p class="mute" style="font-size:13px">300.000 đ thu hộ: bạn đưa người gửi lúc lấy hàng, thu lại của người nhận, không tính vào đây.</p>`)}
 function paySheet(d){const L=ledger(d.id),left=Math.max(0,L.bal-L.wait),b=CTY.nganHang,info=`TX ${d.id} ${d.ph}`;
   sheet(`<h2>Nộp tiền cho công ty</h2><p class="mute" style="margin:0">Còn phải nộp <b>${fmt(left)}</b>. Chọn một cách:</p>
    <div class="box"><h3>Cách 1 · Chuyển khoản (khuyên dùng)</h3>
@@ -286,12 +290,12 @@ function reviews(d,mine){
 function trip(o){
   const s=stage(o),i=o.drops.length,ok=o.okd||[];
   const act=s===1?`<input id="pp_${o.id}" class="sr" type="file" accept="image/*" capture="environment" data-pp="${esc(o.id)}"><label for="pp_${o.id}" class="btn2" style="width:100%;cursor:pointer">Chụp ảnh hàng lúc lấy</label>
-      ${o.pp?`<div class="thumbs"><img src="${esc(o.pp)}" alt="Ảnh lúc lấy"></div>`:''}<button class="btn1" data-step="${esc(o.id)}" style="margin-top:8px">Đã lấy hàng</button>`
+      ${o.pp?`<div class="thumbs"><img src="${esc(o.pp)}" alt="Ảnh lúc lấy"></div>`:''}${o.cod?`<div class="note">💵 <b>Đưa người gửi ${fmt(o.cod)}</b> tiền mặt (tiền hàng thu hộ) trước khi đi.</div>`:''}<button class="btn1" data-step="${esc(o.id)}" style="margin-top:8px">${o.cod?'Đã lấy hàng và ứng tiền':'Đã lấy hàng'}</button>`
    :s===2?`<button class="btn1" data-step="${esc(o.id)}">Bắt đầu giao</button>`
    :`${o.drops.map((a,k)=>`<div class="note"><b>Điểm ${k+1}:</b> ${esc(a)}<br>${o.rcv&&o.rcv[k]?`${esc(o.rcv[k].n)} · <a href="tel:${esc(o.rcv[k].p)}">${esc(showPh(o.rcv[k].p))}</a>`:''}
       <div style="margin-top:6px">${ok[k]?'<span class="ok">✓ Đã xác nhận mã</span>':`<div class="inrow"><input class="otpin" style="min-height:42px" maxlength="4" inputmode="numeric" placeholder="Mã" id="c_${o.id}_${k}" aria-label="Mã nhận hàng điểm ${k+1}"><button class="btn2" data-chk="${esc(o.id)}" data-k="${k}">Kiểm tra</button></div>`}
       <a class="btn2" href="${navLink(a)}" target="_blank" rel="noopener" style="margin-top:6px">Chỉ đường</a></div></div>`).join('')}
-      ${o.cod?`<div class="note"><b>Thu hộ ${fmt(o.cod)}</b> từ người nhận</div>`:''}
+      ${o.cod?`<div class="note">💵 <b>Thu lại ${fmt(o.cod)}</b> tiền hàng của người nhận (bạn đã ứng trước)${o.pay==='Người nhận trả'?`.<br>Cộng cước ${fmt(o.total)}: <b>tổng thu ${fmt(o.cod+o.total)}</b>`:''}.</div>`:''}
       <input id="dp_${o.id}" class="sr" type="file" accept="image/*" capture="environment" data-dp="${esc(o.id)}"><label for="dp_${o.id}" class="btn2" style="width:100%;margin-top:8px;cursor:pointer">Chụp ảnh lúc giao</label>
       ${o.dp?`<div class="thumbs"><img src="${esc(o.dp)}" alt="Ảnh lúc giao"></div>`:''}
       <button class="btn1" data-step="${esc(o.id)}" style="margin-top:8px"${ok.filter(Boolean).length<i?' disabled':''}>Hoàn tất đơn</button>

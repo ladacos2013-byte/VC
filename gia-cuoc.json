@@ -136,6 +136,21 @@
     "toiThieu": 5000,
     "denToiDa": 30000000
   },
+  "thuHo": {
+    "toiDa": 2000000,
+    "bac": [
+      {
+        "den": 1000000,
+        "phi": 30000
+      },
+      {
+        "den": 2000000,
+        "phi": 50000
+      }
+    ],
+    "soDonToiThieu": 3,
+    "taiXeHuongPhanTram": 100
+  },
   "congTy": {
     "ten": "Công ty CP Ladacos Việt Nam",
     "mst": "0106359504",

@@ -358,18 +358,18 @@ $('pOrd').addEventListener('change',e=>{const id=e.target.dataset.asg;if(!id||!e
   updOrder(id,o=>{if(o.dId||o.cancel)return;o.dId=d.id;o.drv=[d.n,d.plate,d.ph,d.id];o.s=1;o.ts=[o.ts?.[0]||o.t,Date.now()]});toast('Đã gán '+d.n);ord()});
 
 // ===== Tài xế =====
-// Đối soát tiền: tài xế cầm tiền mặt + thu hộ, công ty giữ tiền khách trả qua app. Xem VC.money / VC.ledger.
+// Đối soát tiền: tài xế cầm cước tiền mặt, công ty giữ tiền khách trả qua app. Thu hộ do tài xế tự ứng và thu lại, không qua công ty. Xem VC.money / VC.ledger.
 function settleCard(D,O){
   const R=D.map(d=>{const L=VC.ledger(d.id,O),M=L.done.map(VC.money),S=k=>M.reduce((s,x)=>s+x[k],0);return {d,L,hold:S('hold'),inc:S('inc')}});
   const W=R.flatMap(r=>r.L.S.filter(x=>x.st==='Chờ xác nhận').map(x=>({...x,d:r.d})));
   const owe=R.reduce((s,r)=>s+Math.max(0,r.L.bal),0),pay=R.reduce((s,r)=>s+Math.max(0,-r.L.bal),0);
   return `<div class="card"><h2>Đối soát tiền với tài xế</h2>
-   <p class="hint">Tài xế giữ tiền cước khách trả tiền mặt và tiền thu hộ. Công ty giữ tiền khách trả qua app. Còn lại = tiền tài xế cầm − thu nhập tài xế − các lần đã nộp/trả.</p>
+   <p class="hint">Tài xế giữ tiền cước khách trả tiền mặt. Công ty giữ tiền khách trả qua app. Thu hộ (COD) tài xế tự ứng trước và thu lại của người nhận, không qua công ty; phí thu hộ là thu nhập của tài xế. Còn lại = tiền tài xế cầm − thu nhập tài xế − các lần đã nộp/trả.</p>
    <div class="grid" style="margin:8px 0"><div class="kpi"><p>Tài xế còn phải nộp</p><b style="color:#b45309">${fmt(owe)}</b></div><div class="kpi"><p>Công ty còn phải trả tài xế</p><b style="color:#12813f">${fmt(pay)}</b></div><div class="kpi"><p>Khoản nộp chờ xác nhận</p><b>${W.length}</b></div></div>
    ${W.length?`<h3 style="margin:12px 0 4px">Chờ xác nhận</h3>${W.map(x=>`<div class="tk"><b>${esc(x.d.n)} báo đã nộp ${fmt(x.a)}</b><div class="small">${when(x.t)} · ${esc(x.how)}${x.note?' · '+esc(x.note):''}</div>
      <div class="small">Kiểm tra sao kê tài khoản công ty có khoản này trước khi xác nhận.</div>
      <div class="chips" style="margin-top:6px"><button class="btn b1 sm" data-sok="${x.d.id}|${x.id}">Đã nhận được tiền</button><button class="btn b3 sm" data-sno="${x.d.id}|${x.id}">Chưa nhận được</button></div></div>`).join('')}`:''}
-   <div class="scroll" style="margin-top:10px"><table class="tbl"><thead><tr><th>Tài xế</th><th class="r">Tài xế đã thu của khách</th><th class="r">Thu nhập tài xế</th><th class="r">Đã nộp (+) / đã trả (−)</th><th class="r">Còn lại</th><th></th></tr></thead><tbody>
+   <div class="scroll" style="margin-top:10px"><table class="tbl"><thead><tr><th>Tài xế</th><th class="r">Cước tài xế đã thu</th><th class="r">Thu nhập tài xế</th><th class="r">Đã nộp (+) / đã trả (−)</th><th class="r">Còn lại</th><th></th></tr></thead><tbody>
    ${R.map(({d,L,hold,inc})=>`<tr><td><b>${esc(d.n)}</b><div class="small">${esc(d.id)} · ${L.done.length} chuyến</div></td><td class="r">${fmt(hold)}</td><td class="r">${fmt(inc)}</td><td class="r">${fmt(L.paid)}</td>
      <td class="r">${L.bal>0?`<b style="color:#b45309">Tài xế nộp ${fmt(L.bal)}</b>`:L.bal<0?`<b style="color:#12813f">Công ty trả ${fmt(-L.bal)}</b>`:'<span class="pill ok">Đã xong</span>'}</td>
      <td><div class="chips">${L.bal>0?`<button class="btn b2 sm" data-sin="${d.id}">Thu tiền mặt</button>`:''}${L.bal<0?`<button class="btn b2 sm" data-sout="${d.id}">Đã trả tài xế</button>`:''}</div></td></tr>`).join('')}</tbody></table></div></div>`}
