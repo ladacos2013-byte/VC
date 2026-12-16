@@ -15,3 +15,7 @@ App đặt xe giao hàng VC (bản chạy thử, trang tĩnh chạy trên GitHub
 - Mã OTP hiện sẵn trên màn hình, chưa gửi SMS thật. Thanh toán, nạp ví, liên kết ví là mô phỏng.
 - Muốn thử app tài xế: trong app khách vào Tài khoản › Cài đặt › Chạy thử, tắt **Tài xế mô phỏng**, đặt đơn, rồi mở `driver.html` (tài xế mẫu: 0901 000 001 xe máy, …002 xe van, …003 xe tải 1 tấn, …004 xe tải 2 tấn).
 - Điều khoản và chính sách là bản nháp, cần luật sư rà soát trước khi phát hành.
+
+## Việc cần làm trước khi phát hành
+- [ ] **Thông tin công ty:** thêm **hotline chăm sóc khách hàng** và **số giấy phép kinh doanh vận tải** vào mục `congTy` trong `gia-cuoc.json`, rồi hiện ở trang Thông tin công ty (`index.html`, mục `company`). Thay luôn số hotline mẫu `19000000` ở nút "Gọi hotline" (app khách) và "Gọi tổng đài tài xế" (app tài xế).
+- [ ] Kiểm tra tên chủ tài khoản VPBank (`congTy.nganHang.chuTk`) khớp với ngân hàng, quét thử mã QR chuyển khoản.
