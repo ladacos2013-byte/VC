@@ -97,7 +97,8 @@ const CTY0={"ten":"Công ty CP Ladacos Việt Nam","mst":"0106359504","diaChi":"
 const qrPay=(b,amt,info)=>`https://img.vietqr.io/image/${b.maBin}-${b.soTk}-compact2.png?amount=${Math.max(0,Math.round(amt))}&addInfo=${encodeURIComponent(info)}&accountName=${encodeURIComponent(b.chuTk)}`;
 
 // Giờ giao dự kiến: VC hứa dư ra một chút để thường giao SỚM hơn hứa
-const LATE_MIN=15,LATE_GIFT={code:'XINLOI20K',t:'amt',v:20000,min:0};
+// Trễ từ LATE_MIN phút: tự tặng mã. Trễ dưới ONTIME_MIN phút vẫn ghi là đúng hẹn.
+const LATE_MIN=59,ONTIME_MIN=15,LATE_GIFT={code:'XINLOI20K',t:'amt',v:20000,min:0};
 const doneAt=o=>stage(o)!==4?null:o.manual?((o.ts||[])[4]||null):(o.at||o.t)+4*SIM;
 // Giờ kèm ngày khi không phải hôm nay: '21:00' hoặc '12:00 ngày 17/12'
 const dueTxt=t=>{const a=new Date(t),b=new Date();return when(t).slice(0,5)+(a.toDateString()===b.toDateString()?'':` ngày ${pad(a.getDate())}/${pad(a.getMonth()+1)}`)};
@@ -111,9 +112,9 @@ function sameWay(x,y){if(!x.geo||!y.geo)return false;const r=v=>v*Math.PI/180;
   const dif=Math.abs(((brg(x.geo)-brg(y.geo))%360+540)%360-180);return km(x.geo.a,y.geo.a)<=5&&dif<=45}
 function etaNote(o){ // {txt, kind:'ok'|'late'|'wait'}
   if(!o.eta||o.cancel||o.ret)return null;const d=doneAt(o),hm=dueTxt;
-  if(d){const m=Math.round((o.eta-d)/60000);return m>=1?{txt:o.pool?`Giao lúc ${hm(d)}, trước hạn ghép đơn`:`Giao lúc ${hm(d)}, sớm hơn dự kiến ${m} phút`,kind:'ok'}:m>-LATE_MIN?{txt:`Giao lúc ${hm(d)}, đúng hẹn`,kind:'ok'}:{txt:`Giao lúc ${hm(d)}, trễ ${-m} phút so với hẹn${o.lateGift?'. VC đã tặng bạn mã '+o.lateGift+' để xin lỗi':''}`,kind:'late'}}
+  if(d){const m=Math.round((o.eta-d)/60000);return m>=1?{txt:o.pool?`Giao lúc ${hm(d)}, trước hạn ghép đơn`:`Giao lúc ${hm(d)}, sớm hơn dự kiến ${m} phút`,kind:'ok'}:m>-ONTIME_MIN?{txt:`Giao lúc ${hm(d)}, đúng hẹn`,kind:'ok'}:{txt:`Giao lúc ${hm(d)}, trễ ${-m} phút so với hẹn${o.lateGift?'. VC đã tặng bạn mã '+o.lateGift+' để xin lỗi':''}`,kind:'late'}}
   const now=Date.now();if(now<=o.eta)return {txt:o.pool?`Ghép đơn: giao trước ${hm(o.eta)}`:`Dự kiến giao trước ${hm(o.eta)}`,kind:'wait'};
-  return {txt:`Đơn ${o.pool?'ghép đã quá hạn':'đang chậm hơn dự kiến'} ${Math.round((now-o.eta)/60000)} phút. Trễ quá ${LATE_MIN} phút, VC tự tặng bạn mã giảm 20.000 đ`,kind:'late'};
+  return {txt:`Đơn ${o.pool?'ghép đã quá hạn':'đang chậm hơn dự kiến'} ${Math.round((now-o.eta)/60000)} phút. Trễ từ ${LATE_MIN} phút, VC tự tặng bạn mã giảm giá 20.000 đ`,kind:'late'};
 }
 // Link theo dõi cho người nhận: thông tin chính gói trong link để mở được trên máy khác
 function b64e(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
