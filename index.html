@@ -373,7 +373,7 @@ const OPTS=[
  {id:'fast',n:'Giao hoả tốc',s:'Ưu tiên tài xế gần nhất, đi thẳng',p:t=>t*CFG.tuyChon.hoaTocPhanTram/100},
  {id:'fragile',n:'Hàng dễ vỡ',s:'Tài xế được nhắc xếp cẩn thận',p:()=>CFG.tuyChon.hangDeVo},
  {id:'back',n:'Quay về điểm lấy',s:'Mang chứng từ hoặc hàng trả về',p:t=>t*CFG.tuyChon.quayVePhanTram/100},
- {id:'ride',n:'Người đi cùng xe',s:'1 người ngồi cùng tài xế để trông hàng (xe tải, van)',p:()=>CFG.tuyChon.nguoiDiCung,truck:true}];
+ {id:'ride',n:'Người đi cùng xe',s:'1 người đi cùng tài xế, đi 1 chiều, không tính chiều về',p:()=>CFG.tuyChon.nguoiDiCung,truck:true}];
 const KEY=[
  [/chuyển nhà|tủ lạnh|máy giặt|giường|tủ quần áo|sofa|kệ|bàn ăn|xe máy/i,'t1','Đồ lớn, cồng kềnh: nên đi xe tải 1 tấn và chọn bốc xếp.'],
  [/nệm|bàn|ghế|tivi|thùng lớn|máy lạnh|điều hoà|bao|xi măng|gạch/i,'van','Hàng to hoặc nặng: xe van chở vừa và rẻ hơn xe tải.'],
