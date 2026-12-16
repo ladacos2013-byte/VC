@@ -471,7 +471,7 @@ function render(){
   $('hourBox').classList.toggle('hide',st.mode!=='hour');
   if(st.mode==='hour'){const v=VEH.find(v=>v.id===st.veh),P=v.pkg,ex=P.giaMoiGioThem||0,h=hrsOf(v);
     $('hrs').innerHTML=Array.from({length:ex?10:1},(_,i)=>P.gio+i).map(n=>`<option value="${n}"${n===h?' selected':''}>${n} giờ · ${fmt(P.gia+(n-P.gio)*ex)}</option>`).join('');
-    pn.innerHTML=`<span><b>Gói ${P.gio} giờ ${fmt(P.gia)}</b>${ex?`, mỗi giờ thêm <b>${fmt(ex)}</b>`:''}. Xe và tài xế phục vụ bạn suốt thời gian thuê, đi nhiều điểm không tính thêm phí điểm giao, không tăng giờ cao điểm.${ex?` Giờ thuê tính từ lúc tài xế đến điểm lấy hàng. Dùng quá giờ đã đặt (cho phép trễ ${VC.HIRE_GRACE} phút) tính thêm ${fmt(ex)} mỗi giờ, trả tiền mặt cho tài xế khi xong.`:''}</span>`}
+    pn.innerHTML=`<span><b>Gói ${P.gio} giờ ${fmt(P.gia)}</b>${ex?`, mỗi giờ thêm <b>${fmt(ex)}</b>`:''}. Xe và tài xế phục vụ bạn suốt thời gian thuê, đi nhiều điểm không tính thêm phí điểm giao, không tăng giờ cao điểm.${ex?` Giờ thuê tính từ lúc tài xế đến điểm lấy hàng. Dùng quá giờ đã đặt (cho phép trễ ${GRACE()} phút) tính thêm ${fmt(ex)} mỗi giờ, trả tiền mặt cho tài xế khi xong.`:''}</span>`}
   if(st.mode==='pool')pn.innerHTML=`<span><b>Ghép đơn:</b> tài xế gom nhiều đơn cùng hướng nên rẻ hơn. Hàng đến <b>${poolDay()}</b>. Đặt trước ${CFG.ghepDon.gioChot} giờ để nhận trong ngày. Không dùng được giao hoả tốc.</span>`;
   bill();
 }
@@ -504,6 +504,7 @@ function calc(){
 // ---- Thu hộ (COD): công ty không giữ tiền hàng. Tài xế ứng trước cho người gửi lúc lấy hàng, rồi thu lại của người nhận.
 const TH0={toiDa:2000000,bac:[{den:1000000,phi:30000},{den:2000000,phi:50000}],soDonToiThieu:20,taiXeHuongPhanTram:100};
 const TH=()=>CFG.thuHo||TH0;
+const GRACE=()=>CFG.thueGio?.phutChoPhepTre??VC.HIRE_GRACE; // phút cho phép trễ khi thuê theo giờ
 const RETP=()=>CFG.hoanHang?.phanTramCuocChinh??100; // cước chiều về = % cước chính
 const codVal=()=>Math.max(0,Math.round(+$('cod').value||0));
 const codFee=v=>{if(!v)return 0;const B=TH().bac,b=B.find(x=>v<=x.den);return b?b.phi:B[B.length-1].phi};
@@ -729,7 +730,7 @@ function confirmBook(u){
   const o={id:'VC'+String(Date.now()).slice(-6),t:Date.now(),at:atTime(),uid:u.ph,sn:st.sOv?st.sOv.n.trim():u.n,sp:st.sOv?normPh(st.sOv.p):u.ph,
     from:$('from').value.trim(),to:dl.map(d=>d.a).join(' → '),drops:dl.map(d=>d.a),rcv:dl.map(d=>({n:d.n,p:normPh(d.p)})),
     otp:dl.map(()=>String(1000+Math.floor(Math.random()*9000))),pics:st.pics.slice(),val:+$('val').value||0,ins:$('ins').checked,what:$('what').value.trim()||'Hàng hoá',
-    vid:c.v.id,veh:c.v.n,km:c.k.d,lines:c.lines.map(l=>[l[0],vnd(l[1])]),sub:c.sub,disc:c.disc,promo:c.disc?st.promo:'',total:c.total,retFee:st.mode==='hour'?0:VC.vnd(c.lines[0][1]*RETP()/100),hx:st.mode==='hour'?(VEH.find(v=>v.id===st.veh).pkg.giaMoiGioThem||0):0,cod:c.cf?c.cod:0,codFee:c.cf,codDrv:vnd(c.cf*TH().taiXeHuongPhanTram/100),note:$('note').value.trim(),pay,
+    vid:c.v.id,veh:c.v.n,km:c.k.d,lines:c.lines.map(l=>[l[0],vnd(l[1])]),sub:c.sub,disc:c.disc,promo:c.disc?st.promo:'',total:c.total,retFee:st.mode==='hour'?0:VC.vnd(c.lines[0][1]*RETP()/100),hx:st.mode==='hour'?(VEH.find(v=>v.id===st.veh).pkg.giaMoiGioThem||0):0,hg:st.mode==='hour'?GRACE():undefined,cod:c.cf?c.cod:0,codFee:c.cf,codDrv:vnd(c.cf*TH().taiXeHuongPhanTram/100),note:$('note').value.trim(),pay,
     pool:st.mode==='pool'?poolDay():'',hour:st.mode==='hour'?hrsOf(VEH.find(v=>v.id===st.veh)):0,bv:(BV()[+$('bv').value]||[''])[0],
     eta:etaPromise(c),manual,s:0,ts:[Date.now()],drv:manual?null:[pick.n,pick.plate,pick.ph,pick.id],chat:[]};
   if(pay==='Ví VC'||(c.pr&&c.pr.vi!=null))updUser(u.ph,x=>{
