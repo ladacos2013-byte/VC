@@ -245,7 +245,7 @@ function moneyTab(d){
      return `<div class="trip"><div class="row"><b>${esc(o.id)} ${o.ret?'<span class="tag cash">Hoàn hàng</span> ':''}<span class="tag ${isCash(o)?'cash':'online'}">${isCash(o)?(o.pay==='Người nhận trả'?'Người nhận trả tiền mặt':'Tiền mặt'):'Khách trả qua app'}</span></b><b class="ok">+${fmt(x.inc)}</b></div>
       <div class="mute">${when(tDone(o))} · ${esc(o.from)} → ${esc(o.to)}</div>
       <div class="mline"><div>Bạn thu<b class="c-hold">${fmt(x.hold)}</b></div><div>Bạn được<b class="c-in">${fmt(x.inc)}</b></div><div>${x.net>0?'Nộp công ty':x.net<0?'Công ty trả':'Chênh lệch'}<b>${fmt(Math.abs(x.net))}</b></div></div>
-      <div class="mute" style="font-size:13px;margin-top:4px">Phí giao ${fmt(o.total+(o.disc||0)-(o.codFee||0))}${o.disc?` (khách được giảm ${fmt(o.disc)}, công ty chịu)`:''} · bạn hưởng ${fmt(x.fee)}${x.tip?` · bo ${fmt(x.tip)}`:''}${x.cod?` · thu hộ ${fmt(x.cod)} (phí +${fmt(x.cd)} cho bạn)`:''}${x.rf?` · cước chiều về ${fmt(x.rf)} (người gửi trả tiền mặt)`:''}${x.ot?` · quá giờ ${o.ot.h} giờ ${fmt(x.ot)} (khách trả tiền mặt)`:''}${o.rate?` · ★${o.rate.star}`:''}</div></div>`}).join('')}).join('')||'<p class="mute" style="margin:0">Chưa có chuyến nào trong khoảng này.</p>'}</div>`;
+      <div class="mute" style="font-size:13px;margin-top:4px">Phí giao ${fmt(o.total+(o.disc||0)-(o.codFee||0))}${o.disc?` (khách được giảm ${fmt(o.disc)}, công ty chịu)`:''} · bạn hưởng ${fmt(x.fee)}${x.tip?` · bo ${fmt(x.tip)}`:''}${x.cod?` · thu hộ ${fmt(x.cod)} (phí +${fmt(x.cd)} cho bạn)`:''}${x.rf?` · cước chiều về ${fmt(x.rf)} (người gửi trả tiền mặt)`:''}${x.ot?` · quá giờ ${o.ot.h} giờ ${fmt(x.ot)} (khách trả tiền mặt)`:''}${o.otw?` · miễn cho khách ${o.otw.h} giờ quá`:''}${o.rate?` · ★${o.rate.star}`:''}</div></div>`}).join('')}).join('')||'<p class="mute" style="margin:0">Chưa có chuyến nào trong khoảng này.</p>'}</div>`;
   const ST={'Chờ xác nhận':'st-wait','Đã xác nhận':'st-ok','Từ chối':'st-no'};
   const hist=`<div class="card"><h2>Lịch sử nộp / nhận tiền</h2>${L.S.map(x=>`<div class="stl"><span><b>${x.a>0?'Bạn nộp công ty':'Công ty trả bạn'}</b><br><span class="mute">${when(x.t)} · ${esc(x.how||'')}${x.note?' · '+esc(x.note):''}</span></span>
      <span style="text-align:right"><b>${fmt(Math.abs(x.a))}</b><br><span class="${ST[x.st]||''}" style="font-size:13px;font-weight:700">${esc(x.st)}</span></span></div>`).join('')||'<p class="mute" style="margin:0">Chưa có lần nộp hoặc nhận tiền nào.</p>'}</div>`;
@@ -319,13 +319,17 @@ function hourNote(o){const st=hireStart(o),u=hireUsed(o),h=hireOver(o);
 function finishHour(id,done){const o=VC.orders().find(z=>z.id===id),h=hireOver(o);
   if(!h){done();return}
   sheet(`<h2>Khách dùng quá giờ</h2><p>Đặt <b>${o.hour} giờ</b>, đã dùng <b>${hm(hireUsed(o))}</b> (tính từ ${when(hireStart(o)).slice(0,5)}, cho phép trễ ${HIRE_GRACE} phút).</p>
-   <label for="otH">Số giờ quá (làm tròn lên)</label><input id="otH" type="number" inputmode="numeric" min="0" value="${h}">
+   <label for="otH">Số giờ thu thêm (tối đa ${h} giờ theo đồng hồ)</label><input id="otH" type="number" inputmode="numeric" min="0" max="${h}" value="${h}">
+   <div class="mute" id="otW" style="font-size:13px;margin-top:4px"></div>
    <div class="box res"><div class="row"><span>Thu thêm của khách (tiền mặt)</span><b class="c-hold" id="otF">${fmt(h*o.hx)}</b></div><div class="mute" style="font-size:13px">${fmt(o.hx)} mỗi giờ. Bạn hưởng ${Math.round((1-FEE)*100)}%.</div></div>
    <div class="g2" style="margin-top:10px"><button class="btn2" id="otN">Miễn cho khách</button><button class="btn1" id="otY">Đã thu tiền</button></div>`,r=>{
-    const hv=()=>Math.max(0,Math.round(+r.querySelector('#otH').value||0));
-    r.querySelector('#otH').oninput=()=>{r.querySelector('#otF').textContent=fmt(hv()*o.hx)};
-    r.querySelector('#otN').onclick=()=>{closeSheet();done()};
-    r.querySelector('#otY').onclick=()=>{const n=hv();if(n)updOrder(id,z=>{z.ot={h:n,fee:n*o.hx,t:Date.now()}});closeSheet();done()}})}
+    const hv=()=>Math.min(h,Math.max(0,Math.round(+r.querySelector('#otH').value||0)));
+    const show=()=>{const n=hv();r.querySelector('#otF').textContent=fmt(n*o.hx);r.querySelector('#otW').textContent=n<h?`Miễn cho khách ${h-n} giờ (${fmt((h-n)*o.hx)}). Công ty sẽ thấy khoản miễn này.`:''};
+    r.querySelector('#otH').oninput=show;r.querySelector('#otH').onblur=()=>{r.querySelector('#otH').value=hv();show()};
+    // Ghi lại: o.ot = giờ thu thêm; o.otw = giờ tài xế miễn cho khách (để công ty xem)
+    const save=n=>updOrder(id,z=>{const t=Date.now();if(n)z.ot={h:n,fee:n*o.hx,t};else delete z.ot;if(n<h)z.otw={h:h-n,fee:(h-n)*o.hx,clock:h,t};else delete z.otw});
+    r.querySelector('#otN').onclick=()=>{save(0);closeSheet();done()};
+    r.querySelector('#otY').onclick=()=>{save(hv());closeSheet();done()}})}
 // Thẻ một chuyến đang chạy
 function trip(o){
   const s=stage(o),i=o.drops.length,ok=o.okd||[];
