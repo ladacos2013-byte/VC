@@ -308,6 +308,7 @@ details p{margin:0 0 8px;color:var(--mute)}
     <div class="driver hide" id="drv"></div>
     <ol class="steps" id="steps"></ol>
   </div>
+  <div class="card hide" id="qrBox"></div>
   <div class="card hide" id="otpBox"></div>
   <div class="card hide" id="rate"></div>
   <div class="card" id="acts"></div>
@@ -526,6 +527,10 @@ function senderRender(){
   el.innerHTML=u?`Người gửi: <b>${esc(u.n)}</b> · ${esc(showPh(u.ph))} · <button class="link" id="sEdit">Gửi hộ người khác</button>`:`Người gửi: thông tin tài khoản của bạn. <button class="link" id="sEdit">Gửi hộ người khác</button>`;
 }
 // Nhãn hiển thị: ghi rõ ai trả cước (giá trị lưu trong đơn giữ nguyên)
+// Thông tin công ty (gia-cuoc.json › congTy ghi đè được)
+const CTY0={"ten": "Công ty CP Ladacos Việt Nam", "mst": "0106359504", "diaChi": "14-15A, Tầng 7, Tòa nhà Charmvit, Số 117 Trần Duy Hưng, Phường Yên Hòa, Thành phố Hà Nội, Việt Nam", "email": "ladacos2013@gmail.com", "nganHang": {"ten": "VPBank – Chi nhánh Thăng Long", "maBin": "970432", "soTk": "61605789", "chuTk": "CONG TY CP LADACOS VIET NAM"}};
+const CTY=()=>CFG.congTy||CTY0;
+function qrUrl(o){const b=CTY().nganHang;return `https://img.vietqr.io/image/${b.maBin}-${b.soTk}-compact2.png?amount=${o.total}&addInfo=${encodeURIComponent(o.id)}&accountName=${encodeURIComponent(b.chuTk)}`}
 function payLabel(x,bal){const en=settings().lang==='en';
   if(x==='Người nhận trả')return en?'Recipient pays (cash on delivery)':'Người nhận trả (tiền mặt khi giao)';
   if(x==='Công nợ doanh nghiệp')return x;
@@ -755,6 +760,18 @@ function paint(){
    ${o.dp?`<p class="mute" style="margin:10px 0 0">Ảnh tài xế chụp khi giao</p><div class="thumbs"><div><img src="${esc(o.dp)}" alt="Ảnh lúc giao hàng"></div></div>`:''}
    ${o.disc?`<div class="row disc"><span>Mã ${esc(o.promo)}</span><span>${fmt(-o.disc)}</span></div>`:''}
    <div class="row t"><span>Phí giao</span><span>${fmt(o.total)}</span></div>`;
+  const qb=$('qrBox'),b=CTY().nganHang;
+  if(o.pay==='Chuyển khoản'&&s!==-2&&!o.paid){qb.classList.remove('hide');qb.innerHTML=`<h2>Chuyển khoản ${fmt(o.total)}</h2>
+    <p class="mute" style="margin:0 0 8px">Quét mã bằng app ngân hàng. Tiền chuyển vào tài khoản <b>công ty</b>, không chuyển cho tài xế.</p>
+    <img src="${esc(qrUrl(o))}" alt="Mã QR chuyển khoản đơn ${esc(o.id)}" style="display:block;width:100%%;max-width:280px;margin:0 auto 8px;border-radius:12px;background:#fff">
+    <div class="row"><span class="mute">Ngân hàng</span><span>${esc(b.ten)}</span></div>
+    <div class="row"><span class="mute">Số tài khoản</span><span><b>${esc(b.soTk)}</b> <button class="link" data-copy="${esc(b.soTk)}">Sao chép</button></span></div>
+    <div class="row"><span class="mute">Chủ tài khoản</span><span>${esc(b.chuTk)}</span></div>
+    <div class="row"><span class="mute">Số tiền</span><span><b>${fmt(o.total)}</b></span></div>
+    <div class="row"><span class="mute">Nội dung</span><span><b>${esc(o.id)}</b> <button class="link" data-copy="${esc(o.id)}">Sao chép</button></span></div>
+    <p class="mute" style="margin:8px 0 0">Ghi đúng nội dung <b>${esc(o.id)}</b> để hệ thống khớp tiền với đơn.</p>`;
+    qb.querySelectorAll('[data-copy]').forEach(x=>x.onclick=async()=>{try{await navigator.clipboard.writeText(x.dataset.copy);toast('Đã sao chép '+x.dataset.copy)}catch(e){toast(x.dataset.copy)}})}
+  else qb.classList.add('hide');
   const ob=$('otpBox');
   if(o.otp&&s>=-1&&s<STEPS.length-1){ob.classList.remove('hide');ob.innerHTML=`<h2>Mã nhận hàng</h2><p class="mute" style="margin:0 0 8px">Gửi mã cho người nhận. Tài xế chỉ hoàn tất đơn khi người nhận đọc đúng mã, tránh giao nhầm người.</p>`+
     o.drops.map((d,i)=>`<div class="row" style="align-items:center"><span>${esc(d)}</span><span class="otp">${esc(o.otp[i])}</span></div>`).join('')}
@@ -1109,7 +1126,7 @@ const DOCS={
   <h3>Lưu trữ</h3><p>Hoá đơn được lưu theo quy định về kế toán. Dữ liệu khác bị xoá sau khi bạn xoá tài khoản.</p>`],
  comp:['Chính sách bồi thường',`<h3>Có mua bảo hiểm</h3><p>Đền theo giá trị khai báo khi hàng hư hỏng hoặc mất do lỗi vận chuyển, tối đa theo mức bảo hiểm.</p>
   <h3>Không mua bảo hiểm</h3><p>Hỗ trợ tối đa 4 lần phí giao của đơn đó.</p><h3>Không bồi thường</h3><p>Hàng cấm, khai sai giá trị, đóng gói không đúng, hư hỏng do bản chất hàng (hàng tươi sống quá hạn…).</p>`],
- company:['Thông tin công ty',`<p>Điền thông tin pháp lý trước khi phát hành:</p><ul><li>Tên công ty: …</li><li>Mã số thuế: …</li><li>Địa chỉ trụ sở: …</li><li>Giấy phép kinh doanh vận tải: …</li><li>Email, hotline chăm sóc khách hàng: …</li></ul>`],
+ company:['Thông tin công ty',`<ul><li>Tên công ty: ${esc(CTY().ten)}</li><li>Mã số thuế: ${esc(CTY().mst)}</li><li>Địa chỉ trụ sở: ${esc(CTY().diaChi)}</li><li>Email: ${esc(CTY().email)}</li><li>Tài khoản nhận thanh toán: ${esc(CTY().nganHang.soTk)} – ${esc(CTY().nganHang.ten)}</li><li>Giấy phép kinh doanh vận tải: …</li><li>Hotline chăm sóc khách hàng: …</li></ul>`],
  ban:['Quy định hàng cấm',`<ul><li>Ma tuý, chất cấm, vũ khí, đạn dược</li><li>Chất cháy nổ, hoá chất độc hại, bình gas</li><li>Động vật hoang dã, động vật sống nguy hiểm</li><li>Tiền mặt, vàng bạc, đá quý giá trị lớn</li><li>Hàng giả, hàng lậu, hàng không rõ nguồn gốc</li><li>Văn hoá phẩm đồi truỵ, phản động</li></ul>`]};
 function docs(k,fromLogin){
   pg(()=>['Điều khoản & Chính sách',`<div class="seg" style="grid-auto-flow:row;grid-template-columns:1fr 1fr">${Object.entries(DOCS).map(([id,d])=>`<button data-doc2="${id}" class="${id===k?'on':''}">${d[0]}</button>`).join('')}</div>
