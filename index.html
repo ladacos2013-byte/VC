@@ -244,7 +244,8 @@ details p{margin:0 0 8px;color:var(--mute)}
     <div class="chips" id="saved"></div>
     <label>Thời gian lấy hàng</label>
     <div class="chips" id="when"><button class="chip on" data-w="now">Ngay bây giờ</button><button class="chip" data-w="later">Hẹn giờ</button></div>
-    <input id="at" type="datetime-local" class="hide" style="margin-top:8px" aria-label="Giờ hẹn lấy hàng">
+    <input id="at" type="datetime-local" class="hide" style="margin-top:8px" aria-label="Giờ hẹn lấy hàng" aria-describedby="atErr">
+    <div class="err" id="atErr" role="alert"></div>
   </div>
 
   <div class="card">
@@ -420,6 +421,8 @@ function km(){
   let d=0;for(let i=1;i<pts.length;i++)d+=leg(pts[i-1],pts[i]);
   return {d:Math.max(1,Math.round(d*10)/10),est:pts.some(p=>!p.known),n:pts.length-1};
 }
+const AT_MIN=15; // giờ hẹn lấy sớm nhất: sau lúc đặt 15 phút
+const atBad=()=>{const t=atTime();return st.when==='later'&&t!=null&&t<Date.now()+(AT_MIN-1)*60000};
 function atTime(){if(st.when!=='later'||!$('at').value)return null;const t=new Date($('at').value).getTime();return isNaN(t)?null:t}
 const hr=()=>new Date(atTime()||Date.now()).getHours();
 const peak=()=>{const h=hr(),g=CFG.gioCaoDiem;return (h>=g.sangTu&&h<g.sangDen)||(h>=g.chieuTu&&h<g.chieuDen)};
@@ -535,7 +538,8 @@ function etaPromise(c){
 const ICK='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 10V7a6 6 0 0 1 12 0v3"/><rect x="4" y="10" width="16" height="12" rx="2"/></svg>';
 const ICT='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 function bill(){
-  if(st.payMulti!==multiDrop())payOpts();codUI();const c=calc(),ok=c&&$('from').value.trim()&&$('to').value.trim()&&!(st.when==='later'&&!atTime());
+  if(st.payMulti!==multiDrop())payOpts();codUI();const c=calc(),ok=c&&$('from').value.trim()&&$('to').value.trim()&&!(st.when==='later'&&!atTime())&&!atBad();
+  $('at').min=local(Date.now()+AT_MIN*60000);$('atErr').textContent=atBad()?`Giờ hẹn phải sau bây giờ ít nhất ${AT_MIN} phút (từ ${local(Date.now()+AT_MIN*60000).slice(11)}).`:'';
   $('bill').innerHTML=c?c.lines.map(l=>`<div class="row${l[1]<0?' disc':''}"><span>${esc(l[0])}</span><span>${vnd(l[1])===0?'Miễn phí':fmt(l[1])}</span></div>`).join('')+
    (c.cf?`<div class="row mute"><span>Tài xế ứng trước cho bạn, thu lại của người nhận${multiDrop()?` ở điểm giao 1${(n=>n?' ('+esc(n)+')':'')((st.rcv[0]||{}).n)}`:''}</span><span>${fmt(c.cod)}</span></div>`:'')+
    `<div class="row t"><span>Tổng phí giao</span><span>${fmt(c.total)}</span></div>
@@ -738,6 +742,7 @@ function confirmBook(u){
   if(st.promo&&c.perr){toast(`Mã ${st.promo}: ${c.perr}`);$('promo').focus();return}
   if(c.cod){const q=codOk();if(!q.ok){toast(`Thu hộ chỉ dành cho tài khoản đã giao thành công ${q.need} đơn (bạn có ${q.n}).`,3500);return}
     if(c.cod>TH().toiDa){toast(`Thu hộ tối đa ${fmt(TH().toiDa)} mỗi đơn.`);$('cod').focus();return}}
+  if(atBad()){toast(`Giờ hẹn phải sau bây giờ ít nhất ${AT_MIN} phút`);$('at').focus();return}
   const pay=$('pay').value;
   if(pay==='Người nhận trả'&&multiDrop()){toast('Đơn nhiều điểm giao không dùng "Người nhận trả". Chọn người gửi trả.',3500);payOpts();return}
   if(pay==='Ví VC'&&(u.pays.wallet||0)<c.total){toast(`Ví VC còn ${fmt(u.pays.wallet||0)}, chưa đủ. Nạp thêm ở Tài khoản › Thanh toán.`,3500);return}
@@ -798,7 +803,7 @@ function paint(){
    <div class="row"><span class="mute">Lấy</span><span>${esc(o.from)}</span></div>
    ${(o.drops||[o.to]).map((a,i)=>`<div class="row"><span class="mute">Giao${o.drops&&o.drops.length>1?' '+(i+1):''}</span><span>${esc(a)}${o.rcv&&o.rcv[i]?`<br><span class="mute">${esc(o.rcv[i].n)} · ${esc(showPh(o.rcv[i].p))}</span>`:''}</span></div>`).join('')}
    <div class="row"><span class="mute">Hàng</span><span>${esc(o.what)}</span></div>${o.cod?`<div class="row"><span class="mute">Thu hộ</span><span>${fmt(o.cod)}<br><span class="mute">tài xế ứng trước khi lấy hàng</span></span></div>`:''}
-   ${o.note?`<div class="row"><span class="mute">Ghi chú</span><span>${esc(o.note)}</span></div>`:''}${o.bv?`<div class="row"><span class="mute">Bê vác</span><span>Bác tài hỗ trợ, ${esc(o.bv)}</span></div>`:''}${o.hour?`<div class="row"><span class="mute">Hình thức</span><span>Thuê xe ${o.hour} giờ${VC.hireStart(o)?`<br><span class="mute">bắt đầu ${when(VC.hireStart(o)).slice(0,5)}${o.hsManual?' (tài xế nhập)':''}${s<4?` · đã dùng ${Math.floor(VC.hireUsed(o)/60)} giờ ${Math.floor(VC.hireUsed(o)%60)} phút`:''}</span>`:''}</span></div>`:''}${o.pool?`<div class="row"><span class="mute">Ghép đơn</span><span>Giao ${o.eta?'trước '+esc(VC.dueTxt(o.eta)):esc(o.pool)}</span></div>`:''}<div class="row"><span class="mute">Thanh toán</span><span>${esc(payOf(o))}</span></div>
+   ${o.at?`<div class="row"><span class="mute">Hẹn lấy</span><span>${esc(when(o.at))}</span></div>`:''}${o.note?`<div class="row"><span class="mute">Ghi chú</span><span>${esc(o.note)}</span></div>`:''}${o.bv?`<div class="row"><span class="mute">Bê vác</span><span>Bác tài hỗ trợ, ${esc(o.bv)}</span></div>`:''}${o.hour?`<div class="row"><span class="mute">Hình thức</span><span>Thuê xe ${o.hour} giờ${VC.hireStart(o)?`<br><span class="mute">bắt đầu ${when(VC.hireStart(o)).slice(0,5)}${o.hsManual?' (tài xế nhập)':''}${s<4?` · đã dùng ${Math.floor(VC.hireUsed(o)/60)} giờ ${Math.floor(VC.hireUsed(o)%60)} phút`:''}</span>`:''}</span></div>`:''}${o.pool?`<div class="row"><span class="mute">Ghép đơn</span><span>Giao ${o.eta?'trước '+esc(VC.dueTxt(o.eta)):esc(o.pool)}</span></div>`:''}<div class="row"><span class="mute">Thanh toán</span><span>${esc(payOf(o))}</span></div>
    ${o.ins&&o.val?`<div class="row"><span class="mute">Bảo hiểm</span><span>Giá trị ${fmt(o.val)}</span></div>`:''}
    ${o.pics&&o.pics.length?`<div class="thumbs">${o.pics.map((p,i)=>`<div><img src="${esc(p)}" alt="Ảnh hàng ${i+1}"></div>`).join('')}</div>`:''}
    ${o.pp?`<p class="mute" style="margin:10px 0 0">Ảnh tài xế chụp khi lấy hàng</p><div class="thumbs"><div><img src="${esc(o.pp)}" alt="Ảnh lúc lấy hàng"></div></div>`:''}
@@ -1291,7 +1296,7 @@ function locate(onlyCheck){
 }
 
 // ====== Thông báo khi trạng thái đơn thay đổi ======
-const MSG={1:o=>[`Tài xế ${o.drv?o.drv[0]:''} đã nhận đơn ${o.id}`,'Tài xế đang đến điểm lấy hàng.'],2:o=>[`Đã lấy hàng đơn ${o.id}`,'Hàng đã lên xe.'],3:o=>[`Đơn ${o.id} đang giao`,'Gửi mã nhận hàng cho người nhận nhé.'],
+const MSG={1:o=>[`Tài xế ${o.drv?o.drv[0]:''} đã nhận đơn ${o.id}`,VC.atLeft(o)>0?`Tài xế sẽ đến lấy hàng lúc ${VC.dueTxt(o.at)} như bạn hẹn.`:'Tài xế đang đến điểm lấy hàng.'],2:o=>[`Đã lấy hàng đơn ${o.id}`,'Hàng đã lên xe.'],3:o=>[`Đơn ${o.id} đang giao`,'Gửi mã nhận hàng cho người nhận nhé.'],
   4:o=>o.ret?(o.ret.part?[`Đơn ${o.id} đã xong`,`Đã giao ${o.drops.length-o.ret.drops.length}/${o.drops.length} điểm. Tài xế đã trả lại bạn gói hàng không giao được.`]:[`Đã hoàn hàng đơn ${o.id}`,'Tài xế đã trả hàng cho người gửi.']):[`Giao thành công đơn ${o.id}`,'Đánh giá tài xế để VC phục vụ tốt hơn.'],'-2':o=>[`Đơn ${o.id} đã bị huỷ`,o.cancel?.why||'']};
 let actx=null;
 function beep(){if(!settings().sound)return;try{actx=actx||new AudioContext();const g=actx.createGain(),o=actx.createOscillator();o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.15)}catch(e){}}
@@ -1313,6 +1318,9 @@ function watch(){
     if(o.drops&&o.drops.length>1)o.drops.forEach((a,i)=>{const kd='d'+o.id+'_'+i,v=o.okd?.[i]?1:o.nok?.[i]?2:0;
       if((sn[kd]??0)!==v){if(v===1)notify(u,`Đã giao điểm ${i+1}/${o.drops.length} · đơn ${o.id}`,`${o.rcv?.[i]?.n||'Người nhận'} đã nhận hàng tại ${a}.`,'order');
         if(v===2)notify(u,`Điểm ${i+1} không nhận hàng · đơn ${o.id}`,`${o.nok[i].why}. Tài xế giao tiếp các điểm còn lại rồi mang gói này về cho bạn. Cước chiều về ${fmt(VC.retFeeOf(o))}.`,'order');sn[kd]=v;ch=true}});
+    if(o.at&&o.manual&&!o.cancel&&(o.s||0)<=1){const m=VC.atLeft(o);
+      if(o.dId&&m<=VC.AT_SOON&&m>-60&&!sn['h'+o.id]){sn['h'+o.id]=1;ch=true;notify(u,`Tài xế ${o.drv?o.drv[0]:''} sắp đến lấy hàng`,`Đơn ${o.id} hẹn lấy lúc ${VC.dueTxt(o.at)}. Bạn chuẩn bị sẵn hàng nhé.`,'order')}
+      if(!o.dId&&m<=0&&!sn['u'+o.id]){sn['u'+o.id]=1;ch=true;notify(u,`Đơn ${o.id} chưa có tài xế`,`Đã tới giờ hẹn lấy ${VC.dueTxt(o.at)} mà chưa có tài xế nhận. VC đang tìm tài xế gấp. Bạn có thể huỷ miễn phí.`,'order')}}
     const dm=(o.chat||[]).filter(m=>m.f==='d').length,kc='n'+o.id;
     if((sn[kc]??dm)<dm&&chatOpen!==o.id){const last=o.chat.filter(m=>m.f==='d').pop();notify(u,`Tin nhắn từ tài xế ${o.drv?o.drv[0]:''}`,last.x,'order')}
     if(sn[kc]!==dm){sn[kc]=dm;ch=true}
