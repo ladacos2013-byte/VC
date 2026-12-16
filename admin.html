@@ -142,7 +142,7 @@ const groups=()=>[
   ...XE.filter(id=>cfg.xe[id]).map(id=>({tid:id,t:cfg.xe[id].ten,h:'Cước = giá mở cửa (đã gồm số km đầu) + tiền các km tiếp theo. Có bậc giá km thì tính theo bậc, không có thì dùng một giá mỗi km.',f:[
     [`xe.${id}.giaMoCua`,'Giá mở cửa (đ)'],[`xe.${id}.kmMoCua`,'Số km đầu tính trong giá mở cửa'],[`xe.${id}.giaMoiKm`,'Giá mỗi km tiếp theo (đ)'],
     [`xe.${id}.toiDaKg`,'Chở tối đa (kg)'],[`xe.${id}.phutDen`,'Tài xế đến sau khoảng (phút)'],[`xe.${id}.moTa`,'Mô tả hiện cho khách','t'],
-    [`xe.${id}.goiGio.gio`,'Gói thuê theo giờ: số giờ'],[`xe.${id}.goiGio.gia`,'Gói thuê theo giờ: giá (đ, 0 = không có gói)']]})),
+    [`xe.${id}.goiGio.gio`,'Gói thuê theo giờ: số giờ'],[`xe.${id}.goiGio.gia`,'Gói thuê theo giờ: giá (đ, 0 = không có gói)'],[`xe.${id}.goiGio.giaMoiGioThem`,'Mỗi giờ thêm sau gói (đ)']]})),
   {t:'Giờ cao điểm',h:'Cước tăng thêm trong hai khung giờ này.',f:[['gioCaoDiem.tangPhanTram','Tăng thêm (%)'],['gioCaoDiem.sangTu','Sáng từ (giờ)'],['gioCaoDiem.sangDen','Sáng đến (giờ)'],['gioCaoDiem.chieuTu','Chiều từ (giờ)'],['gioCaoDiem.chieuDen','Chiều đến (giờ)']]},
   {t:'Ghép đơn',h:'Đặt trước giờ chốt thì giao trong ngày, sau giờ chốt giao sáng hôm sau.',f:[['ghepDon.giamPhanTram','Giảm cước (%)'],['ghepDon.gioChot','Giờ chốt nhận đơn trong ngày']]},
   {t:'Tuỳ chọn thêm',h:'Phần trăm tính trên cước chuyến.',f:[['tuyChon.hoaTocPhanTram','Giao hoả tốc (% cước)'],['tuyChon.hangDeVo','Hàng dễ vỡ (đ)'],['tuyChon.quayVePhanTram','Quay về điểm lấy (% cước)'],['tuyChon.bocXep','Bốc xếp, có người phụ (đ)'],['tuyChon.nguoiDiCung','Người đi cùng xe (đ)']]},
@@ -203,7 +203,7 @@ function mark(){
 function preview(){
   const d=+$('pkm').value||0,g=cfg.gioCaoDiem;
   $('prev').innerHTML=XE.filter(id=>cfg.xe[id]).map(id=>{const x=cfg.xe[id],p=x.giaMoCua+kmCost(x,d);
-    return `<tr><td>${esc(x.ten)}</td><td>${fmt(p)}</td><td>${fmt(p*(1+g.tangPhanTram/100))}</td><td>${fmt(p*(1-cfg.ghepDon.giamPhanTram/100))}</td><td>${x.goiGio&&x.goiGio.gia>0?fmt(x.goiGio.gia)+' / '+x.goiGio.gio+' giờ':'–'}</td></tr>`}).join('');
+    return `<tr><td>${esc(x.ten)}</td><td>${fmt(p)}</td><td>${fmt(p*(1+g.tangPhanTram/100))}</td><td>${fmt(p*(1-cfg.ghepDon.giamPhanTram/100))}</td><td>${x.goiGio&&x.goiGio.gia>0?fmt(x.goiGio.gia)+' / '+x.goiGio.gio+' giờ'+(x.goiGio.giaMoiGioThem?', +'+fmt(x.goiGio.giaMoiGioThem)+'/giờ':''):'–'}</td></tr>`}).join('');
 }
 $('form').addEventListener('input',e=>{const t=e.target;
   if(t.dataset.p){set(cfg,t.dataset.p,t.type==='number'?(t.value===''?0:+t.value):t.value)}

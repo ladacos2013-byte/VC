@@ -10,7 +10,8 @@
       "bacKm": [],
       "goiGio": {
         "gio": 0,
-        "gia": 0
+        "gia": 0,
+        "giaMoiGioThem": 0
       },
       "phutDen": 5
     },
@@ -37,7 +38,8 @@
       ],
       "goiGio": {
         "gio": 3,
-        "gia": 650000
+        "gia": 650000,
+        "giaMoiGioThem": 150000
       },
       "phutDen": 12
     },
@@ -51,7 +53,8 @@
       "bacKm": [],
       "goiGio": {
         "gio": 0,
-        "gia": 0
+        "gia": 0,
+        "giaMoiGioThem": 0
       },
       "phutDen": 18
     },
@@ -65,7 +68,8 @@
       "bacKm": [],
       "goiGio": {
         "gio": 0,
-        "gia": 0
+        "gia": 0,
+        "giaMoiGioThem": 0
       },
       "phutDen": 25
     }
