@@ -433,8 +433,10 @@ function kmCost(v,d){
 // Thuê theo giờ: giá gói + mỗi giờ vượt gói tính thêm
 const hrsOf=v=>Math.max(v.pkg.gio,st.hrs||v.pkg.gio);
 const hourPrice=v=>v.pkg.gia+(hrsOf(v)-v.pkg.gio)*(v.pkg.giaMoiGioThem||0);
-function price(v,d){if(st.mode==='hour')return v.pkg?hourPrice(v):null;let p=v.base+kmCost(v,d);if(peak())p*=PK();if(st.mode==='pool')p*=1-CFG.ghepDon.giamPhanTram/100;return p}
-function poolDay(){const t=new Date(atTime()||Date.now());return t.getHours()<CFG.ghepDon.gioChot?'trong ngày, trước 21 giờ':'sáng hôm sau, trước 12 giờ'}
+function price(v,d){if(st.mode==='hour')return v.pkg?hourPrice(v):null;let p=v.base+kmCost(v,d);if(peak()&&st.mode!=='pool')p*=PK();if(st.mode==='pool')p*=1-CFG.ghepDon.giamPhanTram/100;return p} // ghép đơn không gấp nên không tính giờ cao điểm
+// Hạn giao ghép đơn: đặt (hoặc hẹn lấy) trước giờ chốt → 21:00 cùng ngày, sau giờ chốt → 12:00 hôm sau
+function poolDue(){const t=new Date(atTime()||Date.now());if(t.getHours()<CFG.ghepDon.gioChot)t.setHours(21,0,0,0);else{t.setDate(t.getDate()+1);t.setHours(12,0,0,0)}return t.getTime()}
+function poolDay(){const t=new Date(atTime()||Date.now());return `${t.getHours()<CFG.ghepDon.gioChot?'trong ngày':'sáng hôm sau'}, trước ${VC.dueTxt(poolDue())}`}
 
 function suggest(){
   const w=$('what').value,kg=parseFloat($('kg').value)||0;let id=null,msg='';
@@ -462,7 +464,7 @@ function render(){
   if(st.mode!=='now')delete st.opt.fast;if(st.mode==='hour')delete st.opt.back;
   if(!truck){delete st.opt.lift;delete st.opt.kho;delete st.opt.ride}
   const pk=$('peak');
-  if(peak()&&k&&st.mode!=='hour'){const v=VEH.find(v=>v.id===st.veh),sv=price(v,d)-price(v,d)/PK();pk.classList.remove('hide');
+  if(peak()&&k&&st.mode!=='hour'&&st.mode!=='pool'){const v=VEH.find(v=>v.id===st.veh),sv=price(v,d)-price(v,d)/PK();pk.classList.remove('hide');
     const endH=hr()<12?CFG.gioCaoDiem.sangDen:CFG.gioCaoDiem.chieuDen,base=new Date(atTime()||Date.now());base.setHours(endH,0,0,0);
     pk.innerHTML=`<span style="flex:1">Đang giờ cao điểm, giá cao hơn ${CFG.gioCaoDiem.tangPhanTram}%. Hàng không gấp? Chờ tới ${endH}:00 để tiết kiệm <b>${fmt(sv)}</b>.
       <button class="waitbtn" data-wait="${base.getTime()}">Hẹn lấy lúc ${endH}:00 · rẻ hơn ${fmt(sv)}</button></span>`}
@@ -472,7 +474,7 @@ function render(){
   if(st.mode==='hour'){const v=VEH.find(v=>v.id===st.veh),P=v.pkg,ex=P.giaMoiGioThem||0,h=hrsOf(v);
     $('hrs').innerHTML=Array.from({length:ex?10:1},(_,i)=>P.gio+i).map(n=>`<option value="${n}"${n===h?' selected':''}>${n} giờ · ${fmt(P.gia+(n-P.gio)*ex)}</option>`).join('');
     pn.innerHTML=`<span><b>Gói ${P.gio} giờ ${fmt(P.gia)}</b>${ex?`, mỗi giờ thêm <b>${fmt(ex)}</b>`:''}. Xe và tài xế phục vụ bạn suốt thời gian thuê, đi nhiều điểm không tính thêm phí điểm giao, không tăng giờ cao điểm.${ex?` Giờ thuê tính từ lúc tài xế đến điểm lấy hàng. Dùng quá giờ đã đặt (cho phép trễ ${GRACE()} phút) tính thêm ${fmt(ex)} mỗi giờ, trả tiền mặt cho tài xế khi xong.`:''}</span>`}
-  if(st.mode==='pool')pn.innerHTML=`<span><b>Ghép đơn:</b> tài xế gom nhiều đơn cùng hướng nên rẻ hơn. Hàng đến <b>${poolDay()}</b>. Đặt trước ${CFG.ghepDon.gioChot} giờ để nhận trong ngày. Không dùng được giao hoả tốc.</span>`;
+  if(st.mode==='pool')pn.innerHTML=`<span><b>Ghép đơn:</b> tài xế gom nhiều đơn cùng hướng nên rẻ hơn. Hàng đến <b>${poolDay()}</b>. Đặt trước ${CFG.ghepDon.gioChot} giờ để nhận trong ngày. Không tính phụ phí giờ cao điểm. Không dùng được giao hoả tốc. Giao trễ quá hạn ${VC.LATE_MIN} phút, VC tặng bạn mã giảm 20.000 đ.</span>`;
   bill();
 }
 function icon(id){
@@ -510,7 +512,7 @@ const RETP=()=>CFG.hoanHang?.phanTramCuocChinh??100; // cước chiều về = %
 function retCalc(c){if(st.mode==='hour')return {fee:0};const ds=drops();
   if(ds.length<2)return {fee:vnd(c.lines[0][1]*RETP()/100)};
   const a=place(ds[ds.length-1]),b=place($('from').value),d=Math.max(1,Math.round(leg(a,b)*10)/10);
-  let p=c.v.base+kmCost(c.v,d);if(peak())p*=PK();return {fee:vnd(p*RETP()/100),km:d}}
+  let p=c.v.base+kmCost(c.v,d);if(peak()&&st.mode!=='pool')p*=PK();if(st.mode==='pool')p*=1-CFG.ghepDon.giamPhanTram/100;return {fee:vnd(p*RETP()/100),km:d}}
 const multiDrop=()=>drops().length>1;
 const codVal=()=>Math.max(0,Math.round(+$('cod').value||0));
 const codFee=v=>{if(!v)return 0;const B=TH().bac,b=B.find(x=>v<=x.den);return b?b.phi:B[B.length-1].phi};
@@ -525,6 +527,7 @@ function codUI(){const el=$('codNote'),inp=$('cod'),q=codOk(),T=TH(),v=codVal();
    :`Tài xế ứng trước tiền hàng cho bạn khi lấy hàng. Phí ${tiers}. Tối đa ${fmt(T.toiDa)}.`}
 // Giờ hứa giao: thời gian tài xế đến + chạy + bốc dỡ, cộng dư 20% rồi làm tròn lên 5 phút
 function etaPromise(c){
+  if(c&&st.mode==='pool')return poolDue();
   if(!c||st.mode!=='now')return null;const v=c.v,k=c.k;
   const m=(v.eta+k.d*(v.id==='bike'?3:4)+(k.n-1)*8+(v.id==='bike'?3:10))*(st.opt.fast?1:1.2);
   return (atTime()||Date.now())+Math.ceil(m/5)*5*60000;
@@ -538,7 +541,7 @@ function bill(){
    `<div class="row t"><span>Tổng phí giao</span><span>${fmt(c.total)}</span></div>
    <p class="mute" style="margin:4px 0 0;font-size:13px">${st.mode==='hour'?'Nếu người nhận không nhận hàng, tài xế chở hàng về trong thời gian thuê, không tính cước chiều về.':(r=>multiDrop()?`Nếu có điểm không nhận hàng, tài xế giao tiếp các điểm còn lại rồi mang hàng về. Bạn trả cước chiều về ${fmt(r.fee)} (${String(r.km).replace('.',',')} km từ điểm giao cuối về điểm lấy), một lần cho cả đơn.`:`Nếu người nhận không nhận hàng, tài xế mang hàng về và bạn trả cước chiều về ${fmt(r.fee)}.`)(retCalc(c))}</p>
    <div class="promise"><div>${ICK}<span><b>Giá đã chốt, không phát sinh</b> khi kẹt xe, đi đường vòng hay chờ đèn đỏ.</span></div>
-   ${(e=>e?`<div>${ICT}<span><b>Giao trước ${when(e).slice(0,5)}</b>${atTime()?' theo giờ hẹn':''}. Trễ quá ${VC.LATE_MIN} phút, VC tự tặng bạn mã giảm 20.000 đ.</span></div>`:'')(etaPromise(c))}</div>`:'<p class="mute" style="margin:0">Nhập điểm lấy và điểm giao để xem giá.</p>';
+   ${(e=>e?`<div>${ICT}<span><b>Giao trước ${VC.dueTxt(e)}</b>${st.mode==='pool'?' (hạn ghép đơn)':atTime()?' theo giờ hẹn':''}. Trễ quá ${VC.LATE_MIN} phút, VC tự tặng bạn mã giảm 20.000 đ.</span></div>`:'')(etaPromise(c))}</div>`:'<p class="mute" style="margin:0">Nhập điểm lấy và điểm giao để xem giá.</p>';
   $('promoErr').textContent=c&&c.perr?c.perr:'';
   $('promoGo').textContent=st.promo&&c&&!c.perr?'Bỏ mã':'Áp dụng';
   $('promo').value=st.promo||$('promo').value;
@@ -744,6 +747,7 @@ function confirmBook(u){
     otp:dl.map(()=>String(1000+Math.floor(Math.random()*9000))),pics:st.pics.slice(),val:+$('val').value||0,ins:$('ins').checked,what:$('what').value.trim()||'Hàng hoá',
     vid:c.v.id,veh:c.v.n,km:c.k.d,lines:c.lines.map(l=>[l[0],vnd(l[1])]),sub:c.sub,disc:c.disc,promo:c.disc?st.promo:'',total:c.total,retFee:retCalc(c).fee,hx:st.mode==='hour'?(VEH.find(v=>v.id===st.veh).pkg.giaMoiGioThem||0):0,hg:st.mode==='hour'?GRACE():undefined,cod:c.cf?c.cod:0,codFee:c.cf,codDrv:vnd(c.cf*TH().taiXeHuongPhanTram/100),note:$('note').value.trim(),pay,
     pool:st.mode==='pool'?poolDay():'',hour:st.mode==='hour'?hrsOf(VEH.find(v=>v.id===st.veh)):0,bv:(BV()[+$('bv').value]||[''])[0],
+    geo:(a=>a&&{a:[a.lat,a.lng],b:(z=>[z.lat,z.lng])(place(dl[dl.length-1].a))})(place($('from').value)),
     eta:etaPromise(c),manual,s:0,ts:[Date.now()],drv:manual?null:[pick.n,pick.plate,pick.ph,pick.id],chat:[]};
   if(pay==='Ví VC'||(c.pr&&c.pr.vi!=null))updUser(u.ph,x=>{
     if(pay==='Ví VC'){x.pays.wallet-=c.total;x.pays.tx=[{t:Date.now(),x:'Trả phí đơn '+o.id,a:-c.total},...(x.pays.tx||[])]}
@@ -794,7 +798,7 @@ function paint(){
    <div class="row"><span class="mute">Lấy</span><span>${esc(o.from)}</span></div>
    ${(o.drops||[o.to]).map((a,i)=>`<div class="row"><span class="mute">Giao${o.drops&&o.drops.length>1?' '+(i+1):''}</span><span>${esc(a)}${o.rcv&&o.rcv[i]?`<br><span class="mute">${esc(o.rcv[i].n)} · ${esc(showPh(o.rcv[i].p))}</span>`:''}</span></div>`).join('')}
    <div class="row"><span class="mute">Hàng</span><span>${esc(o.what)}</span></div>${o.cod?`<div class="row"><span class="mute">Thu hộ</span><span>${fmt(o.cod)}<br><span class="mute">tài xế ứng trước khi lấy hàng</span></span></div>`:''}
-   ${o.note?`<div class="row"><span class="mute">Ghi chú</span><span>${esc(o.note)}</span></div>`:''}${o.bv?`<div class="row"><span class="mute">Bê vác</span><span>Bác tài hỗ trợ, ${esc(o.bv)}</span></div>`:''}${o.hour?`<div class="row"><span class="mute">Hình thức</span><span>Thuê xe ${o.hour} giờ${VC.hireStart(o)?`<br><span class="mute">bắt đầu ${when(VC.hireStart(o)).slice(0,5)}${o.hsManual?' (tài xế nhập)':''}${s<4?` · đã dùng ${Math.floor(VC.hireUsed(o)/60)} giờ ${Math.floor(VC.hireUsed(o)%60)} phút`:''}</span>`:''}</span></div>`:''}${o.pool?`<div class="row"><span class="mute">Ghép đơn</span><span>Giao ${esc(o.pool)}</span></div>`:''}<div class="row"><span class="mute">Thanh toán</span><span>${esc(payOf(o))}</span></div>
+   ${o.note?`<div class="row"><span class="mute">Ghi chú</span><span>${esc(o.note)}</span></div>`:''}${o.bv?`<div class="row"><span class="mute">Bê vác</span><span>Bác tài hỗ trợ, ${esc(o.bv)}</span></div>`:''}${o.hour?`<div class="row"><span class="mute">Hình thức</span><span>Thuê xe ${o.hour} giờ${VC.hireStart(o)?`<br><span class="mute">bắt đầu ${when(VC.hireStart(o)).slice(0,5)}${o.hsManual?' (tài xế nhập)':''}${s<4?` · đã dùng ${Math.floor(VC.hireUsed(o)/60)} giờ ${Math.floor(VC.hireUsed(o)%60)} phút`:''}</span>`:''}</span></div>`:''}${o.pool?`<div class="row"><span class="mute">Ghép đơn</span><span>Giao ${o.eta?'trước '+esc(VC.dueTxt(o.eta)):esc(o.pool)}</span></div>`:''}<div class="row"><span class="mute">Thanh toán</span><span>${esc(payOf(o))}</span></div>
    ${o.ins&&o.val?`<div class="row"><span class="mute">Bảo hiểm</span><span>Giá trị ${fmt(o.val)}</span></div>`:''}
    ${o.pics&&o.pics.length?`<div class="thumbs">${o.pics.map((p,i)=>`<div><img src="${esc(p)}" alt="Ảnh hàng ${i+1}"></div>`).join('')}</div>`:''}
    ${o.pp?`<p class="mute" style="margin:10px 0 0">Ảnh tài xế chụp khi lấy hàng</p><div class="thumbs"><div><img src="${esc(o.pp)}" alt="Ảnh lúc lấy hàng"></div></div>`:''}
