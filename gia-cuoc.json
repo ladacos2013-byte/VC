@@ -90,22 +90,34 @@
   },
   "beVac": [
     {
-      "ten": "10–45 kg",
+      "ten": "10–75 kg",
       "tuKg": 10,
-      "denKg": 45,
+      "denKg": 75,
       "gia": 0
     },
     {
-      "ten": "46–100 kg",
-      "tuKg": 46,
+      "ten": "76–100 kg",
+      "tuKg": 76,
       "denKg": 100,
-      "gia": 30000
+      "gia": 19000
     },
     {
-      "ten": "101–200 kg",
+      "ten": "101–199 kg",
       "tuKg": 101,
-      "denKg": 200,
-      "gia": 80000
+      "denKg": 199,
+      "gia": 29000
+    },
+    {
+      "ten": "200–299 kg",
+      "tuKg": 200,
+      "denKg": 299,
+      "gia": 49000
+    },
+    {
+      "ten": "Từ 300 kg trở lên",
+      "tuKg": 300,
+      "denKg": 0,
+      "gia": 89000
     }
   ],
   "beVaoKho": {
