@@ -339,7 +339,7 @@ function ord(){
    ${L.map(o=>{const s=stage(o),u=U[o.uid];const canAssign=o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0;const dv=D.filter(d=>d.veh===o.vid&&!d.lock);
      return `<tr><td><b>${esc(o.id)}</b><div class="small">${when(o.t)}</div>${o.at?`<div class="small">Hẹn ${when(o.at)}</div>`:''}</td>
       <td>${esc(o.sn||u?.n||'')}<div class="small">${esc(showPh(o.uid||''))}</div></td>
-      <td>${esc(o.from)}<div class="small">→ ${esc(o.to)}</div><div class="small">${esc(o.what)}${o.cod?' · COD '+fmt(o.cod):''}</div></td>
+      <td>${esc(o.from)}<div class="small">→ ${esc(o.to)}</div><div class="small">${esc(o.what)}${o.cod?' · COD '+fmt(o.cod):''}${o.hour?` · thuê ${o.hour} giờ`:''}${o.ot?` · quá ${o.ot.h} giờ, thu ${fmt(o.ot.fee)}`:''}${o.otw?` · <b style="color:#b45309">tài xế miễn ${o.otw.h}/${o.otw.clock} giờ quá (${fmt(o.otw.fee)})</b>`:''}</div></td>
       <td>${esc(o.veh)}<div class="small">${o.drv?esc(o.drv[0]+' · '+o.drv[1]):o.manual?'Chưa có':'Mô phỏng'}</div>${canAssign?`<select data-asg="${esc(o.id)}" aria-label="Gán tài xế cho ${esc(o.id)}" style="min-height:36px;padding:4px 8px;font-size:14px;margin-top:4px"><option value="">Gán tài xế…</option>${dv.map(d=>`<option value="${d.id}">${esc(d.n)}${d.on?'':' (nghỉ)'}</option>`).join('')}</select>`:''}</td>
       <td class="r">${fmt(o.total)}${o.disc?`<div class="small">mã ${esc(o.promo)} −${fmt(o.disc)}</div>`:''}<div class="small">${esc(o.pay)}</div></td>
       <td>${stPill(o)}${o.cancel?`<div class="small">${esc(o.cancel.by)}: ${esc(o.cancel.why)}</div>`:''}${o.rate?`<div class="small">★${o.rate.star}${o.rate.tip?' · bo '+fmt(o.rate.tip):''}</div>`:''}</td>
@@ -360,7 +360,7 @@ $('pOrd').addEventListener('change',e=>{const id=e.target.dataset.asg;if(!id||!e
 // ===== Tài xế =====
 // Đối soát tiền: tài xế cầm cước tiền mặt, công ty giữ tiền khách trả qua app. Thu hộ do tài xế tự ứng và thu lại, không qua công ty. Xem VC.money / VC.ledger.
 function settleCard(D,O){
-  const R=D.map(d=>{const L=VC.ledger(d.id,O),M=L.done.map(VC.money),S=k=>M.reduce((s,x)=>s+x[k],0);return {d,L,hold:S('hold'),inc:S('inc')}});
+  const R=D.map(d=>{const L=VC.ledger(d.id,O),M=L.done.map(VC.money),S=k=>M.reduce((s,x)=>s+x[k],0);const W=L.done.filter(o=>o.otw);return {d,L,hold:S('hold'),inc:S('inc'),wn:W.length,wh:W.reduce((s,o)=>s+o.otw.h,0),wf:W.reduce((s,o)=>s+o.otw.fee,0)}});
   const W=R.flatMap(r=>r.L.S.filter(x=>x.st==='Chờ xác nhận').map(x=>({...x,d:r.d})));
   const owe=R.reduce((s,r)=>s+Math.max(0,r.L.bal),0),pay=R.reduce((s,r)=>s+Math.max(0,-r.L.bal),0);
   return `<div class="card"><h2>Đối soát tiền với tài xế</h2>
@@ -369,9 +369,10 @@ function settleCard(D,O){
    ${W.length?`<h3 style="margin:12px 0 4px">Chờ xác nhận</h3>${W.map(x=>`<div class="tk"><b>${esc(x.d.n)} báo đã nộp ${fmt(x.a)}</b><div class="small">${when(x.t)} · ${esc(x.how)}${x.note?' · '+esc(x.note):''}</div>
      <div class="small">Kiểm tra sao kê tài khoản công ty có khoản này trước khi xác nhận.</div>
      <div class="chips" style="margin-top:6px"><button class="btn b1 sm" data-sok="${x.d.id}|${x.id}">Đã nhận được tiền</button><button class="btn b3 sm" data-sno="${x.d.id}|${x.id}">Chưa nhận được</button></div></div>`).join('')}`:''}
-   <div class="scroll" style="margin-top:10px"><table class="tbl"><thead><tr><th>Tài xế</th><th class="r">Cước tài xế đã thu</th><th class="r">Thu nhập tài xế</th><th class="r">Đã nộp (+) / đã trả (−)</th><th class="r">Còn lại</th><th></th></tr></thead><tbody>
-   ${R.map(({d,L,hold,inc})=>`<tr><td><b>${esc(d.n)}</b><div class="small">${esc(d.id)} · ${L.done.length} chuyến</div></td><td class="r">${fmt(hold)}</td><td class="r">${fmt(inc)}</td><td class="r">${fmt(L.paid)}</td>
+   <div class="scroll" style="margin-top:10px"><table class="tbl"><thead><tr><th>Tài xế</th><th class="r">Cước tài xế đã thu</th><th class="r">Thu nhập tài xế</th><th class="r">Đã nộp (+) / đã trả (−)</th><th class="r">Còn lại</th><th class="r">Miễn quá giờ</th><th></th></tr></thead><tbody>
+   ${R.map(({d,L,hold,inc,wn,wh,wf})=>`<tr><td><b>${esc(d.n)}</b><div class="small">${esc(d.id)} · ${L.done.length} chuyến</div></td><td class="r">${fmt(hold)}</td><td class="r">${fmt(inc)}</td><td class="r">${fmt(L.paid)}</td>
      <td class="r">${L.bal>0?`<b style="color:#b45309">Tài xế nộp ${fmt(L.bal)}</b>`:L.bal<0?`<b style="color:#12813f">Công ty trả ${fmt(-L.bal)}</b>`:'<span class="pill ok">Đã xong</span>'}</td>
+     <td class="r">${wn?`<b style="color:#b45309">${wh} giờ · ${fmt(wf)}</b><div class="small">${wn} đơn</div>`:'–'}</td>
      <td><div class="chips">${L.bal>0?`<button class="btn b2 sm" data-sin="${d.id}">Thu tiền mặt</button>`:''}${L.bal<0?`<button class="btn b2 sm" data-sout="${d.id}">Đã trả tài xế</button>`:''}</div></td></tr>`).join('')}</tbody></table></div></div>`}
 function drv(){
   const D=drivers(),O=VC.orders();
