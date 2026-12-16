@@ -24,7 +24,11 @@ function stage(o){
 const pad=n=>String(n).padStart(2,'0');
 const when=t=>{const d=new Date(t);return `${pad(d.getHours())}:${pad(d.getMinutes())} ngày ${pad(d.getDate())}/${pad(d.getMonth()+1)}`};
 const day=t=>{const d=new Date(t);return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`};
-const stepName=(o,i)=>o.pool&&i===0?'Đang ghép với đơn cùng hướng':STEPS[i];
+const stepName=(o,i)=>o.pool&&i===0?'Đang ghép với đơn cùng hướng':o.ret&&i===3?'Đang hoàn hàng về người gửi':o.ret&&i===4?'Đã hoàn hàng cho người gửi':STEPS[i];
+// Hoàn hàng: người nhận không nhận → tài xế mang hàng về, người gửi trả cước chiều về (o.ret.fee) bằng tiền mặt cho tài xế.
+// Đơn 'Người nhận trả' bị hoàn: người gửi trả luôn cước chiều đi. Thu hộ: người gửi trả lại tài xế số tiền đã ứng.
+const retFeeOf=o=>o.retFee??vnd(((o.lines&&o.lines[0]&&o.lines[0][1])||o.total));
+const delivered=o=>stage(o)===4&&!o.ret; // giao thành công thật (không tính đơn hoàn)
 const label=o=>{const s=stage(o);return s===-2?'Đã huỷ':s<0?'Đã hẹn lấy lúc '+when(o.at):stepName(o,s)};
 
 // Đơn hàng: luôn đọc lại trước khi ghi để không đè thay đổi của trang khác (app tài xế, admin)
@@ -52,7 +56,29 @@ function drvStats(id,list){
     earn:mine.reduce((s,o)=>s+earn(o),0)};
 }
 const rateRemoved=o=>!!(o.appeal&&o.appeal.st==='Đã gỡ'); // đánh giá bị gỡ sau khi tài xế kháng cáo thành công
-const earn=o=>vnd((o.total+(o.disc||0))*(1-FEE))+((o.rate&&o.rate.tip)||0); // tài xế nhận theo giá trước khuyến mãi, VC chịu phần giảm giá
+const earn=o=>money(o).inc; // tài xế nhận theo giá trước khuyến mãi, VC chịu phần giảm giá
+
+// ---- Đối soát tiền giữa tài xế và công ty
+// Khách trả tiền mặt (hoặc người nhận trả) → tài xế cầm tiền cước.
+// Thu hộ (COD): công ty KHÔNG tham gia. Tài xế ứng tiền hàng cho người gửi lúc lấy hàng, thu lại của người nhận → không vào đối soát.
+//   Phí thu hộ nằm trong cước; tài xế hưởng phần codDrv (mặc định 100%), không bị chia hoa hồng.
+// Ví VC, chuyển khoản, thẻ, ví liên kết, công nợ doanh nghiệp → tiền về tài khoản công ty. Tiền bo khách trả qua app → về công ty.
+// Mỗi đơn: net = tiền tài xế cầm − thu nhập tài xế. net > 0: tài xế nộp lại công ty. net < 0: công ty trả tài xế.
+const CASH_PAY=['Tiền mặt','Người nhận trả'];
+const isCash=o=>CASH_PAY.includes(o.pay);
+function money(o){const cf=o.codFee||0,cd=o.codDrv??cf,rf=o.ret&&o.ret.done?o.ret.fee||0:0,fee=vnd((o.total+(o.disc||0)-cf)*(1-FEE))+vnd(rf*(1-FEE)),tip=(o.rate&&o.rate.tip)||0,cash=(isCash(o)?o.total:0)+rf,cod=o.cod||0;
+  return {fee,tip,cd,rf,inc:fee+tip+cd,cash,cod,hold:cash,net:cash-fee-tip-cd}}
+const drvDone=(id,list)=>(list||orders()).filter(o=>o.drv&&o.drv[3]===id&&stage(o)===4);
+// Khoản nộp/trả: {id,t,a,how,st,note}. a > 0: tài xế nộp công ty. a < 0: công ty trả tài xế. st: Chờ xác nhận | Đã xác nhận | Từ chối
+function ledger(id,list){const d=drivers().find(x=>x.id===id)||{},S=(d.settle||[]).slice().sort((x,y)=>y.t-x.t),done=drvDone(id,list);
+  const owe=done.reduce((s,o)=>s+money(o).net,0),ok=S.filter(x=>x.st==='Đã xác nhận'),wait=S.filter(x=>x.st==='Chờ xác nhận');
+  const paid=ok.reduce((s,x)=>s+x.a,0);
+  return {done,S,owe,paid,wait:wait.reduce((s,x)=>s+x.a,0),bal:owe-paid}}
+function addSettle(id,e){const a=drivers(),d=a.find(x=>x.id===id);if(!d)return;d.settle=[...(d.settle||[]),{id:'S'+Date.now().toString(36),t:Date.now(),...e}];saveDrivers(a)}
+function setSettle(id,sid,fn){const a=drivers(),d=a.find(x=>x.id===id),x=d&&(d.settle||[]).find(y=>y.id===sid);if(x){fn(x);saveDrivers(a)}}
+// Thông tin công ty nhận tiền (gia-cuoc.json › congTy ghi đè được)
+const CTY0={"ten":"Công ty CP Ladacos Việt Nam","mst":"0106359504","diaChi":"14-15A, Tầng 7, Tòa nhà Charmvit, Số 117 Trần Duy Hưng, Phường Yên Hòa, Thành phố Hà Nội, Việt Nam","email":"ladacos2013@gmail.com","nganHang":{"ten":"VPBank – Chi nhánh Thăng Long","maBin":"970432","soTk":"61605789","chuTk":"CONG TY CP LADACOS VIET NAM"}};
+const qrPay=(b,amt,info)=>`https://img.vietqr.io/image/${b.maBin}-${b.soTk}-compact2.png?amount=${Math.max(0,Math.round(amt))}&addInfo=${encodeURIComponent(info)}&accountName=${encodeURIComponent(b.chuTk)}`;
 
 // Giờ giao dự kiến: VC hứa dư ra một chút để thường giao SỚM hơn hứa
 const LATE_MIN=15,LATE_GIFT={code:'XINLOI20K',t:'amt',v:20000,min:0};
@@ -129,5 +155,5 @@ function devName(){const u=navigator.userAgent;
   return os+' · '+br}
 
 return {LATE_MIN,LATE_GIFT,doneAt,etaNote,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
-  drivers,saveDrivers,drvStats,earn,promos,savePromos,findPromo,promoDisc,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
+  drivers,saveDrivers,drvStats,earn,retFeeOf,delivered,CASH_PAY,isCash,money,drvDone,ledger,addSettle,setSettle,CTY0,qrPay,promos,savePromos,findPromo,promoDisc,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
 })();

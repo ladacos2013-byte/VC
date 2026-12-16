@@ -135,5 +135,35 @@
     "phanTram": 0.5,
     "toiThieu": 5000,
     "denToiDa": 30000000
+  },
+  "thuHo": {
+    "toiDa": 2000000,
+    "bac": [
+      {
+        "den": 1000000,
+        "phi": 30000
+      },
+      {
+        "den": 2000000,
+        "phi": 50000
+      }
+    ],
+    "soDonToiThieu": 20,
+    "taiXeHuongPhanTram": 100
+  },
+  "hoanHang": {
+    "phanTramCuocChinh": 100
+  },
+  "congTy": {
+    "ten": "Công ty CP Ladacos Việt Nam",
+    "mst": "0106359504",
+    "diaChi": "14-15A, Tầng 7, Tòa nhà Charmvit, Số 117 Trần Duy Hưng, Phường Yên Hòa, Thành phố Hà Nội, Việt Nam",
+    "email": "ladacos2013@gmail.com",
+    "nganHang": {
+      "ten": "VPBank – Chi nhánh Thăng Long",
+      "maBin": "970432",
+      "soTk": "61605789",
+      "chuTk": "CONG TY CP LADACOS VIET NAM"
+    }
   }
 }

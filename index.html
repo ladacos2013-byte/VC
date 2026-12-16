@@ -281,7 +281,8 @@ details p{margin:0 0 8px;color:var(--mute)}
     <input id="val" type="number" inputmode="numeric" min="0" placeholder="Ví dụ: 5000000">
     <label class="opt" style="margin:0;color:inherit"><span>Bảo hiểm hàng hoá<small id="insNote"></small></span><input type="checkbox" id="ins"></label>
     <label for="cod">Thu hộ tiền hàng (COD)</label>
-    <input id="cod" type="number" inputmode="numeric" min="0" placeholder="0 đ">
+    <input id="cod" type="number" inputmode="numeric" min="0" placeholder="0 đ" aria-describedby="codNote">
+    <div class="mute" id="codNote" style="font-size:14px;margin-top:4px"></div>
     <label for="note">Ghi chú cho tài xế</label>
     <input id="note" placeholder="Ví dụ: gọi trước khi đến">
     <label for="pay">Thanh toán phí giao</label>
@@ -308,6 +309,8 @@ details p{margin:0 0 8px;color:var(--mute)}
     <div class="driver hide" id="drv"></div>
     <ol class="steps" id="steps"></ol>
   </div>
+  <div class="card hide" id="retBox"></div>
+  <div class="card hide" id="qrBox"></div>
   <div class="card hide" id="otpBox"></div>
   <div class="card hide" id="rate"></div>
   <div class="card" id="acts"></div>
@@ -485,11 +488,27 @@ function calc(){
   const bv=BV()[+$('bv').value];if(bv) lines.push([`Hỗ trợ tài xế bê vác (${bv[0]})`,bv[1]]);
   if(k.n>1&&st.mode!=='hour') lines.push([`Thêm ${k.n-1} điểm giao`,(k.n-1)*(v.id==='bike'?CFG.themDiemGiao.xeMay:CFG.themDiemGiao.xeKhac)]);
   const val=+$('val').value||0,B=CFG.baoHiem,cv=Math.min(val,B.denToiDa);if($('ins').checked&&val) lines.push([`Bảo hiểm hàng (giá trị ${fmt(cv)})`,Math.max(B.toiThieu,cv*B.phanTram/100)]);
+  const cod=codVal(),cf=cod&&codOk().ok&&cod<=TH().toiDa?codFee(cod):0;if(cf)lines.push([`Phí thu hộ (${fmt(cod)})`,cf]);
   const sub=lines.reduce((s,l)=>s+vnd(l[1]),0);
   let disc=0,pr=null,perr='';
   if(st.promo){const r=promoDisc(findPromo(st.promo,me()),sub,v.id,myOrders());if(r.d){disc=r.d;pr=r.p;lines.push([`Mã ${st.promo}`,-disc])}else perr=r.msg}
-  return {k,v,lines,sub,disc,pr,perr,total:sub-disc};
+  return {k,v,lines,sub,disc,pr,perr,total:sub-disc,cod,cf};
 }
+// ---- Thu hộ (COD): công ty không giữ tiền hàng. Tài xế ứng trước cho người gửi lúc lấy hàng, rồi thu lại của người nhận.
+const TH0={toiDa:2000000,bac:[{den:1000000,phi:30000},{den:2000000,phi:50000}],soDonToiThieu:20,taiXeHuongPhanTram:100};
+const TH=()=>CFG.thuHo||TH0;
+const RETP=()=>CFG.hoanHang?.phanTramCuocChinh??100; // cước chiều về = % cước chính
+const codVal=()=>Math.max(0,Math.round(+$('cod').value||0));
+const codFee=v=>{if(!v)return 0;const B=TH().bac,b=B.find(x=>v<=x.den);return b?b.phi:B[B.length-1].phi};
+function codOk(){const u=me(),need=TH().soDonToiThieu,n=u?myOrders().filter(VC.delivered).length:0;
+  return {ok:!!u&&n>=need,n,need,u}}
+function codUI(){const el=$('codNote'),inp=$('cod'),q=codOk(),T=TH(),v=codVal();
+  inp.disabled=!q.ok;if(!q.ok&&inp.value)inp.value='';
+  if(!q.ok){el.innerHTML=q.u?`🔒 Thu hộ mở khi bạn đã giao thành công <b>${q.need} đơn</b>. Bạn đã có ${q.n}/${q.need} đơn.`:`🔒 Đăng nhập để dùng thu hộ. Dịch vụ dành cho tài khoản đã giao thành công từ ${q.need} đơn.`;return}
+  const tiers=T.bac.map((b,i)=>`${i?'trên '+fmt(T.bac[i-1].den)+' đến ':'đến '}${fmt(b.den)}: ${fmt(b.phi)}`).join(' · ');
+  el.innerHTML=v>T.toiDa?`<span style="color:var(--bad)">Thu hộ tối đa ${fmt(T.toiDa)} mỗi đơn.</span>`
+   :v?`Phí thu hộ <b>${fmt(codFee(v))}</b>. Tài xế <b>ứng trước ${fmt(v)}</b> tiền mặt cho bạn khi lấy hàng, rồi thu lại của người nhận.`
+   :`Tài xế ứng trước tiền hàng cho bạn khi lấy hàng. Phí ${tiers}. Tối đa ${fmt(T.toiDa)}.`}
 // Giờ hứa giao: thời gian tài xế đến + chạy + bốc dỡ, cộng dư 20% rồi làm tròn lên 5 phút
 function etaPromise(c){
   if(!c||st.mode!=='now')return null;const v=c.v,k=c.k;
@@ -499,10 +518,11 @@ function etaPromise(c){
 const ICK='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 10V7a6 6 0 0 1 12 0v3"/><rect x="4" y="10" width="16" height="12" rx="2"/></svg>';
 const ICT='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
 function bill(){
-  const c=calc(),ok=c&&$('from').value.trim()&&$('to').value.trim()&&!(st.when==='later'&&!atTime());
+  codUI();const c=calc(),ok=c&&$('from').value.trim()&&$('to').value.trim()&&!(st.when==='later'&&!atTime());
   $('bill').innerHTML=c?c.lines.map(l=>`<div class="row${l[1]<0?' disc':''}"><span>${esc(l[0])}</span><span>${vnd(l[1])===0?'Miễn phí':fmt(l[1])}</span></div>`).join('')+
-   (+$('cod').value>0?`<div class="row mute"><span>Thu hộ của người nhận</span><span>${fmt(+$('cod').value)}</span></div>`:'')+
+   (c.cf?`<div class="row mute"><span>Tài xế ứng trước cho bạn, thu lại của người nhận</span><span>${fmt(c.cod)}</span></div>`:'')+
    `<div class="row t"><span>Tổng phí giao</span><span>${fmt(c.total)}</span></div>
+   <p class="mute" style="margin:4px 0 0;font-size:13px">Nếu người nhận không nhận hàng, tài xế mang hàng về và bạn trả cước chiều về ${fmt(VC.vnd(c.lines[0][1]*RETP()/100))}.</p>
    <div class="promise"><div>${ICK}<span><b>Giá đã chốt, không phát sinh</b> khi kẹt xe, đi đường vòng hay chờ đèn đỏ.</span></div>
    ${(e=>e?`<div>${ICT}<span><b>Giao trước ${when(e).slice(0,5)}</b>${atTime()?' theo giờ hẹn':''}. Trễ quá ${VC.LATE_MIN} phút, VC tự tặng bạn mã giảm 20.000 đ.</span></div>`:'')(etaPromise(c))}</div>`:'<p class="mute" style="margin:0">Nhập điểm lấy và điểm giao để xem giá.</p>';
   $('promoErr').textContent=c&&c.perr?c.perr:'';
@@ -525,11 +545,21 @@ function senderRender(){
   if(st.sOv){el.innerHTML=`<div class="rcv"><input id="sn" placeholder="Tên người gửi" value="${esc(st.sOv.n)}" aria-label="Tên người gửi"><input id="sp" type="tel" inputmode="tel" placeholder="SĐT người gửi" value="${esc(st.sOv.p)}" aria-label="Số điện thoại người gửi"></div><button class="link" id="sMe">Dùng thông tin của tôi</button>`;return}
   el.innerHTML=u?`Người gửi: <b>${esc(u.n)}</b> · ${esc(showPh(u.ph))} · <button class="link" id="sEdit">Gửi hộ người khác</button>`:`Người gửi: thông tin tài khoản của bạn. <button class="link" id="sEdit">Gửi hộ người khác</button>`;
 }
+// Nhãn hiển thị: ghi rõ ai trả cước (giá trị lưu trong đơn giữ nguyên)
+// Thông tin công ty (gia-cuoc.json › congTy ghi đè được)
+const CTY0=VC.CTY0;
+const CTY=()=>CFG.congTy||CTY0;
+const qrUrl=o=>VC.qrPay(CTY().nganHang,o.total,o.id);
+function payLabel(x,bal){const en=settings().lang==='en';
+  if(x==='Người nhận trả')return en?'Recipient pays (cash on delivery)':'Người nhận trả (tiền mặt khi giao)';
+  if(x==='Công nợ doanh nghiệp')return x;
+  const m=x==='Ví VC'?(en?'VC Wallet':'Ví VC')+(bal!=null?` (${en?'balance':'số dư'} ${fmt(bal)})`:''):x==='Tiền mặt'&&en?'Cash':x==='Chuyển khoản'&&en?'Bank transfer':x;
+  return (en?'Sender pays – ':'Người gửi trả – ')+m}
 function payOpts(){
   const u=me(),p=u?.pays||{},o=['Tiền mặt','Ví VC',...(p.links||[]),...(p.cards||[]).map(c=>c.n),'Chuyển khoản','Người nhận trả'];
   if(u?.biz?.st==='ok')o.push('Công nợ doanh nghiệp');
   const cur=$('pay').dataset.touched?$('pay').value:(p.def||'Tiền mặt');
-  $('pay').innerHTML=o.map(x=>`<option value="${esc(x)}">${esc(x==='Ví VC'?`Ví VC${u?` (số dư ${fmt(p.wallet||0)})`:''}`:x)}</option>`).join('');
+  $('pay').innerHTML=o.map(x=>`<option value="${esc(x)}">${esc(payLabel(x,u?p.wallet||0:null))}</option>`).join('');
   $('pay').value=o.includes(cur)?cur:'Tiền mặt';
 }
 
@@ -684,13 +714,15 @@ function confirmBook(u){
   if(u.lock){toast('Tài khoản đang bị tạm khoá. Liên hệ hỗ trợ VC.');return}
   orders=VC.orders();const c=calc();if(!c)return;
   if(st.promo&&c.perr){toast(`Mã ${st.promo}: ${c.perr}`);$('promo').focus();return}
+  if(c.cod){const q=codOk();if(!q.ok){toast(`Thu hộ chỉ dành cho tài khoản đã giao thành công ${q.need} đơn (bạn có ${q.n}).`,3500);return}
+    if(c.cod>TH().toiDa){toast(`Thu hộ tối đa ${fmt(TH().toiDa)} mỗi đơn.`);$('cod').focus();return}}
   const pay=$('pay').value;
   if(pay==='Ví VC'&&(u.pays.wallet||0)<c.total){toast(`Ví VC còn ${fmt(u.pays.wallet||0)}, chưa đủ. Nạp thêm ở Tài khoản › Thanh toán.`,3500);return}
   const S=settings(),dl=dropList(),manual=!S.sim,dv=drivers().filter(d=>!d.lock),pick=dv.find(d=>d.veh===c.v.id)||dv[0]||{n:'Minh',plate:'59-X1 234.56',ph:'0901000001',id:'D1'};
   const o={id:'VC'+String(Date.now()).slice(-6),t:Date.now(),at:atTime(),uid:u.ph,sn:st.sOv?st.sOv.n.trim():u.n,sp:st.sOv?normPh(st.sOv.p):u.ph,
     from:$('from').value.trim(),to:dl.map(d=>d.a).join(' → '),drops:dl.map(d=>d.a),rcv:dl.map(d=>({n:d.n,p:normPh(d.p)})),
     otp:dl.map(()=>String(1000+Math.floor(Math.random()*9000))),pics:st.pics.slice(),val:+$('val').value||0,ins:$('ins').checked,what:$('what').value.trim()||'Hàng hoá',
-    vid:c.v.id,veh:c.v.n,km:c.k.d,lines:c.lines.map(l=>[l[0],vnd(l[1])]),sub:c.sub,disc:c.disc,promo:c.disc?st.promo:'',total:c.total,cod:+$('cod').value||0,note:$('note').value.trim(),pay,
+    vid:c.v.id,veh:c.v.n,km:c.k.d,lines:c.lines.map(l=>[l[0],vnd(l[1])]),sub:c.sub,disc:c.disc,promo:c.disc?st.promo:'',total:c.total,retFee:VC.vnd(c.lines[0][1]*RETP()/100),cod:c.cf?c.cod:0,codFee:c.cf,codDrv:vnd(c.cf*TH().taiXeHuongPhanTram/100),note:$('note').value.trim(),pay,
     pool:st.mode==='pool'?poolDay():'',hour:st.mode==='hour'?VEH.find(v=>v.id===st.veh).pkg.gio:0,bv:(BV()[+$('bv').value]||[''])[0],
     eta:etaPromise(c),manual,s:0,ts:[Date.now()],drv:manual?null:[pick.n,pick.plate,pick.ph,pick.id],chat:[]};
   if(pay==='Ví VC'||(c.pr&&c.pr.vi!=null))updUser(u.ph,x=>{
@@ -718,7 +750,7 @@ function paint(){
    <circle cx="20" cy="95" r="8" fill="#0078d4"/><circle cx="280" cy="25" r="8" fill="#d9480f"/>
    ${s===-2?'':`<g transform="translate(${20+vp*260} ${95-vp*70})"><circle r="11" fill="#fff" stroke="#0078d4" stroke-width="2.5"/><text y="4" font-size="10" font-weight="800" text-anchor="middle" fill="#0078d4">VC</text></g>`}`;
   const dmsg=(o.chat||[]).filter(m=>m.f==='d').length,seen=load(K.seen,{})['c'+o.id]||0;
-  const key=[o.id,s,o.cancel?1:0,o.rate?1:0,dmsg-seen,o.drv&&o.drv[0],(o.ts||[]).length,o.lateGift||'',Math.floor(Date.now()/60000)].join('|');
+  const key=[o.id,s,o.ret?(o.ret.done?2:1):0,o.cancel?1:0,o.rate?1:0,dmsg-seen,o.drv&&o.drv[0],(o.ts||[]).length,o.lateGift||'',Math.floor(Date.now()/60000)].join('|');
   if(key===paintKey)return;paintKey=key;
   const en=VC.etaNote(o);$('etaBox').innerHTML=en?`<div class="eta ${en.kind}">${ICT}<span>${esc(en.txt)}</span></div>`:'';
   $('steps').innerHTML=s===-2?`<li class="cx">Đã huỷ${o.cancel.by?' bởi '+esc(o.cancel.by):''}: ${esc(o.cancel.why||'')}</li>`:
@@ -741,14 +773,35 @@ function paint(){
   $('tInfo').innerHTML=`<h2>Chi tiết</h2><div class="row"><span class="mute">Người gửi</span><span>${esc(o.sn||'')}${o.sp?' · '+esc(showPh(o.sp)):''}</span></div>
    <div class="row"><span class="mute">Lấy</span><span>${esc(o.from)}</span></div>
    ${(o.drops||[o.to]).map((a,i)=>`<div class="row"><span class="mute">Giao${o.drops&&o.drops.length>1?' '+(i+1):''}</span><span>${esc(a)}${o.rcv&&o.rcv[i]?`<br><span class="mute">${esc(o.rcv[i].n)} · ${esc(showPh(o.rcv[i].p))}</span>`:''}</span></div>`).join('')}
-   <div class="row"><span class="mute">Hàng</span><span>${esc(o.what)}</span></div>${o.cod?`<div class="row"><span class="mute">Thu hộ</span><span>${fmt(o.cod)}</span></div>`:''}
-   ${o.note?`<div class="row"><span class="mute">Ghi chú</span><span>${esc(o.note)}</span></div>`:''}${o.bv?`<div class="row"><span class="mute">Bê vác</span><span>Bác tài hỗ trợ, ${esc(o.bv)}</span></div>`:''}${o.hour?`<div class="row"><span class="mute">Hình thức</span><span>Thuê trọn gói ${o.hour} giờ</span></div>`:''}${o.pool?`<div class="row"><span class="mute">Ghép đơn</span><span>Giao ${esc(o.pool)}</span></div>`:''}<div class="row"><span class="mute">Thanh toán</span><span>${esc(o.pay)}</span></div>
+   <div class="row"><span class="mute">Hàng</span><span>${esc(o.what)}</span></div>${o.cod?`<div class="row"><span class="mute">Thu hộ</span><span>${fmt(o.cod)}<br><span class="mute">tài xế ứng trước khi lấy hàng</span></span></div>`:''}
+   ${o.note?`<div class="row"><span class="mute">Ghi chú</span><span>${esc(o.note)}</span></div>`:''}${o.bv?`<div class="row"><span class="mute">Bê vác</span><span>Bác tài hỗ trợ, ${esc(o.bv)}</span></div>`:''}${o.hour?`<div class="row"><span class="mute">Hình thức</span><span>Thuê trọn gói ${o.hour} giờ</span></div>`:''}${o.pool?`<div class="row"><span class="mute">Ghép đơn</span><span>Giao ${esc(o.pool)}</span></div>`:''}<div class="row"><span class="mute">Thanh toán</span><span>${esc(payLabel(o.pay))}</span></div>
    ${o.ins&&o.val?`<div class="row"><span class="mute">Bảo hiểm</span><span>Giá trị ${fmt(o.val)}</span></div>`:''}
    ${o.pics&&o.pics.length?`<div class="thumbs">${o.pics.map((p,i)=>`<div><img src="${esc(p)}" alt="Ảnh hàng ${i+1}"></div>`).join('')}</div>`:''}
    ${o.pp?`<p class="mute" style="margin:10px 0 0">Ảnh tài xế chụp khi lấy hàng</p><div class="thumbs"><div><img src="${esc(o.pp)}" alt="Ảnh lúc lấy hàng"></div></div>`:''}
    ${o.dp?`<p class="mute" style="margin:10px 0 0">Ảnh tài xế chụp khi giao</p><div class="thumbs"><div><img src="${esc(o.dp)}" alt="Ảnh lúc giao hàng"></div></div>`:''}
    ${o.disc?`<div class="row disc"><span>Mã ${esc(o.promo)}</span><span>${fmt(-o.disc)}</span></div>`:''}
-   <div class="row t"><span>Phí giao</span><span>${fmt(o.total)}</span></div>`;
+   <div class="row t"><span>Phí giao</span><span>${fmt(o.total)}</span></div>${o.ret?`<div class="row"><span class="mute">Cước chiều về (hoàn hàng)</span><span>${fmt(o.ret.fee)}</span></div>`:''}`;
+  const rb=$('retBox');
+  if(o.ret){const r=o.ret,due=r.fee+(o.pay==='Người nhận trả'?o.total:0);rb.classList.remove('hide');
+    rb.innerHTML=`<h2>${r.done?'Đã hoàn hàng cho bạn':'Người nhận không nhận hàng'}</h2>
+     <p class="mute" style="margin:0 0 8px">${r.done?`Tài xế đã trả hàng lúc ${when(r.done)}.`:`Lý do: ${esc(r.why)}. Tài xế đang mang hàng về điểm lấy hàng.`}</p>
+     <div class="row"><span>Cước chiều về</span><span>${fmt(r.fee)}</span></div>
+     ${o.pay==='Người nhận trả'?`<div class="row"><span>Cước chiều đi (người nhận chưa trả)</span><span>${fmt(o.total)}</span></div>`:''}
+     <div class="row t"><span>${r.done?'Bạn đã trả tài xế':'Bạn trả tài xế khi nhận lại hàng'}</span><span>${fmt(due)}</span></div>
+     ${o.cod?`<div class="note">Trả lại tài xế <b>${fmt(o.cod)}</b> tiền hàng tài xế đã ứng cho bạn lúc lấy hàng.</div>`:''}`}
+  else rb.classList.add('hide');
+  const qb=$('qrBox'),b=CTY().nganHang;
+  if(o.pay==='Chuyển khoản'&&s!==-2&&!o.paid){qb.classList.remove('hide');qb.innerHTML=`<h2>Chuyển khoản ${fmt(o.total)}</h2>
+    <p class="mute" style="margin:0 0 8px">Quét mã bằng app ngân hàng. Tiền chuyển vào tài khoản <b>công ty</b>, không chuyển cho tài xế.</p>
+    <img src="${esc(qrUrl(o))}" alt="Mã QR chuyển khoản đơn ${esc(o.id)}" style="display:block;width:100%%;max-width:280px;margin:0 auto 8px;border-radius:12px;background:#fff">
+    <div class="row"><span class="mute">Ngân hàng</span><span>${esc(b.ten)}</span></div>
+    <div class="row"><span class="mute">Số tài khoản</span><span><b>${esc(b.soTk)}</b> <button class="link" data-copy="${esc(b.soTk)}">Sao chép</button></span></div>
+    <div class="row"><span class="mute">Chủ tài khoản</span><span>${esc(b.chuTk)}</span></div>
+    <div class="row"><span class="mute">Số tiền</span><span><b>${fmt(o.total)}</b></span></div>
+    <div class="row"><span class="mute">Nội dung</span><span><b>${esc(o.id)}</b> <button class="link" data-copy="${esc(o.id)}">Sao chép</button></span></div>
+    <p class="mute" style="margin:8px 0 0">Ghi đúng nội dung <b>${esc(o.id)}</b> để hệ thống khớp tiền với đơn.</p>`;
+    qb.querySelectorAll('[data-copy]').forEach(x=>x.onclick=async()=>{try{await navigator.clipboard.writeText(x.dataset.copy);toast('Đã sao chép '+x.dataset.copy)}catch(e){toast(x.dataset.copy)}})}
+  else qb.classList.add('hide');
   const ob=$('otpBox');
   if(o.otp&&s>=-1&&s<STEPS.length-1){ob.classList.remove('hide');ob.innerHTML=`<h2>Mã nhận hàng</h2><p class="mute" style="margin:0 0 8px">Gửi mã cho người nhận. Tài xế chỉ hoàn tất đơn khi người nhận đọc đúng mã, tránh giao nhầm người.</p>`+
     o.drops.map((d,i)=>`<div class="row" style="align-items:center"><span>${esc(d)}</span><span class="otp">${esc(o.otp[i])}</span></div>`).join('')}
@@ -846,7 +899,7 @@ function invoiceSheet(o){
    ${o.disc&&!(o.lines||[]).some(l=>l[1]<0)?`<div class="row disc"><span>Mã ${esc(o.promo)}</span><span>${fmt(-o.disc)}</span></div>`:''}
    ${o.rate&&o.rate.tip?`<div class="row"><span>Bo tài xế</span><span>${fmt(o.rate.tip)}</span></div>`:''}
    <div class="row t"><span>Tổng thanh toán</span><span>${fmt(o.total+((o.rate&&o.rate.tip)||0))}</span></div>
-   <div class="row"><span class="mute">Hình thức</span><span>${esc(o.pay)}</span></div>
+   <div class="row"><span class="mute">Hình thức</span><span>${esc(payLabel(o.pay))}</span></div>
    <p class="mute" style="font-size:13px">Giá đã gồm VAT. ${o.vat?`Hoá đơn VAT đã yêu cầu, gửi tới ${esc(o.vat.email)}.`:biz?`Hoá đơn VAT tự gửi tới ${esc(biz.email)}.`:''}</p></div>
    <div class="g3 noprint" style="margin-top:12px"><button class="btn2" id="ivP">In / lưu PDF</button><button class="btn1" id="ivV"${o.vat||biz?' disabled':''}>Xuất hoá đơn VAT</button></div>`,r=>{
     r.querySelector('#ivP').onclick=()=>print();
@@ -1000,7 +1053,7 @@ function pgPay(){const u=me(),p=u.pays,opts=['Tiền mặt','Ví VC',...(p.links
   <div class="card"><h2>Ví điện tử liên kết</h2>${WALLETS.map(w=>{const on=(p.links||[]).includes(w);return `<div class="opt"><span>${w}<small>${on?'Đã liên kết':'Chưa liên kết'}</small></span><button class="btn2" data-link="${w}">${on?'Huỷ liên kết':'Liên kết'}</button></div>`}).join('')}</div>
   <div class="card"><h2>Thẻ ngân hàng</h2>${(p.cards||[]).map((c,i)=>`<div class="opt"><span>${esc(c.n)}<small>Thêm ngày ${day(c.t)}</small></span><button class="btn2" data-rmcard="${i}">Xoá</button></div>`).join('')||'<p class="mute" style="margin:0">Chưa có thẻ nào.</p>'}
    <button class="addBtn" data-p="addcard">+ Thêm thẻ</button></div>
-  <div class="card"><h2>Mặc định khi đặt đơn</h2><label for="pDef" style="margin-top:0">Cách thanh toán tự chọn sẵn</label><select id="pDef" data-set="def">${opts.map(o=>`<option${o===p.def?' selected':''}>${esc(o)}</option>`).join('')}</select></div>`]}
+  <div class="card"><h2>Mặc định khi đặt đơn</h2><label for="pDef" style="margin-top:0">Cách thanh toán tự chọn sẵn</label><select id="pDef" data-set="def">${opts.map(o=>`<option value="${esc(o)}"${o===p.def?' selected':''}>${esc(payLabel(o))}</option>`).join('')}</select></div>`]}
 // --- Địa chỉ
 function pgAddr(){const u=me();return ['Địa chỉ hay dùng',`<div class="card"><p class="mute" style="margin-top:0">Lưu sẵn để đặt đơn chỉ bằng 1 chạm.</p>
    <label for="sName">Tên gợi nhớ</label><input id="sName" placeholder="Ví dụ: Nhà, Cửa hàng">
@@ -1052,7 +1105,7 @@ function pgSettings(){const S=settings(),u=me(),np=('Notification' in window)?No
    <label>Giao diện</label><div class="seg">${[['auto','Theo máy'],['light','Sáng'],['dark','Tối']].map(([v,t])=>`<button data-theme="${v}" class="${S.theme===v?'on':''}">${t}</button>`).join('')}</div></div>
   <div class="card"><h2>Mặc định khi đặt</h2><label for="sVeh" style="margin-top:0">Loại xe</label>
    <select id="sVeh" data-set="defVeh"><option value="auto">Để VC gợi ý theo hàng</option>${VEH.map(v=>`<option value="${v.id}"${S.defVeh===v.id?' selected':''}>${esc(v.n)}</option>`).join('')}</select>
-   ${u?`<label>Thanh toán</label><button class="btn2" data-go="pay" style="width:100%">${esc(u.pays.def||'Tiền mặt')} · đổi ›</button>`:''}</div>
+   ${u?`<label>Thanh toán</label><button class="btn2" data-go="pay" style="width:100%">${esc(payLabel(u.pays.def||'Tiền mặt'))} · đổi ›</button>`:''}</div>
   ${u?`<div class="card"><h2>Bảo mật</h2><div class="opt"><span>Số điện thoại<small>${esc(showPh(u.ph))}</small></span><button class="btn2" data-p="chgph">Đổi số</button></div>
    <h3>Thiết bị đang đăng nhập</h3>${(u.devices||[]).map(d=>`<div class="opt"><span>${esc(d.n)}${d.id===DEV?' <span class="pill ok">Máy này</span>':''}<small>Lần cuối ${when(d.t)}</small></span>${d.id!==DEV?`<button class="btn2" data-rmdev="${esc(d.id)}">Đăng xuất</button>`:''}</div>`).join('')}
    ${(u.devices||[]).length>1?'<button class="btn2" data-p="rmdevs" style="width:100%;margin-top:8px">Đăng xuất khỏi mọi thiết bị khác</button>':''}</div>`:''}
@@ -1068,7 +1121,8 @@ const FAQ=[
  ['Hàng hư hỏng hoặc thất lạc thì sao?','Vào Lịch sử đơn, bấm Khiếu nại, đính kèm ảnh. Đơn có mua bảo hiểm được đền theo giá trị khai báo; không mua bảo hiểm được hỗ trợ tối đa 4 lần phí giao.',/hư|hỏng|vỡ|mất|thất lạc|đền|bồi thường/i],
  ['Mã nhận hàng dùng để làm gì?','Mỗi điểm giao có 1 mã 4 số. Tài xế chỉ hoàn tất đơn khi người nhận đọc đúng mã, tránh giao nhầm người.',/mã nhận|otp|mã giao/i],
  ['Làm sao xuất hoá đơn VAT?','Trong hoá đơn của đơn đã giao, bấm Xuất hoá đơn VAT. Đăng ký Tài khoản doanh nghiệp để hoá đơn tự gửi sau mỗi đơn.',/hoá đơn|hóa đơn|vat|thuế/i],
- ['Thu hộ (COD) trả về lúc nào?','Tiền thu hộ được chuyển vào tài khoản của bạn trong 24 giờ sau khi giao thành công.',/cod|thu hộ/i],
+ ['Thu hộ (COD) hoạt động thế nào?','Tài xế ứng trước tiền hàng (tiền mặt) cho bạn ngay khi lấy hàng, rồi thu lại của người nhận. Phí thu hộ: đến 1.000.000 đ là 30.000 đ, trên 1.000.000 đ đến 2.000.000 đ là 50.000 đ. Tối đa 2.000.000 đ mỗi đơn. Dịch vụ dành cho tài khoản đã giao thành công từ 20 đơn.',/cod|thu hộ/i],
+ ['Người nhận không nhận hàng thì sao?','Tài xế mang hàng về trả lại người gửi. Người gửi trả cước chiều về (bằng cước chính của đơn) bằng tiền mặt cho tài xế. Nếu đơn chọn Người nhận trả thì người gửi trả luôn cước chiều đi. Đơn có thu hộ: người gửi trả lại tài xế số tiền đã ứng.',/không nhận|hoàn hàng|trả hàng|boom/i],
  ['Những hàng nào không nhận chở?','Hàng cấm theo pháp luật, chất cháy nổ, vũ khí, động vật sống nguy hiểm, tiền mặt và vàng bạc giá trị lớn. Xem Quy định hàng cấm trong Điều khoản.',/cấm|cháy|nổ/i],
  ['Liên lạc với tài xế thế nào?','Trong màn hình theo dõi đơn có nút Gọi và Nhắn. Số điện thoại hai bên được ẩn qua tổng đài.',/tài xế|tai xe|liên lạc|gọi/i]];
 function pgHelp(){const u=me(),my=u?tickets().filter(t=>t.uid===u.ph):[];
@@ -1103,7 +1157,7 @@ const DOCS={
   <h3>Lưu trữ</h3><p>Hoá đơn được lưu theo quy định về kế toán. Dữ liệu khác bị xoá sau khi bạn xoá tài khoản.</p>`],
  comp:['Chính sách bồi thường',`<h3>Có mua bảo hiểm</h3><p>Đền theo giá trị khai báo khi hàng hư hỏng hoặc mất do lỗi vận chuyển, tối đa theo mức bảo hiểm.</p>
   <h3>Không mua bảo hiểm</h3><p>Hỗ trợ tối đa 4 lần phí giao của đơn đó.</p><h3>Không bồi thường</h3><p>Hàng cấm, khai sai giá trị, đóng gói không đúng, hư hỏng do bản chất hàng (hàng tươi sống quá hạn…).</p>`],
- company:['Thông tin công ty',`<p>Điền thông tin pháp lý trước khi phát hành:</p><ul><li>Tên công ty: …</li><li>Mã số thuế: …</li><li>Địa chỉ trụ sở: …</li><li>Giấy phép kinh doanh vận tải: …</li><li>Email, hotline chăm sóc khách hàng: …</li></ul>`],
+ company:['Thông tin công ty',`<ul><li>Tên công ty: ${esc(CTY().ten)}</li><li>Mã số thuế: ${esc(CTY().mst)}</li><li>Địa chỉ trụ sở: ${esc(CTY().diaChi)}</li><li>Email: ${esc(CTY().email)}</li><li>Tài khoản nhận thanh toán: ${esc(CTY().nganHang.soTk)} – ${esc(CTY().nganHang.ten)}</li><li>Giấy phép kinh doanh vận tải: …</li><li>Hotline chăm sóc khách hàng: …</li></ul>`],
  ban:['Quy định hàng cấm',`<ul><li>Ma tuý, chất cấm, vũ khí, đạn dược</li><li>Chất cháy nổ, hoá chất độc hại, bình gas</li><li>Động vật hoang dã, động vật sống nguy hiểm</li><li>Tiền mặt, vàng bạc, đá quý giá trị lớn</li><li>Hàng giả, hàng lậu, hàng không rõ nguồn gốc</li><li>Văn hoá phẩm đồi truỵ, phản động</li></ul>`]};
 function docs(k,fromLogin){
   pg(()=>['Điều khoản & Chính sách',`<div class="seg" style="grid-auto-flow:row;grid-template-columns:1fr 1fr">${Object.entries(DOCS).map(([id,d])=>`<button data-doc2="${id}" class="${id===k?'on':''}">${d[0]}</button>`).join('')}</div>
@@ -1210,7 +1264,7 @@ function locate(onlyCheck){
 
 // ====== Thông báo khi trạng thái đơn thay đổi ======
 const MSG={1:o=>[`Tài xế ${o.drv?o.drv[0]:''} đã nhận đơn ${o.id}`,'Tài xế đang đến điểm lấy hàng.'],2:o=>[`Đã lấy hàng đơn ${o.id}`,'Hàng đã lên xe.'],3:o=>[`Đơn ${o.id} đang giao`,'Gửi mã nhận hàng cho người nhận nhé.'],
-  4:o=>[`Giao thành công đơn ${o.id}`,'Đánh giá tài xế để VC phục vụ tốt hơn.'],'-2':o=>[`Đơn ${o.id} đã bị huỷ`,o.cancel?.why||'']};
+  4:o=>o.ret?[`Đã hoàn hàng đơn ${o.id}`,'Tài xế đã trả hàng cho người gửi.']:[`Giao thành công đơn ${o.id}`,'Đánh giá tài xế để VC phục vụ tốt hơn.'],'-2':o=>[`Đơn ${o.id} đã bị huỷ`,o.cancel?.why||'']};
 let actx=null;
 function beep(){if(!settings().sound)return;try{actx=actx||new AudioContext();const g=actx.createGain(),o=actx.createOscillator();o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.15)}catch(e){}}
 function notify(u,ti,b,kind){
@@ -1225,12 +1279,14 @@ function watch(){
   for(const o of orders.filter(o=>o.uid===u.ph)){
     const s=stage(o),k='s'+o.id;
     if(sn[k]!==s){if(sn[k]!==undefined&&s!==-1&&s!==0&&!(s===-2&&o.cancel?.by==='Khách')){const m=MSG[s]?.(o);if(m)notify(u,m[0],m[1],'order')}sn[k]=s;ch=true}
+    const kr='r'+o.id,rv=o.ret?(o.ret.done?2:1):0;
+    if((sn[kr]??0)!==rv){if(rv===1)notify(u,`Người nhận không nhận đơn ${o.id}`,`Tài xế đang mang hàng về. Cước chiều về ${fmt(o.ret.fee)}.`,'order');sn[kr]=rv;ch=true}
     const dm=(o.chat||[]).filter(m=>m.f==='d').length,kc='n'+o.id;
     if((sn[kc]??dm)<dm&&chatOpen!==o.id){const last=o.chat.filter(m=>m.f==='d').pop();notify(u,`Tin nhắn từ tài xế ${o.drv?o.drv[0]:''}`,last.x,'order')}
     if(sn[kc]!==dm){sn[kc]=dm;ch=true}
   }
   // Trễ quá hạn: tự tặng mã xin lỗi, khách không cần khiếu nại
-  for(const o of orders.filter(o=>o.uid===u.ph&&o.eta&&!o.lateGift&&stage(o)===4)){const d=VC.doneAt(o);
+  for(const o of orders.filter(o=>o.uid===u.ph&&o.eta&&!o.lateGift&&VC.delivered(o))){const d=VC.doneAt(o);
     if(d&&d>o.eta+VC.LATE_MIN*60000){const late=Math.round((d-o.eta)/60000),G=VC.LATE_GIFT;
       orders=updOrder(o.id,x=>{x.lateGift=G.code});updUser(u.ph,x=>{x.vouchers=[...(x.vouchers||[]),{...G,d:`Xin lỗi vì đơn ${o.id} giao trễ ${late} phút: giảm 20.000 đ`}]});
       notify(u,`Xin lỗi vì đơn ${o.id} giao trễ`,`Đơn giao trễ ${late} phút so với hẹn. VC tặng bạn mã ${G.code} giảm 20.000 đ cho đơn sau.`,'order');promoChips()}}
