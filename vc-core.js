@@ -10,7 +10,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){re
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 const K={orders:'vc_orders',users:'vc_users',sess:'vc_session',promos:'vc_promos',drivers:'vc_drivers',tickets:'vc_tickets',set:'vc_settings',seen:'vc_seen',dev:'vc_dev',dsess:'vc_driver_session'};
 const FEE=0.2; // VC giữ 20% phí giao, tài xế nhận 80% và 100% tiền bo (số MẪU)
-const VERSION='2.1.0';
+const VERSION='2.1.1';
 
 // Trạng thái đơn
 const STEPS=['Đang tìm tài xế','Tài xế đang đến lấy hàng','Đã lấy hàng','Đang giao','Giao thành công'];
