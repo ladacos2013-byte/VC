@@ -525,11 +525,17 @@ function senderRender(){
   if(st.sOv){el.innerHTML=`<div class="rcv"><input id="sn" placeholder="Tên người gửi" value="${esc(st.sOv.n)}" aria-label="Tên người gửi"><input id="sp" type="tel" inputmode="tel" placeholder="SĐT người gửi" value="${esc(st.sOv.p)}" aria-label="Số điện thoại người gửi"></div><button class="link" id="sMe">Dùng thông tin của tôi</button>`;return}
   el.innerHTML=u?`Người gửi: <b>${esc(u.n)}</b> · ${esc(showPh(u.ph))} · <button class="link" id="sEdit">Gửi hộ người khác</button>`:`Người gửi: thông tin tài khoản của bạn. <button class="link" id="sEdit">Gửi hộ người khác</button>`;
 }
+// Nhãn hiển thị: ghi rõ ai trả cước (giá trị lưu trong đơn giữ nguyên)
+function payLabel(x,bal){const en=settings().lang==='en';
+  if(x==='Người nhận trả')return en?'Recipient pays (cash on delivery)':'Người nhận trả (tiền mặt khi giao)';
+  if(x==='Công nợ doanh nghiệp')return x;
+  const m=x==='Ví VC'?(en?'VC Wallet':'Ví VC')+(bal!=null?` (${en?'balance':'số dư'} ${fmt(bal)})`:''):x==='Tiền mặt'&&en?'Cash':x==='Chuyển khoản'&&en?'Bank transfer':x;
+  return (en?'Sender pays – ':'Người gửi trả – ')+m}
 function payOpts(){
   const u=me(),p=u?.pays||{},o=['Tiền mặt','Ví VC',...(p.links||[]),...(p.cards||[]).map(c=>c.n),'Chuyển khoản','Người nhận trả'];
   if(u?.biz?.st==='ok')o.push('Công nợ doanh nghiệp');
   const cur=$('pay').dataset.touched?$('pay').value:(p.def||'Tiền mặt');
-  $('pay').innerHTML=o.map(x=>`<option value="${esc(x)}">${esc(x==='Ví VC'?`Ví VC${u?` (số dư ${fmt(p.wallet||0)})`:''}`:x)}</option>`).join('');
+  $('pay').innerHTML=o.map(x=>`<option value="${esc(x)}">${esc(payLabel(x,u?p.wallet||0:null))}</option>`).join('');
   $('pay').value=o.includes(cur)?cur:'Tiền mặt';
 }
 
@@ -742,7 +748,7 @@ function paint(){
    <div class="row"><span class="mute">Lấy</span><span>${esc(o.from)}</span></div>
    ${(o.drops||[o.to]).map((a,i)=>`<div class="row"><span class="mute">Giao${o.drops&&o.drops.length>1?' '+(i+1):''}</span><span>${esc(a)}${o.rcv&&o.rcv[i]?`<br><span class="mute">${esc(o.rcv[i].n)} · ${esc(showPh(o.rcv[i].p))}</span>`:''}</span></div>`).join('')}
    <div class="row"><span class="mute">Hàng</span><span>${esc(o.what)}</span></div>${o.cod?`<div class="row"><span class="mute">Thu hộ</span><span>${fmt(o.cod)}</span></div>`:''}
-   ${o.note?`<div class="row"><span class="mute">Ghi chú</span><span>${esc(o.note)}</span></div>`:''}${o.bv?`<div class="row"><span class="mute">Bê vác</span><span>Bác tài hỗ trợ, ${esc(o.bv)}</span></div>`:''}${o.hour?`<div class="row"><span class="mute">Hình thức</span><span>Thuê trọn gói ${o.hour} giờ</span></div>`:''}${o.pool?`<div class="row"><span class="mute">Ghép đơn</span><span>Giao ${esc(o.pool)}</span></div>`:''}<div class="row"><span class="mute">Thanh toán</span><span>${esc(o.pay)}</span></div>
+   ${o.note?`<div class="row"><span class="mute">Ghi chú</span><span>${esc(o.note)}</span></div>`:''}${o.bv?`<div class="row"><span class="mute">Bê vác</span><span>Bác tài hỗ trợ, ${esc(o.bv)}</span></div>`:''}${o.hour?`<div class="row"><span class="mute">Hình thức</span><span>Thuê trọn gói ${o.hour} giờ</span></div>`:''}${o.pool?`<div class="row"><span class="mute">Ghép đơn</span><span>Giao ${esc(o.pool)}</span></div>`:''}<div class="row"><span class="mute">Thanh toán</span><span>${esc(payLabel(o.pay))}</span></div>
    ${o.ins&&o.val?`<div class="row"><span class="mute">Bảo hiểm</span><span>Giá trị ${fmt(o.val)}</span></div>`:''}
    ${o.pics&&o.pics.length?`<div class="thumbs">${o.pics.map((p,i)=>`<div><img src="${esc(p)}" alt="Ảnh hàng ${i+1}"></div>`).join('')}</div>`:''}
    ${o.pp?`<p class="mute" style="margin:10px 0 0">Ảnh tài xế chụp khi lấy hàng</p><div class="thumbs"><div><img src="${esc(o.pp)}" alt="Ảnh lúc lấy hàng"></div></div>`:''}
@@ -846,7 +852,7 @@ function invoiceSheet(o){
    ${o.disc&&!(o.lines||[]).some(l=>l[1]<0)?`<div class="row disc"><span>Mã ${esc(o.promo)}</span><span>${fmt(-o.disc)}</span></div>`:''}
    ${o.rate&&o.rate.tip?`<div class="row"><span>Bo tài xế</span><span>${fmt(o.rate.tip)}</span></div>`:''}
    <div class="row t"><span>Tổng thanh toán</span><span>${fmt(o.total+((o.rate&&o.rate.tip)||0))}</span></div>
-   <div class="row"><span class="mute">Hình thức</span><span>${esc(o.pay)}</span></div>
+   <div class="row"><span class="mute">Hình thức</span><span>${esc(payLabel(o.pay))}</span></div>
    <p class="mute" style="font-size:13px">Giá đã gồm VAT. ${o.vat?`Hoá đơn VAT đã yêu cầu, gửi tới ${esc(o.vat.email)}.`:biz?`Hoá đơn VAT tự gửi tới ${esc(biz.email)}.`:''}</p></div>
    <div class="g3 noprint" style="margin-top:12px"><button class="btn2" id="ivP">In / lưu PDF</button><button class="btn1" id="ivV"${o.vat||biz?' disabled':''}>Xuất hoá đơn VAT</button></div>`,r=>{
     r.querySelector('#ivP').onclick=()=>print();
@@ -1000,7 +1006,7 @@ function pgPay(){const u=me(),p=u.pays,opts=['Tiền mặt','Ví VC',...(p.links
   <div class="card"><h2>Ví điện tử liên kết</h2>${WALLETS.map(w=>{const on=(p.links||[]).includes(w);return `<div class="opt"><span>${w}<small>${on?'Đã liên kết':'Chưa liên kết'}</small></span><button class="btn2" data-link="${w}">${on?'Huỷ liên kết':'Liên kết'}</button></div>`}).join('')}</div>
   <div class="card"><h2>Thẻ ngân hàng</h2>${(p.cards||[]).map((c,i)=>`<div class="opt"><span>${esc(c.n)}<small>Thêm ngày ${day(c.t)}</small></span><button class="btn2" data-rmcard="${i}">Xoá</button></div>`).join('')||'<p class="mute" style="margin:0">Chưa có thẻ nào.</p>'}
    <button class="addBtn" data-p="addcard">+ Thêm thẻ</button></div>
-  <div class="card"><h2>Mặc định khi đặt đơn</h2><label for="pDef" style="margin-top:0">Cách thanh toán tự chọn sẵn</label><select id="pDef" data-set="def">${opts.map(o=>`<option${o===p.def?' selected':''}>${esc(o)}</option>`).join('')}</select></div>`]}
+  <div class="card"><h2>Mặc định khi đặt đơn</h2><label for="pDef" style="margin-top:0">Cách thanh toán tự chọn sẵn</label><select id="pDef" data-set="def">${opts.map(o=>`<option value="${esc(o)}"${o===p.def?' selected':''}>${esc(payLabel(o))}</option>`).join('')}</select></div>`]}
 // --- Địa chỉ
 function pgAddr(){const u=me();return ['Địa chỉ hay dùng',`<div class="card"><p class="mute" style="margin-top:0">Lưu sẵn để đặt đơn chỉ bằng 1 chạm.</p>
    <label for="sName">Tên gợi nhớ</label><input id="sName" placeholder="Ví dụ: Nhà, Cửa hàng">
@@ -1052,7 +1058,7 @@ function pgSettings(){const S=settings(),u=me(),np=('Notification' in window)?No
    <label>Giao diện</label><div class="seg">${[['auto','Theo máy'],['light','Sáng'],['dark','Tối']].map(([v,t])=>`<button data-theme="${v}" class="${S.theme===v?'on':''}">${t}</button>`).join('')}</div></div>
   <div class="card"><h2>Mặc định khi đặt</h2><label for="sVeh" style="margin-top:0">Loại xe</label>
    <select id="sVeh" data-set="defVeh"><option value="auto">Để VC gợi ý theo hàng</option>${VEH.map(v=>`<option value="${v.id}"${S.defVeh===v.id?' selected':''}>${esc(v.n)}</option>`).join('')}</select>
-   ${u?`<label>Thanh toán</label><button class="btn2" data-go="pay" style="width:100%">${esc(u.pays.def||'Tiền mặt')} · đổi ›</button>`:''}</div>
+   ${u?`<label>Thanh toán</label><button class="btn2" data-go="pay" style="width:100%">${esc(payLabel(u.pays.def||'Tiền mặt'))} · đổi ›</button>`:''}</div>
   ${u?`<div class="card"><h2>Bảo mật</h2><div class="opt"><span>Số điện thoại<small>${esc(showPh(u.ph))}</small></span><button class="btn2" data-p="chgph">Đổi số</button></div>
    <h3>Thiết bị đang đăng nhập</h3>${(u.devices||[]).map(d=>`<div class="opt"><span>${esc(d.n)}${d.id===DEV?' <span class="pill ok">Máy này</span>':''}<small>Lần cuối ${when(d.t)}</small></span>${d.id!==DEV?`<button class="btn2" data-rmdev="${esc(d.id)}">Đăng xuất</button>`:''}</div>`).join('')}
    ${(u.devices||[]).length>1?'<button class="btn2" data-p="rmdevs" style="width:100%;margin-top:8px">Đăng xuất khỏi mọi thiết bị khác</button>':''}</div>`:''}
