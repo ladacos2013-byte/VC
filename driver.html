@@ -129,7 +129,7 @@ let tab='new',chatId=null,per='today';
 const skip=new Set(JSON.parse(sessionStorage.getItem('vc_skip')||'[]'));
 const meD=()=>{const id=load(K.dsess,null);return id?drivers().find(d=>d.id===id&&!d.lock)||null:null};
 const VN={bike:'Xe máy',van:'Xe van',t1:'Xe tải 1 tấn',t2:'Xe tải 2 tấn'};
-const perKm=o=>fmt(earn(o)/Math.max(1,o.km))+'/km';
+const perKm=o=>o.hour?fmt(earn(o)/o.hour)+'/giờ':fmt(earn(o)/Math.max(1,o.km))+'/km'; // thuê giờ: tính theo giờ, không theo km
 const t0=()=>new Date().setHours(0,0,0,0);
 const todayEarn=id=>VC.orders().filter(o=>o.dId===id&&stage(o)===4&&(VC.doneAt(o)||o.t)>=t0()).reduce((s,o)=>s+earn(o),0);
 // Mục tiêu thu nhập trong ngày, tài xế tự đặt
@@ -344,6 +344,19 @@ function finishHour(id,done){const o=VC.orders().find(z=>z.id===id),h=hireOver(o
     const save=n=>updOrder(id,z=>{const t=Date.now();if(n)z.ot={h:n,fee:n*o.hx,t};else delete z.ot;if(n<h)z.otw={h:h-n,fee:(h-n)*o.hx,clock:h,t};else delete z.otw});
     r.querySelector('#otN').onclick=()=>{save(0);closeSheet();done()};
     r.querySelector('#otY').onclick=()=>{save(hv());closeSheet();done()}})}
+// Chuyển bước đơn. Gọi lại chính hàm này (không bấm lại nút) sau các bảng hỏi,
+// vì màn hình có thể đã vẽ lại khi dữ liệu đổi và nút cũ không còn trên trang.
+function stepOrder(id,f){const d=meD(),o0=VC.orders().find(z=>z.id===id);if(!o0)return;
+  if(o0.hour&&stage(o0)===1&&!o0.hs&&!f.hs){askStart(id,()=>stepOrder(id,{...f,hs:1}));return}
+  if(o0.hour&&stage(o0)===3&&!f.h){finishHour(id,()=>stepOrder(id,{...f,h:1}));return}
+  updOrder(id,o=>{o.s=(o.s||0)+1;o.ts=[...(o.ts||[]),Date.now()]});const o=VC.orders().find(z=>z.id===id);
+  if(stage(o)===4){const g=d.goal||500000,e=todayEarn(d.id);toast(`+${fmt(earn(o))}. ${e>=g?'Bạn đã đạt mục tiêu hôm nay!':'Còn '+fmt(g-e)+' nữa là đạt mục tiêu hôm nay'}`,3500);tab='earn'}else toast(label(o));app()}
+function retOk(id,f){const o=VC.orders().find(z=>z.id===id);if(!o)return;
+  if(o.hour&&!f.h){finishHour(id,()=>retOk(id,{...f,h:1}));return}
+  sheet(`<h2>Xác nhận đã trả hàng</h2><p>Bạn đã trả hàng cho người gửi và thu <b>${fmt(retDue(o))}</b> tiền cước${o.cod?`, nhận lại ${fmt(o.cod)} tiền thu hộ`:''}?</p>
+   <div class="g2"><button class="btn2" id="n">Chưa</button><button class="btn1" id="y">Đã xong</button></div>`,r=>{
+    r.querySelector('#n').onclick=closeSheet;r.querySelector('#y').onclick=()=>{updOrder(id,z=>{z.ret.done=Date.now();z.s=4;z.ts=[...(z.ts||[]),Date.now()]});
+      closeSheet();toast(`Đã hoàn hàng. +${fmt(earn(VC.orders().find(z=>z.id===id)))}`,3500);tab='earn';app()}})}
 // Thẻ một chuyến đang chạy
 function trip(o){
   const s=stage(o),i=o.drops.length,ok=o.okd||[];
@@ -385,17 +398,9 @@ $('main').addEventListener('click',e=>{
     if(!cur||cur.dId||cur.cancel){toast('Đơn đã có tài xế khác nhận hoặc đã huỷ');app();return}
     updOrder(x.take,o=>{o.dId=d.id;o.drv=[d.n,d.plate,d.ph,d.id];o.s=1;o.ts=[o.ts?.[0]||o.t,Date.now()]});tab='run';toast('Đã nhận đơn '+x.take);app();return}
   if(x.hs){updOrder(x.hs,o=>{o.hs=Date.now()});toast('Bắt đầu tính giờ thuê');app();return}
-  if(x.step){const o0=VC.orders().find(z=>z.id===x.step);if(o0&&o0.hour&&stage(o0)===1&&!o0.hs&&!x.hsdone){askStart(o0.id,()=>{b.dataset.hsdone='1';b.click()});return}
-    if(o0&&o0.hour&&stage(o0)===3&&!x.hdone){finishHour(o0.id,()=>{b.dataset.hdone='1';b.click()});return}
-    updOrder(x.step,o=>{o.s=(o.s||0)+1;o.ts=[...(o.ts||[]),Date.now()]});const o=VC.orders().find(z=>z.id===x.step);
-    if(stage(o)===4){const g=d.goal||500000,e=todayEarn(d.id);toast(`+${fmt(earn(o))}. ${e>=g?'Bạn đã đạt mục tiêu hôm nay!':'Còn '+fmt(g-e)+' nữa là đạt mục tiêu hôm nay'}`,3500);tab='earn'}else toast(label(o));app();return}
+  if(x.step){stepOrder(x.step,{});return}
   if(x.refuse){refuseSheet(x.refuse);return}
-  if(x.retok){const o=VC.orders().find(z=>z.id===x.retok);
-    if(o.hour&&!x.hdone){finishHour(o.id,()=>{b.dataset.hdone='1';b.click()});return}
-    sheet(`<h2>Xác nhận đã trả hàng</h2><p>Bạn đã trả hàng cho người gửi và thu <b>${fmt(retDue(o))}</b> tiền cước${o.cod?`, nhận lại ${fmt(o.cod)} tiền thu hộ`:''}?</p>
-     <div class="g2"><button class="btn2" id="n">Chưa</button><button class="btn1" id="y">Đã xong</button></div>`,r=>{
-      r.querySelector('#n').onclick=closeSheet;r.querySelector('#y').onclick=()=>{updOrder(o.id,z=>{z.ret.done=Date.now();z.s=4;z.ts=[...(z.ts||[]),Date.now()]});
-        closeSheet();toast(`Đã hoàn hàng. +${fmt(earn(VC.orders().find(z=>z.id===o.id)))}`,3500);tab='earn';app()}});return}
+  if(x.retok){retOk(x.retok,{});return}
   if(x.chk){const o=VC.orders().find(z=>z.id===x.chk),k=+x.k,v=$(`c_${o.id}_${k}`).value.trim();
     if(v!==o.otp[k]){toast('Mã chưa đúng, hỏi lại người nhận');return}
     updOrder(o.id,z=>{z.okd=z.okd||[];z.okd[k]=true});toast('Mã đúng');app();return}
