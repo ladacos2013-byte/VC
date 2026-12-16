@@ -54,6 +54,26 @@ function drvStats(id,list){
 const rateRemoved=o=>!!(o.appeal&&o.appeal.st==='Đã gỡ'); // đánh giá bị gỡ sau khi tài xế kháng cáo thành công
 const earn=o=>vnd((o.total+(o.disc||0))*(1-FEE))+((o.rate&&o.rate.tip)||0); // tài xế nhận theo giá trước khuyến mãi, VC chịu phần giảm giá
 
+// ---- Đối soát tiền giữa tài xế và công ty
+// Khách trả tiền mặt (hoặc người nhận trả) → tài xế cầm tiền cước. Tiền thu hộ (COD) tài xế cũng cầm.
+// Ví VC, chuyển khoản, thẻ, ví liên kết, công nợ doanh nghiệp → tiền về tài khoản công ty. Tiền bo khách trả qua app → về công ty.
+// Mỗi đơn: net = tiền tài xế cầm − thu nhập tài xế. net > 0: tài xế nộp lại công ty. net < 0: công ty trả tài xế.
+const CASH_PAY=['Tiền mặt','Người nhận trả'];
+const isCash=o=>CASH_PAY.includes(o.pay);
+function money(o){const fee=vnd((o.total+(o.disc||0))*(1-FEE)),tip=(o.rate&&o.rate.tip)||0,cash=isCash(o)?o.total:0,cod=o.cod||0;
+  return {fee,tip,inc:fee+tip,cash,cod,hold:cash+cod,net:cash+cod-fee-tip}}
+const drvDone=(id,list)=>(list||orders()).filter(o=>o.drv&&o.drv[3]===id&&stage(o)===4);
+// Khoản nộp/trả: {id,t,a,how,st,note}. a > 0: tài xế nộp công ty. a < 0: công ty trả tài xế. st: Chờ xác nhận | Đã xác nhận | Từ chối
+function ledger(id,list){const d=drivers().find(x=>x.id===id)||{},S=(d.settle||[]).slice().sort((x,y)=>y.t-x.t),done=drvDone(id,list);
+  const owe=done.reduce((s,o)=>s+money(o).net,0),ok=S.filter(x=>x.st==='Đã xác nhận'),wait=S.filter(x=>x.st==='Chờ xác nhận');
+  const paid=ok.reduce((s,x)=>s+x.a,0);
+  return {done,S,owe,paid,wait:wait.reduce((s,x)=>s+x.a,0),bal:owe-paid}}
+function addSettle(id,e){const a=drivers(),d=a.find(x=>x.id===id);if(!d)return;d.settle=[...(d.settle||[]),{id:'S'+Date.now().toString(36),t:Date.now(),...e}];saveDrivers(a)}
+function setSettle(id,sid,fn){const a=drivers(),d=a.find(x=>x.id===id),x=d&&(d.settle||[]).find(y=>y.id===sid);if(x){fn(x);saveDrivers(a)}}
+// Thông tin công ty nhận tiền (gia-cuoc.json › congTy ghi đè được)
+const CTY0={"ten":"Công ty CP Ladacos Việt Nam","mst":"0106359504","diaChi":"14-15A, Tầng 7, Tòa nhà Charmvit, Số 117 Trần Duy Hưng, Phường Yên Hòa, Thành phố Hà Nội, Việt Nam","email":"ladacos2013@gmail.com","nganHang":{"ten":"VPBank – Chi nhánh Thăng Long","maBin":"970432","soTk":"61605789","chuTk":"CONG TY CP LADACOS VIET NAM"}};
+const qrPay=(b,amt,info)=>`https://img.vietqr.io/image/${b.maBin}-${b.soTk}-compact2.png?amount=${Math.max(0,Math.round(amt))}&addInfo=${encodeURIComponent(info)}&accountName=${encodeURIComponent(b.chuTk)}`;
+
 // Giờ giao dự kiến: VC hứa dư ra một chút để thường giao SỚM hơn hứa
 const LATE_MIN=15,LATE_GIFT={code:'XINLOI20K',t:'amt',v:20000,min:0};
 const doneAt=o=>stage(o)!==4?null:o.manual?((o.ts||[])[4]||null):(o.at||o.t)+4*SIM;
@@ -129,5 +149,5 @@ function devName(){const u=navigator.userAgent;
   return os+' · '+br}
 
 return {LATE_MIN,LATE_GIFT,doneAt,etaNote,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
-  drivers,saveDrivers,drvStats,earn,promos,savePromos,findPromo,promoDisc,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
+  drivers,saveDrivers,drvStats,earn,CASH_PAY,isCash,money,drvDone,ledger,addSettle,setSettle,CTY0,qrPay,promos,savePromos,findPromo,promoDisc,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
 })();

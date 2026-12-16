@@ -528,9 +528,9 @@ function senderRender(){
 }
 // Nhãn hiển thị: ghi rõ ai trả cước (giá trị lưu trong đơn giữ nguyên)
 // Thông tin công ty (gia-cuoc.json › congTy ghi đè được)
-const CTY0={"ten": "Công ty CP Ladacos Việt Nam", "mst": "0106359504", "diaChi": "14-15A, Tầng 7, Tòa nhà Charmvit, Số 117 Trần Duy Hưng, Phường Yên Hòa, Thành phố Hà Nội, Việt Nam", "email": "ladacos2013@gmail.com", "nganHang": {"ten": "VPBank – Chi nhánh Thăng Long", "maBin": "970432", "soTk": "61605789", "chuTk": "CONG TY CP LADACOS VIET NAM"}};
+const CTY0=VC.CTY0;
 const CTY=()=>CFG.congTy||CTY0;
-function qrUrl(o){const b=CTY().nganHang;return `https://img.vietqr.io/image/${b.maBin}-${b.soTk}-compact2.png?amount=${o.total}&addInfo=${encodeURIComponent(o.id)}&accountName=${encodeURIComponent(b.chuTk)}`}
+const qrUrl=o=>VC.qrPay(CTY().nganHang,o.total,o.id);
 function payLabel(x,bal){const en=settings().lang==='en';
   if(x==='Người nhận trả')return en?'Recipient pays (cash on delivery)':'Người nhận trả (tiền mặt khi giao)';
   if(x==='Công nợ doanh nghiệp')return x;

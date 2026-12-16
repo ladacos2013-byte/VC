@@ -358,6 +358,21 @@ $('pOrd').addEventListener('change',e=>{const id=e.target.dataset.asg;if(!id||!e
   updOrder(id,o=>{if(o.dId||o.cancel)return;o.dId=d.id;o.drv=[d.n,d.plate,d.ph,d.id];o.s=1;o.ts=[o.ts?.[0]||o.t,Date.now()]});toast('Đã gán '+d.n);ord()});
 
 // ===== Tài xế =====
+// Đối soát tiền: tài xế cầm tiền mặt + thu hộ, công ty giữ tiền khách trả qua app. Xem VC.money / VC.ledger.
+function settleCard(D,O){
+  const R=D.map(d=>{const L=VC.ledger(d.id,O),M=L.done.map(VC.money),S=k=>M.reduce((s,x)=>s+x[k],0);return {d,L,hold:S('hold'),inc:S('inc')}});
+  const W=R.flatMap(r=>r.L.S.filter(x=>x.st==='Chờ xác nhận').map(x=>({...x,d:r.d})));
+  const owe=R.reduce((s,r)=>s+Math.max(0,r.L.bal),0),pay=R.reduce((s,r)=>s+Math.max(0,-r.L.bal),0);
+  return `<div class="card"><h2>Đối soát tiền với tài xế</h2>
+   <p class="hint">Tài xế giữ tiền cước khách trả tiền mặt và tiền thu hộ. Công ty giữ tiền khách trả qua app. Còn lại = tiền tài xế cầm − thu nhập tài xế − các lần đã nộp/trả.</p>
+   <div class="grid" style="margin:8px 0"><div class="kpi"><p>Tài xế còn phải nộp</p><b style="color:#b45309">${fmt(owe)}</b></div><div class="kpi"><p>Công ty còn phải trả tài xế</p><b style="color:#12813f">${fmt(pay)}</b></div><div class="kpi"><p>Khoản nộp chờ xác nhận</p><b>${W.length}</b></div></div>
+   ${W.length?`<h3 style="margin:12px 0 4px">Chờ xác nhận</h3>${W.map(x=>`<div class="tk"><b>${esc(x.d.n)} báo đã nộp ${fmt(x.a)}</b><div class="small">${when(x.t)} · ${esc(x.how)}${x.note?' · '+esc(x.note):''}</div>
+     <div class="small">Kiểm tra sao kê tài khoản công ty có khoản này trước khi xác nhận.</div>
+     <div class="chips" style="margin-top:6px"><button class="btn b1 sm" data-sok="${x.d.id}|${x.id}">Đã nhận được tiền</button><button class="btn b3 sm" data-sno="${x.d.id}|${x.id}">Chưa nhận được</button></div></div>`).join('')}`:''}
+   <div class="scroll" style="margin-top:10px"><table class="tbl"><thead><tr><th>Tài xế</th><th class="r">Tài xế đã thu của khách</th><th class="r">Thu nhập tài xế</th><th class="r">Đã nộp (+) / đã trả (−)</th><th class="r">Còn lại</th><th></th></tr></thead><tbody>
+   ${R.map(({d,L,hold,inc})=>`<tr><td><b>${esc(d.n)}</b><div class="small">${esc(d.id)} · ${L.done.length} chuyến</div></td><td class="r">${fmt(hold)}</td><td class="r">${fmt(inc)}</td><td class="r">${fmt(L.paid)}</td>
+     <td class="r">${L.bal>0?`<b style="color:#b45309">Tài xế nộp ${fmt(L.bal)}</b>`:L.bal<0?`<b style="color:#12813f">Công ty trả ${fmt(-L.bal)}</b>`:'<span class="pill ok">Đã xong</span>'}</td>
+     <td><div class="chips">${L.bal>0?`<button class="btn b2 sm" data-sin="${d.id}">Thu tiền mặt</button>`:''}${L.bal<0?`<button class="btn b2 sm" data-sout="${d.id}">Đã trả tài xế</button>`:''}</div></td></tr>`).join('')}</tbody></table></div></div>`}
 function drv(){
   const D=drivers(),O=VC.orders();
   const AP=O.filter(o=>o.appeal&&o.appeal.st==='Chờ duyệt');
@@ -367,7 +382,7 @@ function drv(){
     <p style="margin:6px 0"><b>Tài xế:</b> ${esc(o.appeal.why)}</p>${o.dp?`<img src="${esc(o.dp)}" alt="Ảnh lúc giao">`:'<div class="small">Không có ảnh lúc giao</div>'}
     ${(()=>{const en=VC.etaNote(o);return en?`<div class="small">${esc(en.txt)}</div>`:''})()}
     <div class="chips" style="margin-top:8px"><button class="btn b1 sm" data-apv="${esc(o.id)}" data-v="Đã gỡ">Gỡ đánh giá</button><button class="btn b3 sm" data-apv="${esc(o.id)}" data-v="Từ chối">Giữ nguyên</button></div></div>`).join('')}</div>`:'')+
-   `<div class="card"><h2>Thêm tài xế</h2><div class="grid" style="align-items:end;margin-top:8px">
+   settleCard(D,O)+`<div class="card"><h2>Thêm tài xế</h2><div class="grid" style="align-items:end;margin-top:8px">
     <div><label for="dn">Tên</label><input id="dn"></div><div><label for="dp">Số điện thoại</label><input id="dp" type="tel"></div>
     <div><label for="dv">Loại xe</label><select id="dv">${Object.entries(VN).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div>
     <div><label for="dpl">Biển số</label><input id="dpl" placeholder="59-X1 123.45"></div><button class="btn b1" id="dadd">Thêm</button></div><div class="err" id="de"></div></div>
@@ -384,6 +399,12 @@ $('pDrv').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
     D.push({id:'D'+(Math.max(0,...D.map(d=>+d.id.slice(1)||0))+1),n,ph:p,plate:pl,veh:$('dv').value,on:false,lock:false});saveDrivers(D);toast('Đã thêm '+n);drv()}
   if(b.dataset.apv){const v=b.dataset.v,reply=v==='Từ chối'?(prompt('Lý do giữ nguyên (tài xế sẽ thấy):','Đánh giá phù hợp với thông tin đơn')??''):'';
     updOrder(b.dataset.apv,o=>{o.appeal.st=v;o.appeal.reply=reply;o.appeal.done=Date.now()});toast(v==='Đã gỡ'?'Đã gỡ đánh giá':'Đã giữ nguyên');drv();draw();return}
+  if(b.dataset.sok||b.dataset.sno){const [id,sid]=(b.dataset.sok||b.dataset.sno).split('|'),ok=!!b.dataset.sok;
+    const note=ok?'':(prompt('Ghi chú cho tài xế:','Chưa thấy tiền về tài khoản công ty, liên hệ kế toán')??'');
+    VC.setSettle(id,sid,x=>{x.st=ok?'Đã xác nhận':'Từ chối';if(note)x.note=note;x.done=Date.now()});toast(ok?'Đã xác nhận':'Đã báo chưa nhận được');drv();return}
+  if(b.dataset.sin||b.dataset.sout){const id=b.dataset.sin||b.dataset.sout,inn=!!b.dataset.sin,L=VC.ledger(id),def=Math.abs(L.bal);
+    const v=+String(prompt(inn?'Số tiền mặt tài xế nộp tại văn phòng (đ):':'Số tiền công ty đã chuyển cho tài xế (đ):',def)??'').replace(/\D/g,'');if(!v)return;
+    VC.addSettle(id,{a:inn?v:-v,how:inn?'Tiền mặt tại văn phòng':'Công ty chuyển khoản',st:'Đã xác nhận'});toast('Đã ghi nhận '+fmt(v));drv();return}
   if(b.dataset.lock){const D=drivers(),d=D.find(x=>x.id===b.dataset.lock);d.lock=!d.lock;if(d.lock)d.on=false;saveDrivers(D);drv()}});
 
 // ===== Khách hàng =====
