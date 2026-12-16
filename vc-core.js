@@ -94,11 +94,21 @@ const qrPay=(b,amt,info)=>`https://img.vietqr.io/image/${b.maBin}-${b.soTk}-comp
 // Giờ giao dự kiến: VC hứa dư ra một chút để thường giao SỚM hơn hứa
 const LATE_MIN=15,LATE_GIFT={code:'XINLOI20K',t:'amt',v:20000,min:0};
 const doneAt=o=>stage(o)!==4?null:o.manual?((o.ts||[])[4]||null):(o.at||o.t)+4*SIM;
+// Giờ kèm ngày khi không phải hôm nay: '21:00' hoặc '12:00 ngày 17/12'
+const dueTxt=t=>{const a=new Date(t),b=new Date();return when(t).slice(0,5)+(a.toDateString()===b.toDateString()?'':` ngày ${pad(a.getDate())}/${pad(a.getMonth()+1)}`)};
+// Ghép đơn: o.eta = hạn giao (21:00 trong ngày nếu đặt trước giờ chốt, không thì 12:00 hôm sau).
+// Còn bao nhiêu phút đến hạn (âm = đã quá hạn); null nếu không phải đơn ghép
+const dueLeft=o=>o.pool&&o.eta?Math.round((o.eta-Date.now())/60000):null;
+// Hai đơn ghép cùng hướng: điểm lấy cách nhau ≤ 5 km và hướng đi lệch nhau ≤ 45°. o.geo = {a:[lat,lng] điểm lấy, b:[lat,lng] điểm giao cuối}
+function sameWay(x,y){if(!x.geo||!y.geo)return false;const r=v=>v*Math.PI/180;
+  const km=(p,q)=>{const dl=r(q[0]-p[0]),dg=r(q[1]-p[1]),h=Math.sin(dl/2)**2+Math.cos(r(p[0]))*Math.cos(r(q[0]))*Math.sin(dg/2)**2;return 2*6371*Math.asin(Math.sqrt(h))};
+  const brg=g=>Math.atan2(r(g.b[1]-g.a[1])*Math.cos(r(g.a[0])),r(g.b[0]-g.a[0]))*180/Math.PI;
+  const dif=Math.abs(((brg(x.geo)-brg(y.geo))%360+540)%360-180);return km(x.geo.a,y.geo.a)<=5&&dif<=45}
 function etaNote(o){ // {txt, kind:'ok'|'late'|'wait'}
-  if(!o.eta||o.cancel||o.ret)return null;const d=doneAt(o),hm=t=>when(t).slice(0,5);
-  if(d){const m=Math.round((o.eta-d)/60000);return m>=1?{txt:`Giao lúc ${hm(d)}, sớm hơn dự kiến ${m} phút`,kind:'ok'}:m>-LATE_MIN?{txt:`Giao lúc ${hm(d)}, đúng hẹn`,kind:'ok'}:{txt:`Giao lúc ${hm(d)}, trễ ${-m} phút so với hẹn${o.lateGift?'. VC đã tặng bạn mã '+o.lateGift+' để xin lỗi':''}`,kind:'late'}}
-  const now=Date.now();if(now<=o.eta)return {txt:`Dự kiến giao trước ${hm(o.eta)}`,kind:'wait'};
-  return {txt:`Đơn đang chậm hơn dự kiến ${Math.round((now-o.eta)/60000)} phút. Trễ quá ${LATE_MIN} phút, VC tự tặng bạn mã giảm 20.000 đ`,kind:'late'};
+  if(!o.eta||o.cancel||o.ret)return null;const d=doneAt(o),hm=dueTxt;
+  if(d){const m=Math.round((o.eta-d)/60000);return m>=1?{txt:o.pool?`Giao lúc ${hm(d)}, trước hạn ghép đơn`:`Giao lúc ${hm(d)}, sớm hơn dự kiến ${m} phút`,kind:'ok'}:m>-LATE_MIN?{txt:`Giao lúc ${hm(d)}, đúng hẹn`,kind:'ok'}:{txt:`Giao lúc ${hm(d)}, trễ ${-m} phút so với hẹn${o.lateGift?'. VC đã tặng bạn mã '+o.lateGift+' để xin lỗi':''}`,kind:'late'}}
+  const now=Date.now();if(now<=o.eta)return {txt:o.pool?`Ghép đơn: giao trước ${hm(o.eta)}`:`Dự kiến giao trước ${hm(o.eta)}`,kind:'wait'};
+  return {txt:`Đơn ${o.pool?'ghép đã quá hạn':'đang chậm hơn dự kiến'} ${Math.round((now-o.eta)/60000)} phút. Trễ quá ${LATE_MIN} phút, VC tự tặng bạn mã giảm 20.000 đ`,kind:'late'};
 }
 // Link theo dõi cho người nhận: thông tin chính gói trong link để mở được trên máy khác
 function b64e(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
@@ -165,6 +175,6 @@ function devName(){const u=navigator.userAgent;
   const br=/Edg\//.test(u)?'Edge':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'Trình duyệt';
   return os+' · '+br}
 
-return {LATE_MIN,LATE_GIFT,doneAt,etaNote,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
+return {LATE_MIN,LATE_GIFT,doneAt,etaNote,dueTxt,dueLeft,sameWay,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
   drivers,saveDrivers,drvStats,earn,retFeeOf,delivered,codBack,HIRE_GRACE,graceOf,hireStart,hireUsed,hireOver,CASH_PAY,isCash,money,drvDone,ledger,addSettle,setSettle,CTY0,qrPay,promos,savePromos,findPromo,promoDisc,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
 })();
