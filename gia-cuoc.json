@@ -151,6 +151,9 @@
     "soDonToiThieu": 3,
     "taiXeHuongPhanTram": 100
   },
+  "hoanHang": {
+    "phanTramCuocChinh": 100
+  },
   "congTy": {
     "ten": "Công ty CP Ladacos Việt Nam",
     "mst": "0106359504",

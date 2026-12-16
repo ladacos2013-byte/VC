@@ -24,7 +24,11 @@ function stage(o){
 const pad=n=>String(n).padStart(2,'0');
 const when=t=>{const d=new Date(t);return `${pad(d.getHours())}:${pad(d.getMinutes())} ngày ${pad(d.getDate())}/${pad(d.getMonth()+1)}`};
 const day=t=>{const d=new Date(t);return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`};
-const stepName=(o,i)=>o.pool&&i===0?'Đang ghép với đơn cùng hướng':STEPS[i];
+const stepName=(o,i)=>o.pool&&i===0?'Đang ghép với đơn cùng hướng':o.ret&&i===3?'Đang hoàn hàng về người gửi':o.ret&&i===4?'Đã hoàn hàng cho người gửi':STEPS[i];
+// Hoàn hàng: người nhận không nhận → tài xế mang hàng về, người gửi trả cước chiều về (o.ret.fee) bằng tiền mặt cho tài xế.
+// Đơn 'Người nhận trả' bị hoàn: người gửi trả luôn cước chiều đi. Thu hộ: người gửi trả lại tài xế số tiền đã ứng.
+const retFeeOf=o=>o.retFee??vnd(((o.lines&&o.lines[0]&&o.lines[0][1])||o.total));
+const delivered=o=>stage(o)===4&&!o.ret; // giao thành công thật (không tính đơn hoàn)
 const label=o=>{const s=stage(o);return s===-2?'Đã huỷ':s<0?'Đã hẹn lấy lúc '+when(o.at):stepName(o,s)};
 
 // Đơn hàng: luôn đọc lại trước khi ghi để không đè thay đổi của trang khác (app tài xế, admin)
@@ -62,8 +66,8 @@ const earn=o=>money(o).inc; // tài xế nhận theo giá trước khuyến mãi
 // Mỗi đơn: net = tiền tài xế cầm − thu nhập tài xế. net > 0: tài xế nộp lại công ty. net < 0: công ty trả tài xế.
 const CASH_PAY=['Tiền mặt','Người nhận trả'];
 const isCash=o=>CASH_PAY.includes(o.pay);
-function money(o){const cf=o.codFee||0,cd=o.codDrv??cf,fee=vnd((o.total+(o.disc||0)-cf)*(1-FEE)),tip=(o.rate&&o.rate.tip)||0,cash=isCash(o)?o.total:0,cod=o.cod||0;
-  return {fee,tip,cd,inc:fee+tip+cd,cash,cod,hold:cash,net:cash-fee-tip-cd}}
+function money(o){const cf=o.codFee||0,cd=o.codDrv??cf,rf=o.ret&&o.ret.done?o.ret.fee||0:0,fee=vnd((o.total+(o.disc||0)-cf)*(1-FEE))+vnd(rf*(1-FEE)),tip=(o.rate&&o.rate.tip)||0,cash=(isCash(o)?o.total:0)+rf,cod=o.cod||0;
+  return {fee,tip,cd,rf,inc:fee+tip+cd,cash,cod,hold:cash,net:cash-fee-tip-cd}}
 const drvDone=(id,list)=>(list||orders()).filter(o=>o.drv&&o.drv[3]===id&&stage(o)===4);
 // Khoản nộp/trả: {id,t,a,how,st,note}. a > 0: tài xế nộp công ty. a < 0: công ty trả tài xế. st: Chờ xác nhận | Đã xác nhận | Từ chối
 function ledger(id,list){const d=drivers().find(x=>x.id===id)||{},S=(d.settle||[]).slice().sort((x,y)=>y.t-x.t),done=drvDone(id,list);
@@ -151,5 +155,5 @@ function devName(){const u=navigator.userAgent;
   return os+' · '+br}
 
 return {LATE_MIN,LATE_GIFT,doneAt,etaNote,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
-  drivers,saveDrivers,drvStats,earn,CASH_PAY,isCash,money,drvDone,ledger,addSettle,setSettle,CTY0,qrPay,promos,savePromos,findPromo,promoDisc,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
+  drivers,saveDrivers,drvStats,earn,retFeeOf,delivered,CASH_PAY,isCash,money,drvDone,ledger,addSettle,setSettle,CTY0,qrPay,promos,savePromos,findPromo,promoDisc,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
 })();
