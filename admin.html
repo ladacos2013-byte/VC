@@ -170,12 +170,12 @@ function tierBuild(id){
     <div><label for="tg_${id}${i}">Giá mỗi km (đ)</label><input id="tg_${id}${i}" data-tier="${id}" data-i="${i}" data-k="gia" type="number" inputmode="numeric" min="0" value="${esc(t.gia)}"></div>
     <button class="x" data-tdel="${id}" data-i="${i}" aria-label="Xoá bậc ${i+1}">×</button></div>`}).join('');
 }
-const BVCARD=`<div class="card" id="bvCard"><h2>Phí bê vác (bác tài hỗ trợ)</h2><p class="hint">Mỗi mức gồm khối lượng từ – đến và phí. Phí 0 đ hiện cho khách là <b>Miễn phí</b>. Xếp từ nhẹ đến nặng, mức sau nên bắt đầu ngay sau mức trước. Mức cuối để trống ô <b>Đến</b> nghĩa là từ đó trở lên.</p><div id="bv"></div><div class="err" id="bvWarn"></div><button class="btn b2" id="bvAdd">+ Thêm mức</button></div>`;
+const BVCARD=`<div class="card" id="bvCard"><h2>Phí bê vác (bác tài hỗ trợ)</h2><p class="hint">Mỗi mức gồm khối lượng từ – đến và phí. Phí 0 đ hiện cho khách là <b>Miễn phí</b>; mức có phí hiện chữ <b>Hỗ trợ tài xế</b>, số tiền hiện ở phần chi phí. Xếp từ nhẹ đến nặng, mức sau nên bắt đầu ngay sau mức trước. Mức cuối để trống ô <b>Đến</b> nghĩa là từ đó trở lên.</p><div id="bv"></div><div class="err" id="bvWarn"></div><button class="btn b2" id="bvAdd">+ Thêm mức</button></div>`;
 // Đọc khối lượng từ tên cũ ("10–45 kg") nếu bảng giá chưa có tuKg, denKg
 const bvNorm=c=>{(c.beVac=c.beVac||[]).forEach(b=>{if(b.tuKg==null||b.denKg==null){const m=String(b.ten).match(/\d+/g)||[];b.tuKg=+(m[0]||0);b.denKg=+(m[1]||0)}})};
 // "Đến" để trống (0) = từ mức này trở lên, chỉ dùng cho mức cuối
 const bvName=b=>b.denKg>0?`${b.tuKg}–${b.denKg} kg`:`Từ ${b.tuKg} kg trở lên`;
-const bvShow=b=>`${bvName(b)} · ${b.gia?fmt(b.gia):'Miễn phí'}`;
+const bvShow=b=>`${bvName(b)} · ${b.gia?'Hỗ trợ tài xế':'Miễn phí'}`; // số tiền chỉ hiện trong phần chi phí
 function bvBuild(){
   $('bv').innerHTML=cfg.beVac.map((b,i)=>`<div class="row bvr"><div><label for="bvf${i}">Từ (kg)</label><input id="bvf${i}" data-bv="${i}" data-k="tuKg" type="number" inputmode="numeric" min="0" value="${esc(b.tuKg)}"></div>
     <div><label for="bvd${i}">Đến (kg)</label><input id="bvd${i}" data-bv="${i}" data-k="denKg" type="number" inputmode="numeric" min="0" placeholder="trở lên" value="${b.denKg>0?esc(b.denKg):''}"></div>
