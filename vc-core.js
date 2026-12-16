@@ -24,7 +24,7 @@ function stage(o){
 const pad=n=>String(n).padStart(2,'0');
 const when=t=>{const d=new Date(t);return `${pad(d.getHours())}:${pad(d.getMinutes())} ngày ${pad(d.getDate())}/${pad(d.getMonth()+1)}`};
 const day=t=>{const d=new Date(t);return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`};
-const stepName=(o,i)=>o.pool&&i===0?'Đang ghép với đơn cùng hướng':o.ret&&i===3?'Đang hoàn hàng về người gửi':o.ret&&i===4?'Đã hoàn hàng cho người gửi':STEPS[i];
+const stepName=(o,i)=>o.pool&&i===0?'Đang ghép với đơn cùng hướng':o.ret&&i===3?'Đang hoàn hàng về người gửi':o.ret&&i===4?(o.ret.part?'Giao xong, đã hoàn hàng điểm không nhận':'Đã hoàn hàng cho người gửi'):STEPS[i];
 // Hoàn hàng: người nhận không nhận → tài xế mang hàng về, người gửi trả cước chiều về (o.ret.fee) bằng tiền mặt cho tài xế.
 // Đơn 'Người nhận trả' bị hoàn: người gửi trả luôn cước chiều đi. Thu hộ: người gửi trả lại tài xế số tiền đã ứng.
 const retFeeOf=o=>o.hour?0:o.retFee??vnd(((o.lines&&o.lines[0]&&o.lines[0][1])||o.total)); // thuê theo giờ: chạy về nằm trong giờ thuê, không tính cước chiều về
@@ -35,7 +35,11 @@ const graceOf=o=>o.hg??HIRE_GRACE;
 const hireStart=o=>o.hs||(o.ts&&o.ts[2])||null;
 const hireUsed=(o,now)=>{const s=hireStart(o);return s?Math.max(0,((now||Date.now())-s)/60000):0}; // phút
 const hireOver=(o,now)=>{if(!o.hour||!o.hx)return 0;const m=hireUsed(o,now)-o.hour*60-graceOf(o);return m>0?Math.ceil(m/60):0};
-const delivered=o=>stage(o)===4&&!o.ret; // giao thành công thật (không tính đơn hoàn)
+// Đơn nhiều điểm: o.okd[k] = điểm k đã nhận, o.nok[k] = {why,t} điểm k không nhận. Có điểm không nhận thì cuối chuyến
+// tài xế mang các gói đó về: o.ret = {..., part: true nếu có điểm đã nhận, drops: [các điểm không nhận]}.
+const delivered=o=>stage(o)===4&&(!o.ret||!!o.ret.part); // giao thành công (đơn hoàn cả đơn không tính, hoàn một phần vẫn tính)
+// Người gửi trả lại tài xế tiền thu hộ đã ứng khi điểm thu hộ (điểm giao 1) không nhận hàng
+const codBack=o=>!!(o.cod&&o.ret&&(!o.ret.part||(o.nok&&o.nok[0])));
 const label=o=>{const s=stage(o);return s===-2?'Đã huỷ':s<0?'Đã hẹn lấy lúc '+when(o.at):stepName(o,s)};
 
 // Đơn hàng: luôn đọc lại trước khi ghi để không đè thay đổi của trang khác (app tài xế, admin)
@@ -162,5 +166,5 @@ function devName(){const u=navigator.userAgent;
   return os+' · '+br}
 
 return {LATE_MIN,LATE_GIFT,doneAt,etaNote,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
-  drivers,saveDrivers,drvStats,earn,retFeeOf,delivered,HIRE_GRACE,graceOf,hireStart,hireUsed,hireOver,CASH_PAY,isCash,money,drvDone,ledger,addSettle,setSettle,CTY0,qrPay,promos,savePromos,findPromo,promoDisc,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
+  drivers,saveDrivers,drvStats,earn,retFeeOf,delivered,codBack,HIRE_GRACE,graceOf,hireStart,hireUsed,hireOver,CASH_PAY,isCash,money,drvDone,ledger,addSettle,setSettle,CTY0,qrPay,promos,savePromos,findPromo,promoDisc,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
 })();

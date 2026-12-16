@@ -292,9 +292,9 @@ function dash(){
   const okw=w.filter(o=>stage(o)===4),cx=w.filter(o=>o.cancel).length;
   const days=[...Array(7)].map((_,i)=>{const a=t0-(6-i)*864e5,b=a+864e5,d=new Date(a);const L=ok.filter(o=>o.t>=a&&o.t<b);return {k:`${pad(d.getDate())}/${pad(d.getMonth()+1)}`,v:gmv(L),n:L.length}});
   $('pDash').innerHTML=`<div class="kpis">
-    <div class="kpi"><p>Đơn hôm nay</p><b>${today.length}</b><span class="small">${today.filter(VC.delivered).length} đã giao${(n=>n?` · ${n} hoàn hàng`:'')(today.filter(o=>stage(o)===4&&o.ret).length)}</span></div>
+    <div class="kpi"><p>Đơn hôm nay</p><b>${today.length}</b><span class="small">${today.filter(VC.delivered).length} đã giao${(n=>n?` · ${n} hoàn hàng`:'')(today.filter(o=>stage(o)===4&&o.ret&&!o.ret.part).length)+(n=>n?` · ${n} hoàn một phần`:'')(today.filter(o=>stage(o)===4&&o.ret?.part).length)}</span></div>
     <div class="kpi"><p>Đang chạy</p><b>${O.filter(o=>{const s=stage(o);return s>=0&&s<4}).length}</b><span class="small">${O.filter(o=>o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0).length} chờ tài xế</span></div>
-    <div class="kpi"><p>Phí giao 7 ngày</p><b>${fmt(gmv(okw))}</b><span class="small">${okw.filter(VC.delivered).length} đơn đã giao${(n=>n?` · ${n} hoàn hàng`:'')(okw.filter(o=>o.ret).length)}</span></div>
+    <div class="kpi"><p>Phí giao 7 ngày</p><b>${fmt(gmv(okw))}</b><span class="small">${okw.filter(VC.delivered).length} đơn đã giao${(n=>n?` · ${n} hoàn hàng`:'')(okw.filter(o=>o.ret&&!o.ret.part).length)+(n=>n?` · ${n} hoàn một phần`:'')(okw.filter(o=>o.ret?.part).length)}</span></div>
     <div class="kpi"><p>VC thu về 7 ngày</p><b>${fmt(rev(okw))}</b><span class="small">${Math.round(FEE*100)}% phí, trừ khuyến mãi và phí thu hộ</span></div>
     <div class="kpi"><p>Tỉ lệ huỷ 7 ngày</p><b>${w.length?Math.round(cx/w.length*100):0}%</b><span class="small">${cx} / ${w.length} đơn</span></div>
     <div class="kpi"><p>Khách hàng</p><b>${U.length}</b><span class="small">${U.filter(u=>u.biz&&u.biz.st==='ok').length} doanh nghiệp</span></div>
