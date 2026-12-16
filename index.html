@@ -158,6 +158,12 @@ label.addBtn{display:grid;place-items:center;cursor:pointer}
 .eta{display:flex;gap:8px;align-items:center;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:15px;font-weight:600;background:var(--brand2)}
 .eta.ok{background:light-dark(#e3f6ea,#123d27);color:var(--ok)}.eta.late{background:light-dark(#fff1e0,#3d2a12);color:light-dark(#a14d00,#ffb870)}
 .waitbtn{margin-top:8px;background:var(--card);border:1.5px solid var(--acc);color:var(--acc);border-radius:12px;min-height:44px;padding:0 14px;font-weight:700;width:100%}
+.rbox{border:1.5px solid var(--line);border-left:4px solid var(--warn);border-radius:14px;padding:10px 12px 12px;margin-top:10px;background:light-dark(#fbfcfe,#102338)}
+.rbox.ok{border-left-color:var(--ok)}.rbox.bad{border-color:var(--bad);border-left-color:var(--bad)}
+.rhead{display:flex;align-items:center;gap:6px;font-size:15px}.rhead svg{color:var(--warn);flex:none}.rbox.ok .rhead svg{color:var(--ok)}
+.req{color:var(--bad);font-weight:800}.rok{margin-left:auto;font-size:12px;font-weight:700;color:var(--ok)}
+.rbox .rcv{margin-top:2px}.rbox label{margin:6px 0 2px;font-size:13px;color:var(--ink)}
+.rbox .chips{margin-top:8px}.rbox .chip{min-height:34px;padding:4px 12px;font-size:13px}
 .prof{display:flex;gap:14px;align-items:center}
 .prof .av{width:64px;height:64px;font-size:26px}
 .pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--brand2);color:var(--acc)}
@@ -230,7 +236,7 @@ details p{margin:0 0 8px;color:var(--mute)}
         <div class="sender" id="sender"></div>
       </div>
       <span class="dot b"></span><div><label for="to">Giao đến</label><input id="to" list="places" placeholder="Nhập địa chỉ giao" autocomplete="off">
-        <div class="rcv"><input id="rn0" data-r="0" data-k="n" placeholder="Tên người nhận" autocomplete="off" aria-label="Tên người nhận"><input id="rp0" data-r="0" data-k="p" type="tel" inputmode="tel" placeholder="SĐT người nhận" aria-label="Số điện thoại người nhận"></div></div>
+        <div id="rcv0"></div></div>
     </div>
     <div class="addr" id="stops"></div>
     <button class="addBtn" id="addStop">+ Thêm điểm giao (giao nhiều nơi trong 1 đơn)</button>
@@ -528,9 +534,30 @@ function payOpts(){
 }
 
 // Nhiều điểm giao, mỗi điểm có người nhận
+// Khung người nhận cho mỗi điểm giao: bắt buộc tên + SĐT, chọn nhanh Tôi nhận / gửi gần đây / danh bạ
+const HAS_CONTACTS='contacts' in navigator&&'ContactsManager' in window;
+function recents(){const u=me(),seen=new Set(),out=[];if(!u)return out;
+  for(const o of myOrders())(o.rcv||[]).forEach(x=>{if(x&&x.p&&x.p!==u.ph&&!seen.has(x.p)&&out.length<4){seen.add(x.p);out.push(x)}});return out}
+function rcvState(i){const r=st.rcv[i]||{};return r.n&&r.n.trim()&&validPh(r.p||'')}
+function rcvHtml(i){
+  const r=st.rcv[i]||{},u=me(),ok=rcvState(i),multi=st.stops.length>0;
+  return `<div class="rbox${ok?' ok':''}" id="rbox${i}"><div class="rhead"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>
+    <b>Người nhận${multi?' điểm '+(i+1):''}</b><span class="req" aria-hidden="true">*</span><span class="rok" id="rok${i}">${ok?'✓ Đủ thông tin':''}</span></div>
+   <div class="rcv"><div><label for="rn${i}">Họ tên</label><input id="rn${i}" data-r="${i}" data-k="n" placeholder="Ví dụ: Trần Thị B" autocomplete="off" value="${esc(r.n||'')}" required aria-required="true"></div>
+    <div><label for="rp${i}">Số điện thoại</label><input id="rp${i}" data-r="${i}" data-k="p" type="tel" inputmode="tel" placeholder="09xx xxx xxx" value="${esc(r.p||'')}" required aria-required="true" aria-describedby="re${i}"></div></div>
+   <div class="err" id="re${i}" role="alert"></div>
+   <div class="chips">${u?`<button class="chip" data-me="${i}">Tôi nhận</button>`:''}${recents().map(x=>`<button class="chip" data-rec="${i}" data-n="${esc(x.n)}" data-p="${esc(x.p)}">${esc(x.n)}</button>`).join('')}${HAS_CONTACTS?`<button class="chip" data-ct="${i}">Danh bạ</button>`:''}</div>
+   <p class="mute" style="font-size:12px;margin:6px 0 0">Tài xế gọi số này khi tới nơi. Người nhận cũng nhận link theo dõi và mã nhận hàng.</p></div>`;
+}
+function rcvRender(){$('rcv0').innerHTML=rcvHtml(0)}
+function rcvCheck(i,showErr){const r=st.rcv[i]||{},box=$('rbox'+i);if(!box)return;const ok=rcvState(i);
+  box.classList.toggle('ok',ok);$('rok'+i).textContent=ok?'✓ Đủ thông tin':'';
+  if(showErr){const p=(r.p||'').trim(),msg=p&&!validPh(p)?'Số điện thoại chưa đúng: 10 số, bắt đầu bằng 03, 05, 07, 08 hoặc 09':'';$('re'+i).textContent=msg;$('rp'+i).classList.toggle('bad',!!msg)}
+  if(ok){box.classList.remove('bad');$('re'+i).textContent=''}}
+function rcvFill(i,n,p){st.rcv[i]={n,p};$('rn'+i).value=n;$('rp'+i).value=showPh(p);$('rp'+i).classList.remove('bad');rcvCheck(i,true)}
 function stopsRender(){
   $('stops').innerHTML=st.stops.map((v,i)=>{const r=st.rcv[i+1]||{};return `<span class="dot b"></span><div><label for="s${i}">Điểm giao ${i+2}</label><div class="inrow"><input id="s${i}" data-i="${i}" list="places" placeholder="Nhập địa chỉ giao" autocomplete="off" value="${esc(v)}"><button class="x" data-rm="${i}" aria-label="Bỏ điểm giao ${i+2}">×</button></div>
-    <div class="rcv" style="padding-right:50px"><input id="rn${i+1}" data-r="${i+1}" data-k="n" placeholder="Tên người nhận" value="${esc(r.n||'')}" aria-label="Tên người nhận điểm ${i+2}"><input id="rp${i+1}" data-r="${i+1}" data-k="p" type="tel" inputmode="tel" placeholder="SĐT người nhận" value="${esc(r.p||'')}" aria-label="Số điện thoại người nhận điểm ${i+2}"></div></div>`}).join('');
+    ${rcvHtml(i+1)}</div>`}).join('');
   $('addStop').classList.toggle('hide',st.stops.length>=4);
 }
 const local=t=>{const d=new Date(t);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`};
@@ -639,7 +666,7 @@ function logout(){
   const u=me();if(u)updUser(u.ph,x=>{x.devices=(x.devices||[]).filter(d=>d.id!==DEV)});
   localStorage.removeItem(K.sess);st.promo='';st.sOv=null;$('pay').dataset.touched='';refreshAll();show('vMe');toast('Đã đăng xuất');
 }
-function refreshAll(){chips();senderRender();payOpts();promoChips();render();badges();if(view==='vMe')meRender();if(view==='vOrders')list()}
+function refreshAll(){rcvRender();stopsRender();chips();senderRender();payOpts();promoChips();render();badges();if(view==='vMe')meRender();if(view==='vOrders')list()}
 
 // ====== Đặt đơn ======
 const DTEXT=['Dạ em nhận được rồi ạ.','Em đang tới, khoảng vài phút nữa ạ.','Vâng, em sẽ gọi trước khi đến ạ.','Dạ em hiểu rồi, anh chị yên tâm.'];
@@ -647,8 +674,9 @@ function book(){
   const c=calc();if(!c)return;
   const dl=dropList();
   for(let i=0;i<dl.length;i++){const d=dl[i],idx=i===0?0:st.stops.indexOf(d.a)+1;
-    if(!d.n){toast(`Nhập tên người nhận${dl.length>1?' ở điểm giao '+(i+1):''}`);$('rn'+idx)?.focus();return}
-    if(!validPh(d.p)){toast(`Số điện thoại người nhận${dl.length>1?' ở điểm giao '+(i+1):''} chưa đúng`);$('rp'+idx)?.focus();return}}
+    const box=$('rbox'+idx);
+    if(!d.n){toast(`Nhập tên người nhận${dl.length>1?' ở điểm giao '+(i+1):''}`);box?.classList.add('bad');$('re'+idx).textContent='Nhập họ tên người nhận';box?.scrollIntoView({block:'center',behavior:'smooth'});$('rn'+idx)?.focus({preventScroll:true});return}
+    if(!validPh(d.p)){toast(`Số điện thoại người nhận${dl.length>1?' ở điểm giao '+(i+1):''} chưa đúng`);box?.classList.add('bad');rcvCheck(idx,true);if(!d.p)$('re'+idx).textContent='Nhập số điện thoại người nhận';box?.scrollIntoView({block:'center',behavior:'smooth'});$('rp'+idx)?.focus({preventScroll:true});return}}
   if(st.sOv&&(!st.sOv.n.trim()||!validPh(st.sOv.p))){toast('Nhập đủ tên và số điện thoại người gửi');$('sn')?.focus();return}
   auth(u=>confirmBook(u),'Đăng nhập để đặt xe. Thông tin bạn đã nhập vẫn được giữ nguyên.');
 }
@@ -669,7 +697,7 @@ function confirmBook(u){
     if(pay==='Ví VC'){x.pays.wallet-=c.total;x.pays.tx=[{t:Date.now(),x:'Trả phí đơn '+o.id,a:-c.total},...(x.pays.tx||[])]}
     if(c.pr&&c.pr.vi!=null&&x.vouchers[c.pr.vi])x.vouchers[c.pr.vi].used=o.id});
   const a=VC.orders();a.unshift(o);saveOrders(a);orders=a;
-  st.pics=[];st.promo='';$('promo').value='';thumbs();payOpts();promoChips();bill();
+  st.pics=[];st.promo='';$('promo').value='';thumbs();payOpts();promoChips();bill();rcvRender();stopsRender();
   track(o.id,'vBook');toast(o.at?'Đã hẹn đơn '+o.id:'Đã đặt đơn '+o.id);
 }
 
@@ -835,7 +863,7 @@ function vatSheet(o){
 }
 function again(o){
   const ds=o.drops||[o.to];$('from').value=o.from;$('to').value=ds[0];st.stops=ds.slice(1);st.rcv=(o.rcv||[]).map(r=>({...r}));if(!st.rcv.length)st.rcv=[{}];
-  $('rn0').value=st.rcv[0].n||'';$('rp0').value=st.rcv[0].p||'';stopsRender();$('what').value=o.what;if(o.vid){st.veh=o.vid;st.auto=false}show('vBook');render();toast('Đã điền lại đơn cũ');
+  rcvRender();stopsRender();$('what').value=o.what;if(o.vid){st.veh=o.vid;st.auto=false}show('vBook');render();toast('Đã điền lại đơn cũ');
 }
 $('vTrack').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!cur)return;const o=cur,a=b.dataset.act;
   if(a==='chat')chatSheet(o.id);else if(a==='cancel')cancelSheet(o);else if(a==='share')shareTrip(o);else if(a==='issue')issueSheet(o);else if(a==='invoice')invoiceSheet(o);else if(a==='again')again(o)});
@@ -1235,12 +1263,16 @@ $('quick').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(
 $('go').addEventListener('click',book);
 $('mode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;st.mode=b.dataset.m;
   document.querySelectorAll('#mode .chip').forEach(c=>c.classList.toggle('on',c===b));render()});
-$('addStop').addEventListener('click',()=>{st.stops.push('');stopsRender();$('s'+(st.stops.length-1)).focus()});
+$('addStop').addEventListener('click',()=>{st.stops.push('');rcvRender();stopsRender();$('s'+(st.stops.length-1)).focus()});
 $('stops').addEventListener('input',e=>{const i=e.target.dataset.i;if(i!=null){st.stops[+i]=e.target.value;render()}});
-$('stops').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){st.stops.splice(+b.dataset.rm,1);st.rcv.splice(+b.dataset.rm+1,1);stopsRender();render()}});
-$('addrCard').addEventListener('input',e=>{const t=e.target;if(t.dataset.r!=null){const i=+t.dataset.r;st.rcv[i]={...(st.rcv[i]||{}),[t.dataset.k]:t.value};t.classList.remove('bad')}
+$('stops').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){st.stops.splice(+b.dataset.rm,1);st.rcv.splice(+b.dataset.rm+1,1);rcvRender();stopsRender();render()}});
+$('addrCard').addEventListener('input',e=>{const t=e.target;if(t.dataset.r!=null){const i=+t.dataset.r;st.rcv[i]={...(st.rcv[i]||{}),[t.dataset.k]:t.value};t.classList.remove('bad');rcvCheck(i,false)}
   if(t.id==='sn'||t.id==='sp')st.sOv={n:$('sn').value,p:$('sp').value}});
-$('addrCard').addEventListener('focusout',e=>{const t=e.target;if(t.dataset.k==='p'&&t.value.trim())t.classList.toggle('bad',!validPh(t.value))});
+$('addrCard').addEventListener('focusout',e=>{const t=e.target;if(t.dataset.r!=null)rcvCheck(+t.dataset.r,t.dataset.k==='p')});
+$('addrCard').addEventListener('click',async e=>{const b=e.target.closest('[data-me],[data-rec],[data-ct]');if(!b)return;
+  if(b.dataset.me!=null){const u=me();rcvFill(+b.dataset.me,u.n,u.ph);return}
+  if(b.dataset.rec!=null){rcvFill(+b.dataset.rec,b.dataset.n,b.dataset.p);return}
+  try{const [c]=await navigator.contacts.select(['name','tel'],{multiple:false});if(c)rcvFill(+b.dataset.ct,(c.name||[''])[0],normPh((c.tel||[''])[0]))}catch(er){toast('Không mở được danh bạ')}});
 $('sender').addEventListener('click',e=>{if(e.target.id==='sEdit'){st.sOv={n:'',p:''};senderRender();$('sn').focus()}if(e.target.id==='sMe'){st.sOv=null;senderRender()}});
 $('myLoc').addEventListener('click',()=>locate(false));
 $('when').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;st.when=b.dataset.w;
@@ -1271,7 +1303,7 @@ document.querySelector('nav').addEventListener('click',e=>{const b=e.target.clos
 
 // ====== Ngôn ngữ: dịch giao diện sang tiếng Anh (các câu chính) ======
 const EN={'Gửi gì hôm nay?':'What are you sending?','Theo dõi đơn':'Track order','Đơn hàng':'Orders','Tài khoản':'Account','Đặt đơn':'Book','Đặt xe':'Book now','Hẹn giao':'Schedule',
- 'Lấy hàng tại':'Pick up at','Giao đến':'Deliver to','Vị trí của tôi':'My location','Nhập địa chỉ lấy hàng':'Enter pickup address','Nhập địa chỉ giao':'Enter drop-off address','Tên người nhận':'Recipient name','SĐT người nhận':'Recipient phone',
+ 'Lấy hàng tại':'Pick up at','Giao đến':'Deliver to','Vị trí của tôi':'My location','Nhập địa chỉ lấy hàng':'Enter pickup address','Nhập địa chỉ giao':'Enter drop-off address','Tên người nhận':'Recipient name','SĐT người nhận':'Recipient phone','Người nhận':'Recipient','Họ tên':'Full name','Tôi nhận':'Me','Danh bạ':'Contacts',
  '+ Thêm điểm giao (giao nhiều nơi trong 1 đơn)':'+ Add stop (multiple drop-offs)','Thời gian lấy hàng':'Pickup time','Ngay bây giờ':'Now','Hẹn giờ':'Schedule','Bạn gửi gì?':'What are you sending?','Khối lượng ước tính (kg)':'Estimated weight (kg)',
  'Ảnh hàng hoá (tối đa 3 ảnh)':'Item photos (up to 3)','Chụp hoặc chọn ảnh hàng':'Take or choose photos','Cần bác tài hỗ trợ bê vác cùng':'Need the driver to help carry','Số kiện hàng':'Number of parcels','Khối lượng cần bê vác':'Weight to carry',
  'Chọn xe':'Choose vehicle','Giao ngay':'Deliver now','Thuê xe theo giờ':'Hourly rental','Tuỳ chọn thêm':'Add-ons','Giá trị hàng hoá':'Declared value','Bảo hiểm hàng hoá':'Goods insurance','Thu hộ tiền hàng (COD)':'Cash on delivery (COD)',
