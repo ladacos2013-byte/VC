@@ -170,20 +170,22 @@ function tierBuild(id){
     <div><label for="tg_${id}${i}">Giá mỗi km (đ)</label><input id="tg_${id}${i}" data-tier="${id}" data-i="${i}" data-k="gia" type="number" inputmode="numeric" min="0" value="${esc(t.gia)}"></div>
     <button class="x" data-tdel="${id}" data-i="${i}" aria-label="Xoá bậc ${i+1}">×</button></div>`}).join('');
 }
-const BVCARD=`<div class="card" id="bvCard"><h2>Phí bê vác (bác tài hỗ trợ)</h2><p class="hint">Mỗi mức gồm khối lượng từ – đến và phí. Phí 0 đ hiện cho khách là <b>Miễn phí</b>. Xếp từ nhẹ đến nặng, mức sau nên bắt đầu ngay sau mức trước.</p><div id="bv"></div><div class="err" id="bvWarn"></div><button class="btn b2" id="bvAdd">+ Thêm mức</button></div>`;
+const BVCARD=`<div class="card" id="bvCard"><h2>Phí bê vác (bác tài hỗ trợ)</h2><p class="hint">Mỗi mức gồm khối lượng từ – đến và phí. Phí 0 đ hiện cho khách là <b>Miễn phí</b>. Xếp từ nhẹ đến nặng, mức sau nên bắt đầu ngay sau mức trước. Mức cuối để trống ô <b>Đến</b> nghĩa là từ đó trở lên.</p><div id="bv"></div><div class="err" id="bvWarn"></div><button class="btn b2" id="bvAdd">+ Thêm mức</button></div>`;
 // Đọc khối lượng từ tên cũ ("10–45 kg") nếu bảng giá chưa có tuKg, denKg
-const bvNorm=c=>{(c.beVac=c.beVac||[]).forEach(b=>{if(b.tuKg==null||b.denKg==null){const m=String(b.ten).match(/(\d+)\D+(\d+)/);b.tuKg=m?+m[1]:0;b.denKg=m?+m[2]:0}})};
-const bvName=b=>`${b.tuKg}–${b.denKg} kg`;
+const bvNorm=c=>{(c.beVac=c.beVac||[]).forEach(b=>{if(b.tuKg==null||b.denKg==null){const m=String(b.ten).match(/\d+/g)||[];b.tuKg=+(m[0]||0);b.denKg=+(m[1]||0)}})};
+// "Đến" để trống (0) = từ mức này trở lên, chỉ dùng cho mức cuối
+const bvName=b=>b.denKg>0?`${b.tuKg}–${b.denKg} kg`:`Từ ${b.tuKg} kg trở lên`;
 const bvShow=b=>`${bvName(b)} · ${b.gia?fmt(b.gia):'Miễn phí'}`;
 function bvBuild(){
   $('bv').innerHTML=cfg.beVac.map((b,i)=>`<div class="row bvr"><div><label for="bvf${i}">Từ (kg)</label><input id="bvf${i}" data-bv="${i}" data-k="tuKg" type="number" inputmode="numeric" min="0" value="${esc(b.tuKg)}"></div>
-    <div><label for="bvd${i}">Đến (kg)</label><input id="bvd${i}" data-bv="${i}" data-k="denKg" type="number" inputmode="numeric" min="0" value="${esc(b.denKg)}"></div>
+    <div><label for="bvd${i}">Đến (kg)</label><input id="bvd${i}" data-bv="${i}" data-k="denKg" type="number" inputmode="numeric" min="0" placeholder="trở lên" value="${b.denKg>0?esc(b.denKg):''}"></div>
     <div><label for="bvg${i}">Phí (đ)</label><input id="bvg${i}" data-bv="${i}" data-k="gia" type="number" inputmode="numeric" min="0" step="1000" value="${esc(b.gia)}"></div>
     <button class="x" data-del="${i}" aria-label="Xoá mức ${i+1}">×</button><div class="small bvs" id="bvs${i}" style="grid-column:1/-1">Mức ${i+1} · khách thấy: <b>${esc(bvShow(b))}</b></div></div>`).join('')||'<p class="hint">Chưa có mức nào: khách sẽ không thấy lựa chọn bê vác.</p>';
   bvCheck();
 }
 function bvCheck(){
   const w=[];cfg.beVac.forEach((b,i)=>{const n=cfg.beVac[i+1];
+    if(!(b.denKg>0)){if(n)w.push(`Mức ${i+1}: chỉ mức cuối được để trống "đến" (trở lên).`);return}
     if(b.denKg<=b.tuKg)w.push(`Mức ${i+1}: "đến" phải lớn hơn "từ".`);
     if(n&&n.tuKg<=b.denKg)w.push(`Mức ${i+1} và ${i+2} chồng nhau (${b.denKg} kg và ${n.tuKg} kg).`);
     else if(n&&n.tuKg>b.denKg+1)w.push(`Hở từ ${b.denKg+1} đến ${n.tuKg-1} kg giữa mức ${i+1} và ${i+2}.`)});
@@ -211,13 +213,13 @@ $('form').addEventListener('input',e=>{const t=e.target;
 $('form').addEventListener('click',e=>{
   const ta=e.target.dataset.tadd;if(ta){const x=cfg.xe[ta];x.bacKm=x.bacKm||[];x.bacKm.push({denKm:0,gia:x.giaMoiKm});tierBuild(ta);mark();preview()}
   if(e.target.dataset.tdel){cfg.xe[e.target.dataset.tdel].bacKm.splice(+e.target.dataset.i,1);tierBuild(e.target.dataset.tdel);mark();preview()}
-  if(e.target.id==='bvAdd'){const l=cfg.beVac[cfg.beVac.length-1],f=l?l.denKg+1:10,b={tuKg:f,denKg:f+99,gia:0};b.ten=bvName(b);cfg.beVac.push(b);bvBuild();mark();$('bvg'+(cfg.beVac.length-1)).focus()}
+  if(e.target.id==='bvAdd'){const l=cfg.beVac[cfg.beVac.length-1],f=l?(l.denKg>0?l.denKg:l.tuKg+99)+1:10,b={tuKg:f,denKg:f+99,gia:0};b.ten=bvName(b);cfg.beVac.push(b);bvBuild();mark();$('bvg'+(cfg.beVac.length-1)).focus()}
   const d=e.target.closest('[data-del]');if(d){cfg.beVac.splice(+d.dataset.del,1);bvBuild();mark()}});
 $('pkm').addEventListener('input',preview);
 $('reset').addEventListener('click',()=>{cfg=structuredClone(orig);build();$('out').classList.add('hide')});
 $('saveBtn').addEventListener('click',()=>{
   if($('bvWarn').textContent&&!confirm('Phí bê vác có chỗ chưa khớp:\n'+$('bvWarn').textContent+'\n\nVẫn lưu?'))return;
-  cfg.beVac=cfg.beVac.filter(b=>b.denKg>b.tuKg);cfg.beVac.forEach(b=>b.ten=bvName(b));bvBuild();
+  cfg.beVac=cfg.beVac.filter(b=>!(b.denKg>0)||b.denKg>b.tuKg);cfg.beVac.forEach(b=>b.ten=bvName(b));bvBuild();
   $('json').value=JSON.stringify(cfg,null,2);$('out').classList.remove('hide');$('copied').textContent='';$('out').scrollIntoView({behavior:'smooth'})});
 $('copy').addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText($('json').value);$('copied').textContent='Đã sao chép. Giờ mở file giá trên GitHub và dán đè.'}
