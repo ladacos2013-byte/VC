@@ -360,7 +360,7 @@ let VEH=[];
 function applyCfg(){
   VEH=Object.entries(CFG.xe).map(([id,x])=>({id,n:x.ten,d:x.moTa,max:x.toiDaKg,base:x.giaMoCua,bkm:x.kmMoCua,km:x.giaMoiKm,tiers:x.bacKm||[],pkg:x.goiGio&&x.goiGio.gia>0?x.goiGio:null,eta:x.phutDen}));
   $('hourChip').classList.toggle('hide',!VEH.some(v=>v.pkg));
-  $('bv').innerHTML='<option value="0">Không cần bê vác</option>'+CFG.beVac.map((b,i)=>`<option value="${i+1}">${esc(b.ten)} · ${b.gia?fmt(b.gia):'Miễn phí'}</option>`).join('');
+  $('bv').innerHTML='<option value="0">Không cần bê vác</option>'+CFG.beVac.map((b,i)=>`<option value="${i+1}">${esc(b.ten)} · ${b.gia?'Hỗ trợ tài xế':'Miễn phí'}</option>`).join('');
   const b=CFG.baoHiem;$('insNote').textContent=`Phí ${String(b.phanTram).replace('.',',')}% giá trị (tối thiểu ${fmt(b.toiThieu)}). Hư hỏng, mất hàng được đền theo giá trị khai báo, tối đa ${fmt(b.denToiDa)}.`;
   $('mode').children[1].textContent=`Ghép đơn · rẻ hơn ${CFG.ghepDon.giamPhanTram}%`;
 }
@@ -482,7 +482,7 @@ function calc(){
   const k=km();if(!k) return null;const v=VEH.find(v=>v.id===st.veh),ship=price(v,k.d);
   const lines=[[st.mode==='hour'?`Thuê ${v.n.toLowerCase()} trọn gói ${v.pkg.gio} giờ`:`Cước ${v.n.toLowerCase()} (${String(k.d).replace('.',',')} km)${st.mode==='pool'?`, ghép đơn −${CFG.ghepDon.giamPhanTram}%`:''}`,ship]];
   for(const o of OPTS) if(st.opt[o.id]) lines.push([o.n,o.p(ship)]);
-  const bv=BV()[+$('bv').value];if(bv) lines.push([`Bác tài hỗ trợ bê vác (${bv[0]})`,bv[1]]);
+  const bv=BV()[+$('bv').value];if(bv) lines.push([`Hỗ trợ tài xế bê vác (${bv[0]})`,bv[1]]);
   if(k.n>1&&st.mode!=='hour') lines.push([`Thêm ${k.n-1} điểm giao`,(k.n-1)*(v.id==='bike'?CFG.themDiemGiao.xeMay:CFG.themDiemGiao.xeKhac)]);
   const val=+$('val').value||0,B=CFG.baoHiem,cv=Math.min(val,B.denToiDa);if($('ins').checked&&val) lines.push([`Bảo hiểm hàng (giá trị ${fmt(cv)})`,Math.max(B.toiThieu,cv*B.phanTram/100)]);
   const sub=lines.reduce((s,l)=>s+vnd(l[1]),0);
