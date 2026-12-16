@@ -24,7 +24,12 @@ function stage(o){
 const pad=n=>String(n).padStart(2,'0');
 const when=t=>{const d=new Date(t);return `${pad(d.getHours())}:${pad(d.getMinutes())} ngày ${pad(d.getDate())}/${pad(d.getMonth()+1)}`};
 const day=t=>{const d=new Date(t);return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`};
-const stepName=(o,i)=>o.pool&&i===0?'Đang ghép với đơn cùng hướng':o.ret&&i===3?'Đang hoàn hàng về người gửi':o.ret&&i===4?(o.ret.part?'Giao xong, đã hoàn hàng điểm không nhận':'Đã hoàn hàng cho người gửi'):STEPS[i];
+// Đơn hẹn giờ: còn bao nhiêu phút tới giờ hẹn lấy (âm = đã quá giờ hẹn); null nếu không hẹn
+const atLeft=o=>o.at?Math.round((o.at-Date.now())/60000):null;
+const AT_SOON=30; // nhắc trước giờ hẹn lấy (phút)
+// Tài xế nhận đơn hẹn trước giờ: chưa phải "đang đến lấy hàng"
+const pickName=o=>{const m=atLeft(o);return m==null||m<=0?STEPS[1]:m<=AT_SOON?`Tài xế sắp đến lấy hàng (hẹn ${when(o.at).slice(0,5)})`:`Tài xế đã nhận · hẹn lấy lúc ${dueTxt(o.at)}`};
+const stepName=(o,i)=>o.pool&&i===0?'Đang ghép với đơn cùng hướng':i===1&&o.at?pickName(o):o.ret&&i===3?'Đang hoàn hàng về người gửi':o.ret&&i===4?(o.ret.part?'Giao xong, đã hoàn hàng điểm không nhận':'Đã hoàn hàng cho người gửi'):STEPS[i];
 // Hoàn hàng: người nhận không nhận → tài xế mang hàng về, người gửi trả cước chiều về (o.ret.fee) bằng tiền mặt cho tài xế.
 // Đơn 'Người nhận trả' bị hoàn: người gửi trả luôn cước chiều đi. Thu hộ: người gửi trả lại tài xế số tiền đã ứng.
 const retFeeOf=o=>o.hour?0:o.retFee??vnd(((o.lines&&o.lines[0]&&o.lines[0][1])||o.total)); // thuê theo giờ: chạy về nằm trong giờ thuê, không tính cước chiều về
@@ -175,6 +180,6 @@ function devName(){const u=navigator.userAgent;
   const br=/Edg\//.test(u)?'Edge':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'Trình duyệt';
   return os+' · '+br}
 
-return {LATE_MIN,LATE_GIFT,doneAt,etaNote,dueTxt,dueLeft,sameWay,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
+return {LATE_MIN,LATE_GIFT,doneAt,etaNote,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
   drivers,saveDrivers,drvStats,earn,retFeeOf,delivered,codBack,HIRE_GRACE,graceOf,hireStart,hireUsed,hireOver,CASH_PAY,isCash,money,drvDone,ledger,addSettle,setSettle,CTY0,qrPay,promos,savePromos,findPromo,promoDisc,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
 })();

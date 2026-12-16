@@ -173,7 +173,7 @@ function app(){
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   const all=VC.orders(),mine=all.filter(o=>o.dId===d.id),act=mine.filter(o=>{const s=stage(o);return s>=1&&s<4});
   const pool=all.filter(o=>o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0&&o.vid===d.veh&&!skip.has(o.id));
-  {const urg=o=>{const m=VC.dueLeft(o);return m!=null&&m<=SOON?m:Infinity};pool.sort((a,b)=>urg(a)-urg(b)); // sort giữ nguyên thứ tự các đơn còn lại
+  {const urg=o=>{const m=VC.dueLeft(o),a=VC.atLeft(o);return Math.min(m!=null&&m<=SOON?m:Infinity,a!=null&&a<=VC.AT_SOON?a:Infinity)};pool.sort((a,b)=>urg(a)-urg(b)); // sort giữ nguyên thứ tự các đơn còn lại
    const L=[];for(const o of pool)if(!L.includes(o)){L.push(o);if(o.pool)L.push(...pool.filter(x=>x.pool&&!L.includes(x)&&VC.sameWay(o,x)))} // đơn ghép cùng hướng đứng liền nhau
    pool.splice(0,pool.length,...L)}
   $('newN').classList.toggle('hide',!pool.length||!d.on);$('newN').textContent=pool.length;
@@ -184,7 +184,7 @@ function app(){
     const sim=settings().sim;
     m.innerHTML=goalCard(d)+(act.length?`<div class="note" style="margin:0 0 12px">Bạn đang có ${act.length} chuyến chạy. <button class="btn2" data-t2="run">Xem</button></div>`:'')+
      (pool.length?pool.map(o=>`<div class="job"><div class="row"><span class="fee">+${fmt(earn(o))}</span><span class="mute">${String(o.km).replace('.',',')} km · ${esc(o.veh)}</span></div><span class="perkm">${perKm(o)}</span> 
-       ${o.at?`<span class="pill">Hẹn lấy ${when(o.at)}</span>`:''}${o.pool?' '+dueBadge(o):''}${o.hour?` <span class="pill">Thuê ${o.hour} giờ</span>`:''}
+       ${o.at?atBadge(o):''}${o.pool?' '+dueBadge(o):''}${o.hour?` <span class="pill">Thuê ${o.hour} giờ</span>`:''}
        ${o.pool?wayNote(o,pool,act):''}
        <div class="pt"><i style="background:var(--blue)"></i><span>${esc(o.from)}</span><i style="background:#d9480f"></i><span>${esc(o.to)}</span></div>
        <div class="mute">${esc(o.what)}${o.bv?' · bê vác '+esc(o.bv):''}${o.note?' · '+esc(o.note):''}</div>
@@ -399,6 +399,11 @@ function dueBadge(o){const m=VC.dueLeft(o);if(m==null)return '<span class="pill"
   return `<span class="pill${m<0?' bad':m<=SOON?' warn':''}">Ghép đơn · ${m<0?`quá hạn ${Math.floor(-m/60)?Math.floor(-m/60)+' giờ ':''}${-m%60} phút`:`giao trước ${esc(VC.dueTxt(o.eta))}`}</span>`}
 function wayNote(o,list,act){const n=list.filter(x=>x!==o&&x.pool&&VC.sameWay(o,x)).length,r=act.filter(x=>x.pool&&VC.sameWay(o,x));
   return n||r.length?`<div class="note">🔗 ${r.length?`Cùng hướng với chuyến bạn đang chạy (${r.map(x=>esc(x.id)).join(', ')}).`:''}${n?` Có <b>${n} đơn ghép khác cùng hướng</b>: nhận cùng lượt để đi một chuyến.`:''}</div>`:''}
+// Đơn hẹn giờ: vàng khi còn ≤ 30 phút tới giờ hẹn lấy, đỏ khi đã quá giờ hẹn
+const mins=m=>`${Math.floor(m/60)?Math.floor(m/60)+' giờ ':''}${m%60} phút`;
+function atBadge(o){const m=VC.atLeft(o);return `<span class="pill${m<0?' bad':m<=VC.AT_SOON?' warn':''}">${m<0?`Quá giờ hẹn lấy ${mins(-m)}`:`Hẹn lấy ${esc(when(o.at))}`}</span>`}
+function atNote(o){const m=VC.atLeft(o);
+  return `<div class="note"${m<=VC.AT_SOON?' style="background:light-dark(#fff1e0,#3a2a12)"':''}>⏰ <b>Hẹn lấy hàng lúc ${esc(VC.dueTxt(o.at))}</b><br>${m>VC.AT_SOON?`Còn ${mins(m)}. Đến điểm lấy đúng giờ hẹn.`:m>0?`Còn ${mins(m)}, chuẩn bị đi lấy hàng.`:m===0?'Đã tới giờ hẹn.':`Đã quá giờ hẹn ${mins(-m)}. Gọi báo khách nếu bạn đến trễ.`}</div>`}
 // Thẻ một chuyến đang chạy
 function trip(o){
   const s=stage(o),i=o.drops.length,ok=o.okd||[],nok=o.nok||[],multi=i>1;
@@ -423,7 +428,7 @@ function trip(o){
    <div class="steps">${[1,2,3,4].map(k=>`<span class="${s>=k?'on':''}"></span>`).join('')}</div><b>${esc(label(o))}</b>
    <div class="pt"><i style="background:var(--blue)"></i><span>${esc(o.from)}<br><span class="mute">${esc(o.sn||'')} · ${esc(showPh(o.sp||''))}</span></span><i style="background:#d9480f"></i><span>${esc(o.to)}</span></div>
    <div class="mute">${esc(o.what)}${o.bv?' · bê vác '+esc(o.bv):''}${o.note?' · Ghi chú: '+esc(o.note):''}</div>
-   ${o.hour?hourNote(o):''}${o.pool&&o.eta&&s<4?`<div style="margin-top:6px">${dueBadge(o)}</div>`:''}
+   ${o.at&&s===1?atNote(o):''}${o.hour?hourNote(o):''}${o.pool&&o.eta&&s<4?`<div style="margin-top:6px">${dueBadge(o)}</div>`:''}
    ${o.ret?'':fareNote(o,s)}
    ${o.pics&&o.pics.length?`<div class="thumbs">${o.pics.map((p,k)=>`<img src="${esc(p)}" alt="Ảnh hàng ${k+1}">`).join('')}</div>`:''}
    <div class="g3" style="margin:10px 0">${s===1?`<a class="btn2" href="${navLink(o.from)}" target="_blank" rel="noopener">Chỉ đường</a>`:''}<a class="btn2" href="tel:${esc(o.sp||'')}">Gọi khách</a><button class="btn2" data-chat="${esc(o.id)}">Nhắn${(o.chat||[]).length?' ('+o.chat.length+')':''}</button></div>
