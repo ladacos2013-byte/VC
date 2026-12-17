@@ -797,7 +797,7 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
    const [td]=await Promise.all([a.waitForEvent('download'),a.click('#taxCsv')]);const tc=require('fs').readFileSync(await td.path(),'utf8').replace(/^\ufeff/,'').split('\n');
    ok(/^Kỳ,Mã tài xế,Tài xế,Mã số thuế/.test(tc[0])&&tc.some(r=>/,D1,Minh,/.test(r)),'quản trị tải file thu nhập và thuế tháng của tài xế',tc.slice(0,2));
    // Quét mã trên gói hàng: gõ mã thì mở đúng đơn của tài xế
-   await d.click('nav [data-t="run"]');await d.click('#scanBtn');await d.fill('#scIn',tl);await d.click('#scGo');ok(await until(d,()=>/solid/.test(document.getElementById('tr_VC800001')?.style.outline||'')),'tài xế quét/gõ mã trên nhãn: mở đúng chuyến đang chạy');
+   await d.click('nav [data-t="run"]');await d.click('#scanBtn');await d.fill('#scIn',tl);await d.click('#scGo');ok(await until(d,()=>!!document.getElementById('tr_VC800001')?.dataset.scan,null,10000),'tài xế quét/gõ mã trên nhãn: mở đúng chuyến đang chạy');
    await d.click('[data-map="VC800001"]');ok(await d.locator('#tr_VC800001 svg.map').count()===1,'tài xế mở bản đồ của chuyến');
    await a.click('[data-tab="disp"]');ok(await a.locator('#dMap svg.map').count()===1,'quản trị: bản đồ điều phối');
    await d.click('nav [data-t="run"]');await d.click('[data-step="VC800001"]');ok(await see(d.locator('#tr_VC800001'),/Điểm 1/)&&await d.locator('#tr_VC800001 a[href*="destination=10.795%2C106.722"]').count()===1,'chỉ đường tới điểm giao dùng toạ độ đã ghim/tìm được');

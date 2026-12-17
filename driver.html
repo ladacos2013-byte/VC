@@ -621,7 +621,7 @@ function rideTrip(o){
    :s===2?`<button class="btn1" data-step="${esc(o.id)}">Bắt đầu chuyến đi</button>`
    :`${o.drops.map((a,k)=>`<div class="note"><b>${o.drops.length>1?'Điểm đến '+(k+1):'Điểm đến'}:</b> ${esc(a)}<div style="margin-top:6px"><a class="btn2" href="${navLink(a,(o.gp||[])[k+1])}" target="_blank" rel="noopener">Chỉ đường</a></div></div>`).join('')}
       ${cashNote(o,s)}<button class="btn1" data-step="${esc(o.id)}" style="margin-top:10px">Kết thúc chuyến, khách đã xuống xe</button>`;
-  return `<div class="card" id="tr_${esc(o.id)}"><div class="row" style="flex-wrap:wrap;gap:4px 8px"><h2 style="margin:0">${esc(o.id)} <span class="pill ride">🚗 Chở khách</span></h2><b class="ok">+${fmt(earn(o))}</b></div>
+  return `<div class="card" id="tr_${esc(o.id)}"${scanAttr(o)}><div class="row" style="flex-wrap:wrap;gap:4px 8px"><h2 style="margin:0">${esc(o.id)} <span class="pill ride">🚗 Chở khách</span></h2><b class="ok">+${fmt(earn(o))}</b></div>
    <div class="steps">${[1,2,3,4].map(k=>`<span class="${s>=k?'on':''}"></span>`).join('')}</div><b class="stt">${esc(label(o))}</b>${(q=>q?`<div style="margin-top:6px">${q}</div>`:'')(quen(o))}${pickNote(o)}
    <div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">Đón khách</small>${esc(o.from)}<br><span class="mute">${esc(o.rn||o.sn||'')} · ${esc(showPh(ph))}</span></span><i style="background:#d9480f"></i><span><small class="cap">Đến</small>${esc(last)}${o.drops.length>1?`<br><span class="mute">${o.drops.length} điểm đến</span>`:''}</span></div>
    <div class="what">👤 ${esc(o.what)}${o.note?` <span class="mute">· Ghi chú: ${esc(o.note)}</span>`:''}</div>${rideExtras(o)}
@@ -683,7 +683,7 @@ function trip(o){
       ${left?`<p class="mute" style="margin:6px 0 0">${multi?`Còn ${left} điểm. Hỏi mã 4 số, hoặc bấm "Không nhận" nếu người nhận không lấy hàng.`:'Hỏi người nhận mã 4 số để hoàn tất.'}</p>`:''}`}
       ${multi?'':`<button class="btnx" data-refuse="${esc(o.id)}" style="width:100%;margin-top:10px">Người nhận không nhận hàng</button>`}`;
   const ret=o.ret&&s===3?retAct(o):null,rb=multi&&s>=1&&s<4&&!o.ret?routeBox(o):'';
-  return `<div class="card" id="tr_${esc(o.id)}"><div class="row" style="flex-wrap:wrap;gap:4px 8px"><h2 style="margin:0">${esc(o.id)}</h2><b class="ok">+${fmt(earn(o))}</b></div>
+  return `<div class="card" id="tr_${esc(o.id)}"${scanAttr(o)}><div class="row" style="flex-wrap:wrap;gap:4px 8px"><h2 style="margin:0">${esc(o.id)}</h2><b class="ok">+${fmt(earn(o))}</b></div>
    <div class="steps">${[1,2,3,4].map(k=>`<span class="${s>=k?'on':''}"></span>`).join('')}</div><b class="stt">${esc(label(o))}</b>${(q=>q?`<div style="margin-top:6px">${q}</div>`:'')(quen(o))}${pickNote(o)}
    <div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">Lấy hàng</small>${esc(o.from)}<br><span class="mute">${esc(o.sn||'')} · ${esc(showPh(o.sp||''))}</span></span><i style="background:#d9480f"></i><span><small class="cap">Giao đến</small>${esc(o.to)}</span></div>
    <div class="what">📦 ${esc(o.what)}${o.bv?' · bê vác '+esc(o.bv):''}${o.note?` <span class="mute">· Ghi chú: ${esc(o.note)}</span>`:''}</div>
@@ -702,11 +702,12 @@ function notiCard(){const S=settings(),np=('Notification' in window)?Notificatio
    ${np==='granted'?'<button class="btn2" id="dTest" style="width:100%;margin-top:8px">Gửi thử thông báo</button>':''}
    <label for="dLang">Ngôn ngữ</label><select id="dLang" data-dset="lang" style="width:100%"><option value="vi"${S.lang!=='en'?' selected':''}>Tiếng Việt</option><option value="en"${S.lang==='en'?' selected':''}>English</option></select></div>`}
 // Quét mã QR trên nhãn gói hàng (máy hỗ trợ thì dùng camera, không thì gõ mã đơn)
-let scanStream=null;
+// Chuyến vừa quét mã: tô viền 4 giây (giữ qua các lần vẽ lại màn hình)
+let scanStream=null,scanHit=null;const scanAttr=o=>scanHit&&scanHit.id===o.id&&Date.now()-scanHit.t<4000?' data-scan="1" style="outline:3px solid var(--blue)"':'';
 function scanStop(){if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}}
 function scanOpen(d,id){const o=VC.orders().find(z=>z.id===id);scanStop();
   if(!o){toast('Không tìm thấy đơn '+id);return false}
-  if(o.dId===d.id&&stage(o)>=1&&stage(o)<4){closeSheet();tab='run';app();setTimeout(()=>{const c=document.getElementById('tr_'+o.id);if(c){c.scrollIntoView({block:'start'});c.style.outline='3px solid var(--blue)';setTimeout(()=>c.style.outline='',2500)}},0);toast('Đơn '+o.id+' của bạn');return true}
+  if(o.dId===d.id&&stage(o)>=1&&stage(o)<4){scanHit={id:o.id,t:Date.now()};document.activeElement?.blur?.();closeSheet();tab='run';app();setTimeout(()=>{document.getElementById('tr_'+o.id)?.scrollIntoView({block:'start'});setTimeout(app,4100)},0);toast('Đơn '+o.id+' của bạn');return true}
   if(!o.dId&&o.manual&&(o.s||0)===0&&!o.cancel&&VC.canSee(d,o)){sheet(`<h2>Đơn ${esc(o.id)} đang chờ tài xế</h2><div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">Lấy hàng</small>${esc(o.from)}</span><i style="background:#d9480f"></i><span><small class="cap">Giao đến</small>${esc(o.drops.join(' · '))}</span></div><p><b class="ok">+${fmt(earn(o))}</b></p><button class="btn1" id="scTake" style="width:100%">Nhận đơn này</button>`,r=>{r.querySelector('#scTake').onclick=()=>{closeSheet();tab='new';app();setTimeout(()=>document.querySelector(`[data-take="${o.id}"]`)?.click(),0)}});return true}
   toast(o.dId&&o.dId!==d.id?'Đơn '+o.id+' do tài xế khác phụ trách':'Đơn '+o.id+' không nhận được lúc này',3500);return false}
 function scanSheet(d){const can='BarcodeDetector' in window&&navigator.mediaDevices?.getUserMedia;
