@@ -7,6 +7,8 @@ const {chromium}=require('playwright');
 const U=process.env.VC_URL||'http://localhost:8765/';
 let fail=0,pass=0;
 // Mục lỗi: chụp màn hình mọi trang đang mở vào FAIL_SHOTS (GitHub lưu thành artifact) để xem lỗi ngay
+// PART=1 chạy mục 1–8, PART=2 chạy mục 9–15 (GitHub chạy 2 phần song song cho nhanh); không đặt PART thì chạy hết
+const PART=process.env.PART,RUN=n=>!PART||(PART==='1'?n<=8:n>=9);
 const FS=process.env.FAIL_SHOTS||process.env.SHOTS,PEND=[];let BR=null;
 if(process.env.FAIL_SHOTS)require('fs').mkdirSync(process.env.FAIL_SHOTS,{recursive:true});
 const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;console.log('  ✗ '+msg+(extra!==undefined?' → '+JSON.stringify(extra):''));
@@ -43,6 +45,7 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
   const page=async(ctx,f)=>{const p=await ctx.newPage();p.on('pageerror',e=>ERR.push(f+': '+e.message));await p.goto(U+f);await p.waitForTimeout(1800);return p};
   const phone={viewport:{width:390,height:844}};
 
+  if(RUN(1)){
   console.log('1. Lõi dùng chung');
   {const ctx=await nc(phone),p=await page(ctx,'index.html');await p.evaluate(seed);
    const r=await p.evaluate(()=>{const o=VC.orders(),c=VC.pickCfg();return {cfg:c,rv:VC.pickRv('D10',o),share3:VC.pickShare(o.find(x=>x.id==='VC400003')),share6:VC.pickShare(o.find(x=>x.id==='VC400006')),disc:VC.pickDiscFor('0909123456','D10',o),hold:VC.pickHoldMin(Date.now()+10*3600e3),clash:VC.pickClash(o).length}});
@@ -58,6 +61,8 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
    ok(r2.n===6&&r2.txt==='4,5','điểm trung bình 6 đánh giá (5,2,5,5,5,5) = 4,5',r2);
    await ctx.close()}
 
+  }
+  if(RUN(2)){
   console.log('2. App khách');
   {const ctx=await nc(phone),c=await page(ctx,'index.html');await c.evaluate(seed);await c.reload();await c.waitForTimeout(1500);
    await c.locator('[data-svc="ride"]').first().click();await c.waitForTimeout(300);
@@ -109,6 +114,8 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
    ok(await c.evaluate(()=>VC.pickCancel(VC.orders().find(x=>x.id==='VC400005')).keep)===0,'tài xế chưa nhận thì hoàn đủ phí chọn');
    await ctx.close()}
 
+  }
+  if(RUN(3)){
   console.log('3. App tài xế');
   {const ctx=await nc(phone),a=await page(ctx,'index.html');await a.evaluate(seed);
    const d=await page(ctx,'driver.html');await d.fill('#ph','0901000010');await d.click('#go');await d.waitForTimeout(300);await d.fill('#otp',await d.textContent('#demoOtp'));await d.waitForTimeout(1500);
@@ -146,6 +153,8 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
    ok(await d.evaluate(()=>!VC.drivers().find(x=>x.id==='D10').pkOff),'bật lại nhận khách chọn');
    await ctx.close()}
 
+  }
+  if(RUN(4)){
   console.log('4. Trang quản trị');
   {const ctx=await nc({viewport:{width:1280,height:900}}),a=await page(ctx,'admin.html');
    await a.evaluate(seed);await a.evaluate(()=>{VC.updOrder('VC400006',o=>{o.pkRf={why:'Trễ 40 phút',t:Date.now(),st:'Chờ duyệt'};o.rate.reply={x:'Em xin lỗi',t:Date.now(),st:'Hiện'}});const D=VC.drivers();D.find(x=>x.id==='D5').pkOff=true;VC.saveDrivers(D)});await a.reload();await a.waitForTimeout(1500);
@@ -179,6 +188,8 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
    const J=JSON.parse(await a.inputValue('#json'));ok(J.chonTaiXe.phi===600000&&J.chonTaiXe.huyHoanPhanTram===50&&J.xe&&!J.thueGio&&!JSON.stringify(J).includes('goiGio'),'sửa Bảng giá tạo đúng nội dung gia-cuoc.json',J.chonTaiXe);
    await ctx.close()}
 
+  }
+  if(RUN(5)){
   console.log('5. Trang theo dõi đơn');
   {const ctx=await nc(phone),c=await page(ctx,'index.html');await c.evaluate(seed);
    await c.evaluate(()=>VC.updOrder('VC400007',o=>{o.dId='D10';o.drv=['Khoa','51K-450.27','0901000010','D10'];o.s=1;o.ts=[o.t,Date.now()]}));
@@ -190,6 +201,8 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
    const t4=await go('VC400005');ok(/Khoa/.test(t4),'trang theo dõi mở được đơn khách chọn tài xế');
    await ctx.close()}
 
+  }
+  if(RUN(6)){
   console.log('6. Đặt giao hàng từ đầu đến cuối');
   {const ctx=await nc(phone),c=await page(ctx,'index.html');
    await c.evaluate(()=>{localStorage.vc_settings=JSON.stringify({sim:false})});await c.reload();await c.waitForTimeout(1500);
@@ -214,6 +227,8 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
    const m=await d.evaluate(id=>VC.money(VC.orders().find(x=>x.id===id)),o.id);ok(m.inc>0,'tài xế có thu nhập từ đơn',m);
    await ctx.close()}
 
+  }
+  if(RUN(7)){
   console.log('7. Phụ phí, phí chờ, thưởng tuần, báo cáo, sao lưu');
   {const ctx=await nc({...phone,acceptDownloads:true}),c=await page(ctx,'index.html');await c.evaluate(seed);
    const r=await c.evaluate(()=>{const p=n=>String(n).padStart(2,'0'),d=new Date(),md=p(d.getMonth()+1)+'-'+p(d.getDate());
@@ -284,6 +299,8 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
    const J2=JSON.parse(await a.inputValue('#json'));ok(J2.thuongTuan.moc1===25&&J2.phuPhi.ngayLe==='01-01, 09-02'&&J2.phiCho.mienPhut===10,'sửa Bảng giá lưu phụ phí, thưởng tuần',{t:J2.thuongTuan,p:J2.phuPhi});
    await ctx.close()}
 
+  }
+  if(RUN(8)){
   console.log('8. Giấy tờ tài xế, an toàn, doanh nghiệp, giờ vắng, giới thiệu, dung lượng');
   {const ctx=await nc({...phone,acceptDownloads:true}),c=await page(ctx,'index.html');await c.evaluate(seed);
    const A='0909123456',E='0912345678';
@@ -385,6 +402,8 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
    const J=JSON.parse(await a.inputValue('#json'));ok(J.gioVang.khung==='14-17'&&J.gioiThieu.thuong===50000&&J.gioVang.phanTram===10,'sửa Bảng giá lưu giờ vắng và thưởng giới thiệu',{g:J.gioVang,r:J.gioiThieu});
    await ctx.close()}
 
+  }
+  if(RUN(9)){
   console.log('9. Điểm chất lượng, chặn và báo cáo, bồi thường, hội viên');
   {const ctx=await nc(phone),c=await page(ctx,'index.html');await c.evaluate(seed);const A='0909123456';
    await c.evaluate(()=>{const O=VC.orders(),o0=O.find(o=>o.id==='VC400001'),t=Date.now()-3600e3;
@@ -455,6 +474,8 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
    const J=JSON.parse(await a.inputValue('#json'));ok(J.hoiVien.gia===79000&&J.chatLuong.huyKhoa===5&&J.boiThuong.taiXePhanTram===30,'sửa Bảng giá lưu hội viên và chất lượng',{h:J.hoiVien,c:J.chatLuong});
    await ctx.close()}
 
+  }
+  if(RUN(10)){
   console.log('10. Giao diện điện thoại không tràn ngang');
   {const ctx=await nc(phone),c=await page(ctx,'index.html');await c.evaluate(seed);
    const wide=async(p,n)=>{const w=await p.evaluate(()=>{const r=[],t=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let x;while((x=t.nextNode())){const g=document.createRange();g.selectNodeContents(x);if(g.getBoundingClientRect().right>innerWidth+1)r.push(x.textContent.trim().slice(0,40))}
@@ -468,6 +489,8 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
    const l=await c.evaluate(()=>VC.trackLink(VC.orders().find(x=>x.id==='VC400008'),0));const t=await page(ctx,l.startsWith('http')?l.replace(U,''):l.replace(/^\//,''));await wide(t,'trang theo dõi');
    await ctx.close()}
 
+  }
+  if(RUN(11)){
   console.log('11. Ca trực, tài xế chấm khách, nhật ký quản trị, hướng dẫn lần đầu');
   {const ctx=await nc(phone),c=await page(ctx,'index.html');await c.evaluate(seed);const A='0909123456';
    // Dữ liệu 4 tuần: nhiều đơn thứ Sáu 18–22h để có giờ cao điểm
@@ -558,6 +581,8 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
    await d.click('#tour .tourS');ok(await until(d,()=>!document.getElementById('tour')&&!!localStorage.vc_tour_d),'Bỏ qua đóng hướng dẫn tài xế');
    await ctx.close()}
 
+  }
+  if(RUN(12)){
   console.log('12. Phân quyền quản trị, đặt đơn hàng loạt, giữ chân khách, sắp xếp điểm giao, tiếng Anh');
   {const ctx=await nc(phone),c=await page(ctx,'index.html');await c.evaluate(seed);
    // Giữ chân khách: khách vắng 31 ngày nhận mã QUAYLAI, đúng ngày sinh nhận mã SINHNHAT, không gửi lặp
@@ -641,6 +666,8 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
    const vi=await ctx.newPage();await vi.goto(U+'track.html?id=VC500001&d=1&lang=vi');await vi.waitForTimeout(800);ok(/Mã nhận hàng của bạn/.test(await vi.locator('body').innerText()),'link có lang=vi vẫn hiện tiếng Việt');
    await ctx.close()}
 
+  }
+  if(RUN(13)){
   console.log('13. Công nợ quá hạn, theo dõi lô, đơn định kỳ, bảng điều phối, nhận đơn dọc đường, tải tiếng Anh khi cần');
   {const ctx=await nc(phone),c=await page(ctx,'index.html');await c.evaluate(seed);
    const P={b:[10.7725,106.698],l:[10.795,106.722],x:[10.78,106.705],y:[10.79,106.716],far:[10.95,106.95],t:[10.80,106.73]};
@@ -652,7 +679,7 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
    ok(b1.over===1&&b1.amt===40000&&b1.lock,'tháng chưa thanh toán quá ngày 10 tháng sau: quá hạn, khoá trả sau',b1);ok(b1.n1===1&&b1.n2===0&&b1.ib===1,'nhắc công nợ quá hạn 1 lần, không nhắc lặp',b1);
    await c.reload();await c.waitForTimeout(800);ok(!(await c.evaluate(()=>[...document.querySelectorAll('#pay option')].map(o=>o.value))).includes('Công nợ doanh nghiệp'),'quá hạn: bỏ "Công nợ doanh nghiệp" khỏi cách thanh toán khi đặt');
    await c.evaluate(()=>{show('vMe');pg(pgBiz)});ok(await see(c.locator('#bizDue'),/Công nợ quá hạn 40\.000 đ/),'trang doanh nghiệp cảnh báo công nợ quá hạn');
-   const [pp]=await Promise.all([c.waitForEvent('popup'),c.locator('[data-bizprint]').last().click()]);await pp.waitForLoadState();const ptx=T(await pp.locator('body').innerText());
+   const [pp]=await Promise.all([c.waitForEvent('popup'),c.locator('[data-bizprint]').last().click()]);await pp.waitForSelector('h1');const ptx=T(await pp.locator('body').innerText());
    ok(/Bảng kê công nợ tháng/.test(ptx)&&/Công ty Mẫu/.test(ptx)&&/VC700001/.test(ptx)&&/Tổng 1 đơn/.test(ptx)&&/Chưa thanh toán/.test(ptx),'bấm In: mở bảng kê in được (tên công ty, từng đơn, tổng, trạng thái)',ptx.slice(0,200));await pp.close();
    // Quản trị: thấy quá hạn, báo cáo công nợ phải thu, bấm Đã thu thì mở khoá
    const a=await ctx.newPage();await a.setViewportSize({width:1280,height:900});a.on('pageerror',e=>ERR.push('admin.html: '+e.message));a.on('dialog',x=>x.accept(x.defaultValue()));
@@ -714,6 +741,8 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
    const so=await d.evaluate(()=>VC.drvStops(VC.drivers().find(x=>x.id==='D1')).map(x=>x.id+(x.k<0?':lấy':':giao')));ok(so.indexOf('VC700021:lấy')<so.indexOf('VC700021:giao')&&so.length===3,'thứ tự tuyến chung: lấy hàng trước khi giao đơn đó',so);
    ok(/waypoints=/.test(await d.getAttribute('#stopsGo','href')),'chỉ đường cả tuyến chung');if(SH)await d.locator('#stops').screenshot({path:SH+'/50-tuyen-chung.png'});
    await d.close();await a.close();await ctx.close()}
+  }
+  if(RUN(14)){
   console.log('14. Nhãn QR, quét mã, bản đồ thật, khiếu nại mở rộng, thu nhập tháng và thuế, thông báo, tiếng Anh tài xế và quản trị');
   {const ctx=await nc(phone),c=await page(ctx,'index.html');await c.evaluate(seed);
    await c.evaluate(()=>{const now=Date.now(),A='0909123456',M=['Minh','59-X1 234.56','0901000001','D1'],G=[[10.7725,106.698],[10.795,106.722],[10.80,106.73]],g={uid:A,sn:'Nguyễn Văn A',sp:A,from:'Chợ Bến Thành',what:'Tài liệu',vid:'bike',veh:'Xe máy',km:5,lines:[['Cước',40000]],sub:40000,disc:0,total:40000,pay:'Tiền mặt',chat:[],pics:[],manual:true};
@@ -721,13 +750,14 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
      VC.saveOrders([{...g,id:'VC800001',t:now-6e5,to:'Thảo Điền',drops:['Landmark 81','Thảo Điền'],rcv:[{n:'Trần B',p:'0912345678'},{n:'Lê C',p:'0987654321'}],otp:['4321','8765'],gp:G,s:2,ts:[now-6e5,now-5e5,now-4e5],drv:M,dId:'D1',cod:200000},
        {...g,id:'VC800002',t:now-2*864e5,to:'Quận 7',drops:['Quận 7'],rcv:[{n:'Trần B',p:'0912345678'}],otp:['3333'],s:4,ts:[0,1,2,3,4].map(k=>now-2*864e5+k*6e5),drv:M,dId:'D1',claim:{t:now-864e5,kind:'Hàng bị hư hỏng',val:300000,why:'Vỡ ly',pic:null,cap:1000000,st:'Chờ duyệt'}},...O])});
    // Mã QR: đúng kích thước, có 3 ô định vị; link trên nhãn đọc ra mã đơn, không kèm mã nhận hàng
+   ok(!(await c.evaluate(()=>!!window.VC.qrMatrix)),'mã QR, nhãn, bảng kê không tải sẵn khi mở app (tải khi bấm In)');await c.evaluate(()=>VC.need('vc-print.js'));
    const qr=await c.evaluate(()=>{const m=VC.qrMatrix('VC800001'),L=VC.qrMatrix('x'.repeat(300)),fin=(m,r,c)=>[0,1,2,3,4,5,6].every(i=>m[r][c+i]&&m[r+6][c+i]&&m[r+i][c]&&m[r+i][c+6]);
      const o=VC.orders().find(x=>x.id==='VC800001'),l=VC.trackLink(o,0,true);return {n:m.length,big:L.length,f:fin(m,0,0)&&fin(m,0,m.length-7)&&fin(m,m.length-7,0),id:VC.qrOrderId(l),id2:VC.qrOrderId(' vc800001 '),otp:/4321/.test(decodeURIComponent(l))}});
    ok(qr.n===21&&qr.big>21&&(qr.big-17)%4===0&&qr.f,'mã QR: phiên bản đúng theo độ dài, đủ 3 ô định vị',qr);ok(qr.id==='VC800001'&&qr.id2==='VC800001'&&!qr.otp,'quét link trên nhãn ra mã đơn, nhãn không lộ mã nhận hàng',qr);
    // Chi tiết đơn: bản đồ thật, in nhãn mỗi điểm giao một nhãn
    await c.evaluate(()=>track('VC800001','vOrders'));await c.waitForSelector('#rmap svg.map');ok(/VC800001/.test(await c.getAttribute('#rmap svg.map','aria-label'))&&await c.locator('#rmap svg.map image').count()>0&&/OpenStreetMap/.test(await c.locator('#rmap').innerText()),'chi tiết đơn: bản đồ OpenStreetMap có tuyến và ghi nguồn');
    if(SH)await c.locator('#rmap').screenshot({path:SH+'/52-ban-do.png'});
-   const [lp]=await Promise.all([c.waitForEvent('popup'),c.click('[data-act="label"]')]);await lp.waitForLoadState();const lt=T(await lp.locator('body').innerText());
+   const [lp]=await Promise.all([c.waitForEvent('popup'),c.click('[data-act="label"]')]);await lp.waitForSelector('section.lb');const lt=T(await lp.locator('body').innerText());
    ok(await lp.locator('svg').count()===2&&/VC800001/.test(lt)&&/Landmark 81/.test(lt)&&/Thảo Điền/.test(lt)&&/Trần B/.test(lt)&&/Lê C/.test(lt),'In nhãn: 2 nhãn cho 2 điểm giao, mỗi nhãn có mã QR, mã đơn, người nhận',lt.slice(0,200));
    if(SH){await lp.setViewportSize({width:420,height:640});await lp.screenshot({path:SH+'/51-nhan-qr.png'})}await lp.close();
    // Link từ thông báo mở thẳng đơn; trang theo dõi có bản đồ
@@ -763,14 +793,72 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
    ok(mt.trips>=1&&mt.inc===mt.sum,'thu nhập tháng của tài xế: đếm chuyến, cộng đủ các khoản',mt);
    ok(mt.x.over&&mt.x.gtgt===Math.round(mt.x.base*mt.x.pg/100)&&mt.x.due===mt.x.gtgt+mt.x.tncn&&!mt.y.over&&mt.y.due===0,'thuế tạm tính: vượt ngưỡng thì tính GTGT + TNCN theo tỉ lệ cấu hình, dưới ngưỡng thì 0',mt.x);
    await d.click('nav [data-t="run"]');await d.click('nav [data-t="earn"]');ok(await see(d.locator('#mInc'),/Tổng thu nhập/),'tab Thu nhập có thẻ thu nhập theo tháng');if(SH)await d.locator('#mInc').screenshot({path:SH+'/54-thu-nhap-thang.png'});
-   const [mp]=await Promise.all([d.waitForEvent('popup'),d.click('#mPrint')]);await mp.waitForLoadState();ok(/Bảng kê thu nhập tháng/.test(await mp.locator('body').innerText())&&/Thuế tạm tính/.test(await mp.locator('body').innerText()),'in bảng kê thu nhập tháng có phần thuế tạm tính');await mp.close();
+   const [mp]=await Promise.all([d.waitForEvent('popup'),d.click('#mPrint')]);await mp.waitForSelector('h1');ok(/Bảng kê thu nhập tháng/.test(await mp.locator('body').innerText())&&/Thuế tạm tính/.test(await mp.locator('body').innerText()),'in bảng kê thu nhập tháng có phần thuế tạm tính');await mp.close();
    const [td]=await Promise.all([a.waitForEvent('download'),a.click('#taxCsv')]);const tc=require('fs').readFileSync(await td.path(),'utf8').replace(/^\ufeff/,'').split('\n');
-   ok(/^Tháng,Mã tài xế,Tài xế/.test(tc[0])&&tc.some(r=>/,D1,Minh,/.test(r)),'quản trị tải file thu nhập và thuế tháng của tài xế',tc.slice(0,2));
+   ok(/^Kỳ,Mã tài xế,Tài xế,Mã số thuế/.test(tc[0])&&tc.some(r=>/,D1,Minh,/.test(r)),'quản trị tải file thu nhập và thuế tháng của tài xế',tc.slice(0,2));
    // Quét mã trên gói hàng: gõ mã thì mở đúng đơn của tài xế
-   await d.click('nav [data-t="run"]');await d.click('#scanBtn');await d.fill('#scIn',tl);await d.click('#scGo');ok(await until(d,()=>/solid/.test(document.getElementById('tr_VC800001')?.style.outline||'')),'tài xế quét/gõ mã trên nhãn: mở đúng chuyến đang chạy');
+   await d.click('nav [data-t="run"]');await d.click('#scanBtn');await d.fill('#scIn',tl);await d.click('#scGo');ok(await until(d,()=>!!document.getElementById('tr_VC800001')?.dataset.scan,null,10000),'tài xế quét/gõ mã trên nhãn: mở đúng chuyến đang chạy');
    await d.click('[data-map="VC800001"]');ok(await d.locator('#tr_VC800001 svg.map').count()===1,'tài xế mở bản đồ của chuyến');
    await a.click('[data-tab="disp"]');ok(await a.locator('#dMap svg.map').count()===1,'quản trị: bản đồ điều phối');
+   await d.click('nav [data-t="run"]');await d.click('[data-step="VC800001"]');ok(await see(d.locator('#tr_VC800001'),/Điểm 1/)&&await d.locator('#tr_VC800001 a[href*="destination=10.795%2C106.722"]').count()===1,'chỉ đường tới điểm giao dùng toạ độ đã ghim/tìm được');
    await d.click('nav [data-t="me"]');ok(await see(d.locator('#dNoti'),/Giờ yên lặng/)&&await d.locator('#dNoti [data-dset="dNotiNew"]').count()===1,'tài xế: bật tắt từng loại thông báo, giờ yên lặng');
+   await d.close();await a.close();await ctx.close()}
+  }
+  if(RUN(15)){
+  console.log('15. Chọn điểm trên bản đồ, hạn xử lý khiếu nại, thuế theo quý/năm và mã số thuế, trang in tiếng Anh, tải phần in khi cần');
+  {const ctx=await nc(phone),R=[];ctx.on('request',r=>R.push(r.url()));const c=await page(ctx,'index.html');await c.evaluate(seed);await c.reload();await c.waitForTimeout(800);
+   ok(await c.evaluate(()=>!document.querySelector('script[src*="vc-print"]')&&!window.VC.labelHtml),'mở app không chạy phần in (vc-print.js chỉ nạp khi bấm In)');
+   // Ghim điểm đến trên bản đồ: ô trống thì điền toạ độ, giá tính theo vị trí đã ghim
+   await c.fill('#to','');await c.click('#mapPickB');await c.waitForSelector('#mpM svg.mpk');await c.selectOption('#mpF','to');await c.waitForSelector('#mpM svg.mpk');
+   const bx=await c.locator('#mpM svg.mpk').boundingBox();await c.mouse.click(bx.x+bx.width*0.75,bx.y+bx.height*0.3);ok(/Đã ghim 10\.\d{5}, 106\.\d{5}/.test(await c.locator('#mpT').innerText()),'chạm bản đồ: ghim toạ độ');
+   if(SH)await c.locator('.sheet, #sheet').first().screenshot({path:SH+'/58-chon-diem-ban-do.png'}).catch(()=>{});
+   await c.click('#mpOk');const to=await c.inputValue('#to');const pl=await c.evaluate(v=>place(v),to);
+   ok(/^📍 10\.\d{5}, 106\.\d{5}$/.test(to)&&pl&&pl.known&&Math.abs(pl.lat-+to.slice(3).split(',')[0])<1e-6,'Dùng vị trí này: ô Giao đến điền toạ độ, app dùng đúng điểm đã ghim',[to,pl]);
+   await c.click('#mapPickB');await c.waitForSelector('#mpM svg.mpk');await c.focus('#mpM svg.mpk');await c.keyboard.press('ArrowRight');await c.keyboard.press('+');await c.keyboard.press('Enter');
+   ok(/Đã ghim/.test(await c.locator('#mpT').innerText())&&!(await c.locator('#mpOk').isDisabled()),'bản đồ chọn điểm dùng được bằng bàn phím (mũi tên, +, Enter)');await c.evaluate(()=>closeSheet());
+   // Hạn xử lý khiếu nại, tự đóng khi khách không bổ sung
+   const cl=await c.evaluate(()=>{const now=Date.now(),A='0909123456',M=['Minh','59-X1 234.56','0901000001','D1'],g={uid:A,sn:'Nguyễn Văn A',sp:A,from:'Chợ Bến Thành',what:'Tài liệu',vid:'bike',veh:'Xe máy',km:5,lines:[['Cước',40000]],sub:40000,disc:0,total:40000,pay:'Tiền mặt',chat:[],pics:[],manual:true,to:'Quận 7',drops:['Quận 7'],rcv:[{n:'B',p:'0912345678'}],otp:['3333'],s:4,drv:M,dId:'D1'};
+     const mk=(id,d,claim)=>({...g,id,t:now-d*864e5,ts:[0,1,2,3,4].map(k=>now-d*864e5+k*6e5),claim:{kind:'Hàng bị hư hỏng',val:100000,why:'Vỡ',pic:null,cap:1000000,...claim}});
+     VC.saveOrders([mk('VC900001',12,{t:now-10*864e5,st:'Chờ duyệt'}),mk('VC900002',12,{t:now-11*864e5,st:'Cần bổ sung',ask:{t:now-9*864e5,x:'Gửi ảnh'}}),mk('VC900003',3,{t:now-3600e3,st:'Chờ duyệt'}),mk('VC900004',20,{t:now-20*864e5,st:'Từ chối',done:now-16*864e5}),...VC.orders()]);
+     const fri=new Date(2026,11,18,10).getTime(),mon=new Date(2026,11,21,9).getTime(),c1=VC.orders().find(o=>o.id==='VC900001').claim,c3=VC.orders().find(o=>o.id==='VC900003').claim;
+     const ids=VC.claimSweep(),again=VC.claimSweep(),o2=VC.orders().find(o=>o.id==='VC900002'),S=VC.claimStats();
+     return {wd:VC.workDays(fri,mon),late1:VC.claimLate(c1),late3:VC.claimLate(c3),ids,again,st:o2.claim.st,ib:VC.users()[A].inbox.filter(m=>/Đã đóng yêu cầu bồi thường đơn VC900002/.test(m.ti)).length,S}});
+   ok(cl.wd===1&&cl.late1&&!cl.late3,'đếm ngày làm việc (thứ Sáu → thứ Hai = 1), khiếu nại chờ quá 3 ngày làm việc là quá hạn',cl);
+   ok(cl.ids.join()==='VC900002'&&!cl.again.length&&cl.st==='Đã đóng'&&cl.ib===1,'khách không bổ sung sau 7 ngày: tự đóng 1 lần và báo khách',cl);
+   ok(cl.S.late>=1&&cl.S.closed>=1&&cl.S.avg>0,'báo cáo: số khiếu nại quá hạn, tự đóng, thời gian xử lý trung bình',cl.S);
+   await c.evaluate(()=>{orders=VC.orders();track('VC900002','vOrders')});ok(await see(c.locator('#clNote'),/đã đóng vì NVC chưa nhận được/),'khách thấy yêu cầu đã đóng và lý do');
+   // Thuế theo kỳ, sắp vượt ngưỡng, mã số thuế
+   const tx=await c.evaluate(()=>{const k=VC.monthKey(Date.now()),y=k.slice(0,4),q=y+'-Q'+Math.ceil(+k.slice(5)/3),Q=VC.periodMonths(q),Y=VC.periodMonths(y),P=VC.drvPeriod('D1',q),sum=Q.reduce((s,m)=>s+VC.drvMonth('D1',m).inc,0);
+     const old=VC.EX.thue.nguongNam,yi=VC.drvTax('D1',k).ytd;VC.EX.thue.nguongNam=Math.round(yi/0.9);const n=VC.taxNear('D1',k);VC.EX.thue.nguongNam=old;
+     return {Q,Y,k,inc:P.inc,sum,n:[n.near,n.pc],m:[VC.mstOk('0312345678'),VC.mstOk('079 123 456 789'),VC.mstOk('12345')],nm:[VC.periodName(q),VC.periodName(y)]}});
+   ok(tx.Q.length>=1&&tx.Q.length<=3&&tx.Q.includes(tx.k)&&tx.Y.length===+tx.k.slice(5)&&tx.inc===tx.sum,'kỳ quý, năm: chỉ tính các tháng đã qua, cộng đúng thu nhập các tháng',tx);
+   ok(tx.n[0]&&tx.n[1]>=80&&tx.m.join()==='true,true,false','nhắc khi thu nhập năm đạt 80% ngưỡng; kiểm tra mã số thuế 10 hoặc 12 số',tx);
+   const d=await ctx.newPage();d.on('pageerror',e=>ERR.push('driver.html: '+e.message));await d.goto(U+'driver.html');await d.waitForSelector('#ph');
+   for(let i=0;i<3&&!(await d.locator('#demoOtp').count());i++){await d.fill('#ph','0901000001');await d.click('#go');await d.waitForTimeout(500)}await d.fill('#otp',await d.textContent('#demoOtp'));await d.waitForSelector('nav [data-t="earn"]');
+   await d.evaluate(()=>{VC.EX.thue.nguongNam=Math.max(1000,Math.round(VC.drvTax('D1',VC.monthKey(Date.now())).ytd/0.85))});await d.click('nav [data-t="earn"]');ok(await see(d.locator('#taxNear'),/ngưỡng chịu thuế/),'tài xế thấy nhắc sắp vượt ngưỡng chịu thuế');
+   ok(/Quý \d\/\d{4}/.test(await d.locator('#mInc').innerText())&&/Năm \d{4}/.test(await d.locator('#mInc').innerText()),'thẻ thu nhập có tổng theo quý và năm');
+   await d.fill('#mstIn','123');await d.click('#mstGo');ok(await d.evaluate(()=>!VC.drivers().find(x=>x.id==='D1').mst),'mã số thuế sai thì không lưu');
+   await d.fill('#mstIn','079 123 456 789');await d.click('#mstGo');ok(await until(d,()=>{const x=VC.drivers().find(y=>y.id==='D1');return x.mst==='079123456789'&&x.mstSt==='wait'}),'tài xế khai mã số thuế, chờ NVC duyệt');
+   if(SH)await d.locator('#mInc').screenshot({path:SH+'/59-thue-quy-mst.png'});
+   const a=await ctx.newPage();await a.setViewportSize({width:1280,height:900});a.on('pageerror',e=>ERR.push('admin.html: '+e.message));
+   await a.goto(U+'admin.html');await a.waitForSelector('#pw');await a.fill('#pw','matkhau1');await a.fill('#pw2','matkhau1');await a.fill('#ra','abc');await a.fill('#rpin','123456');await a.fill('#rph','0912345678');await a.fill('#rem','a@b.vn');await a.click('#pgo');await a.waitForSelector('#tabs:not(.hide)');
+   await a.click('[data-tab="rep"]');await a.locator('[data-mstok="D1"]').click();ok(await until(a,()=>VC.drivers().find(x=>x.id==='D1').mstSt==='ok'),'quản trị duyệt mã số thuế');
+   const qv=tx.k.slice(0,4)+'-Q'+Math.ceil(+tx.k.slice(5)/3);await a.selectOption('#taxSel',qv);ok(await see(a.locator('#taxC'),/Thu nhập kỳ/i),'chọn kỳ theo quý');if(SH)await a.locator('#taxC').screenshot({path:SH+'/60-thue-theo-ky.png'});
+   const [td]=await Promise.all([a.waitForEvent('download'),a.click('#taxCsv')]);const tc=require('fs').readFileSync(await td.path(),'utf8').replace(/^\ufeff/,'').split('\n');
+   ok(td.suggestedFilename()===`thu-nhap-thue-tai-xe-${qv}.csv`&&/^Kỳ,Mã tài xế,Tài xế,Mã số thuế/.test(tc[0])&&tc.some(r=>r.startsWith(qv+',D1,Minh,079123456789,')),'file thuế theo quý có mã số thuế đã duyệt',tc.slice(0,2));
+   await a.click('[data-tab="tk"]');ok(await see(a.locator('#pTk'),/⏱ Chờ \d+ ngày làm việc · quá hạn/),'thẻ khiếu nại ghi số ngày chờ, đánh dấu quá hạn');
+   await a.click('[data-tab="rep"]');ok(await see(a.locator('#clRep'),/Xử lý trung bình[\s\S]*quá hạn/),'báo cáo khiếu nại có thời gian xử lý và số quá hạn');
+   // Trang in bằng tiếng Anh khi chọn English
+   await c.evaluate(()=>localStorage.setItem(VC.K.set,JSON.stringify({...VC.settings(),lang:'en'})));await c.reload();await c.waitForTimeout(1200);
+   await c.evaluate(()=>{orders=VC.orders();track('VC900001','vOrders')});R.length=0;
+   const [ep]=await Promise.all([c.waitForEvent('popup'),c.evaluate(()=>VC.printDoc('labelHtml',[VC.orders().find(o=>o.id==='VC900001')]))]);await ep.waitForSelector('body[data-en]');
+   const {scanPage}=require('./en-scan.js');const left=(await scanPage(ep)).filter(x=>!/Nguyễn Văn A|Chợ Bến Thành|Quận 7/.test(x));
+   ok(left.length===0&&/RECIPIENT|Recipient/.test(await ep.locator('body').innerText())&&await ep.evaluate(()=>document.documentElement.lang)==='en','English: nhãn in bằng tiếng Anh',left);
+   ok(await c.evaluate(()=>!!document.querySelector('script[src*="vc-print"]')&&!!document.querySelector('script[src*="en-p"]')),'bấm In mới nạp vc-print.js và từ điển trang in');if(SH){await ep.setViewportSize({width:420,height:640});await ep.screenshot({path:SH+'/61-nhan-tieng-anh.png'})}await ep.close();
+   const [ed]=await Promise.all([d.waitForEvent('popup'),d.click('#mPrint')]);
+   await d.evaluate(()=>localStorage.setItem(VC.K.set,JSON.stringify({...VC.settings(),lang:'en'})));await ed.waitForSelector('h1');await ed.close();
+   await d.reload();await d.waitForSelector('nav [data-t="earn"]');await d.click('nav [data-t="earn"]');const [ed2]=await Promise.all([d.waitForEvent('popup'),d.click('#mPrint')]);await ed2.waitForSelector('body[data-en]');
+   const l2=(await scanPage(ed2)).filter(x=>!/Minh/.test(x));ok(l2.length===0&&/Earnings statement/.test(await ed2.locator('body').innerText()),'English: bảng kê thu nhập tháng in bằng tiếng Anh',l2);await ed2.close();
    await d.close();await a.close();await ctx.close()}
   // Tiếng Anh cho app tài xế và trang quản trị
   {const {scanDA}=require('./en-scan-da.js');const L=await scanDA(b,U,shot);ok(Object.keys(L).length===0,'tiếng Anh: app tài xế (4 tab, trang con, đăng nhập) và mọi tab quản trị không còn chữ tiếng Việt',L)}
@@ -781,6 +869,7 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
    ok(R.some(u=>/\/en\.js/.test(u))&&await c.evaluate(()=>document.documentElement.lang==='en'&&document.documentElement.style.visibility===''&&/Delivery/.test(document.body.innerText)),'English: tải en.js, dịch xong thì hiện trang');
    await ctx.close()}
 
+  }
   await Promise.all(PEND);
   await b.close();
   ok(ERR.length===0,'không có lỗi JavaScript trên trang',ERR);

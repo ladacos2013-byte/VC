@@ -5,9 +5,17 @@ on:
     branches: [main]
   workflow_dispatch:
 jobs:
+  # Kiểm thử chức năng chia 2 phần chạy song song (PART=1: mục 1–8, PART=2: mục 9–15) cho nhanh
   e2e:
+    name: e2e (phần ${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    env:
+      PART: ${{ matrix.part }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -29,7 +37,7 @@ jobs:
           if FAIL_SHOTS=test-failures/lan-1 node tests/e2e.js | tee e2e-1.log; then exit 0; fi
           {
             echo "### ⚠️ Kiểm thử chức năng phải chạy lại"
-            echo "Lần 1 có mục lỗi (ảnh chụp trong artifact **anh-loi-kiem-thu**, thư mục lan-1):"
+            echo "Lần 1 có mục lỗi (ảnh chụp trong artifact **anh-loi-kiem-thu-phan-${{ matrix.part }}**, thư mục lan-1):"
             echo '```'
             grep '✗' e2e-1.log || echo "(dừng giữa chừng, xem log lần 1)"
             echo '```'
@@ -37,16 +45,32 @@ jobs:
           grep '✗' e2e-1.log | while read -r l; do echo "::warning title=Lần 1 lỗi, đã chạy lại::$l"; done
           FAIL_SHOTS=test-failures/lan-2 node tests/e2e.js | tee e2e-2.log
           echo "Lần 2 đạt: các mục trên lỗi do thời gian/máy chậm, nên xem lại cho ổn định." >> "$GITHUB_STEP_SUMMARY"
-      - name: Kiểm tra chất lượng trang (truy cập, tốc độ, kích thước)
-        if: success() || failure()
-        run: node tests/quality.js
       - name: Lưu ảnh chụp mục lỗi
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: anh-loi-kiem-thu
+          name: anh-loi-kiem-thu-phan-${{ matrix.part }}
           path: |
             test-failures/
             e2e-*.log
           if-no-files-found: ignore
           retention-days: 14
+  quality:
+    name: chất lượng trang
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Cài Playwright và Chromium
+        run: |
+          npm i --no-save playwright axe-core
+          npx playwright install --with-deps chromium
+      - name: Mở máy chủ thử
+        run: |
+          python3 -m http.server 8765 >/dev/null 2>&1 &
+          sleep 2
+      - name: Kiểm tra chất lượng trang (truy cập, tốc độ, kích thước)
+        run: node tests/quality.js
