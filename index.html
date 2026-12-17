@@ -290,7 +290,7 @@ details p{margin:0 0 8px;color:var(--mute)}
 <div class="app">
 <header>
   <div class="top">
-    <div class="tl"><button class="hbtn hide" id="hBack" aria-label="Quay lại"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="logo"><b>VC</b><span class="tag">Cảm ơn bạn vì trao cơ hội cho chúng tôi</span></div></div>
+    <div class="tl"><button class="hbtn hide" id="hBack" aria-label="Quay lại"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="logo"><b title="NVC · Người vận chuyển">NVC</b><span class="tag">Cảm ơn bạn vì trao cơ hội cho chúng tôi</span></div></div>
     <button class="hbtn" id="bell" aria-label="Thông báo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg><span class="badge hide" id="bellN"></span></button>
   </div>
   <h1 id="hTitle">Gửi gì hôm nay?</h1>
@@ -299,7 +299,7 @@ details p{margin:0 0 8px;color:var(--mute)}
     <path d="M10 98 Q120 70 230 42" stroke="#ffffff" stroke-width="3" stroke-dasharray="10 9" fill="none"/>
     <g transform="translate(120 32)">
       <rect x="0" y="6" width="58" height="30" rx="6" fill="#ffffff"/><rect x="0" y="6" width="58" height="9" rx="4" fill="#d6e6f7"/>
-      <text x="29" y="29" font-size="12" font-weight="800" text-anchor="middle" fill="#0078d4" font-family="Be Vietnam Pro,sans-serif">VC</text>
+      <text x="29" y="29" font-size="12" font-weight="800" text-anchor="middle" fill="#0078d4" font-family="Be Vietnam Pro,sans-serif" textLength="30" lengthAdjust="spacingAndGlyphs">NVC</text>
       <circle cx="10" cy="42" r="8" fill="#0b1024"/><circle cx="10" cy="42" r="3" fill="#cfe6f8"/>
       <path d="M58 22 h14 l12 10 v10 h-26z" fill="#fff"/><circle cx="74" cy="42" r="8" fill="#0b1024"/><circle cx="74" cy="42" r="3" fill="#cfe6f8"/>
       <ellipse cx="44" cy="52" rx="44" ry="4" fill="#000" opacity=".2"/>
@@ -943,7 +943,7 @@ function paint(){
   const vp=s<=0?0:Math.max(0,(prog-.25)/.75);
   $('map').innerHTML=`<path d="M20 95 L280 25" stroke="currentColor" stroke-opacity=".25" stroke-width="10" fill="none" stroke-linecap="round"/>
    <circle cx="20" cy="95" r="8" fill="#0078d4"/><circle cx="280" cy="25" r="8" fill="#d9480f"/>
-   ${s===-2?'':`<g transform="translate(${20+vp*260} ${95-vp*70})"><circle r="11" fill="#fff" stroke="#0078d4" stroke-width="2.5"/><text y="4" font-size="10" font-weight="800" text-anchor="middle" fill="#0078d4">VC</text></g>`}`;
+   ${s===-2?'':`<g transform="translate(${20+vp*260} ${95-vp*70})"><circle r="11" fill="#fff" stroke="#0078d4" stroke-width="2.5"/><text y="3" font-size="7.5" font-weight="800" text-anchor="middle" fill="#0078d4">NVC</text></g>`}`;
   const dmsg=(o.chat||[]).filter(m=>m.f==='d').length,seen=load(K.seen,{})['c'+o.id]||0;
   const key=[o.id,s,o.ret?(o.ret.done?2:1):0,o.hs||0,o.ot?1:0,o.cancel?1:0,o.rate?1:0,dmsg-seen,o.drv&&o.drv[0],(o.ts||[]).length,o.lateGift||'',Math.floor(Date.now()/60000)].join('|');
   if(key===paintKey)return;paintKey=key;
