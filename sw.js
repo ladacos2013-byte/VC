@@ -1,6 +1,6 @@
 // Giúp app mở được cả khi mạng yếu: lưu sẵn các file chính của app.
-const CACHE = 'vc-v98';
-const FILES = ['./', './index.html', './vc-core.js', './en.js', './driver.html', './track.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CACHE = 'vc-v99';
+const FILES = ['./', './index.html', './vc-core.js', './en.js', './en-d.js', './driver.html', './track.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
   self.skipWaiting();
@@ -19,4 +19,14 @@ self.addEventListener('fetch', e => {
       return r;
     }).catch(() => caches.match(e.request))
   );
+});
+// Bấm vào thông báo: mở lại trang của app (đơn hàng, chuyến) hoặc mở tab mới
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || './';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(L => {
+    const w = L.find(c => c.url.split('?')[0] === url.split('?')[0]);
+    if (w) return w.focus().then(c => (c && c.navigate && c.url !== url ? c.navigate(url) : c)).catch(() => w);
+    return self.clients.openWindow(url);
+  }));
 });

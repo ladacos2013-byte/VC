@@ -8,7 +8,7 @@ const AXE=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');
 const U=process.env.VC_URL||'http://localhost:8765/';
 const ROOT=path.join(__dirname,'..');
 // Ngân sách: kích thước file (KB) và thời gian tải trên máy chạy kiểm thử (ms)
-const BUDGET={kb:{'index.html':300,'driver.html':160,'admin.html':220,'track.html':40,'vc-core.js':90,'sw.js':5,'en.js':60},domMs:2500,loadMs:4000};
+const BUDGET={kb:{'index.html':300,'driver.html':160,'admin.html':220,'track.html':40,'vc-core.js':110,'sw.js':5,'en.js':60,'en-d.js':40,'en-a.js':60},domMs:2500,loadMs:4000};
 let pass=0,fail=0;const warn=[];
 const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;console.log('  ✗ '+msg+(extra!==undefined?' → '+JSON.stringify(extra):''))}};
 
@@ -17,6 +17,8 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
   for(const [f,kb] of Object.entries(BUDGET.kb)){const n=fs.statSync(path.join(ROOT,f)).size/1024;ok(n<=kb,`${f}: ${Math.round(n)} KB (ngân sách ${kb} KB)`)}
 
   const b=await chromium.launch(),ERR=[];
+  // Ô bản đồ OpenStreetMap: kiểm thử không tải từ máy chủ thật, trả ô màu nền thay thế
+  {const _nc=b.newContext.bind(b),TILE=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4/+IOAAVNAqRW9JQaAAAAAElFTkSuQmCC','base64');b.newContext=async o=>{const c=await _nc(o);await c.route(/tile\.openstreetmap\.org/,r=>r.fulfill({status:200,contentType:'image/png',body:TILE}));return c}}
   const open=async(f,setup,tour)=>{const ctx=await b.newContext({viewport:{width:390,height:844}});
     if(!tour)await ctx.addInitScript(()=>{try{localStorage.vc_tour_c=localStorage.vc_tour_c||'1';localStorage.vc_tour_d=localStorage.vc_tour_d||'1'}catch(e){}});const p=await ctx.newPage();p.on('pageerror',e=>ERR.push(f+': '+e.message));
     const t0=Date.now();await p.goto(U+f,{waitUntil:'load'});const load=Date.now()-t0;

@@ -210,6 +210,11 @@
   "congNo": {
     "nhacTruocNgay": 5
   },
+  "thue": {
+    "gtgtPhanTram": 3,
+    "tncnPhanTram": 1.5,
+    "nguongNam": 100000000
+  },
   "chonTaiXe": {
     "phi": 500000,
     "tuKm": 50,
