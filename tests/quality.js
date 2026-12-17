@@ -8,7 +8,7 @@ const AXE=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');
 const U=process.env.VC_URL||'http://localhost:8765/';
 const ROOT=path.join(__dirname,'..');
 // Ngân sách: kích thước file (KB) và thời gian tải trên máy chạy kiểm thử (ms)
-const BUDGET={kb:{'index.html':300,'driver.html':160,'admin.html':220,'track.html':40,'vc-core.js':100,'vc-print.js':25,'sw.js':5,'en.js':60,'en-d.js':40,'en-a.js':60,'en-p.js':10},domMs:2500,loadMs:4000};
+const BUDGET={kb:{'index.html':300,'driver.html':160,'admin.html':220,'track.html':40,'vc-core.js':100,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'en.js':40,'en-c.js':35,'en-d.js':40,'en-a.js':60,'en-p.js':10},domMs:2500,loadMs:4000};
 let pass=0,fail=0;const warn=[];
 const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;console.log('  ✗ '+msg+(extra!==undefined?' → '+JSON.stringify(extra):''))}};
 
@@ -55,7 +55,19 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
     await axe(p,name);await p.context().close()}
   // Chế độ tối: độ tương phản chữ
   {const c2=await b.newContext({viewport:{width:390,height:844},colorScheme:'dark'}),p=await c2.newPage();p.on('pageerror',e=>ERR.push('dark: '+e.message));
-   await p.goto(U+'index.html');await p.waitForTimeout(1200);await axe(p,'app khách: chế độ tối');await c2.close()}
+   await c2.addInitScript(()=>{try{for(const k of ['vc_tour_c','vc_tour_d'])localStorage.setItem(k,'1')}catch(e){}});
+   await p.goto(U+'index.html');await p.waitForTimeout(1200);await axe(p,'app khách: chế độ tối');
+   // Bản đồ chọn điểm (nạp vc-map.js khi mở) ở chế độ tối
+   await p.click('#mapPickB');await p.waitForSelector('#mpM svg.mpk');await axe(p,'app khách: bản đồ chọn điểm, chế độ tối');
+   // Tab Tiền của tài xế (thẻ thuế) ở chế độ tối
+   const d=await c2.newPage();d.on('pageerror',e=>ERR.push('dark driver: '+e.message));await d.goto(U+'driver.html');await d.waitForSelector('#ph');
+   for(let i=0;i<3&&!(await d.locator('#demoOtp').count());i++){await d.fill('#ph','0901000001');await d.click('#go');await d.waitForTimeout(600)}await d.fill('#otp',await d.textContent('#demoOtp'));
+   await d.waitForSelector('nav [data-t="earn"]');await d.evaluate(()=>{for(const k of ['vc_tour_d'])localStorage.setItem(k,'1');document.getElementById('tour')?.remove()});await d.click('nav [data-t="earn"]');await d.waitForTimeout(500);await axe(d,'app tài xế: tab Tiền (thuế), chế độ tối');
+   // Quản trị: báo cáo thuế và ô tìm nhanh đang mở, chế độ tối
+   const a=await c2.newPage();a.on('pageerror',e=>ERR.push('dark admin: '+e.message));await a.setViewportSize({width:1280,height:900});await a.goto(U+'admin.html');await a.waitForSelector('#pw');
+   await a.fill('#pw','matkhau1');await a.fill('#pw2','matkhau1');await a.fill('#ra','abc');await a.fill('#rpin','123456');await a.fill('#rph','0912345678');await a.fill('#rem','a@b.vn');await a.click('#pgo');await a.waitForSelector('#tabs:not(.hide)');
+   await a.click('[data-tab="rep"]');await a.waitForTimeout(400);await a.fill('#qs','Minh');await a.waitForSelector('#qsL:not(.hide)');await axe(a,'quản trị: báo cáo thuế và tìm nhanh, chế độ tối');
+   await c2.close()}
   await b.close();
   ok(!ERR.length,'không có lỗi JavaScript',ERR);
   if(warn.length){console.log('\nLỗi nhẹ (chưa làm thất bại, nên sửa dần):');warn.forEach(w=>console.log('  • '+w))}

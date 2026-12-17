@@ -301,6 +301,10 @@ function app(){
      ${reviews(d,mine)}
      ${notiCard()}
      <div class="card"><a class="btn2" href="tel:19000000" style="width:100%">Gọi tổng đài tài xế (số mẫu)</a><a class="btn2" href="index.html" style="width:100%;margin-top:8px">Mở app khách</a></div>
+     <div class="card"><h2>Dữ liệu của bạn</h2><p class="mute" style="font-size:13px;margin:0 0 8px">Tải hồ sơ và lịch sử chuyến ở dạng tệp JSON. Xoá tài khoản cần NVC xử lý vì còn đối soát và hồ sơ thuế.</p>
+${d.delNo&&!d.delReq?`<div class="note" style="margin-bottom:8px">NVC chưa xoá tài khoản: <span>${esc(d.delNo.why)}</span></div>`:''}
+      <button class="btn2" id="myExp" style="width:100%">Tải dữ liệu của tôi</button>
+      ${d.delReq?`<div class="note" id="delSt" style="margin-top:8px">Đã gửi yêu cầu xoá tài khoản lúc ${when(d.delReq.t)}. NVC sẽ đối soát rồi xoá.</div><button class="btn2" id="delUn" style="width:100%;margin-top:8px">Rút lại yêu cầu xoá</button>`:'<button class="btn2" id="delAsk" style="width:100%;margin-top:8px;color:var(--bad)">Yêu cầu xoá tài khoản</button>'}</div>
      <button class="btnx" id="out" style="width:100%">Đăng xuất</button>`;
     $('out').onclick=()=>{setOn(false);localStorage.removeItem(K.dsess);login()};
     m.querySelectorAll('[data-dset]').forEach(el=>el.onchange=()=>{const k=el.dataset.dset;VC.setSetting(k,el.type==='checkbox'?el.checked:el.value);if(k==='lang'){location.reload();return}toast('Đã lưu')});
@@ -735,6 +739,12 @@ $('main').addEventListener('click',e=>{
   if(x.map){mapOpen.has(x.map)?mapOpen.delete(x.map):mapOpen.add(x.map);app();return}
   if(b.id==='scanBtn'){scanSheet(d);return}
   if(b.id==='mstGo'){const v=$('mstIn').value.replace(/[\s.-]/g,'');if(!VC.mstOk(v)){toast('Mã số thuế gồm 10 hoặc 12 chữ số');return}const A=drivers(),z=A.find(y=>y.id===d.id);if(z.mst===v&&z.mstSt==='ok'){toast('Mã số thuế không đổi');return}z.mst=v;z.mstSt='wait';z.mstT=Date.now();saveDrivers(A);toast('Đã gửi mã số thuế, chờ NVC duyệt');app();return}
+  if(b.id==='myExp'){const u=URL.createObjectURL(new Blob([JSON.stringify(VC.drvExport(d.id),null,2)],{type:'application/json'})),l=document.createElement('a');
+    l.href=u;l.download=`nvc-tai-xe-${d.id}.json`;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('Đã tải dữ liệu của bạn');return}
+  if(b.id==='delAsk'){const why=VC.drvDelBlock(d.id);sheet(`<h2>Yêu cầu xoá tài khoản?</h2><p class="mute">NVC đối soát tiền và giữ hồ sơ thuế theo luật, rồi xoá tên, số điện thoại, biển số và giấy tờ của bạn. Tài khoản bị khoá khi xoá xong.</p>${why?`<div class="note">${esc(why)} <span>NVC sẽ liên hệ để xử lý.</span></div>`:''}
+    <div class="g3" style="margin-top:12px"><button class="btn2" id="daN">Giữ tài khoản</button><button class="btnx" id="daY">Gửi yêu cầu</button></div>`,r=>{r.querySelector('#daN').onclick=closeSheet;
+    r.querySelector('#daY').onclick=()=>{const A=drivers(),z=A.find(y=>y.id===d.id);z.delReq={t:Date.now()};saveDrivers(A);VC.audit('Tài xế yêu cầu xoá tài khoản',d.id,'','');closeSheet();toast('Đã gửi yêu cầu xoá');app()}});return}
+  if(b.id==='delUn'){const A=drivers(),z=A.find(y=>y.id===d.id);z.delReq=null;saveDrivers(A);toast('Đã rút lại yêu cầu');app();return}
   if(b.id==='mPrint'){VC.printDoc('drvMonthHtml',d,VC.drvMonth(d.id,mk),VC.drvTax(d.id,mk));return}
   if(x.cx){const t=$('cx_'+x.cx),v=t?t.value.trim():'';if(v.length<5){toast('Viết rõ hơn một chút để NVC hiểu');t?.focus();return}VC.claimExplain(x.cx,d.id,v);toast('Đã gửi giải trình cho NVC');app();return}
   if(x.how){howSheet();return}
