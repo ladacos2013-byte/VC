@@ -619,6 +619,12 @@ function sosRow(o,s){if(s<1||s>3)return '';const op=(o.sos||[]).filter(x=>x.st==
 function sosSheet(d,id){const W=['Khách có hành vi nguy hiểm','Tai nạn, va chạm','Khách cần cấp cứu','Lý do khác'];
   sheet(`<h2>Báo khẩn cấp</h2><p class="mute">NVC gọi lại bạn ngay. Nguy hiểm tới tính mạng, gọi <a href="tel:113">113</a> hoặc <a href="tel:115">115</a> trước.</p>${W.map(w=>`<button class="btn2" data-w="${esc(w)}" style="width:100%;margin-top:8px">${esc(w)}</button>`).join('')}`,r=>{
    r.onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;VC.sosAdd(id,'Tài xế',b.dataset.w);closeSheet();toast('Đã báo NVC, giữ máy để NVC gọi lại',4000);app()}})}
+// Nhiều điểm giao: gợi ý thứ tự ngắn nhất, tài xế tự đổi thứ tự, chỉ đường cả tuyến. Khách thấy thứ tự và giờ dự kiến mới.
+function routeBox(o){const seq=VC.seqOf(o),op=VC.routeOpt(o),L=VC.routeLink(o),n1=v=>String(v).replace('.',','),und=seq.filter(k=>!VC.stopDone(o,k));
+  return `<div class="note" id="rt_${esc(o.id)}" style="margin-top:8px"><b>🧭 Thứ tự giao (${o.drops.length} điểm)</b>${(k=>k!=null?` <span class="mute">· khoảng ${n1(k)} km</span>`:'')(VC.routeKm(o,seq))}
+   <ol style="margin:6px 0 0;padding-left:22px">${seq.map((k,pos)=>{const dn=VC.stopDone(o,k),ui=und.indexOf(k);return `<li style="margin:4px 0"><div class="inrow" style="align-items:center;gap:6px"><span style="flex:1;min-width:0">${esc(o.drops[k])}${o.rcv?.[k]?` <span class="mute">· ${esc(o.rcv[k].n)}</span>`:''}${k===0&&o.cod?' <span class="mute">· thu hộ</span>':''}${dn?' <span class="ok">✓</span>':''}</span>${dn?'':`<button class="btn2" style="min-height:40px;min-width:44px;padding:0 8px" data-mv="${esc(o.id)}" data-k="${k}" data-d="-1"${ui<=0?' disabled':''} aria-label="Đưa ${esc(o.drops[k])} lên trước">▲</button><button class="btn2" style="min-height:40px;min-width:44px;padding:0 8px" data-mv="${esc(o.id)}" data-k="${k}" data-d="1"${ui===und.length-1?' disabled':''} aria-label="Đưa ${esc(o.drops[k])} xuống sau">▼</button>`}</div></li>`}).join('')}</ol>
+   ${op&&!op.same&&op.save>=0.1?`<div style="margin-top:8px;padding:8px;border-radius:10px;background:light-dark(#e7f5ff,#0b2a3d)">💡 Gợi ý thứ tự ngắn hơn <b>${n1(op.save)} km</b>: ${op.seq.filter(k=>!VC.stopDone(o,k)).map(k=>esc(o.drops[k])).join(' → ')}<button class="btn1" data-ropt="${esc(o.id)}" style="width:100%;margin-top:6px">Dùng thứ tự này</button></div>`:op?'<div class="mute" style="margin-top:6px;font-size:13px">✓ Đang là thứ tự ngắn nhất.</div>':''}
+   ${L?`<a class="btn2" id="rl_${esc(o.id)}" href="${esc(L)}" target="_blank" rel="noopener" style="width:100%;margin-top:8px">🗺️ Chỉ đường cả tuyến</a>`:''}</div>`}
 function trip(o){
   if(VC.isRide(o))return rideTrip(o);
   const s=stage(o),i=o.drops.length,ok=o.okd||[],nok=o.nok||[],multi=i>1;
@@ -626,7 +632,7 @@ function trip(o){
   const act=s===1?`<input id="pp_${o.id}" class="sr" type="file" accept="image/*" capture="environment" data-pp="${esc(o.id)}"><label for="pp_${o.id}" class="btn2" style="width:100%;cursor:pointer">Chụp ảnh hàng lúc lấy</label>
       ${o.pp?`<div class="thumbs"><img src="${esc(o.pp)}" alt="Ảnh lúc lấy"></div>`:''}${pickupCash(o)}<button class="btn1" data-step="${esc(o.id)}" style="margin-top:8px">${o.cod?'Đã lấy hàng và ứng tiền':'Đã lấy hàng'}</button>`
    :s===2?`<button class="btn1" data-step="${esc(o.id)}">Bắt đầu giao</button>`
-   :`${o.drops.map((a,k)=>`<div class="note"><b>Điểm ${k+1}:</b> ${esc(a)}<br>${o.rcv&&o.rcv[k]?`${esc(o.rcv[k].n)} · <a href="tel:${esc(o.rcv[k].p)}">${esc(showPh(o.rcv[k].p))}</a>`:''}
+   :`${VC.seqOf(o).map((k,pos)=>[o.drops[k],k,pos]).map(([a,k,pos])=>`<div class="note"><b>${multi?`${pos+1}. `:''}Điểm ${k+1}:</b> ${esc(a)}<br>${o.rcv&&o.rcv[k]?`${esc(o.rcv[k].n)} · <a href="tel:${esc(o.rcv[k].p)}">${esc(showPh(o.rcv[k].p))}</a>`:''}
       ${multi&&k===0&&o.cod?(nok[0]?`<div class="mute" style="margin-top:4px">💵 Không thu được ${fmt(o.cod)} thu hộ. Người gửi trả lại bạn khi nhận lại hàng.</div>`:cashBox('in','💵','Thu ở điểm này',o.cod,'Tiền hàng thu hộ bạn đã ứng trước')):''}
       <div style="margin-top:6px">${ok[k]?'<span class="ok">✓ Đã giao, đúng mã</span>':nok[k]?`<span class="c-hold"><b>✗ Không nhận:</b> ${esc(nok[k].why)}</span> <button class="link" data-nokx="${esc(o.id)}" data-k="${k}">Hoàn tác</button>`:`<div class="inrow"><input class="otpin" style="min-height:42px" maxlength="4" inputmode="numeric" placeholder="Mã" id="c_${o.id}_${k}" aria-label="Mã nhận hàng điểm ${k+1}"><button class="btn2" data-chk="${esc(o.id)}" data-k="${k}">Kiểm tra</button></div>`}
       ${ok[k]||nok[k]?'':`<div class="g2" style="margin-top:6px"><a class="btn2" href="${navLink(a)}" target="_blank" rel="noopener">Chỉ đường</a>${multi?`<button class="btnx" data-nok="${esc(o.id)}" data-k="${k}">Không nhận</button>`:''}</div>`}</div></div>`).join('')}
@@ -638,7 +644,7 @@ function trip(o){
       :`<button class="btn1" data-step="${esc(o.id)}" style="margin-top:8px"${left?' disabled':''}>Hoàn tất đơn</button>
       ${left?`<p class="mute" style="margin:6px 0 0">${multi?`Còn ${left} điểm. Hỏi mã 4 số, hoặc bấm "Không nhận" nếu người nhận không lấy hàng.`:'Hỏi người nhận mã 4 số để hoàn tất.'}</p>`:''}`}
       ${multi?'':`<button class="btnx" data-refuse="${esc(o.id)}" style="width:100%;margin-top:10px">Người nhận không nhận hàng</button>`}`;
-  const ret=o.ret&&s===3?retAct(o):null;
+  const ret=o.ret&&s===3?retAct(o):null,rb=multi&&s>=1&&s<4&&!o.ret?routeBox(o):'';
   return `<div class="card"><div class="row" style="flex-wrap:wrap;gap:4px 8px"><h2 style="margin:0">${esc(o.id)}</h2><b class="ok">+${fmt(earn(o))}</b></div>
    <div class="steps">${[1,2,3,4].map(k=>`<span class="${s>=k?'on':''}"></span>`).join('')}</div><b class="stt">${esc(label(o))}</b>${(q=>q?`<div style="margin-top:6px">${q}</div>`:'')(quen(o))}${pickNote(o)}
    <div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">Lấy hàng</small>${esc(o.from)}<br><span class="mute">${esc(o.sn||'')} · ${esc(showPh(o.sp||''))}</span></span><i style="background:#d9480f"></i><span><small class="cap">Giao đến</small>${esc(o.to)}</span></div>
@@ -647,13 +653,17 @@ function trip(o){
    ${o.ret?'':fareNote(o,s)}
    ${o.pics&&o.pics.length?`<div class="thumbs">${o.pics.map((p,k)=>`<img src="${esc(p)}" alt="Ảnh hàng ${k+1}">`).join('')}</div>`:''}
    <div class="g3" style="margin:10px 0">${s===1?`<a class="btn2" href="${navLink(o.from)}" target="_blank" rel="noopener">Chỉ đường</a>`:''}<a class="btn2" href="tel:${esc(o.sp||'')}">Gọi khách</a><button class="btn2" data-chat="${esc(o.id)}">Nhắn${(o.chat||[]).length?' ('+o.chat.length+')':''}</button></div>
-   ${ret||act}${repRow(o,s)}${s===1?`<button class="btnx" data-drop="${esc(o.id)}" style="width:100%;margin-top:10px">Trả đơn</button>`:''}</div>`;
+   ${rb}${ret||act}${repRow(o,s)}${s===1?`<button class="btnx" data-drop="${esc(o.id)}" style="width:100%;margin-top:10px">Trả đơn</button>`:''}</div>`;
 }
 function setOn(v){const a=drivers(),d=a.find(x=>x.id===load(K.dsess,null));if(d){d.on=v;saveDrivers(a)}app()}
 $('onSw').onchange=e=>setOn(e.target.checked);
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;app();scrollTo(0,0)}};
 
 $('main').addEventListener('click',e=>{
+  {const m=e.target.closest('[data-mv],[data-ropt]');if(m){const id=m.dataset.mv||m.dataset.ropt,o=VC.orders().find(z=>z.id===id);if(!o)return;let seq;
+    if(m.dataset.ropt){const op=VC.routeOpt(o);if(!op)return;seq=op.seq}else{seq=VC.seqOf(o);const k=+m.dataset.k,d=+m.dataset.d,und=seq.filter(z=>!VC.stopDone(o,z)),i=und.indexOf(k),j=i+d;if(i<0||j<0||j>=und.length)return;
+      const pi=seq.indexOf(und[i]),pj=seq.indexOf(und[j]);[seq[pi],seq[pj]]=[seq[pj],seq[pi]]}
+    if(VC.setSeq(id,seq)){toast(m.dataset.ropt?'Đã đổi sang thứ tự ngắn nhất. Khách thấy giờ dự kiến mới.':'Đã đổi thứ tự giao');app();setTimeout(()=>document.getElementById('rt_'+id)?.scrollIntoView({block:'nearest'}),0)}return}}
   const b=e.target.closest('button');if(!b)return;const d=meD(),x=b.dataset;
   if(x.t2){tab=x.t2;app();return}
   if(x.sh){const [dt,k]=x.sh.split('|'),on=!((d.shifts||[]).some(s=>s.dt===dt&&s.b===k)),err=VC.shReg(d.id,dt,k,on);toast(err||(on?`Đã đăng ký ca ${k}h ngày ${dt.slice(8)}/${dt.slice(5,7)}`:'Đã huỷ ca'));app();return}

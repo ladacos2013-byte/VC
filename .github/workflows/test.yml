@@ -9,10 +9,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
-          node-version: 20
+          node-version: 22
       - name: Cài Playwright và Chromium
         run: |
           npm i --no-save playwright axe-core
@@ -42,7 +42,7 @@ jobs:
         run: node tests/quality.js
       - name: Lưu ảnh chụp mục lỗi
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: anh-loi-kiem-thu
           path: |

@@ -61,6 +61,7 @@ main{padding:0 16px 40px;margin-top:-40px}
 <main id="m"></main>
 </div>
 <script src="vc-core.js"></script>
+<script src="en.js"></script>
 <script>
 {
 const {$,esc,fmt,load,K,stage,stepName,STEPS,when,showPh,etaNote,b64d}=VC;
@@ -106,6 +107,8 @@ function draw(){
     <div class="big" style="margin-top:4px">${R?'Chuyến':'Đơn'} ${esc(x.id)}</div>
     ${s===-2?`<p class="cx">${R?'Chuyến':'Đơn'} đã bị huỷ${o.cancel?.why?': '+esc(o.cancel.why):''}</p>${o?.pkKeep?`<p class="pkchg">Người đặt huỷ sau khi tài xế ${esc(o.wantN||'')} đã ${o.at?'xác nhận lịch':'nhận'}: NVC giữ ${fmt(o.pkKeep)} phí chọn tài xế bù cho tài xế, phần còn lại đã hoàn cho người đặt.</p>`:''}`:`<ol class="steps">${(R?VC.RSTEPS:STEPS).map((t,i)=>`<li class="${i<s||s===4?'done':i===s?'now':''}">${t}</li>`).join('')}</ol>`}
     ${en&&s!==-2&&!nok&&!okd?`<div class="eta ${en.kind}">${esc(en.txt)}</div>`:''}
+    ${(E=>{if(!E||s<1||s>=4||nok||okd)return '';const me=E.find(z=>z.k===d);if(!me||!me.t)return '';const bf=E.filter(z=>z.i<me.i&&!z.done).length;
+      return `<div class="eta" id="stopPos" style="font-size:15px;font-weight:600">📍 Bạn là điểm giao thứ ${me.i+1}/${E.length}${bf?` (còn ${bf} điểm trước bạn)`:''} · dự kiến khoảng ${new Date(me.t).toTimeString().slice(0,5)}</div>`})(o&&!R&&(o.drops||[]).length>1?VC.stopEta(o):null)}
     ${o&&o.arr&&s>=1&&s!==-2?(()=>{const w=VC.waitFee(o,Date.now()),hm=new Date(o.arr).toTimeString().slice(0,5);return `<p class="pkchg">📍 Tài xế đã đến ${R?'điểm đón':'điểm lấy hàng'} lúc ${hm}${o.wait?(w.fee?` · Phí chờ ${w.m} phút: ${fmt(w.fee)}`:' · Không tính phí chờ'):s===1?(w.fee?` · Đã chờ ${w.used} phút, phí chờ hiện ${fmt(w.fee)}`:` · Miễn phí chờ ${w.free} phút đầu`):''}</p>`})():''}</div>
    ${nok?`<div class="card"><p style="margin:0">Tài xế ghi nhận bạn <b>không nhận hàng</b>: ${esc(nok.why||'')}. Gói hàng được mang về trả ${esc(x.sn||'người gửi')}. Cần nhận lại hàng, bạn hãy liên hệ người gửi.</p></div>`:''}
    ${!R&&s!==-2&&!(s===4||okd)&&!nok&&x.otp?`<div class="card" style="text-align:center"><h2>Mã nhận hàng của bạn</h2><div class="otp">${esc(x.otp)}</div><p class="mute" style="margin:0">Đọc mã này cho tài xế <b>khi đã nhận đủ hàng</b>. Không đọc mã qua điện thoại cho người lạ.</p></div>`:''}
@@ -119,6 +122,7 @@ function draw(){
 }
 draw();setInterval(draw,2000);addEventListener('storage',draw);
 }
+VCEN.start();
 </script>
 </body>
 </html>

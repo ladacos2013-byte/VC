@@ -192,6 +192,12 @@
     "thap": 3.5,
     "toiThieu": 3
   },
+  "giuChan": {
+    "ngayVang": 30,
+    "giamVang": 30000,
+    "sinhNhat": 50000,
+    "hanNgay": 14
+  },
   "chonTaiXe": {
     "phi": 500000,
     "tuKm": 50,
