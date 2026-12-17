@@ -376,6 +376,7 @@ function pickCard(d,all){const p=VC.drvProfile(d,all),n1=x=>String(x).replace('.
     <div><b>${d.yr?Y-d.yr+' năm':'–'}</b><small>${d.yr?'lái xe từ '+d.yr:'chưa có năm lái xe'}</small></div><div><b>${p.trips}</b><small>chuyến · ${p.far} chuyến xa</small></div>
     <div><b>${p.warm}</b><small>lần khen nhiệt tình</small></div><div><b>${A.length}</b><small>lần khách chọn bạn · ${C.length} nhận${miss?` · <span style="color:var(--red,#c42b1c);font-weight:700">${miss} không nhận</span>`:''}</small></div></div>
    <div class="row" style="margin-top:10px"><span class="mute">⭐ Khách chọn riêng chấm</span><b style="white-space:nowrap">${RV.length?`<span style="color:#f5a623">★ ${rv.toFixed(1).replace('.',',')}</span> (${RV.length})`:'Chưa có'}</b></div>
+   ${d.pkWarn&&!(RV.length>=2&&rv>=4.8)?`<div class="note" style="margin:8px 0 0">⚠️ NVC nhắc ${esc(when(d.pkWarn.t))}: ${esc(d.pkWarn.msg)}</div>`:''}
    ${RV.length>=2&&rv>=4.8?`<div style="margin-top:4px"><span class="tag pk">🏅 Đánh giá cao</span> <span class="mute" style="font-size:13px">khách thấy huy hiệu này trên thẻ của bạn</span></div>`:`<p class="mute" style="margin:2px 0 0;font-size:13px">Khách khác thấy dòng này trên thẻ của bạn khi chọn tài xế. Đạt ★ 4,8 trở lên từ 2 đánh giá khách chọn riêng để có huy hiệu 🏅 Đánh giá cao.</p>`}
    ${p.top.length?`<div style="margin-top:8px">${p.top.map(([t,c])=>`<span class="tg">${esc(t)} · ${c}</span>`).join('')}</div>`:''}
    ${inc?`<div class="row" style="margin-top:10px"><span class="mute">Thu nhập từ phí khách chọn bạn</span><b class="ok" style="white-space:nowrap">+${fmt(inc)}</b></div>`:''}
@@ -628,7 +629,7 @@ let last='';
 // ====== Thông báo cho tài xế ======
 // Lưu trên máy: vc_drv_inbox_<id> (danh sách), vc_drv_ev_<id> (những gì đã báo)
 const ibK=id=>'vc_drv_inbox_'+id,evK=id=>'vc_drv_ev_'+id;
-function nkind(ti){return /huỷ|sao\.|từ chối|giữ nguyên/i.test(ti)?['⚠️','#d9480f']:/tin nhắn/i.test(ti)?['💬','#7048e8']:/khen|gỡ|★/i.test(ti)?['⭐','#e8a400']:/tiền|xác nhận|nộp|trả bạn/i.test(ti)?['💰','#2f9e44']:/đơn mới|chuyến chở khách mới/i.test(ti)?['🆕','#0078d4']:['🚚','#0078d4']}
+function nkind(ti){return /huỷ|sao\.|từ chối|giữ nguyên|nhắc/i.test(ti)?['⚠️','#d9480f']:/tin nhắn/i.test(ti)?['💬','#7048e8']:/khen|gỡ|★/i.test(ti)?['⭐','#e8a400']:/tiền|xác nhận|nộp|trả bạn/i.test(ti)?['💰','#2f9e44']:/đơn mới|chuyến chở khách mới/i.test(ti)?['🆕','#0078d4']:['🚚','#0078d4']}
 let actx=null;
 function beep(){if(settings().sound===false)return;try{actx=actx||new AudioContext();const g=actx.createGain(),o=actx.createOscillator();o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.15)}catch(e){}}
 function goTo(go){if(!go)return;if(go.startsWith('chat:')){tab='run';app();chat(go.slice(5));return}tab=go;app();scrollTo(0,0)}
@@ -660,6 +661,8 @@ function dwatch(){const d=meD();if(!d)return;const all=VC.orders(),first=!localS
   // Đơn mới đúng loại xe, khi đang nhận đơn
   if(d.on)for(const o of all.filter(o=>o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0&&VC.canSee(d,o)&&!skip.has(o.id)))
     once('p'+o.id,1,()=>dnotify(d,o.want===d.id&&VC.wantLeft(o)>0?`⭐ Khách chọn bạn cho ${VC.isRide(o)?'chuyến':'đơn'} xa +${fmt(earn(o))}`:VC.isRide(o)?`Có chuyến chở khách mới +${fmt(earn(o))}`:`Có đơn mới +${fmt(earn(o))}`,`${o.from} → ${o.to} · ${String(o.km).replace('.',',')} km`,'new'));
+  // NVC nhắc giữ chất lượng cho khách chọn riêng
+  if(d.pkWarn)once('pw',d.pkWarn.t,()=>dnotify(d,'NVC nhắc: giữ chất lượng cho khách chọn bạn',d.pkWarn.msg,'me'));
   for(const o of all.filter(o=>o.dId===d.id)){
     // Khách nhắn tin
     const cm=(o.chat||[]).filter(m=>m.f==='c').length;
