@@ -208,6 +208,18 @@ label.addBtn{display:grid;place-items:center;cursor:pointer}
 .svc .si{flex:none;width:46px;height:46px;border-radius:14px;background:var(--brand2);display:grid;place-items:center;font-size:25px}
 .svc b{display:block;font-size:18px;font-weight:800;line-height:1.2}.svc small{display:block;font-size:12px;color:var(--mute);line-height:1.3;margin-top:2px}
 .svc button.on{border-color:var(--brand);background:var(--brand2)}.svc button.on .si{background:var(--brand)}
+.svc button{position:relative}
+.svc button[data-svc=ride]{background:linear-gradient(135deg,#6d28d9,#9b6bff);color:#fff;border-color:transparent}
+.svc button[data-svc=ride] small{color:#ffffffe0}.svc button[data-svc=ride] .si{background:#ffffff2e}
+.svc button[data-svc=ride].on{border-color:#fff;box-shadow:0 0 0 3px #6d28d9,0 8px 26px rgb(109 40 217/.45)}.svc button[data-svc=ride].on .si{background:#ffffff40}
+.svc .new{position:absolute;top:-9px;right:12px;background:#ffb300;color:#2b1a00;font-size:11px;font-weight:800;letter-spacing:.3px;padding:2px 9px;border-radius:99px;box-shadow:0 2px 6px rgb(0 0 0/.2)}
+.rq{background:light-dark(#f4efff,#221a40);border:1.5px solid light-dark(#d9c9ff,#45337a);border-radius:18px;padding:14px 14px 12px;margin-bottom:16px}
+.rqh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.rqh b{font-size:18px;font-weight:800;color:light-dark(#5b21b6,#c4b5fd)}
+.rqh span{font-size:13px;color:var(--mute)}
+.rqv{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 2px;scrollbar-width:none}.rqv::-webkit-scrollbar{display:none}
+.rqv button{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:84px;padding:10px 8px;border-radius:14px;border:1.5px solid light-dark(#e3d8ff,#45337a);background:var(--card);color:var(--ink);font:inherit}
+.rqv i{font-style:normal;font-size:28px;line-height:1.1}.rqv b{font-size:14px;font-weight:700;white-space:nowrap}.rqv small{font-size:12px;color:light-dark(#6d28d9,#c4b5fd);font-weight:700;white-space:nowrap}
+.rqv button:active{transform:scale(.97)}
 #vBook.ride .goods,#vBook:not(.ride) .rideonly{display:none!important}
 .pax{display:flex;align-items:center;gap:12px}
 .pax button{width:52px;height:52px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);font-size:26px;font-weight:700;color:var(--acc)}
@@ -299,8 +311,9 @@ details p{margin:0 0 8px;color:var(--mute)}
 <section id="vBook">
   <div class="svc" id="svc" role="tablist" aria-label="Chọn dịch vụ">
     <button class="on" data-svc="goods" role="tab" aria-selected="true"><span class="si" aria-hidden="true">📦</span><span><b>Giao hàng</b><small>Xe máy, van, xe tải</small></span></button>
-    <button data-svc="ride" role="tab" aria-selected="false"><span class="si" aria-hidden="true">🚗</span><span><b>Đi xe</b><small>Xe máy, ô tô 4 – 29 chỗ</small></span></button>
+    <button data-svc="ride" role="tab" aria-selected="false"><span class="new">MỚI</span><span class="si" aria-hidden="true">🚗</span><span><b>Đi xe</b><small>Xe máy, ô tô 4 – 29 chỗ</small></span></button>
   </div>
+  <div class="rq goods" id="rideQ"><div class="rqh"><b>🚗 Đặt xe đi lại</b><span>Giá chốt trước · có mã lên xe</span></div><div class="rqv" id="rqv"></div></div>
   <div class="card" id="addrCard">
     <h2 class="st"><span class="goods">Lấy hàng và giao đến</span><span class="rideonly">Đón và đến</span></h2>
     <div class="addr">
@@ -1537,6 +1550,9 @@ addEventListener('storage',e=>{
 
 // ====== Chọn dịch vụ: Giao hàng / Đi xe ======
 function setMode(m){st.mode=m;document.querySelectorAll('#mode .chip').forEach(c=>c.classList.toggle('on',c.dataset.m===m))}
+// Dải xe chở khách ở trang chủ (chế độ giao hàng): bấm là chuyển sang Đi xe với xe đó
+const RQI={xm:'🛵',c4:'🚗',c5:'🚙',c16:'🚐',c29:'🚌'},RQN={xm:'Xe máy',c4:'4 chỗ',c5:'5 chỗ',c16:'16 chỗ',c29:'29 chỗ'};
+function rqRender(){$('rqv').innerHTML=Object.entries(DX().xe).map(([id,x])=>`<button data-rv="${id}"><i aria-hidden="true">${RQI[id]||'🚗'}</i><b>${RQN[id]||esc(x.ten)}</b><small>từ ${fmt(x.giaMoCua)}</small></button>`).join('')}
 function setSvc(s){
   if(st.svc!==s){st.vk[st.svc]=st.veh;st.svc=s;st.opt={};st.veh=st.vk[s]||(s==='ride'?'c4':st.veh);st.auto=s==='ride'?!st.vk.ride:st.auto}
   save('vc_svc',s);$('vBook').classList.toggle('ride',s==='ride');VEH=s==='ride'?VEHR:VEHG;
@@ -1633,8 +1649,10 @@ if(settings().lang==='en'){
 
 // ====== Khởi động ======
 $('from').value='Chợ Bến Thành, Quận 1';$('to').value='Landmark 81, Bình Thạnh';$('what').value='Tài liệu';
-applyCfg();setSvc(st.svc);refreshAll();watch();
-fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.xe){CFG=j;const v=$('bv').value;applyCfg();$('bv').value=v;stopsRender();render()}}).catch(()=>{});
+applyCfg();rqRender();setSvc(st.svc);refreshAll();watch();
+$('rqv').addEventListener('click',e=>{const b=e.target.closest('[data-rv]');if(!b)return;setSvc('ride');const id=b.dataset.rv,v=VEHR.find(x=>x.id===id);
+  if(v&&!rideFit(v))st.pax=Math.min(st.pax,v.cap);st.veh=id;st.auto=false;render();$('addrCard').scrollIntoView({block:'start',behavior:'smooth'})});
+fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.xe){CFG=j;const v=$('bv').value;applyCfg();rqRender();$('bv').value=v;stopsRender();render()}}).catch(()=>{});
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 }
 </script>
