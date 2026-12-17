@@ -162,7 +162,7 @@ details summary{cursor:pointer;color:var(--brand);font-weight:600;margin-top:8px
 </head>
 <body>
 <header>
-  <div class="logo"><span><b title="NVC · Người vận chuyển">NVC</b></span><span style="display:flex;gap:6px"><button class="lo bellb hide" id="bell" aria-label="Thông báo" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg><span class="hide" id="bellN"></span></button><a class="lo" href="index.html" style="text-decoration:none;display:grid;place-items:center">← Về app</a><button class="lo hide" id="logout">Khoá trang</button></span></div>
+  <div class="logo"><span><b title="NVC · Người vận chuyển">NVC</b></span><span style="display:flex;gap:6px;align-items:center"><span id="whoAmI" class="hide" style="color:#fff;font-size:13px;font-weight:600"></span><button class="lo bellb hide" id="bell" aria-label="Thông báo" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg><span class="hide" id="bellN"></span></button><a class="lo" href="index.html" style="text-decoration:none;display:grid;place-items:center">← Về app</a><button class="lo hide" id="logout">Khoá trang</button></span></div>
   <div class="thx">Cảm ơn bạn đã sử dụng dịch vụ của NGƯỜI VẬN CHUYỂN</div>
   <h1 id="hT">Trang quản lý</h1>
   <p id="hP">Đăng nhập để tiếp tục.</p>
@@ -241,6 +241,7 @@ const groups=()=>[
   {t:'Hội viên NVC (gói tháng)',h:'Khách mua gói 30 ngày bằng Ví NVC, được giảm % cước mỗi đơn (có mức tối đa một đơn). Gói tự gia hạn nếu ví đủ tiền, nhắc trước 3 ngày.',f:[['hoiVien.gia','Giá gói 30 ngày (đ)'],['hoiVien.giamPhanTram','Giảm mỗi đơn (%)'],['hoiVien.giamToiDa','Giảm tối đa một đơn (đ)']]},
   {t:'Chất lượng tài xế',h:'Tài xế trả lại đơn đã nhận: từ số lần "nhắc" trong 7 ngày thì nhắc, từ số lần "khoá" thì tạm khoá nhận đơn. Khách bị từ số tài xế này báo thì quản trị được cảnh báo.',f:[['chatLuong.huyNhac','Trả đơn: nhắc từ (lần / 7 ngày)'],['chatLuong.huyKhoa','Trả đơn: tạm khoá từ (lần / 7 ngày)'],['chatLuong.khoaGio','Thời gian tạm khoá (giờ)'],['chatLuong.baoKhach','Cảnh báo khách bị báo từ (tài xế)']]},
   {t:'Bồi thường hàng',h:'Khách gửi yêu cầu trong số ngày sau khi giao. Đơn có bảo hiểm bồi thường tối đa giá trị đã mua bảo hiểm; không mua thì tối đa mức dưới đây. Tài xế có lỗi chịu phần trăm số tiền bồi thường.',f:[['boiThuong.toiDa','Không mua bảo hiểm: tối đa (đ)'],['boiThuong.ngay','Gửi yêu cầu trong (ngày)'],['boiThuong.taiXePhanTram','Tài xế có lỗi chịu (%)']]},
+  {t:'Giữ chân khách',h:'Khách đã từng đặt nhưng vắng số ngày dưới đây tự nhận mã QUAYLAI; khách khai ngày sinh nhận mã SINHNHAT đúng ngày sinh nhật. Mã dùng được trong số ngày hạn. Đặt 0 để tắt.',f:[['giuChan.ngayVang','Khách vắng từ (ngày)'],['giuChan.giamVang','Mã quay lại giảm (đ)'],['giuChan.sinhNhat','Quà sinh nhật giảm (đ)'],['giuChan.hanNgay','Mã dùng trong (ngày)']]},
   {t:'Ca trực tài xế',h:'Các khung ca trong ngày (giờ đầu-giờ cuối, cách nhau dấu phẩy) và các ca cao điểm. Tài xế đăng ký ca cao điểm và chạy xong đủ số chuyến trong ca thì được thưởng, cộng vào bảng kê tuần. "Đơn mỗi tài xế" dùng để tính số tài xế cần cho mỗi ca.',f:[['caTruc.khung','Các khung ca','t'],['caTruc.caoDiem','Ca cao điểm','t'],['caTruc.thuong','Thưởng mỗi ca cao điểm (đ)'],['caTruc.soChuyen','Số chuyến tối thiểu trong ca'],['caTruc.donMoiTaiXe','Số đơn một tài xế chạy mỗi ca']]},
   {t:'Đánh giá khách hàng',h:'Tài xế chấm khách 1–5 sao sau chuyến; tài xế khác thấy điểm này trước khi nhận đơn. Khách có điểm trung bình dưới mức dưới đây (tính từ số lượt chấm tối thiểu) thì quản trị được báo.',f:[['danhGiaKhach.thap','Điểm thấp: dưới (sao)'],['danhGiaKhach.toiThieu','Tính từ số lượt chấm']]},
   {t:'Giờ cao điểm',h:'Cước tăng thêm trong hai khung giờ này.',f:[['gioCaoDiem.tangPhanTram','Tăng thêm (%)'],['gioCaoDiem.sangTu','Sáng từ (giờ)'],['gioCaoDiem.sangDen','Sáng đến (giờ)'],['gioCaoDiem.chieuTu','Chiều từ (giờ)'],['gioCaoDiem.chieuDen','Chiều đến (giờ)']]},
@@ -394,12 +395,20 @@ async function recRead(R){
 // Gộp với thông tin cũ khi người dùng để trống câu trả lời / số bí mật
 function recMerge(x){const R=x._old;delete x._old;if(R){if(!x.ah){x.ah=R.ah;x.as=R.as||R.s}if(!x.ph){x.ph=R.ph;x.ps=R.ps||R.s}}
   if(!x.as)x.as=x.s;if(!x.ps)x.ps=x.s;delete x.s;return x}
+// ===== Phân quyền: chủ tài khoản thấy mọi tab; nhân viên chỉ thấy các tab của vai trò. Nhân viên lưu trong vc_admin.staff =====
+const ROLES={owner:{n:'Chủ',tabs:null},kt:{n:'Kế toán',tabs:['dash','drv','cus','rep','log'],d:'Đối soát tiền tài xế, công nợ doanh nghiệp, hoá đơn VAT, báo cáo'},
+  cs:{n:'Chăm sóc khách',tabs:['dash','ord','cus','tk'],d:'Khiếu nại, bồi thường, SOS, khách hàng, đơn hàng'},dp:{n:'Điều phối',tabs:['dash','ord','drv','rep'],d:'Đơn hàng, gán tài xế, tài xế, ca trực'}};
+const whoA=()=>{try{return JSON.parse(sessionStorage.getItem('vc_adm_who')||'null')}catch(e){return null}};
+const setWho=w=>sessionStorage.setItem('vc_adm_who',JSON.stringify(w));
+const myRole=()=>{const w=whoA();if(!w||w.id==='owner')return 'owner';const x=(load('vc_admin',null)?.staff||[]).find(z=>z.id===w.id);return x&&!x.off&&ROLES[x.role]?x.role:null};
+const can=t=>{const r=myRole();return r==='owner'||!!(r&&ROLES[r].tabs.includes(t))};
 function gate(){
   const A=load('vc_admin',null);
   $('gate').classList.remove('hide');$('tabs').classList.add('hide');$('logout').classList.add('hide');$('bell').classList.add('hide');$('ibox')?.remove();document.querySelectorAll('main').forEach(m=>m.classList.add('hide'));
   $('hT').textContent='Trang quản lý';$('hP').textContent=A?'Nhập mật khẩu quản trị.':'Lần đầu dùng: tạo tài khoản quản trị cho máy này.';
   const lm=lockMin();
   $('gate').innerHTML=`<div class="card"><h2>${A?'Đăng nhập quản trị':'Tạo tài khoản quản trị'}</h2>
+   ${A&&(A.staff||[]).length?`<label for="pu" style="margin-top:10px">Tên đăng nhập nhân viên</label><input id="pu" autocomplete="username" autocapitalize="none" placeholder="Để trống nếu là chủ tài khoản">`:''}
    ${pwf('pw','Mật khẩu',A?'current-password':'new-password')}
    ${A?'':pwf('pw2','Nhập lại mật khẩu','new-password')}
    ${A?'':`<h3 style="margin:18px 0 0">Thông tin lấy lại mật khẩu</h3><p class="small" style="margin:4px 0 0">Dùng khi quên mật khẩu. Ghi nhớ hoặc cất ở nơi an toàn.</p>${recForm(null)}`}
@@ -412,8 +421,13 @@ function gate(){
       const r=await recRead(null);if(r.err){$('pe').textContent=r.err;return}
       const S=salt0();save('vc_admin',{salt:S,h:await hash(p,S),rec:recMerge(r.rec)})}
     else{const m=lockMin();if(m){$('pe').textContent=`Nhập sai quá nhiều lần. Thử lại sau ${m} phút.`;return}
+      const un=($('pu')?.value||'').trim().toLowerCase();
+      if(un){const x=(A.staff||[]).find(z=>z.u===un);
+        if(!x||await hash(p,x.salt)!==x.h){$('pe').textContent=fail()?'Nhập sai quá nhiều lần. Thử lại sau 5 phút.':'Tên đăng nhập hoặc mật khẩu chưa đúng.';return}
+        if(x.off){$('pe').textContent='Tài khoản này đang bị khoá. Liên hệ chủ tài khoản quản trị.';return}
+        passOk();setWho({id:x.id,n:x.n,role:x.role,rn:ROLES[x.role].n});VC.audit('Nhân viên đăng nhập',`${x.n} (${x.u})`,'',ROLES[x.role].n);sessionStorage.setItem('vc_adm_ok','1');open();return}
       if(await hash(p,A.salt)!==A.h){$('pe').textContent=fail()?'Nhập sai quá nhiều lần. Thử lại sau 5 phút.':'Mật khẩu chưa đúng.';return}passOk()}
-    sessionStorage.setItem('vc_adm_ok','1');open()};
+    setWho({id:'owner',n:'Chủ tài khoản',role:'owner',rn:'Chủ'});sessionStorage.setItem('vc_adm_ok','1');open()};
   $('pgo').onclick=go;$('gate').onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')go()};
 }
 // ===== Quên mật khẩu: phải qua đủ 4 bước theo thứ tự; sai 1 bước là làm lại từ bước 1 =====
@@ -471,8 +485,8 @@ function secPage(){const P=$('pSec');if(P.dataset.on)return;P.dataset.on='1';con
     <div class="err" id="se1"></div><button class="btn b1" id="sgo1" style="margin-top:12px">Đổi mật khẩu</button></div>
    <div class="card"><h2>Thông tin lấy lại mật khẩu</h2><p class="small" style="margin:0">Dùng khi quên mật khẩu: câu hỏi bí mật, số bí mật, mã qua số điện thoại hoặc email.</p>${recForm(R)}
     ${pwf('scur2','Mật khẩu hiện tại (để xác nhận)','current-password')}
-    <div class="err" id="se2"></div><button class="btn b1" id="sgo2" style="margin-top:12px">Lưu thông tin lấy lại</button></div>`;
-  recWire();
+    <div class="err" id="se2"></div><button class="btn b1" id="sgo2" style="margin-top:12px">Lưu thông tin lấy lại</button></div>${staffCard(A)}`;
+  recWire();staffWire();
   const chk=async(id,er)=>{const A=load('vc_admin',null);if(lockMin()){$(er).textContent='Nhập sai quá nhiều lần. Thử lại sau vài phút.';return null}
     if(await hash($(id).value,A.salt)!==A.h){$(er).textContent=fail()?'Nhập sai quá nhiều lần. Thử lại sau 5 phút.':'Mật khẩu hiện tại chưa đúng.';return null}passOk();return A};
   $('sgo1').onclick=async()=>{$('se1').textContent='';const A=await chk('scur','se1');if(!A)return;const e=pwBad($('snew').value,$('snew2').value);if(e){$('se1').textContent=e;return}
@@ -480,12 +494,36 @@ function secPage(){const P=$('pSec');if(P.dataset.on)return;P.dataset.on='1';con
   $('sgo2').onclick=async()=>{$('se2').textContent='';const A=await chk('scur2','se2');if(!A)return;const r=await recRead(A.rec||null);if(r.err){$('se2').textContent=r.err;return}
     save('vc_admin',{...A,rec:recMerge(r.rec)});VC.audit('Sửa thông tin lấy lại mật khẩu','Tài khoản quản trị','','Đã lưu');toast('Đã lưu thông tin lấy lại mật khẩu');P.dataset.on='';draw()};
 }
+function staffCard(A){const L=(A&&A.staff)||[];
+  return `<div class="card" id="staff"><h2>👥 Tài khoản nhân viên</h2><p class="hint">Mỗi người một tài khoản để nhật ký ghi đúng ai làm gì. Nhân viên đăng nhập bằng tên đăng nhập và mật khẩu riêng, chỉ thấy các tab của vai trò. Tab Bảng giá, Khuyến mãi, Sao lưu và Bảo mật chỉ chủ tài khoản dùng được.</p>
+   <div class="scroll"><table class="tbl"><thead><tr><th>Vai trò</th><th>Xem được</th></tr></thead><tbody>${Object.entries(ROLES).filter(([k])=>k!=='owner').map(([k,r])=>`<tr><td><b>${esc(r.n)}</b></td><td class="small">${esc(r.d)} · tab ${r.tabs.map(t=>esc(TT[t][0])).join(', ')}</td></tr>`).join('')}</tbody></table></div>
+   ${L.length?`<div class="scroll" style="margin-top:10px"><table class="tbl"><thead><tr><th>Nhân viên</th><th>Tên đăng nhập</th><th>Vai trò</th><th>Trạng thái</th><th></th></tr></thead><tbody>${L.map(x=>`<tr><td><b>${esc(x.n)}</b></td><td>${esc(x.u)}</td><td>${esc(ROLES[x.role].n)}</td><td><span class="pill ${x.off?'bad':'ok'}">${x.off?'Đã khoá':'Đang dùng'}</span></td>
+     <td><div class="chips"><button class="btn b2 sm" data-stpw="${esc(x.id)}">Đặt lại mật khẩu</button><button class="btn ${x.off?'b2':'b3'} sm" data-stoff="${esc(x.id)}">${x.off?'Mở khoá':'Khoá'}</button><button class="btn b3 sm" data-stdel="${esc(x.id)}">Xoá</button></div></td></tr>`).join('')}</tbody></table></div>`:'<p class="small">Chưa có nhân viên nào.</p>'}
+   <h3 style="margin:16px 0 0;font-size:16px">Thêm nhân viên</h3><div class="grid">
+    <div><label for="stN">Họ tên</label><input id="stN" autocomplete="off"></div><div><label for="stU">Tên đăng nhập</label><input id="stU" autocomplete="off" autocapitalize="none" placeholder="vd: lan.ketoan"></div>
+    <div><label for="stR">Vai trò</label><select id="stR">${Object.entries(ROLES).filter(([k])=>k!=='owner').map(([k,r])=>`<option value="${k}">${esc(r.n)}</option>`).join('')}</select></div>
+    <div>${pwf('stP','Mật khẩu ban đầu','new-password')}</div></div><div class="err" id="stE"></div><button class="btn b1" id="stGo" style="margin-top:10px">Thêm nhân viên</button></div>`}
+function staffWire(){const P=$('pSec'),re=()=>{P.dataset.on='';secPage()},upd=fn=>{const A=load('vc_admin',null);A.staff=A.staff||[];const r=fn(A);save('vc_admin',A);return r};
+  $('stGo').onclick=async()=>{const n=$('stN').value.trim(),u=$('stU').value.trim().toLowerCase(),r=$('stR').value,pw=$('stP').value,E=$('stE');
+    if(n.length<2){E.textContent='Nhập họ tên nhân viên.';return}if(!/^[a-z0-9._]{3,20}$/.test(u)){E.textContent='Tên đăng nhập 3–20 ký tự: chữ không dấu, số, dấu chấm hoặc gạch dưới.';return}
+    if((load('vc_admin',null).staff||[]).some(x=>x.u===u)){E.textContent='Tên đăng nhập đã có người dùng.';return}const e=pwBad(pw,pw);if(e){E.textContent=e;return}
+    const S=salt0(),h=await hash(pw,S);upd(A=>A.staff.push({id:'NV'+Date.now().toString(36),n,u,role:r,salt:S,h,t:Date.now()}));VC.audit('Thêm nhân viên quản trị',`${n} (${u})`,'',ROLES[r].n);toast('Đã thêm '+n);re()};
+  P.querySelectorAll('[data-stoff],[data-stdel],[data-stpw]').forEach(b=>b.onclick=async()=>{const id=b.dataset.stoff||b.dataset.stdel||b.dataset.stpw,x=(load('vc_admin',null).staff||[]).find(z=>z.id===id);if(!x)return;
+    if(b.dataset.stoff){upd(A=>{const z=A.staff.find(q=>q.id===id);z.off=!z.off});VC.audit(x.off?'Mở khoá nhân viên':'Khoá nhân viên',`${x.n} (${x.u})`,x.off?'Đã khoá':'Đang dùng',x.off?'Đang dùng':'Đã khoá');re();return}
+    if(b.dataset.stdel){if(!confirm(`Xoá tài khoản nhân viên ${x.n}? Nhật ký cũ vẫn giữ tên người này.`))return;upd(A=>{A.staff=A.staff.filter(q=>q.id!==id)});VC.audit('Xoá nhân viên',`${x.n} (${x.u})`,ROLES[x.role].n,'Đã xoá');re();return}
+    const pw=prompt(`Mật khẩu mới cho ${x.n} (ít nhất 6 ký tự):`,'');if(pw==null)return;if(pw.length<6){toast('Mật khẩu ít nhất 6 ký tự');return}
+    const S=salt0(),h=await hash(pw,S);upd(A=>{const z=A.staff.find(q=>q.id===id);z.salt=S;z.h=h});VC.audit('Đặt lại mật khẩu nhân viên',`${x.n} (${x.u})`,'','Đã đặt lại');toast('Đã đặt mật khẩu mới cho '+x.n)})}
 function open(){
+  if(!whoA())setWho({id:'owner',n:'Chủ tài khoản',role:'owner',rn:'Chủ'});
+  if(!myRole()){sessionStorage.removeItem('vc_adm_ok');sessionStorage.removeItem('vc_adm_who');gate();$('pe').textContent='Tài khoản nhân viên đã bị khoá hoặc xoá.';return}
+  document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.classList.toggle('hide',!can(b.dataset.tab)));
+  {const w=whoA(),r=myRole();$('whoAmI').textContent=r==='owner'?'Chủ tài khoản':`${w.n} · ${ROLES[r].n}`;$('whoAmI').classList.remove('hide')}
+  if(!can(tab))tab=Object.keys(PAGES).find(can)||'dash';
   $('gate').classList.add('hide');$('tabs').classList.remove('hide');$('logout').classList.remove('hide');$('pSec').dataset.on='';
-  if(!load('vc_admin',null)?.rec){tab='sec';setTimeout(()=>toast('Hãy cài cách lấy lại mật khẩu quản trị'),300)}show(tab);$('bell').classList.remove('hide');bellBadge();
+  if(myRole()==='owner'&&!load('vc_admin',null)?.rec){tab='sec';setTimeout(()=>toast('Hãy cài cách lấy lại mật khẩu quản trị'),300)}show(tab);$('bell').classList.remove('hide');bellBadge();
   setTimeout(()=>{if(typeof awatch==='function')awatch()},0); // bắt đầu theo dõi ngay sau khi đăng nhập, không chờ lượt quét 2 giây
 }
-$('logout').onclick=()=>{sessionStorage.removeItem('vc_adm_ok');gate()};
+$('logout').onclick=()=>{sessionStorage.removeItem('vc_adm_ok');sessionStorage.removeItem('vc_adm_who');$('whoAmI').classList.add('hide');gate()};
 
 // ===== Chuyển tab =====
 const TT={log:['Nhật ký thao tác','Ai đã làm gì, lúc nào, giá trị trước và sau. Dùng để đối soát khi có tranh chấp.'],dash:['Tổng quan','Số liệu từ dữ liệu trên trình duyệt này (bản chạy thử chưa có máy chủ).'],ord:['Đơn hàng','Theo dõi, gán tài xế, huỷ đơn.'],drv:['Tài xế','Thêm, khoá tài xế, xem thu nhập và đánh giá.'],
@@ -580,9 +618,12 @@ function repPage(){const R=repData(),cr=R.O.length?Math.round(R.cx.length/R.O.le
        <div class="kpi"><p>Hội viên NVC</p><b>${U.filter(u=>VC.memOn(u)).length} người</b><span class="small">thu ${fmt(U.reduce((s,u)=>s+((u.mem&&u.mem.pays)||[]).filter(x=>x.t>=Date.now()-30*864e5).reduce((a,x)=>a+x.a,0),0))} · giảm ${fmt(R.done.reduce((s,o)=>s+(o.memD||0),0))} trong 30 ngày</span>${(()=>{const fee=U.reduce((s,u)=>s+((u.mem&&u.mem.pays)||[]).filter(x=>x.t>=Date.now()-30*864e5).reduce((a,x)=>a+x.a,0),0),dc=R.done.reduce((s,o)=>s+(o.memD||0),0);return fee||dc?`<span class="small" style="font-weight:700;color:${fee>=dc?'var(--ok,#137333)':'#c42b1c'}">${fee>=dc?'Lãi '+fmt(fee-dc):'Lỗ '+fmt(dc-fee)}</span>`:''})()}</div>
        <div class="kpi"><p>Giới thiệu bạn bè</p><b>${RP.length} / ${RF.length}</b><span class="small">bạn mới đã xong đơn đầu · đã thưởng ${fmt(ra)}</span></div></div></div>`})()}
    <div class="card"><h2>Tài xế nổi bật</h2>${R.drv.length?`<div class="scroll"><table class="tbl"><thead><tr><th>Tài xế</th><th class="r">Chuyến xong</th><th class="r">Điểm sao</th><th class="r">Doanh thu</th></tr></thead><tbody>${R.drv.map(r=>`<tr><td><b>${esc(r.n)}</b> <span class="small">${esc(r.id)}</span></td><td class="r">${r.t}</td><td class="r">${r.rate?'★ '+String(r.rate).replace('.',','):'–'}</td><td class="r">${fmt(r.v)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small">Chưa có.</p>'}</div>
-   ${heatCard()}
+   ${heatCard()}${retCard()}
    <div class="ctip hide" id="rtip" role="status"></div>`}
 const DOW=['T2','T3','T4','T5','T6','T7','CN'],h1=x=>String(Math.round(x*10)/10).replace('.',',');
+function retCard(){const R=VC.retainStats(Date.now()-30*864e5),G=VC.EX.giuChan,row=(t,x)=>`<tr><td><b>${t}</b><div class="small">Mã ${x.code}</div></td><td class="r">${x.sent}</td><td class="r">${x.used}</td><td class="r">${x.sent?Math.round(x.used/x.sent*100):0}%</td><td class="r">${fmt(x.disc)}</td><td class="r">${fmt(x.rev)}</td></tr>`;
+  return `<div class="card" id="retc"><h2>Giữ chân khách (30 ngày)</h2><p class="hint">Khách vắng ${G.ngayVang} ngày tự nhận mã QUAYLAI giảm ${fmt(G.giamVang)}; đúng ngày sinh nhận mã SINHNHAT giảm ${fmt(G.sinhNhat)}. Mã dùng trong ${G.hanNgay} ngày. Sửa ở Bảng giá › Giữ chân khách.</p>
+   <div class="scroll"><table class="tbl"><thead><tr><th>Chương trình</th><th class="r">Đã gửi mã</th><th class="r">Khách quay lại đặt</th><th class="r">Tỉ lệ</th><th class="r">NVC giảm</th><th class="r">Doanh thu đơn đó</th></tr></thead><tbody>${row('Khách lâu không đặt',R.back)}${row('Sinh nhật',R.bday)}</tbody></table></div></div>`}
 function heatCard(){const D=VC.demand(VC.orders()),mx=D.max||1,H=[...Array(24).keys()],hot=[];D.M.forEach((r,w)=>r.forEach((v,h)=>{if(v>0)hot.push({w,h,v})}));hot.sort((a,b)=>b.v-a.v);
   const sum=hot.length?'Đông nhất: '+hot.slice(0,3).map(x=>`${DOW[x.w]} ${x.h}–${x.h+1}h (${h1(x.v)} đơn/tuần)`).join(', '):'Chưa có đơn trong 4 tuần qua';
   return `<div class="card" id="heat"><h2>Nhu cầu theo giờ trong tuần</h2><p class="hint">Số đơn trung bình mỗi tuần theo thứ và giờ đặt, tính trên 4 tuần gần nhất. Màu càng đậm càng nhiều đơn. Dùng để chọn ca cao điểm và thưởng ca ở Bảng giá › Ca trực tài xế.</p>
@@ -625,6 +666,7 @@ $('pRep').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   const r=g.getBoundingClientRect();t.textContent=g.dataset.tip;t.classList.remove('hide');t.style.left=Math.min(innerWidth-t.offsetWidth-8,Math.max(8,r.left+r.width/2-t.offsetWidth/2))+'px';t.style.top=(r.top+scrollY-t.offsetHeight-8)+'px'}));
 $('pRep').addEventListener('pointerleave',()=>$('rtip')?.classList.add('hide'));
 function show(t){
+  if(!can(t)){toast('Vai trò của bạn không xem được mục này');t=Object.keys(PAGES).find(can)||'dash'}
   tab=t;document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===t);b.setAttribute('aria-selected',b.dataset.tab===t)});
   for(const [k,id] of Object.entries(PAGES))$(id).classList.toggle('hide',k!==t);
   $('hT').textContent=TT[t][0];$('hP').textContent=TT[t][1];

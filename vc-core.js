@@ -111,7 +111,7 @@ const PK={phi:500000,tuKm:PICK_KM,giuPhut:PICK_MIN,mocSao:4.8,mocDanhGia:2,hoaHo
 function setPick(c){if(c&&typeof c==='object')for(const k in PK)if(typeof c[k]==='number'&&isFinite(c[k]))PK[k]=c[k];try{dispatchEvent(new Event('vc-pick'))}catch(e){}}
 const pickCfg=()=>({...PK});
 // Phụ phí ban đêm / ngày lễ (gia-cuoc.json › phuPhi), phí chờ (› phiCho), thưởng tuần cho tài xế (› thuongTuan)
-const EX={phuPhi:{demPhanTram:20,demTu:22,demDen:5,lePhanTram:30,ngayLe:'01-01, 04-30, 05-01, 09-02'},phiCho:{mienPhut:10,moiPhut:5,xeMay:3000,xeKhac:5000},thuongTuan:{moc1:30,thuong1:300000,moc2:50,thuong2:600000},gioVang:{phanTram:10,toiDa:20000,khung:'13-16, 20-22'},gioiThieu:{thuong:30000},chatLuong:{huyNhac:2,huyKhoa:4,khoaGio:24,baoKhach:2},boiThuong:{toiDa:1000000,ngay:7,taiXePhanTram:30},hoiVien:{gia:99000,giamPhanTram:10,giamToiDa:20000},caTruc:{khung:'6-10, 10-14, 14-18, 18-22',caoDiem:'10-14, 18-22',thuong:40000,soChuyen:2,donMoiTaiXe:3},danhGiaKhach:{thap:3.5,toiThieu:3}};
+const EX={phuPhi:{demPhanTram:20,demTu:22,demDen:5,lePhanTram:30,ngayLe:'01-01, 04-30, 05-01, 09-02'},phiCho:{mienPhut:10,moiPhut:5,xeMay:3000,xeKhac:5000},thuongTuan:{moc1:30,thuong1:300000,moc2:50,thuong2:600000},gioVang:{phanTram:10,toiDa:20000,khung:'13-16, 20-22'},gioiThieu:{thuong:30000},chatLuong:{huyNhac:2,huyKhoa:4,khoaGio:24,baoKhach:2},boiThuong:{toiDa:1000000,ngay:7,taiXePhanTram:30},hoiVien:{gia:99000,giamPhanTram:10,giamToiDa:20000},caTruc:{khung:'6-10, 10-14, 14-18, 18-22',caoDiem:'10-14, 18-22',thuong:40000,soChuyen:2,donMoiTaiXe:3},danhGiaKhach:{thap:3.5,toiThieu:3},giuChan:{ngayVang:30,giamVang:30000,sinhNhat:50000,hanNgay:14}};
 function setEx(j){if(!j)return;for(const k in EX)if(j[k]&&typeof j[k]==='object')for(const f in EX[k]){const v=j[k][f];if(typeof v===typeof EX[k][f]&&(typeof v!=='number'||isFinite(v)))EX[k][f]=v}try{dispatchEvent(new Event('vc-ex'))}catch(e){}}
 const exCfg=()=>structuredClone(EX);
 try{fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j){setPick(j.chonTaiXe);setEx(j)}}).catch(()=>{})}catch(e){}
@@ -272,9 +272,48 @@ function custRate(id,star,tags){let ok=false;star=Math.max(1,Math.min(5,Math.rou
 // ---- Nhật ký quản trị: vc_audit = [{t, who, k (việc), obj (đối tượng), b (trước), a (sau), x (ghi chú)}], mới nhất trước, giữ 2000 dòng.
 // Không nằm trong bản sao lưu nên khôi phục dữ liệu không xoá được nhật ký.
 const AUD='vc_audit';
+// Người làm: nhân viên đang đăng nhập (sessionStorage vc_adm_who) hoặc email chủ tài khoản quản trị
 function audit(k,obj,b,a,x){const L=load(AUD,[]),R=(load('vc_admin',null)||{}).rec,s=v=>v==null?'':typeof v==='object'?JSON.stringify(v):String(v);
-  const r={t:Date.now(),who:(R&&R.email)||'Quản trị',k,obj:s(obj),b:s(b),a:s(a),x:s(x)};save(AUD,[r,...L].slice(0,2000));return r}
+  let W=null;try{W=JSON.parse(sessionStorage.getItem('vc_adm_who')||'null')}catch(e){}
+  const r={t:Date.now(),who:W&&W.id!=='owner'?`${W.n} (${W.rn})`:(R&&R.email)||'Quản trị',k,obj:s(obj),b:s(b),a:s(a),x:s(x)};save(AUD,[r,...L].slice(0,2000));return r}
 const auditLog=()=>load(AUD,[]);
+// ---- Giữ chân khách (› giuChan): khách vắng ngayVang ngày được mã QUAYLAI; đúng ngày sinh (u.dob 'YYYY-MM-DD') được mã SINHNHAT. Mã dùng trong hanNgay ngày.
+const RET_CODES={QUAYLAI:'back',SINHNHAT:'bday'};
+function retainSweep(now){now=now||Date.now();const G=EX.giuChan,U=users(),O=orders(),td=new Date(now),md=pad(td.getMonth()+1)+'-'+pad(td.getDate()),yr=td.getFullYear(),to=dKey(now+G.hanNgay*864e5);let ch=0;
+  for(const u of Object.values(U)){const ib=(ti,b)=>{u.inbox=[{t:now,ti,b,rd:false},...(u.inbox||[])]},give=(code,v,kind,d)=>{u.vouchers=[...(u.vouchers||[]).filter(x=>!(x.code===code&&!x.used)),{code,t:'amt',v,min:0,to,kind,sent:now,d}]};
+    const last=O.filter(o=>o.uid===u.ph&&!o.cancel).reduce((m,o)=>Math.max(m,o.t),0);
+    if(G.ngayVang>0&&G.giamVang>0&&last&&now-last>=G.ngayVang*864e5&&!(u.backT>last)){u.backT=now;ch++;
+      give('QUAYLAI',G.giamVang,'back',`Lâu rồi chưa gặp bạn: giảm ${fmt(G.giamVang)} cho đơn tiếp theo, dùng tới ${to.slice(8)}/${to.slice(5,7)}`);
+      ib(`Tặng bạn mã QUAYLAI giảm ${fmt(G.giamVang)}`,`Đã ${Math.floor((now-last)/864e5)} ngày bạn chưa đặt NVC. Nhập mã QUAYLAI khi đặt đơn, dùng tới ${to.slice(8)}/${to.slice(5,7)}.`)}
+    if(G.sinhNhat>0&&u.dob&&String(u.dob).slice(5)===md&&u.bdayY!==yr){u.bdayY=yr;ch++;
+      give('SINHNHAT',G.sinhNhat,'bday',`Quà sinh nhật NVC: giảm ${fmt(G.sinhNhat)}, dùng tới ${to.slice(8)}/${to.slice(5,7)}`);
+      ib('🎂 Chúc mừng sinh nhật!',`NVC tặng bạn mã SINHNHAT giảm ${fmt(G.sinhNhat)}, dùng tới ${to.slice(8)}/${to.slice(5,7)}.`)}}
+  if(ch)save(K.users,U);return ch}
+// Hiệu quả giữ chân trong [from, now): số mã đã gửi, số đơn dùng mã, tiền NVC giảm, doanh thu đơn đó (đơn chưa huỷ)
+function retainStats(from,list){const U=Object.values(users()),O=(list||orders()).filter(o=>!o.cancel&&o.t>=from),R={};
+  for(const [c,k] of Object.entries(RET_CODES)){const sent=U.reduce((n,u)=>n+(u.vouchers||[]).filter(v=>v.kind===k&&v.sent>=from).length,0),use=O.filter(o=>o.promo===c);
+    R[k]={code:c,sent,used:use.length,disc:use.reduce((s,o)=>s+(o.disc||0),0),rev:use.reduce((s,o)=>s+o.total,0)}}
+  return R}
+// ---- Thứ tự điểm giao: o.gp = [[lat,lng] điểm lấy, điểm giao 1..n] lưu lúc đặt; o.seq = thứ tự giao (chỉ số trong o.drops)
+const hav=(a,b)=>{const r=x=>x*Math.PI/180,dl=r(b[0]-a[0]),dg=r(b[1]-a[1]),h=Math.sin(dl/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dg/2)**2;return 2*6371*Math.asin(Math.sqrt(h))*1.35};
+const geoOk=o=>!!o&&Array.isArray(o.gp)&&o.gp.length===(o.drops||[]).length+1&&o.gp.every(p=>Array.isArray(p)&&isFinite(p[0])&&isFinite(p[1]));
+const seqOf=o=>{const n=((o&&o.drops)||[]).length,s=o&&o.seq;return Array.isArray(s)&&s.length===n&&[...s].sort((a,b)=>a-b).every((v,i)=>v===i)?s.slice():[...Array(n).keys()]};
+const stopDone=(o,k)=>!!((o.okd||[])[k]||(o.nok||[])[k]);
+function routeKm(o,seq){if(!geoOk(o))return null;let d=0,p=o.gp[0];for(const k of seq){d+=hav(p,o.gp[k+1]);p=o.gp[k+1]}return round1(d)}
+// Thứ tự ngắn nhất cho các điểm chưa giao (điểm đã giao giữ nguyên ở đầu). Tối đa 7 điểm còn lại thì thử mọi cách, nhiều hơn thì chọn điểm gần nhất kế tiếp.
+function routeOpt(o){if(!geoOk(o)||o.drops.length<2)return null;const cur=seqOf(o),pre=cur.filter(k=>stopDone(o,k)),rest=cur.filter(k=>!stopDone(o,k));if(rest.length<2)return null;let best=null;
+  const tryS=s=>{const d=routeKm(o,s);if(!best||d<best.km-1e-9)best={seq:s.slice(),km:d}};
+  if(rest.length<=7){const perm=(a,l)=>{if(l===a.length){tryS([...pre,...a]);return}for(let i=l;i<a.length;i++){[a[l],a[i]]=[a[i],a[l]];perm(a,l+1);[a[l],a[i]]=[a[i],a[l]]}};perm(rest.slice(),0)}
+  else{const L=rest.slice(),S=[];let p=pre.length?o.gp[pre[pre.length-1]+1]:o.gp[0];while(L.length){L.sort((a,b)=>hav(p,o.gp[a+1])-hav(p,o.gp[b+1]));const k=L.shift();S.push(k);p=o.gp[k+1]}tryS([...pre,...S])}
+  const ck=routeKm(o,cur);return {...best,cur:ck,save:round1(ck-best.km),same:best.seq.join()===cur.join()}}
+function setSeq(id,seq){let ok=false;updOrder(id,o=>{const n=(o.drops||[]).length;if(Array.isArray(seq)&&seq.length===n&&[...seq].sort((a,b)=>a-b).every((v,i)=>v===i)){o.seq=seq.slice();ok=true}});return ok}
+// Giờ dự kiến tới từng điểm theo thứ tự giao: xe máy 25 km/giờ, xe khác 20 km/giờ, 5 phút mỗi điểm; chưa bắt đầu giao thì cộng 20 phút lấy hàng.
+function stopEta(o,now){now=now||Date.now();if(!o||(o.drops||[]).length<2)return null;const s=stage(o),seq=seqOf(o),v=o.vid==='bike'?25:20,g=geoOk(o);
+  const dn=seq.filter(k=>stopDone(o,k));let p=g?(dn.length&&s>=3?o.gp[dn[dn.length-1]+1]:o.gp[0]):null,t=s>=3?now:Math.max(now,o.at||0)+20*60000;
+  return seq.map((k,i)=>{const done=stopDone(o,k);let tk=null;if(!done){t+=g?hav(p,o.gp[k+1])/v*3600e3:15*60000;if(g)p=o.gp[k+1];tk=t;t+=5*60000}return {k,i,a:o.drops[k],done,ok:!!(o.okd||[])[k],t:tk}})}
+// Link chỉ đường cả tuyến (Google Maps): từ điểm lấy (nếu chưa lấy hàng) qua các điểm chưa giao theo thứ tự
+function routeLink(o){const s=stage(o),L=seqOf(o).filter(k=>!stopDone(o,k)).map(k=>o.drops[k]);if(!L.length)return '';const e=encodeURIComponent,dst=L.pop();
+  return `https://www.google.com/maps/dir/?api=1${s<2?'&origin='+e(o.from):''}&destination=${e(dst)}${L.length?'&waypoints='+e(L.join('|')):''}&travelmode=driving`}
 const auditCsv=L=>{const q=v=>{const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
   return '\ufeff'+[['Thời gian','Người làm','Việc','Đối tượng','Trước','Sau','Ghi chú']].concat(L.map(r=>[when(r.t),r.who,r.k,r.obj,r.b,r.a,r.x])).map(r=>r.map(q).join(',')).join('\n')};
 // Điểm khách chọn riêng chấm tài xế id: chỉ chuyến khách chọn đúng tài xế đó và tài xế đó chạy; bỏ đánh giá đã gỡ. r làm tròn 1 chữ số trước khi so mốc.
@@ -418,7 +457,7 @@ function b64e(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).re
 function b64d(s){try{return JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){return null}}
 function trackLink(o,i){
   const snap={id:o.id,t:o.t,kind:o.kind||'',pax:o.pax||0,from:o.from,a:(o.drops||[o.to])[i],rn:o.rcv?.[i]?.n||'',sn:o.sn||'',veh:o.veh,eta:o.eta||0,otp:isRide(o)?'':o.otp?.[i]||'',cod:i===0?o.cod||0:0,fee:i===0&&o.pay==='Người nhận trả'?o.total:0,drv:o.drv?[o.drv[0],o.drv[1],o.drv[2]]:null};
-  return new URL(`track.html?id=${encodeURIComponent(o.id)}&d=${i}#${b64e(snap)}`,location.href).href;
+  return new URL(`track.html?id=${encodeURIComponent(o.id)}&d=${i}${settings().lang==='en'?'&lang=en':''}#${b64e(snap)}`,location.href).href;
 }
 
 // Khuyến mãi mẫu
@@ -495,6 +534,6 @@ function devName(){const u=navigator.userAgent;
   const br=/Edg\//.test(u)?'Edge':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'Trình duyệt';
   return os+' · '+br}
 
-return {SH_DAYS,shBlocks,shPeak,dKey,shT,shTrips,shState,shBonus,shReg,demand,blockDemand,coverage,CR_TAGS,custScore,custRate,custRateOpen,AUD,audit,auditLog,auditCsv,tour,drvLog,qLocked,qScore,blkOf,repCust,repN,claimCap,claimOpen,claimDone,memOn,memDisc,memBuy,memSweep,offRanges,offOf,offDisc,refSweep,DOCS,DOC_WARN,docState,docBlocked,docTxt,docReq,docOk,sosAdd,sosDone,rideNeed,rideLate,bizOf,mKey,bizOrders,bizMonths,bizCsv,STORE_MAX,ARCH,storeUse,archive,archiveOld,EX,setEx,exCfg,holidays,surOf,waitFee,waitClose,waitRate,bonusFor,bonusNext,pickCancel,pkKeepShare,areasOf,areaHit,weekOf,weekTxt,weekStmt,stmtCsv,pickRfd,tripsWith,pickDiscFor,pickHoldMin,drvReviews,pickRefund,pickClash,setPick,pickCfg,pickRv,pickHiTxt,pickCut,pickPaid,pickShare,repeatN,PICK_WHY,pickAgain,PICK_FEE0,PICK_LINE,pickMiss,pickSweep,get PICK_KM(){return PK.tuKm},get PICK_MIN(){return PK.giuPhut},PICK_SORT,drvProfile,pickList,wantLeft,canSee,RSTEPS,isRide,RIDE_VEH,VEHN,canTake,LATE_MIN,LATE_GIFT,doneAt,etaNote,etaBig,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
+return {SH_DAYS,shBlocks,shPeak,dKey,shT,shTrips,shState,shBonus,shReg,demand,blockDemand,coverage,CR_TAGS,custScore,custRate,custRateOpen,AUD,audit,auditLog,auditCsv,tour,RET_CODES,retainSweep,retainStats,hav,geoOk,seqOf,stopDone,routeKm,routeOpt,setSeq,stopEta,routeLink,drvLog,qLocked,qScore,blkOf,repCust,repN,claimCap,claimOpen,claimDone,memOn,memDisc,memBuy,memSweep,offRanges,offOf,offDisc,refSweep,DOCS,DOC_WARN,docState,docBlocked,docTxt,docReq,docOk,sosAdd,sosDone,rideNeed,rideLate,bizOf,mKey,bizOrders,bizMonths,bizCsv,STORE_MAX,ARCH,storeUse,archive,archiveOld,EX,setEx,exCfg,holidays,surOf,waitFee,waitClose,waitRate,bonusFor,bonusNext,pickCancel,pkKeepShare,areasOf,areaHit,weekOf,weekTxt,weekStmt,stmtCsv,pickRfd,tripsWith,pickDiscFor,pickHoldMin,drvReviews,pickRefund,pickClash,setPick,pickCfg,pickRv,pickHiTxt,pickCut,pickPaid,pickShare,repeatN,PICK_WHY,pickAgain,PICK_FEE0,PICK_LINE,pickMiss,pickSweep,get PICK_KM(){return PK.tuKm},get PICK_MIN(){return PK.giuPhut},PICK_SORT,drvProfile,pickList,wantLeft,canSee,RSTEPS,isRide,RIDE_VEH,VEHN,canTake,LATE_MIN,LATE_GIFT,doneAt,etaNote,etaBig,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
   drivers,saveDrivers,drvStats,earn,retFeeOf,delivered,codBack,CASH_PAY,isCash,money,drvDone,ledger,addSettle,setSettle,CTY0,qrPay,promos,savePromos,findPromo,promoDisc,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
 })();
