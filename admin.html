@@ -219,6 +219,7 @@ details summary{cursor:pointer;color:var(--brand);font-weight:600;margin-top:8px
 </main>
 
 <script src="vc-core.js"></script>
+<script src="vc-ops.js"></script>
 <script>
 // Sửa bảng giá cước (chạy khi mở tab Bảng giá)
 // Giá đi xe mặc định (khi gia-cuoc.json chưa có mục diXe)
@@ -253,6 +254,7 @@ const groups=()=>[
   {t:'Giữ chân khách',h:'Khách đã từng đặt nhưng vắng số ngày dưới đây tự nhận mã QUAYLAI; khách khai ngày sinh nhận mã SINHNHAT đúng ngày sinh nhật. Mã dùng được trong số ngày hạn. Đặt 0 để tắt.',f:[['giuChan.ngayVang','Khách vắng từ (ngày)'],['giuChan.giamVang','Mã quay lại giảm (đ)'],['giuChan.sinhNhat','Quà sinh nhật giảm (đ)'],['giuChan.hanNgay','Mã dùng trong (ngày)']]},
   {t:'Đơn định kỳ, điều phối, công nợ',h:'Đơn định kỳ: app tạo đơn trước giờ lấy số tiếng dưới đây, giờ hẹn giao bằng giờ lấy cộng số phút. Điều phối: đơn chờ tài xế quá số phút thì lên bảng điều phối, còn dưới số phút tới giờ hẹn thì báo sắp trễ; tài xế đang chạy được gợi ý đơn dọc đường nếu đi thêm không quá số km. Công nợ: nhắc doanh nghiệp trước hạn ngày 10 số ngày.',f:[['dinhKy.taoTruocGio','Tạo đơn định kỳ trước (giờ)'],['dinhKy.phutGiao','Hẹn giao sau giờ lấy (phút)'],['dieuPhoi.choPhut','Đơn chờ tài xế quá (phút)'],['dieuPhoi.sapTrePhut','Báo sắp trễ khi còn (phút)'],['dieuPhoi.themKmToiDa','Đơn dọc đường đi thêm tối đa (km)'],['congNo.nhacTruocNgay','Nhắc công nợ trước hạn (ngày)']]},
   {t:'Thuế tạm tính của tài xế',h:'Dùng cho bảng kê thu nhập tháng của tài xế và file thuế ở tab Báo cáo. Thu nhập của tài xế từ đầu năm vượt ngưỡng thì tạm tính thuế GTGT và TNCN theo tỉ lệ dưới đây. Kiểm tra lại với quy định thuế hiện hành trước khi dùng.',f:[['thue.gtgtPhanTram','Thuế GTGT (%)'],['thue.tncnPhanTram','Thuế TNCN (%)'],['thue.nguongNam','Ngưỡng thu nhập năm (đ)'],['thue.canhBaoPhanTram','Nhắc tài xế khi đạt (% ngưỡng)']]},
+  {t:'Thời hạn lưu trữ dữ liệu',h:'App tự dọn theo các mốc dưới đây (0 = tắt). Ảnh hàng và tin nhắn của đơn đã xong bị xoá sau số tháng; đơn quá số năm chỉ còn quận/thành phố và số tiền; khách không dùng app trong số tháng thì được nhắc trước, đến hạn thì ẩn thông tin như khi tự xoá tài khoản. Xem và chạy ở tab Sao lưu.',f:[['luuTru.anhThang','Giữ ảnh và tin nhắn (tháng)'],['luuTru.chungTuNam','Giữ chứng từ đầy đủ (năm)'],['luuTru.ngungThang','Khách ngưng dùng (tháng)'],['luuTru.nhacNgay','Nhắc khách trước (ngày)']]},
   {t:'Ca trực tài xế',h:'Các khung ca trong ngày (giờ đầu-giờ cuối, cách nhau dấu phẩy) và các ca cao điểm. Tài xế đăng ký ca cao điểm và chạy xong đủ số chuyến trong ca thì được thưởng, cộng vào bảng kê tuần. "Đơn mỗi tài xế" dùng để tính số tài xế cần cho mỗi ca.',f:[['caTruc.khung','Các khung ca','t'],['caTruc.caoDiem','Ca cao điểm','t'],['caTruc.thuong','Thưởng mỗi ca cao điểm (đ)'],['caTruc.soChuyen','Số chuyến tối thiểu trong ca'],['caTruc.donMoiTaiXe','Số đơn một tài xế chạy mỗi ca']]},
   {t:'Đánh giá khách hàng',h:'Tài xế chấm khách 1–5 sao sau chuyến; tài xế khác thấy điểm này trước khi nhận đơn. Khách có điểm trung bình dưới mức dưới đây (tính từ số lượt chấm tối thiểu) thì quản trị được báo.',f:[['danhGiaKhach.thap','Điểm thấp: dưới (sao)'],['danhGiaKhach.toiThieu','Tính từ số lượt chấm']]},
   {t:'Giờ cao điểm',h:'Cước tăng thêm trong hai khung giờ này.',f:[['gioCaoDiem.tangPhanTram','Tăng thêm (%)'],['gioCaoDiem.sangTu','Sáng từ (giờ)'],['gioCaoDiem.sangDen','Sáng đến (giờ)'],['gioCaoDiem.chieuTu','Chiều từ (giờ)'],['gioCaoDiem.chieuDen','Chiều đến (giờ)']]},
@@ -551,6 +553,14 @@ const kb=b=>b>=1048576?String(Math.round(b/104857.6)/10).replace('.',',')+' MB':
 function bkDump(){const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(bkKey(k))data[k]=localStorage.getItem(k)}return {app:'NVC',v:1,t:Date.now(),data}}
 function bkCount(data){const j=k=>{try{return JSON.parse(data[k]||'null')}catch(e){return null}};return {o:(j(K.orders)||[]).length,u:Object.keys(j(K.users)||{}).length,d:(j(K.drivers)||[]).length,p:(j(K.promos)||[]).length,t:(j(K.tickets)||[]).length}}
 let bkFile=null;
+// Thời hạn lưu trữ: xem trước số mục sẽ dọn và chạy ngay (app cũng tự chạy mỗi ngày một lần khi mở trang quản lý)
+function keepCard(){const C=VC.EX.luuTru,P=VC.retPlan(),L=load('vc_ret_last',0),off=v=>v>0?'':' (đang tắt)';
+  return `<div class="card" id="retCard"><h2>🗂️ Thời hạn lưu trữ dữ liệu</h2><p class="hint">Sửa các mốc ở tab Bảng giá › Thời hạn lưu trữ dữ liệu. App tự dọn mỗi ngày một lần khi mở trang này; mỗi lần dọn đều ghi vào Nhật ký.</p>
+   <div class="kpis" style="margin:10px 0"><div class="kpi"><p>Xoá ảnh, tin nhắn</p><b>${P.media}</b><span class="small">đơn xong quá ${C.anhThang} tháng${off(C.anhThang)}</span></div>
+    <div class="kpi"><p>Ẩn thông tin đơn cũ</p><b>${P.old}</b><span class="small">quá ${C.chungTuNam} năm${off(C.chungTuNam)}</span></div>
+    <div class="kpi"><p>Nhắc khách ngưng dùng</p><b>${P.warn.length}</b><span class="small">${C.ngungThang} tháng không dùng${off(C.ngungThang)}</span></div>
+    <div class="kpi"><p>Ẩn thông tin khách</p><b>${P.gone.length}</b><span class="small">${P.keep.length?P.keep.length+' khách còn ví, đơn hoặc công nợ nên giữ lại':'đã nhắc đủ '+C.nhacNgay+' ngày'}</span></div></div>
+   <button class="btn b1" id="retGo">Dọn ngay</button> <span class="small">${L?'Lần dọn gần nhất '+when(L):'Chưa dọn lần nào'}</span></div>`}
 function bakPage(){const n=bkDays(),c=bkCount(bkDump().data);
   $('pBak').innerHTML=`<div class="card"><h2>💾 Tải bản sao lưu</h2><p class="hint">Bản chạy thử chưa có máy chủ: mọi đơn, khách, tài xế nằm trong bộ nhớ trình duyệt này. Xoá dữ liệu trình duyệt hoặc đổi máy là mất hết, nên tải bản sao lưu về máy ít nhất mỗi tuần. File không gồm mật khẩu quản trị.</p>
    <div class="kpis" style="margin:10px 0"><div class="kpi"><p>Đơn hàng</p><b>${c.o}</b></div><div class="kpi"><p>Khách hàng</p><b>${c.u}</b></div><div class="kpi"><p>Tài xế</p><b>${c.d}</b></div><div class="kpi"><p>Lần sao lưu gần nhất</p><b style="font-size:20px">${n===Infinity?'Chưa có':n===0?'Hôm nay':n+' ngày trước'}</b>${n>=7&&c.o?'<span class="small" style="color:var(--po)">Nên sao lưu ngay</span>':''}</div></div>
@@ -566,10 +576,12 @@ function bakPage(){const n=bkDays(),c=bkCount(bkDump().data);
      ${fresh?'':'<p class="small" style="color:#b45309;font-weight:700">Cần tải bản sao lưu hôm nay trước khi gom.</p>'}
      <button class="btn b3" id="arGo"${el.length&&fresh?'':' disabled'}>Gom ${el.length} đơn cũ</button>
      ${A.n||A.c?`<div class="tk" style="margin-top:10px"><b>Đã gom từ trước: ${A.n} đơn xong, ${A.c} đơn huỷ</b><div class="small">Doanh thu ${fmt(A.v)} · từ ${esc(day(A.from))} đến ${esc(day(A.to))} · ${(A.runs||[]).length} lần gom</div></div>`:''}</div>`})()}
+   ${keepCard()}
    <div class="card"><h2>♻️ Khôi phục từ file sao lưu</h2><p class="hint">Dữ liệu hiện tại trên trình duyệt này sẽ bị thay bằng dữ liệu trong file. Nên tải bản sao lưu hiện tại trước khi khôi phục.</p>
    <label for="bkIn">Chọn file sao lưu NVC (.json)</label><input type="file" id="bkIn" accept="application/json,.json">
    <div id="bkPrev" style="margin-top:10px"></div></div>`;
   $('arM').onchange=e=>{arM=+e.target.value;bakPage()};
+  $('retGo').onclick=()=>{const r=VC.retSweep(Date.now(),'Chạy tay bởi quản trị');save('vc_ret_last',Date.now());toast(r.media+r.old+r.warn+r.gone?`Đã dọn: ${r.media} đơn xoá ảnh, tin nhắn · ${r.old} đơn cũ ẩn thông tin · nhắc ${r.warn} khách · ẩn ${r.gone} khách`:'Không có gì cần dọn',4000);bakPage()};
   $('arGo').onclick=()=>{if(bkDays()!==0){toast('Tải bản sao lưu trước');return}if(!confirm(`Gom đơn cũ hơn ${arM} tháng thành số tổng và xoá chi tiết các đơn đó khỏi trình duyệt này?`))return;const n=VC.archiveOld(arM);if(n)VC.audit('Gom đơn cũ',`Đơn xong / huỷ cũ hơn ${arM} tháng`,`${n} đơn chi tiết`,'Số tổng theo ngày');toast(`Đã gom ${n} đơn cũ`);draw()};
   $('bkDl').onclick=()=>{const j=bkDump(),d=new Date(),u=URL.createObjectURL(new Blob([JSON.stringify(j)],{type:'application/json'})),a=document.createElement('a');
     a.href=u;a.download=`nvc-sao-luu-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);
@@ -1156,6 +1168,7 @@ function awatch(){if(!sessionStorage.getItem('vc_adm_ok'))return;
     const lt=VC.rideLate(o);if(lt)once('lt'+o.id,1,()=>anotify(`Chuyến ${o.id} đi lâu bất thường`,`Đã đi ${lt.m} phút, dự kiến ${lt.need} phút. Gọi hỏi thăm khách.`,'dash'));
     if(o.vat&&!o.vat.done)once('vat'+o.id,1,()=>anotify(`Yêu cầu hoá đơn VAT · đơn ${o.id}`,`${o.vat.name} · MST ${o.vat.mst}`,'cus'))}
   VC.claimSweep();
+  if(load('vc_ret_day','')!==VC.dKey(now)){save('vc_ret_day',VC.dKey(now));const r=VC.retSweep(now);save('vc_ret_last',now);if(r.warn||r.gone)anotify('Đã dọn dữ liệu theo thời hạn lưu trữ',`Nhắc ${r.warn} khách lâu không dùng · ẩn thông tin ${r.gone} khách · ${r.media+r.old} đơn cũ.`,'bak')}
   for(const o of VC.orders())if(VC.claimLate(o.claim))once('cll'+o.id+'_'+(o.claim.add||[]).length+(o.claim.ap?'a':''),1,()=>anotify(`Khiếu nại bồi thường đơn ${o.id} quá hạn xử lý`,`Khách đã chờ ${VC.claimAge(o.claim)} ngày làm việc. Xử lý ở tab Khiếu nại.`,'tk'));
   for(const d of drivers())if(d.delReq&&!d.del)once('dl'+d.id+d.delReq.t,1,()=>anotify(`Tài xế ${d.n} xin xoá tài khoản`,`Đối soát rồi xử lý ở tab Tài xế.`,'drv'));
   for(const d of drivers())if(d.mst&&d.mstSt!=='ok')once('mst'+d.id+d.mst,1,()=>anotify(`Tài xế ${d.n} khai mã số thuế`,`MST ${d.mst}. Duyệt ở tab Báo cáo › Thu nhập và thuế.`,'rep'));

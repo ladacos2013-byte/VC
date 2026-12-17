@@ -173,6 +173,7 @@ details.how summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;
 .inbox.new{background:var(--brand2)}.inbox.new b{font-weight:800}
 .inbox .nw{display:inline-block;font-size:11px;font-weight:800;color:#fff;background:#e5341b;border-radius:99px;padding:1px 7px;margin-left:6px;vertical-align:2px}
 </style>
+<link rel="manifest" href="manifest-driver.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
 <body>
 <div class="app">
@@ -192,6 +193,8 @@ details.how summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;
 <div class="sheet hide" id="sheet"><div class="bg" id="shBg"></div><div class="in" role="dialog" aria-modal="true"><button class="x" id="shX" aria-label="Đóng">×</button><div id="shBody"></div></div></div>
 
 <script src="vc-core.js"></script>
+<script src="vc-ops.js"></script>
+<script src="vc-pwa.js"></script>
 <script>
 {
 const {$,esc,fmt,load,save,K,FEE,stage,when,day,label,showPh,normPh,validPh,updOrder,drivers,saveDrivers,drvStats,earn,shrink,toast,otp6,applyTheme,settings,money,isCash,ledger,addSettle,qrPay,doneAt}=VC;
@@ -213,8 +216,10 @@ function goalCard(d){const g=d.goal||500000,e=todayEarn(d.id),p=Math.min(100,Mat
 // Chỉ đường: có toạ độ (khách ghim trên bản đồ hoặc tìm được địa chỉ) thì dẫn tới đúng điểm, không thì tìm theo địa chỉ
 const navLink=(a,p)=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(p&&isFinite(p[0])&&isFinite(p[1])?p[0]+','+p[1]:a);
 
-function sheet(h,bind){$('shBody').innerHTML=h;$('sheet').classList.remove('hide');bind&&bind($('shBody'))}
-function closeSheet(){$('sheet').classList.add('hide');chatId=null}
+let shRel=null;
+function sheet(h,bind){if(shRel){shRel();shRel=null}$('shBody').innerHTML=h;$('sheet').classList.remove('hide');bind&&bind($('shBody'));shRel=VC.trap($('sheet').querySelector('[role=dialog]'))}
+function closeSheet(){if($('sheet').classList.contains('hide'))return;$('sheet').classList.add('hide');chatId=null;if(shRel){const r=shRel;shRel=null;r()}}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').classList.contains('hide'))closeSheet()});
 $('shBg').onclick=closeSheet;$('shX').onclick=closeSheet;
 
 // ---- Đăng nhập tài xế
@@ -301,6 +306,7 @@ function app(){
      ${reviews(d,mine)}
      ${notiCard()}
      <div class="card"><a class="btn2" href="tel:19000000" style="width:100%">Gọi tổng đài tài xế (số mẫu)</a><a class="btn2" href="index.html" style="width:100%;margin-top:8px">Mở app khách</a></div>
+     ${VC.pwa&&VC.pwa.install.can()?'<div class="card"><button class="btn1" id="instB" style="width:100%">📲 Cài app tài xế lên màn hình chính</button><p class="mute" style="font-size:13px;margin:6px 0 0">Mở nhanh hơn, chạy cả khi mạng yếu.</p></div>':''}
      <div class="card"><h2>Dữ liệu của bạn</h2><p class="mute" style="font-size:13px;margin:0 0 8px">Tải hồ sơ và lịch sử chuyến ở dạng tệp JSON. Xoá tài khoản cần NVC xử lý vì còn đối soát và hồ sơ thuế.</p>
 ${d.delNo&&!d.delReq?`<div class="note" style="margin-bottom:8px">NVC chưa xoá tài khoản: <span>${esc(d.delNo.why)}</span></div>`:''}
       <button class="btn2" id="myExp" style="width:100%">Tải dữ liệu của tôi</button>
@@ -572,9 +578,15 @@ function waitBox(o,s){const R=VC.isRide(o),C=VC.EX.phiCho;if(s!==1&&!o.wait)retu
   if(o.wait)return o.wait.fee?`<div class="note">⏱ Phí chờ ${o.wait.m} phút: <b>${fmt(o.wait.fee)}</b> · ${o.wait.cash?'thu tiền mặt của khách':'đã trừ Ví NVC của khách'} · bạn hưởng ${fmt(VC.money(o).wf)}</div>`:'';
   if(!o.arr)return `<button class="btn2" data-arr="${esc(o.id)}" style="width:100%;margin-top:8px">📍 Đã đến ${R?'điểm đón':'điểm lấy hàng'}</button>`;
   const w=VC.waitFee(o);return `<div class="note">⏱ Đến lúc ${when(o.arr).slice(0,5)} · đã chờ <b>${w.used} phút</b> (miễn ${C.mienPhut} phút đầu)${w.fee?` · phí chờ <b>${fmt(w.fee)}</b>`:''}. ${fmt(w.rate)} mỗi ${C.moiPhut} phút sau đó.</div>`}
+// Mất mạng: thao tác chuyển bước vẫn lưu trên máy, đánh dấu o.pend; có mạng lại thì gửi hết và báo số thao tác đã gửi
+const pendPill=o=>o.pend&&o.pend.length?` <span class="pill wait" data-pend="${esc(o.id)}">⏳ Chờ gửi</span>`:'';
+function flushPend(){const d=meD();if(!d||(VC.pwa&&!VC.pwa.online()))return;let n=0;const O=VC.orders().map(o=>{if(o.dId!==d.id||!o.pend||!o.pend.length)return o;n+=o.pend.length;const {pend,...x}=o;return {...x,sent:[...(o.sent||[]),...pend.map(p=>({...p,at:Date.now()}))]}});
+  if(!n)return;VC.saveOrders(O);toast(`Đã có mạng: đã gửi ${n} thao tác lúc mất mạng`,3500);app()}
+addEventListener('vc-net',e=>{if(!e.detail.off)flushPend()});
 function stepOrder(id,f){const d=meD(),o0=VC.orders().find(z=>z.id===id);if(!o0)return;
   if(stage(o0)===1&&o0.arr&&!o0.wait){const w=VC.waitClose(id);if(w&&w.fee)toast(`Phí chờ ${w.m} phút: ${fmt(w.fee)}${w.cash?' · thu tiền mặt của khách':' · đã trừ Ví NVC của khách'}`,4000)}
-  updOrder(id,o=>{o.s=(o.s||0)+1;o.ts=[...(o.ts||[]),Date.now()]});const o=VC.orders().find(z=>z.id===id);
+  const off=VC.pwa&&!VC.pwa.online();updOrder(id,o=>{o.s=(o.s||0)+1;o.ts=[...(o.ts||[]),Date.now()];if(off)o.pend=[...(o.pend||[]),{s:o.s,t:Date.now()}]});const o=VC.orders().find(z=>z.id===id);
+  if(off)toast('Đang mất mạng: đã lưu, tự gửi khi có mạng lại',3000);
   if(stage(o)===4){VC.refSweep();const g=d.goal||500000,e=todayEarn(d.id);toast(`+${fmt(earn(o))}. ${e>=g?'Bạn đã đạt mục tiêu hôm nay!':'Còn '+fmt(g-e)+' nữa là đạt mục tiêu hôm nay'}`,3500);tab='earn'}else toast(label(o));app()}
 function retOk(id,f){const o=VC.orders().find(z=>z.id===id);if(!o)return;
   sheet(`<h2>Xác nhận đã trả hàng</h2><p>Bạn đã trả hàng cho người gửi và thu <b>${fmt(retDue(o))}</b> tiền cước${VC.codBack(o)?`, nhận lại ${fmt(o.cod)} tiền thu hộ`:''}?</p>
@@ -625,7 +637,7 @@ function rideTrip(o){
    :s===2?`<button class="btn1" data-step="${esc(o.id)}">Bắt đầu chuyến đi</button>`
    :`${o.drops.map((a,k)=>`<div class="note"><b>${o.drops.length>1?'Điểm đến '+(k+1):'Điểm đến'}:</b> ${esc(a)}<div style="margin-top:6px"><a class="btn2" href="${navLink(a,(o.gp||[])[k+1])}" target="_blank" rel="noopener">Chỉ đường</a></div></div>`).join('')}
       ${cashNote(o,s)}<button class="btn1" data-step="${esc(o.id)}" style="margin-top:10px">Kết thúc chuyến, khách đã xuống xe</button>`;
-  return `<div class="card" id="tr_${esc(o.id)}"${scanAttr(o)}><div class="row" style="flex-wrap:wrap;gap:4px 8px"><h2 style="margin:0">${esc(o.id)} <span class="pill ride">🚗 Chở khách</span></h2><b class="ok">+${fmt(earn(o))}</b></div>
+  return `<div class="card" id="tr_${esc(o.id)}"${scanAttr(o)}><div class="row" style="flex-wrap:wrap;gap:4px 8px"><h2 style="margin:0">${esc(o.id)}${pendPill(o)} <span class="pill ride">🚗 Chở khách</span></h2><b class="ok">+${fmt(earn(o))}</b></div>
    <div class="steps">${[1,2,3,4].map(k=>`<span class="${s>=k?'on':''}"></span>`).join('')}</div><b class="stt">${esc(label(o))}</b>${(q=>q?`<div style="margin-top:6px">${q}</div>`:'')(quen(o))}${pickNote(o)}
    <div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">Đón khách</small>${esc(o.from)}<br><span class="mute">${esc(o.rn||o.sn||'')} · ${esc(showPh(ph))}</span></span><i style="background:#d9480f"></i><span><small class="cap">Đến</small>${esc(last)}${o.drops.length>1?`<br><span class="mute">${o.drops.length} điểm đến</span>`:''}</span></div>
    <div class="what">👤 ${esc(o.what)}${o.note?` <span class="mute">· Ghi chú: ${esc(o.note)}</span>`:''}</div>${rideExtras(o)}
@@ -687,7 +699,7 @@ function trip(o){
       ${left?`<p class="mute" style="margin:6px 0 0">${multi?`Còn ${left} điểm. Hỏi mã 4 số, hoặc bấm "Không nhận" nếu người nhận không lấy hàng.`:'Hỏi người nhận mã 4 số để hoàn tất.'}</p>`:''}`}
       ${multi?'':`<button class="btnx" data-refuse="${esc(o.id)}" style="width:100%;margin-top:10px">Người nhận không nhận hàng</button>`}`;
   const ret=o.ret&&s===3?retAct(o):null,rb=multi&&s>=1&&s<4&&!o.ret?routeBox(o):'';
-  return `<div class="card" id="tr_${esc(o.id)}"${scanAttr(o)}><div class="row" style="flex-wrap:wrap;gap:4px 8px"><h2 style="margin:0">${esc(o.id)}</h2><b class="ok">+${fmt(earn(o))}</b></div>
+  return `<div class="card" id="tr_${esc(o.id)}"${scanAttr(o)}><div class="row" style="flex-wrap:wrap;gap:4px 8px"><h2 style="margin:0">${esc(o.id)}${pendPill(o)}</h2><b class="ok">+${fmt(earn(o))}</b></div>
    <div class="steps">${[1,2,3,4].map(k=>`<span class="${s>=k?'on':''}"></span>`).join('')}</div><b class="stt">${esc(label(o))}</b>${(q=>q?`<div style="margin-top:6px">${q}</div>`:'')(quen(o))}${pickNote(o)}
    <div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">Lấy hàng</small>${esc(o.from)}<br><span class="mute">${esc(o.sn||'')} · ${esc(showPh(o.sp||''))}</span></span><i style="background:#d9480f"></i><span><small class="cap">Giao đến</small>${esc(o.to)}</span></div>
    <div class="what">📦 ${esc(o.what)}${o.bv?' · bê vác '+esc(o.bv):''}${o.note?` <span class="mute">· Ghi chú: ${esc(o.note)}</span>`:''}</div>
@@ -739,6 +751,7 @@ $('main').addEventListener('click',e=>{
   if(x.map){mapOpen.has(x.map)?mapOpen.delete(x.map):mapOpen.add(x.map);app();return}
   if(b.id==='scanBtn'){scanSheet(d);return}
   if(b.id==='mstGo'){const v=$('mstIn').value.replace(/[\s.-]/g,'');if(!VC.mstOk(v)){toast('Mã số thuế gồm 10 hoặc 12 chữ số');return}const A=drivers(),z=A.find(y=>y.id===d.id);if(z.mst===v&&z.mstSt==='ok'){toast('Mã số thuế không đổi');return}z.mst=v;z.mstSt='wait';z.mstT=Date.now();saveDrivers(A);toast('Đã gửi mã số thuế, chờ NVC duyệt');app();return}
+  if(b.id==='instB'){VC.pwa.install.go().then(r=>{if(r==='ios')sheet(`<h2>Cài app trên iPhone, iPad</h2><ol style="padding-left:20px;line-height:1.6"><li>Bấm nút Chia sẻ ở thanh dưới của Safari</li><li>Chọn <b>Thêm vào MH chính</b></li><li>Bấm <b>Thêm</b></li></ol><button class="btn2" id="iosX" style="width:100%">Đã hiểu</button>`,r=>{r.querySelector('#iosX').onclick=closeSheet});else if(r==='accepted')toast('Đã cài app');app()});return}
   if(b.id==='myExp'){const u=URL.createObjectURL(new Blob([JSON.stringify(VC.drvExport(d.id),null,2)],{type:'application/json'})),l=document.createElement('a');
     l.href=u;l.download=`nvc-tai-xe-${d.id}.json`;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('Đã tải dữ liệu của bạn');return}
   if(b.id==='delAsk'){const why=VC.drvDelBlock(d.id);sheet(`<h2>Yêu cầu xoá tài khoản?</h2><p class="mute">NVC đối soát tiền và giữ hồ sơ thuế theo luật, rồi xoá tên, số điện thoại, biển số và giấy tờ của bạn. Tài khoản bị khoá khi xoá xong.</p>${why?`<div class="note">${esc(why)} <span>NVC sẽ liên hệ để xử lý.</span></div>`:''}
@@ -888,6 +901,7 @@ setInterval(()=>{const k=localStorage.getItem(K.orders)+localStorage.getItem(K.d
 last=localStorage.getItem(K.orders)+localStorage.getItem(K.drivers);
 {const g=new URLSearchParams(location.search).get('go');if(g&&meD())goTo(g);else app()}
 VC.loadEn('en-d.js');
+addEventListener('vc-install',()=>{if(tab==='me'&&meD())app()});setTimeout(flushPend,600);
 // Lối vào kín cho quản trị viên: chạm 5 lần liên tiếp vào chữ NVC ở đầu trang (mỗi lần cách nhau dưới 1,5 giây)
 {let n=0,t=0;document.querySelector('header .logo b')?.addEventListener('click',()=>{const now=Date.now();n=now-t<1500?n+1:1;t=now;if(n>=5){n=0;location.href='admin.html'}})}
 }

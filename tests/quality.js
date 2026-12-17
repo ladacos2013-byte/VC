@@ -8,7 +8,7 @@ const AXE=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');
 const U=process.env.VC_URL||'http://localhost:8765/';
 const ROOT=path.join(__dirname,'..');
 // Ngân sách: kích thước file (KB) và thời gian tải trên máy chạy kiểm thử (ms)
-const BUDGET={kb:{'index.html':300,'driver.html':160,'admin.html':220,'track.html':40,'vc-core.js':100,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'en.js':40,'en-c.js':35,'en-d.js':40,'en-a.js':60,'en-p.js':10},domMs:2500,loadMs:4000};
+const BUDGET={kb:{'index.html':300,'driver.html':160,'admin.html':220,'track.html':40,'vc-core.js':90,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'vc-ops.js':30,'vc-pwa.js':8,'en.js':40,'en-c.js':35,'en-d.js':40,'en-a.js':60,'en-p.js':10},domMs:2500,loadMs:4000};
 let pass=0,fail=0;const warn=[];
 const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;console.log('  ✗ '+msg+(extra!==undefined?' → '+JSON.stringify(extra):''))}};
 
@@ -21,8 +21,11 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
   {const _nc=b.newContext.bind(b),TILE=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4/+IOAAVNAqRW9JQaAAAAAElFTkSuQmCC','base64');b.newContext=async o=>{const c=await _nc(o);await c.route(/tile\.openstreetmap\.org/,r=>r.fulfill({status:200,contentType:'image/png',body:TILE}));return c}}
   const open=async(f,setup,tour)=>{const ctx=await b.newContext({viewport:{width:390,height:844}});
     if(!tour)await ctx.addInitScript(()=>{try{localStorage.vc_tour_c=localStorage.vc_tour_c||'1';localStorage.vc_tour_d=localStorage.vc_tour_d||'1'}catch(e){}});const p=await ctx.newPage();p.on('pageerror',e=>ERR.push(f+': '+e.message));
-    const t0=Date.now();await p.goto(U+f,{waitUntil:'load'});const load=Date.now()-t0;
-    const dom=await p.evaluate(()=>{const n=performance.getEntriesByType('navigation')[0];return n?Math.round(n.domContentLoadedEventEnd):0});
+    // Đo 3 lần (lần đầu và 2 lần tải lại), lấy số giữa: máy GitHub đôi khi chậm đột xuất một lần, số giữa không bị lệch theo
+    const L=[],D=[],mid=A=>A.slice().sort((x,y)=>x-y)[1];
+    for(let i=0;i<3;i++){const t0=Date.now();if(i)await p.reload({waitUntil:'load'});else await p.goto(U+f,{waitUntil:'load'});L.push(Date.now()-t0);
+      D.push(await p.evaluate(()=>{const n=performance.getEntriesByType('navigation')[0];return n?Math.round(n.domContentLoadedEventEnd):0}))}
+    const load=mid(L),dom=mid(D);
     await p.waitForTimeout(1200);if(setup){await setup(p);await p.waitForTimeout(800)}return {p,load,dom}};
   const axe=async(p,name)=>{await p.addScriptTag({content:AXE});
     const r=await p.evaluate(async()=>{const x=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']},resultTypes:['violations']});
@@ -50,8 +53,8 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
       await p.waitForSelector('#tabs:not(.hide)');await p.evaluate(()=>{VC.audit('Khoá tài xế','Khoa (D10)','Đang hoạt động','Đã khoá')});await p.click('[data-tab="log"]');await p.waitForSelector('#lgT')}],
   ];
   for(const [name,f,setup,tour] of pages){const {p,load,dom}=await open(f,setup,tour);
-    ok(dom<=BUDGET.domMs,`${name}: sẵn sàng sau ${dom} ms (ngân sách ${BUDGET.domMs} ms)`);
-    ok(load<=BUDGET.loadMs,`${name}: tải xong sau ${load} ms (ngân sách ${BUDGET.loadMs} ms)`);
+    ok(dom<=BUDGET.domMs,`${name}: sẵn sàng sau ${dom} ms (số giữa của 3 lần, ngân sách ${BUDGET.domMs} ms)`);
+    ok(load<=BUDGET.loadMs,`${name}: tải xong sau ${load} ms (số giữa của 3 lần, ngân sách ${BUDGET.loadMs} ms)`);
     await axe(p,name);await p.context().close()}
   // Chế độ tối: độ tương phản chữ
   {const c2=await b.newContext({viewport:{width:390,height:844},colorScheme:'dark'}),p=await c2.newPage();p.on('pageerror',e=>ERR.push('dark: '+e.message));

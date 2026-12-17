@@ -218,6 +218,12 @@
     "nguongNam": 100000000,
     "canhBaoPhanTram": 80
   },
+  "luuTru": {
+    "anhThang": 6,
+    "chungTuNam": 5,
+    "ngungThang": 24,
+    "nhacNgay": 30
+  },
   "chonTaiXe": {
     "phi": 500000,
     "tuKm": 50,
