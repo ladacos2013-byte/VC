@@ -203,6 +203,20 @@ label.addBtn{display:grid;place-items:center;cursor:pointer}
 .etab .day{font-size:16px;font-weight:700;color:var(--ec);margin-left:4px}
 .etab .sub{display:block;font-size:14px;font-weight:600;margin-top:2px;color:var(--ink)}
 .etab.sm{padding:10px 12px;gap:10px;margin:6px 0 0;grid-column:1/-1}.etab.sm .ei{width:36px;height:36px}.etab.sm .ei svg{width:20px;height:20px}.etab.sm .big{font-size:24px}.etab.sm .day{font-size:14px}.etab.sm .lb,.etab.sm .sub{font-size:13px}
+.svc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.svc button{display:flex;gap:10px;align-items:center;text-align:left;background:var(--card);border:2.5px solid transparent;border-radius:18px;padding:12px 10px;min-height:78px;box-shadow:0 6px 24px rgb(11 16 36/.12);color:var(--ink)}
+.svc .si{flex:none;width:46px;height:46px;border-radius:14px;background:var(--brand2);display:grid;place-items:center;font-size:25px}
+.svc b{display:block;font-size:18px;font-weight:800;line-height:1.2}.svc small{display:block;font-size:12px;color:var(--mute);line-height:1.3;margin-top:2px}
+.svc button.on{border-color:var(--brand);background:var(--brand2)}.svc button.on .si{background:var(--brand)}
+#vBook.ride .goods,#vBook:not(.ride) .rideonly{display:none!important}
+.pax{display:flex;align-items:center;gap:12px}
+.pax button{width:52px;height:52px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);font-size:26px;font-weight:700;color:var(--acc)}
+.pax button:disabled{opacity:.4}
+.pax output{min-width:52px;text-align:center;font-size:30px;font-weight:800}
+.v:disabled{opacity:.45;cursor:not-allowed}
+.v .cap{display:inline-block;font-size:12px;font-weight:700;color:var(--acc);background:var(--brand2);border-radius:6px;padding:1px 7px;margin-left:6px;white-space:nowrap}
+.v.on .cap{background:var(--card)}
+.otpbig{font-size:44px;font-weight:800;letter-spacing:12px;color:var(--acc);text-align:center;margin:4px 0}
 .promise{display:grid;gap:6px;margin-top:10px;font-size:14px}.promise div{display:flex;gap:8px;align-items:flex-start;background:var(--brand2);border-radius:12px;padding:8px 10px}
 .promise svg{flex:none;margin-top:2px;color:var(--acc)}
 .eta{display:flex;gap:8px;align-items:center;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:15px;font-weight:600;background:var(--brand2)}
@@ -283,28 +297,41 @@ details p{margin:0 0 8px;color:var(--mute)}
 <main>
 <!-- ĐẶT ĐƠN -->
 <section id="vBook">
+  <div class="svc" id="svc" role="tablist" aria-label="Chọn dịch vụ">
+    <button class="on" data-svc="goods" role="tab" aria-selected="true"><span class="si" aria-hidden="true">📦</span><span><b>Giao hàng</b><small>Xe máy, van, xe tải</small></span></button>
+    <button data-svc="ride" role="tab" aria-selected="false"><span class="si" aria-hidden="true">🚗</span><span><b>Đi xe</b><small>Xe máy, ô tô 4 – 29 chỗ</small></span></button>
+  </div>
   <div class="card" id="addrCard">
-    <h2 class="st">Lấy hàng và giao đến</h2>
+    <h2 class="st"><span class="goods">Lấy hàng và giao đến</span><span class="rideonly">Đón và đến</span></h2>
     <div class="addr">
       <span class="dot a"></span><div>
-        <div class="lrow"><label for="from">Lấy hàng tại</label><button class="link" id="myLoc"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg> Vị trí của tôi</button></div>
+        <div class="lrow"><label for="from"><span class="goods">Lấy hàng tại</span><span class="rideonly">Đón tại</span></label><button class="link" id="myLoc"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg> Vị trí của tôi</button></div>
         <input id="from" list="places" placeholder="Nhập địa chỉ lấy hàng" autocomplete="off">
-        <div class="sender" id="sender"></div>
+        <div class="sender goods" id="sender"></div><div class="sender rideonly" id="rider"></div>
       </div>
-      <span class="dot b"></span><div><label for="to">Giao đến</label><input id="to" list="places" placeholder="Nhập địa chỉ giao" autocomplete="off">
-        <div id="rcv0"></div></div>
+      <span class="dot b"></span><div><label for="to"><span class="goods">Giao đến</span><span class="rideonly">Điểm đến</span></label><input id="to" list="places" placeholder="Nhập địa chỉ giao" autocomplete="off">
+        <div id="rcv0" class="goods"></div></div>
     </div>
     <div class="addr" id="stops"></div>
-    <button class="addBtn" id="addStop">+ Thêm điểm giao (giao nhiều nơi trong 1 đơn)</button>
+    <button class="addBtn" id="addStop"><span class="goods">+ Thêm điểm giao (giao nhiều nơi trong 1 đơn)</span><span class="rideonly">+ Thêm điểm đến (đi nhiều nơi trong 1 chuyến)</span></button>
     <datalist id="places"></datalist>
     <div class="chips" id="saved"></div>
-    <label>Thời gian lấy hàng</label>
-    <div class="chips" id="when"><button class="chip on" data-w="now">Ngay bây giờ</button><button class="chip" data-w="later">Hẹn giờ</button></div>
+    <label><span class="goods">Thời gian lấy hàng</span><span class="rideonly">Thời gian đón</span></label>
+    <div class="chips" id="when"><button class="chip on" data-w="now">Ngay bây giờ</button><button class="chip" data-w="later"><span class="goods">Hẹn giờ</span><span class="rideonly">Đặt lịch</span></button></div>
     <input id="at" type="datetime-local" class="hide" style="margin-top:8px" aria-label="Giờ hẹn lấy hàng" aria-describedby="atErr">
     <div class="err" id="atErr" role="alert"></div>
   </div>
 
-  <div class="card">
+  <div class="card rideonly">
+    <h2 class="st">Chuyến đi</h2>
+    <label style="margin-top:0">Số người đi</label>
+    <div class="pax"><button type="button" id="paxM" aria-label="Bớt 1 người">−</button><output id="paxN" aria-live="polite">1</output><button type="button" id="paxP" aria-label="Thêm 1 người">+</button><span class="mute">người, tính cả bạn</span></div>
+    <label>Hành lý</label>
+    <div class="chips" id="lug"><button class="chip on" data-l="0">Không hoặc ít đồ</button><button class="chip" data-l="1">Vali xách tay</button><button class="chip" data-l="2">Vali lớn, nhiều đồ</button></div>
+    <div class="smart hide" id="rtip"></div>
+  </div>
+
+  <div class="card goods">
     <h2 class="st">Bạn gửi gì?</h2>
     <input id="what" placeholder="Ví dụ: hồ sơ, đồ ăn, tủ lạnh, chuyển nhà…" aria-label="Loại hàng">
     <div class="chips" id="quick"></div>
@@ -325,7 +352,7 @@ details p{margin:0 0 8px;color:var(--mute)}
 
   <div class="card">
     <h2 class="st">Chọn xe <span class="mute" id="dist" style="font-weight:600"></span></h2>
-    <div class="chips" id="mode" style="margin:0 0 10px"><button class="chip on" data-m="now">Giao ngay</button><button class="chip" data-m="pool">Ghép đơn · rẻ hơn 30%</button><button class="chip hide" data-m="hour" id="hourChip">Thuê xe theo giờ</button></div>
+    <div class="chips" id="mode" style="margin:0 0 10px"><button class="chip on" data-m="now"><span class="goods">Giao ngay</span><span class="rideonly">Đi ngay</span></button><button class="chip goods" data-m="pool">Ghép đơn · rẻ hơn 30%</button><button class="chip hide" data-m="hour" id="hourChip">Thuê xe theo giờ</button></div>
     <div class="hide" id="hourBox" style="margin:0 0 10px"><label for="hrs" style="margin-top:0">Thời gian thuê</label><select id="hrs"></select></div>
     <div class="smart hide" id="poolNote" style="margin:0 0 10px"></div>
     <div class="veh" id="veh"></div>
@@ -335,12 +362,14 @@ details p{margin:0 0 8px;color:var(--mute)}
   <div class="card">
     <h2 class="st">Tuỳ chọn thêm</h2>
     <div class="opts" id="opts"></div>
+    <div class="goods">
     <label for="val">Giá trị hàng hoá</label>
     <input id="val" type="number" inputmode="numeric" min="0" placeholder="Ví dụ: 5000000">
     <label class="opt" style="margin:0;color:inherit"><span>Bảo hiểm hàng hoá<small id="insNote"></small></span><input type="checkbox" id="ins"></label>
     <label for="cod">Thu hộ tiền hàng (COD)</label>
     <input id="cod" type="number" inputmode="numeric" min="0" placeholder="0 đ" aria-describedby="codNote">
     <div class="mute" id="codNote" style="font-size:14px;margin-top:4px"></div>
+    </div>
     <label for="note">Ghi chú cho tài xế</label>
     <input id="note" placeholder="Ví dụ: gọi trước khi đến">
     <select id="pay" class="hide" aria-hidden="true" tabindex="-1"></select>
@@ -421,15 +450,29 @@ const PLACES=[
 
 // Giá mặc định; app tải giá mới nhất từ gia-cuoc.json (chủ app sửa ở trang admin.html)
 let CFG={"xe": {"bike": {"ten": "Xe máy", "moTa": "Tối đa 30 kg · 50×40×50 cm", "toiDaKg": 30, "giaMoCua": 15000, "kmMoCua": 2, "giaMoiKm": 5000, "bacKm": [], "goiGio": {"gio": 0, "gia": 0}, "phutDen": 5}, "van": {"ten": "Xe van", "moTa": "Tối đa 500 kg · thùng 1,7 m", "toiDaKg": 500, "giaMoCua": 110000, "kmMoCua": 2, "giaMoiKm": 11000, "bacKm": [{"denKm": 10, "gia": 11000}, {"denKm": 15, "gia": 8000}, {"denKm": 0, "gia": 8500}], "goiGio": {"gio": 3, "gia": 650000, "giaMoiGioThem": 150000}, "phutDen": 12}, "t1": {"ten": "Xe tải 1 tấn", "moTa": "Tối đa 1.000 kg · thùng 3 m", "toiDaKg": 1000, "giaMoCua": 250000, "kmMoCua": 4, "giaMoiKm": 18000, "bacKm": [], "goiGio": {"gio": 0, "gia": 0}, "phutDen": 18}, "t2": {"ten": "Xe tải 2 tấn", "moTa": "Tối đa 2.000 kg · thùng 4,3 m", "toiDaKg": 2000, "giaMoCua": 380000, "kmMoCua": 4, "giaMoiKm": 22000, "bacKm": [], "goiGio": {"gio": 0, "gia": 0}, "phutDen": 25}}, "gioCaoDiem": {"tangPhanTram": 15, "sangTu": 7, "sangDen": 9, "chieuTu": 17, "chieuDen": 19}, "ghepDon": {"giamPhanTram": 30, "gioChot": 16}, "tuyChon": {"hoaTocPhanTram": 20, "hangDeVo": 10000, "quayVePhanTram": 50, "nguoiDiCung": 30000}, "beVac": [{"ten": "10–75 kg", "tuKg": 10, "denKg": 75, "gia": 0}, {"ten": "76–100 kg", "tuKg": 76, "denKg": 100, "gia": 19000}, {"ten": "101–199 kg", "tuKg": 101, "denKg": 199, "gia": 29000}, {"ten": "200–299 kg", "tuKg": 200, "denKg": 299, "gia": 49000}, {"ten": "Từ 300 kg trở lên", "tuKg": 300, "denKg": 0, "gia": 89000}], "beVaoKho": {"van": 40000, "t1": 80000, "t2": 120000, "moi100kgThem": 15000, "moiKienTu11": 1000}, "themDiemGiao": {"xeMay": 8000, "xeKhac": 30000}, "baoHiem": {"phanTram": 0.5, "toiThieu": 5000, "denToiDa": 30000000}};
-let VEH=[];
+// Đi xe (chở người): giá mặc định khi gia-cuoc.json chưa có mục diXe
+const DIXE0={"xe":{"xm":{"ten":"Xe máy","moTa":"1 khách · có mũ bảo hiểm cho khách","khach":1,"giaMoCua":13000,"kmMoCua":2,"giaMoiKm":4300,"bacKm":[],"goiGio":{"gio":0,"gia":0},"phutDen":4},
+ "c4":{"ten":"Ô tô 4 chỗ","moTa":"Tối đa 3 khách · cốp nhỏ, vừa 2 vali xách tay","khach":3,"giaMoCua":29000,"kmMoCua":2,"giaMoiKm":10500,"bacKm":[{"denKm":25,"gia":10500},{"denKm":0,"gia":9000}],"goiGio":{"gio":4,"gia":600000,"giaMoiGioThem":130000},"phutDen":6},
+ "c5":{"ten":"Ô tô 5 chỗ","moTa":"Tối đa 4 khách · cốp rộng, vừa 3 vali lớn","khach":4,"giaMoCua":32000,"kmMoCua":2,"giaMoiKm":12000,"bacKm":[{"denKm":25,"gia":12000},{"denKm":0,"gia":10000}],"goiGio":{"gio":4,"gia":700000,"giaMoiGioThem":150000},"phutDen":7},
+ "c16":{"ten":"Xe 16 chỗ","moTa":"Tối đa 15 khách · đi nhóm, đưa đón sân bay","khach":15,"giaMoCua":250000,"kmMoCua":5,"giaMoiKm":16000,"bacKm":[],"goiGio":{"gio":4,"gia":1300000,"giaMoiGioThem":250000},"phutDen":25},
+ "c29":{"ten":"Xe 29 chỗ","moTa":"Tối đa 28 khách · đoàn công ty, du lịch","khach":28,"giaMoCua":450000,"kmMoCua":5,"giaMoiKm":22000,"bacKm":[],"goiGio":{"gio":4,"gia":2000000,"giaMoiGioThem":350000},"phutDen":40}},
+ "tuyChon":{"khuHoiPhanTram":70,"phutChoKhuHoi":30,"gheTreEm":30000,"thuCung":20000,"hanhLyLon":25000,"bienTen":30000},"themDiemDung":{"xeMay":5000,"xeKhac":15000}};
+const DX=()=>CFG.diXe||DIXE0;
+let VEH=[],VEHG=[],VEHR=[];
+const ride=()=>st.svc==='ride';
+const LUG=['','Vali xách tay','Vali lớn, nhiều đồ'];
 function applyCfg(){
-  VEH=Object.entries(CFG.xe).map(([id,x])=>({id,n:x.ten,d:x.moTa,max:x.toiDaKg,base:x.giaMoCua,bkm:x.kmMoCua,km:x.giaMoiKm,tiers:x.bacKm||[],pkg:x.goiGio&&x.goiGio.gia>0?x.goiGio:null,eta:x.phutDen}));
-  $('hourChip').classList.toggle('hide',!VEH.some(v=>v.pkg));
+  const mk=([id,x])=>({id,n:x.ten,d:x.moTa,max:x.toiDaKg,cap:x.khach,base:x.giaMoCua,bkm:x.kmMoCua,km:x.giaMoiKm,tiers:x.bacKm||[],pkg:x.goiGio&&x.goiGio.gia>0?x.goiGio:null,eta:x.phutDen});
+  VEHG=Object.entries(CFG.xe).map(mk);VEHR=Object.entries(DX().xe).map(mk);VEH=ride()?VEHR:VEHG;
   $('bv').innerHTML='<option value="0">Không cần bê vác</option>'+CFG.beVac.map((b,i)=>`<option value="${i+1}">${esc(b.ten)} · ${b.gia?'Hỗ trợ tài xế':'Miễn phí'}</option>`).join('');
   const b=CFG.baoHiem;$('insNote').textContent=`Phí ${String(b.phanTram).replace('.',',')}% giá trị (tối thiểu ${fmt(b.toiThieu)}). Hư hỏng, mất hàng được đền theo giá trị khai báo, tối đa ${fmt(b.denToiDa)}.`;
   $('mode').children[1].textContent=`Ghép đơn · rẻ hơn ${CFG.ghepDon.giamPhanTram}%`;
 }
 const OPTS=[
+ {id:'rt',svc:'ride',noHour:true,n:'Khứ hồi',s:()=>`Tài xế chờ tối đa ${DX().tuyChon.phutChoKhuHoi} phút rồi đưa bạn về lại điểm đón`,p:t=>t*DX().tuyChon.khuHoiPhanTram/100},
+ {id:'kid',svc:'ride',car:true,n:'Ghế trẻ em',s:'Cho bé dưới 4 tuổi, tài xế lắp sẵn trước khi đón',p:()=>DX().tuyChon.gheTreEm},
+ {id:'pet',svc:'ride',n:'Mang theo thú cưng',s:'Thú cưng trong lồng hoặc túi xách',p:()=>DX().tuyChon.thuCung},
+ {id:'sign',svc:'ride',car:true,n:'Đón sân bay, cầm bảng tên',s:'Tài xế đợi ở sảnh đến, cầm bảng ghi tên người đi',p:()=>DX().tuyChon.bienTen},
  {id:'fast',n:'Giao hoả tốc',s:'Ưu tiên tài xế gần nhất, đi thẳng',p:t=>t*CFG.tuyChon.hoaTocPhanTram/100},
  {id:'fragile',n:'Hàng dễ vỡ',s:'Tài xế được nhắc xếp cẩn thận',p:()=>CFG.tuyChon.hangDeVo},
  {id:'back',n:'Quay về điểm lấy',s:'Mang chứng từ hoặc hàng trả về',p:t=>t*CFG.tuyChon.quayVePhanTram/100},
@@ -442,7 +485,7 @@ const QUICK=['Tài liệu','Đồ ăn','Quần áo','Hoa','Tủ lạnh','Chuyể
 
 let orders=VC.orders();
 const S0=settings();
-let st={hrs:0,mode:'now',veh:S0.defVeh!=='auto'?S0.defVeh:'bike',opt:{},auto:S0.defVeh==='auto',stops:[],rcv:[{}],when:'now',pics:[],promo:'',sOv:null};
+let st={svc:(new URLSearchParams(location.search).get('svc')==='ride'||load('vc_svc','goods')==='ride')?'ride':'goods',pax:1,lug:0,rOv:null,vk:{},hrs:0,mode:'now',veh:S0.defVeh!=='auto'?S0.defVeh:'bike',opt:{},auto:S0.defVeh==='auto',stops:[],rcv:[{}],when:'now',pics:[],promo:'',sOv:null};
 
 $('places').innerHTML=PLACES.map(p=>`<option value="${esc(p[0])}">`).join('');
 
@@ -499,7 +542,18 @@ function price(v,d){if(st.mode==='hour')return v.pkg?hourPrice(v):null;let p=v.b
 function poolDue(){const t=new Date(atTime()||Date.now());if(t.getHours()<CFG.ghepDon.gioChot)t.setHours(21,0,0,0);else{t.setDate(t.getDate()+1);t.setHours(12,0,0,0)}return t.getTime()}
 function poolDay(){const t=new Date(atTime()||Date.now());return `${t.getHours()<CFG.ghepDon.gioChot?'trong ngày':'sáng hôm sau'}, trước ${VC.dueTxt(poolDue())}`}
 
+// Đi xe: xe nhỏ nhất chở vừa số người và hành lý
+const rideFit=v=>v.cap>=st.pax&&!(v.id==='xm'&&st.lug>0);
+function rideSuggest(){
+  const fit=VEHR.find(v=>rideFit(v)&&!(st.lug===2&&st.pax>=3&&v.id==='c4'))||VEHR.find(rideFit)||VEHR[VEHR.length-1],tip=$('rtip');
+  const why=st.pax>VEHR[VEHR.length-1].cap?`Đoàn ${st.pax} người: cần nhiều hơn 1 xe. Hãy đặt thêm chuyến cho phần còn lại.`:`${st.pax} người${st.lug?', '+LUG[st.lug].toLowerCase():''}: ${fit.n.toLowerCase()} là vừa và rẻ nhất.`;
+  tip.classList.remove('hide');tip.innerHTML=`<svg width="18" height="18" viewBox="0 0 24 24" fill="#0078d4" stroke="#0078d4" stroke-width="1.5"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.8-6.2 3.8 1.6-7L2 9.2l7.1-.6z"/></svg><span><b>VC gợi ý:</b> ${esc(why)}</span>`;
+  if(st.auto||!rideFit(VEH.find(v=>v.id===st.veh)||{}))st.veh=fit.id;
+  $('paxN').textContent=st.pax;$('paxM').disabled=st.pax<=1;$('paxP').disabled=st.pax>=VEHR[VEHR.length-1].cap;
+  document.querySelectorAll('#lug .chip').forEach(c=>c.classList.toggle('on',+c.dataset.l===st.lug));
+  return fit.id}
 function suggest(){
+  if(ride())return rideSuggest();
   const w=$('what').value,kg=parseFloat($('kg').value)||0;let id=null,msg='';
   for(const [re,v,m] of KEY) if(re.test(w)){id=v;msg=m;break}
   if(kg){const fit=VEH.find(v=>v.max>=kg)||VEH[VEH.length-1];
@@ -513,32 +567,36 @@ function suggest(){
 
 function render(){
   const sug=suggest(),k=km(),d=k?k.d:0;
+  $('hourChip').classList.toggle('hide',!VEH.some(v=>v.pkg));
   if(!VEH.find(v=>v.id===st.veh))st.veh=VEH[0].id;
-  if(st.mode==='hour'&&!VEH.find(v=>v.id===st.veh)?.pkg)st.veh=VEH.find(v=>v.pkg).id;
+  if(st.mode==='hour'&&!VEH.find(v=>v.id===st.veh)?.pkg)st.veh=VEH.find(v=>v.pkg&&(!ride()||rideFit(v)))?.id||VEH.find(v=>v.pkg).id;
   $('dist').textContent=k?`· ${String(d).replace('.',',')} km${k.est?' (ước tính)':''}`:'';
-  $('veh').innerHTML=VEH.map(v=>`<button class="v${st.veh===v.id?' on':''}" data-id="${v.id}" aria-pressed="${st.veh===v.id}">
+  $('veh').innerHTML=VEH.map(v=>`<button class="v${st.veh===v.id?' on':''}" data-id="${v.id}" aria-pressed="${st.veh===v.id}"${ride()&&!rideFit(v)?' disabled':''}>
     <svg class="ic" viewBox="0 0 56 40">${icon(v.id)}</svg>
-    <span><span class="n">${v.n}${sug===v.id?'<span class="tag">Hợp nhất</span>':''}</span><span class="d" style="display:block">${v.d} · tài xế đến ~${v.eta} phút</span></span>
+    <span><span class="n">${v.n}${ride()?`<span class="cap">👤 ${v.cap}</span>`:''}${sug===v.id?'<span class="tag">Hợp nhất</span>':''}</span><span class="d" style="display:block">${v.d} · tài xế đến ~${v.eta} phút</span></span>
     <span class="p">${st.mode==='hour'?(v.pkg?fmt(hourPrice(v))+`<span class="d" style="display:block;font-weight:500">${hrsOf(v)} giờ</span>`:'<span class="d">Không có gói</span>'):k?fmt(price(v,d)):'–'}</span></button>`).join('');
   const truck=st.veh!=='bike';
-  $('opts').innerHTML=OPTS.filter(o=>(!o.truck||truck)&&!(o.id==='fast'&&st.mode!=='now')&&!(o.id==='back'&&st.mode==='hour')).map(o=>`<label class="opt" style="margin:0;color:inherit"><span>${o.n}<small>${esc(typeof o.s==='function'?o.s():o.s)}</small></span><input type="checkbox" data-o="${o.id}"${st.opt[o.id]?' checked':''}></label>`).join('');
+  $('opts').innerHTML=OPTS.filter(o=>(o.svc||'goods')===st.svc&&!(o.car&&st.veh==='xm')&&!(o.noHour&&st.mode==='hour')&&(!o.truck||truck)&&!(o.id==='fast'&&st.mode!=='now')&&!(o.id==='back'&&st.mode==='hour')).map(o=>`<label class="opt" style="margin:0;color:inherit"><span>${o.n}<small>${esc(typeof o.s==='function'?o.s():o.s)}</small></span><input type="checkbox" data-o="${o.id}"${st.opt[o.id]?' checked':''}></label>`).join('');
   if(st.mode!=='now')delete st.opt.fast;if(st.mode==='hour')delete st.opt.back;
-  if(!truck){delete st.opt.ride}
+  if(!truck){delete st.opt.ride}if(st.veh==='xm'){delete st.opt.kid;delete st.opt.sign}if(st.mode==='hour')delete st.opt.rt;
   const pk=$('peak');
   if(peak()&&k&&st.mode!=='hour'&&st.mode!=='pool'){const v=VEH.find(v=>v.id===st.veh),sv=price(v,d)-price(v,d)/PK();pk.classList.remove('hide');
     const endH=hr()<12?CFG.gioCaoDiem.sangDen:CFG.gioCaoDiem.chieuDen,base=new Date(atTime()||Date.now());base.setHours(endH,0,0,0);
-    pk.innerHTML=`<span style="flex:1">Đang giờ cao điểm, giá cao hơn ${CFG.gioCaoDiem.tangPhanTram}%. Hàng không gấp? Chờ tới ${endH}:00 để tiết kiệm <b>${fmt(sv)}</b>.
-      <button class="waitbtn" data-wait="${base.getTime()}">Hẹn lấy lúc ${endH}:00 · rẻ hơn ${fmt(sv)}</button></span>`}
+    pk.innerHTML=`<span style="flex:1">Đang giờ cao điểm, giá cao hơn ${CFG.gioCaoDiem.tangPhanTram}%. ${ride()?'Không gấp?':'Hàng không gấp?'} Chờ tới ${endH}:00 để tiết kiệm <b>${fmt(sv)}</b>.
+      <button class="waitbtn" data-wait="${base.getTime()}">${ride()?'Đặt lịch đón':'Hẹn lấy'} lúc ${endH}:00 · rẻ hơn ${fmt(sv)}</button></span>`}
   else pk.classList.add('hide');
   const pn=$('poolNote');pn.classList.toggle('hide',st.mode==='now');
   $('hourBox').classList.toggle('hide',st.mode!=='hour');
   if(st.mode==='hour'){const v=VEH.find(v=>v.id===st.veh),P=v.pkg,ex=P.giaMoiGioThem||0,h=hrsOf(v);
     $('hrs').innerHTML=Array.from({length:ex?10:1},(_,i)=>P.gio+i).map(n=>`<option value="${n}"${n===h?' selected':''}>${n} giờ · ${fmt(P.gia+(n-P.gio)*ex)}</option>`).join('');
-    pn.innerHTML=`<span><b>Gói ${P.gio} giờ ${fmt(P.gia)}</b>${ex?`, mỗi giờ thêm <b>${fmt(ex)}</b>`:''}. Xe và tài xế phục vụ bạn suốt thời gian thuê, đi nhiều điểm không tính thêm phí điểm giao, không tăng giờ cao điểm.${ex?` Giờ thuê tính từ lúc tài xế đến điểm lấy hàng. Dùng quá giờ đã đặt (cho phép trễ ${GRACE()} phút) tính thêm ${fmt(ex)} mỗi giờ, trả tiền mặt cho tài xế khi xong.`:''}</span>`}
+    pn.innerHTML=`<span><b>Gói ${P.gio} giờ ${fmt(P.gia)}</b>${ex?`, mỗi giờ thêm <b>${fmt(ex)}</b>`:''}. Xe và tài xế phục vụ bạn suốt thời gian thuê, đi nhiều điểm không tính thêm phí ${ride()?'điểm dừng':'điểm giao'}, không tăng giờ cao điểm.${ex?` Giờ thuê tính từ lúc tài xế đến ${ride()?'điểm đón':'điểm lấy hàng'}. Dùng quá giờ đã đặt (cho phép trễ ${GRACE()} phút) tính thêm ${fmt(ex)} mỗi giờ, trả tiền mặt cho tài xế khi xong.`:''}</span>`}
   if(st.mode==='pool')pn.innerHTML=`<span><b>Ghép đơn:</b> tài xế gom nhiều đơn cùng hướng nên rẻ hơn. Hàng đến <b>${poolDay()}</b>. Đặt trước ${CFG.ghepDon.gioChot} giờ để nhận trong ngày. Không tính phụ phí giờ cao điểm. Không dùng được giao hoả tốc. Giao trễ từ ${VC.LATE_MIN} phút, VC tự tặng bạn mã giảm giá 20.000 đ.</span>`;
   bill();
 }
 function icon(id){
+  if(id==='xm')id='bike';
+  if(id==='c4'||id==='c5')return `<path d="M6 26v-6l6-8h${id==='c5'?26:22}l8 8h6a3 3 0 0 1 3 3v3z" fill="#0078d4"/><path d="M14 13h8v7H9zM25 13h${id==='c5'?10:7}l6 7H25z" fill="#cfe6f8"/><circle cx="14" cy="29" r="5" fill="currentColor"/><circle cx="${id==='c5'?42:39}" cy="29" r="5" fill="currentColor"/>`;
+  if(id==='c16'||id==='c29')return `<rect x="2" y="${id==='c29'?6:9}" width="52" height="${id==='c29'?22:19}" rx="4" fill="#0078d4"/>${[0,1,2,3,4].slice(0,id==='c29'?5:4).map(i=>`<rect x="${6+i*9}" y="${id==='c29'?10:13}" width="7" height="7" rx="1.5" fill="#cfe6f8"/>`).join('')}<rect x="47" y="${id==='c29'?10:13}" width="5" height="12" rx="1" fill="#cfe6f8"/><circle cx="12" cy="31" r="5" fill="currentColor"/><circle cx="44" cy="31" r="5" fill="currentColor"/>`;
   if(id==='bike') return '<circle cx="13" cy="30" r="7" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="43" cy="30" r="7" fill="none" stroke="currentColor" stroke-width="3"/><path d="M13 30l10-12h12l8 12M30 10h8" stroke="currentColor" stroke-width="3" fill="none"/><rect x="18" y="8" width="14" height="10" rx="2" fill="#0078d4"/>';
   const L=id==='van'?30:id==='t1'?34:38;
   return `<rect x="2" y="${id==='van'?12:6}" width="${L}" height="${id==='van'?18:24}" rx="3" fill="#0078d4"/><path d="M${L+3} 14h8l9 8v8h-17z" fill="#7fbff0"/><circle cx="12" cy="32" r="5" fill="currentColor"/><circle cx="44" cy="32" r="5" fill="currentColor"/>`;
@@ -548,10 +606,14 @@ function calc(){
   const k=km();if(!k) return null;const v=VEH.find(v=>v.id===st.veh),ship=price(v,k.d);
   const lines=[[st.mode==='hour'?`Thuê ${v.n.toLowerCase()} ${hrsOf(v)} giờ (gói ${v.pkg.gio} giờ${hrsOf(v)>v.pkg.gio?` + ${hrsOf(v)-v.pkg.gio} giờ thêm`:''})`:`Cước ${v.n.toLowerCase()} (${String(k.d).replace('.',',')} km)${st.mode==='pool'?`, ghép đơn −${CFG.ghepDon.giamPhanTram}%`:''}`,ship]];
   for(const o of OPTS) if(st.opt[o.id]) lines.push([o.n,o.p(ship)]);
+  let cod=0,cf=0;
+  if(ride()){if(k.n>1&&st.mode!=='hour')lines.push([`Thêm ${k.n-1} điểm đến`,(k.n-1)*(v.id==='xm'?DX().themDiemDung.xeMay:DX().themDiemDung.xeKhac)]);
+    if(st.lug===2&&(v.id==='c4'||v.id==='c5'))lines.push(['Hành lý lớn',DX().tuyChon.hanhLyLon])}
+  else{
   const bv=BV()[+$('bv').value];if(bv) lines.push([`Hỗ trợ tài xế bê vác (${bv[0]})`,bv[1]]);
   if(k.n>1&&st.mode!=='hour') lines.push([`Thêm ${k.n-1} điểm giao`,(k.n-1)*(v.id==='bike'?CFG.themDiemGiao.xeMay:CFG.themDiemGiao.xeKhac)]);
   const val=+$('val').value||0,B=CFG.baoHiem,cv=Math.min(val,B.denToiDa);if($('ins').checked&&val) lines.push([`Bảo hiểm hàng (giá trị ${fmt(cv)})`,Math.max(B.toiThieu,cv*B.phanTram/100)]);
-  const cod=codVal(),cf=cod&&codOk().ok&&cod<=TH().toiDa?codFee(cod):0;if(cf)lines.push([`Phí thu hộ (${fmt(cod)})`,cf]);
+  cod=codVal();cf=cod&&codOk().ok&&cod<=TH().toiDa?codFee(cod):0;if(cf)lines.push([`Phí thu hộ (${fmt(cod)})`,cf]);}
   const sub=lines.reduce((s,l)=>s+vnd(l[1]),0);
   let disc=0,pr=null,perr='';
   if(st.promo){const r=promoDisc(findPromo(st.promo,me()),sub,v.id,myOrders());if(r.d){disc=r.d;pr=r.p;lines.push([`Mã ${st.promo}`,-disc])}else perr=r.msg}
@@ -583,7 +645,7 @@ function codUI(){const el=$('codNote'),inp=$('cod'),q=codOk(),T=TH(),v=codVal();
 function etaPromise(c){
   if(c&&st.mode==='pool')return poolDue();
   if(!c||st.mode!=='now')return null;const v=c.v,k=c.k;
-  const m=(v.eta+k.d*(v.id==='bike'?3:4)+(k.n-1)*8+(v.id==='bike'?3:10))*(st.opt.fast?1:1.2);
+  const two=v.id==='bike'||v.id==='xm',m=(v.eta+k.d*(two?3:4)+(k.n-1)*(ride()?5:8)+(ride()?2:two?3:10))*(st.opt.fast?1:1.2);
   return (atTime()||Date.now())+Math.ceil(m/5)*5*60000;
 }
 const ICK='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 10V7a6 6 0 0 1 12 0v3"/><rect x="4" y="10" width="16" height="12" rx="2"/></svg>';
@@ -591,18 +653,18 @@ const ICT='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="c
 // Khối giờ giao to: e = {kind,lb,big,day,sub}
 const etaHtml=(e,sm)=>e?`<div class="etab ${e.kind}${sm?' sm':''}"><span class="ei" aria-hidden="true">${ICT}</span><div><span class="lb">${esc(e.lb)}</span><b class="big">${esc(e.big)}</b>${e.day?`<span class="day">${esc(e.day)}</span>`:''}${e.sub?`<span class="sub">${esc(e.sub)}</span>`:''}</div></div>`:'';
 function bill(){
-  if(st.payMulti!==multiDrop())payOpts();codUI();const c=calc(),ok=c&&$('from').value.trim()&&$('to').value.trim()&&!(st.when==='later'&&!atTime())&&!atBad();
+  if(st.payMulti!==multiDrop()+'|'+st.svc)payOpts();codUI();const c=calc(),ok=c&&$('from').value.trim()&&$('to').value.trim()&&!(st.when==='later'&&!atTime())&&!atBad();
   $('at').min=local(Date.now()+AT_MIN*60000);$('atErr').textContent=atBad()?`Giờ hẹn phải sau bây giờ ít nhất ${AT_MIN} phút (từ ${local(Date.now()+AT_MIN*60000).slice(11)}).`:'';
   $('bill').innerHTML=c?c.lines.map(l=>`<div class="row${l[1]<0?' disc':''}"><span>${esc(l[0])}</span><span>${vnd(l[1])===0?'Miễn phí':fmt(l[1])}</span></div>`).join('')+
    (c.cf?`<div class="row mute"><span>Tài xế ứng trước cho bạn, thu lại của người nhận${multiDrop()?` ở điểm giao 1${(n=>n?' ('+esc(n)+')':'')((st.rcv[0]||{}).n)}`:''}</span><span>${fmt(c.cod)}</span></div>`:'')+
-   `<div class="row t"><span>Tổng phí giao</span><span>${fmt(c.total)}</span></div>
-   <p class="mute" style="margin:4px 0 0;font-size:13px">${st.mode==='hour'?'Nếu người nhận không nhận hàng, tài xế chở hàng về trong thời gian thuê, không tính cước chiều về.':(r=>multiDrop()?`Nếu có điểm không nhận hàng, tài xế giao tiếp các điểm còn lại rồi mang hàng về. Bạn trả cước chiều về ${fmt(r.fee)} (${String(r.km).replace('.',',')} km từ điểm giao cuối về điểm lấy), một lần cho cả đơn.`:`Nếu người nhận không nhận hàng, tài xế mang hàng về và bạn trả cước chiều về ${fmt(r.fee)}.`)(retCalc(c))}</p>
-   ${(e=>e?`<div style="margin-top:12px">${etaHtml({kind:'wait',lb:st.mode==='pool'?'Hạn giao ghép đơn':'Giao trước',big:when(e).slice(0,5),day:VC.dueTxt(e).slice(5).trim(),sub:`${st.mode==='pool'?'Giao trong hạn ghép đơn':atTime()?'Tính từ giờ hẹn lấy':'Khoảng '+VC.dur(Math.round((e-Date.now())/60000))+' sau khi đặt'}. Trễ từ ${VC.LATE_MIN} phút, VC tự tặng bạn mã giảm giá 20.000 đ.`})}</div>`:'')(etaPromise(c))}
-   <div class="promise"><div>${ICK}<span><b>Giá đã chốt, không phát sinh</b> khi kẹt xe, đi đường vòng hay chờ đèn đỏ.</span></div></div>`:'<p class="mute" style="margin:0">Nhập điểm lấy và điểm giao để xem giá.</p>';
+   `<div class="row t"><span>${ride()?'Tổng tiền chuyến':'Tổng phí giao'}</span><span>${fmt(c.total)}</span></div>
+   <p class="mute" style="margin:4px 0 0;font-size:13px">${ride()?`Huỷ miễn phí trước khi tài xế đón.${st.opt.rt?' Khứ hồi: tài xế chờ tối đa '+DX().tuyChon.phutChoKhuHoi+' phút ở điểm đến.':''}`:st.mode==='hour'?'Nếu người nhận không nhận hàng, tài xế chở hàng về trong thời gian thuê, không tính cước chiều về.':(r=>multiDrop()?`Nếu có điểm không nhận hàng, tài xế giao tiếp các điểm còn lại rồi mang hàng về. Bạn trả cước chiều về ${fmt(r.fee)} (${String(r.km).replace('.',',')} km từ điểm giao cuối về điểm lấy), một lần cho cả đơn.`:`Nếu người nhận không nhận hàng, tài xế mang hàng về và bạn trả cước chiều về ${fmt(r.fee)}.`)(retCalc(c))}</p>
+   ${(e=>e?`<div style="margin-top:12px">${etaHtml({kind:'wait',lb:st.mode==='pool'?'Hạn giao ghép đơn':ride()?'Đến nơi trước':'Giao trước',big:when(e).slice(0,5),day:VC.dueTxt(e).slice(5).trim(),sub:`${st.mode==='pool'?'Giao trong hạn ghép đơn':atTime()?(ride()?'Tính từ giờ hẹn đón':'Tính từ giờ hẹn lấy'):'Khoảng '+VC.dur(Math.round((e-Date.now())/60000))+' sau khi đặt'}. Trễ từ ${VC.LATE_MIN} phút, VC tự tặng bạn mã giảm giá 20.000 đ.`})}</div>`:'')(etaPromise(c))}
+   <div class="promise"><div>${ICK}<span><b>Giá đã chốt, không phát sinh</b> khi kẹt xe, đi đường vòng hay chờ đèn đỏ.</span></div></div>`:`<p class="mute" style="margin:0">${ride()?'Nhập điểm đón và điểm đến để xem giá.':'Nhập điểm lấy và điểm giao để xem giá.'}</p>`;
   $('promoErr').textContent=c&&c.perr?c.perr:'';
   $('promoGo').textContent=st.promo&&c&&!c.perr?'Bỏ mã':'Áp dụng';
   $('promo').value=st.promo||$('promo').value;payRender(c?c.total:0);
-  $('go').disabled=!ok;$('goP').textContent=c?fmt(c.total):'0 đ';$('go').firstElementChild.textContent=st.when==='later'?'Hẹn giao':'Đặt xe';
+  $('go').disabled=!ok;$('goP').textContent=c?fmt(c.total):'0 đ';$('go').firstElementChild.textContent=st.when==='later'?(ride()?'Đặt lịch':'Hẹn giao'):'Đặt xe';
 }
 // Mã gợi ý: mã riêng của khách + mã chung đang chạy
 function promoChips(){
@@ -614,7 +676,13 @@ function chips(){
   $('saved').innerHTML=saved().map((s,i)=>`<button class="chip" data-s="${i}">${esc(s.n)}</button>`).join('');
   $('quick').innerHTML=QUICK.map(q=>`<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('');
 }
-function senderRender(){
+// Đi xe: người đi mặc định là chủ tài khoản, có thể đặt hộ người khác
+function riderRender(){
+  const u=me(),el=$('rider');
+  if(st.rOv){el.innerHTML=`<div class="rcv"><input id="rdn" placeholder="Tên người đi" value="${esc(st.rOv.n)}" aria-label="Tên người đi"><input id="rdp" type="tel" inputmode="tel" placeholder="SĐT người đi" value="${esc(st.rOv.p)}" aria-label="Số điện thoại người đi"></div><button class="link" id="rMe">Tôi đi</button>`;return}
+  el.innerHTML=u?`Người đi: <b>${esc(u.n)}</b> · ${esc(showPh(u.ph))} · <button class="link" id="rEdit">Đặt hộ người khác</button>`:`Người đi: bạn. <button class="link" id="rEdit">Đặt hộ người khác</button>`;
+}
+function senderRender(){riderRender();
   const u=me(),el=$('sender');
   if(st.sOv){el.innerHTML=`<div class="rcv"><input id="sn" placeholder="Tên người gửi" value="${esc(st.sOv.n)}" aria-label="Tên người gửi"><input id="sp" type="tel" inputmode="tel" placeholder="SĐT người gửi" value="${esc(st.sOv.p)}" aria-label="Số điện thoại người gửi"></div><button class="link" id="sMe">Dùng thông tin của tôi</button>`;return}
   el.innerHTML=u?`Người gửi: <b>${esc(u.n)}</b> · ${esc(showPh(u.ph))} · <button class="link" id="sEdit">Gửi hộ người khác</button>`:`Người gửi: thông tin tài khoản của bạn. <button class="link" id="sEdit">Gửi hộ người khác</button>`;
@@ -634,9 +702,9 @@ function payLabel(x,bal){const en=settings().lang==='en';
   const m=x==='Ví VC'?(en?'VC Wallet':'Ví VC')+(bal!=null?` (${en?'balance':'số dư'} ${fmt(bal)})`:''):x==='Tiền mặt'&&en?'Cash':x==='Chuyển khoản'&&en?'Bank transfer':x;
   return (en?'Sender pays – ':'Người gửi trả – ')+m}
 function payOpts(){
-  const u=me(),p=u?.pays||{},multi=multiDrop(),o=['Tiền mặt','Ví VC',...(p.links||[]),...(p.cards||[]).map(c=>c.n),'Chuyển khoản',...(multi?[]:['Người nhận trả'])];
-  if(u?.biz?.st==='ok')o.push('Công nợ doanh nghiệp');st.payMulti=multi; // đơn nhiều điểm: không rõ người nhận nào trả nên bỏ "Người nhận trả"
-  if(multi&&$('pay').value==='Người nhận trả'&&$('pay').dataset.touched)toast('Đơn nhiều điểm giao không dùng "Người nhận trả". Đã chuyển sang người gửi trả tiền mặt.',3500);
+  const u=me(),p=u?.pays||{},multi=multiDrop(),o=['Tiền mặt','Ví VC',...(p.links||[]),...(p.cards||[]).map(c=>c.n),'Chuyển khoản',...(multi||ride()?[]:['Người nhận trả'])];
+  if(u?.biz?.st==='ok')o.push('Công nợ doanh nghiệp');st.payMulti=multi+'|'+st.svc; // đơn nhiều điểm: không rõ người nhận nào trả nên bỏ "Người nhận trả"
+  if(multi&&!ride()&&$('pay').value==='Người nhận trả'&&$('pay').dataset.touched)toast('Đơn nhiều điểm giao không dùng "Người nhận trả". Đã chuyển sang người gửi trả tiền mặt.',3500);
   const cur=$('pay').dataset.touched?$('pay').value:(p.def||'Tiền mặt');
   $('pay').innerHTML=o.map(x=>`<option value="${esc(x)}">${esc(payLabel(x,u?p.wallet||0:null))}</option>`).join('');
   $('pay').value=o.includes(cur)?cur:'Tiền mặt';payRender();
@@ -646,16 +714,16 @@ let payTot=0;
 const PAYI={'Tiền mặt':['💵','Đưa tài xế khi lấy hàng'],'Ví VC':['👛',''],'Chuyển khoản':['🏦','Quét mã QR sau khi đặt'],'Công nợ doanh nghiệp':['🏢','Cộng vào hoá đơn cuối tháng']};
 function payRender(tot){if(tot!=null)payTot=tot;const box=$('payBox');if(!box)return;
   const u=me(),w=u?.pays?.wallet||0,v=$('pay').value,opts=[...$('pay').options].map(o=>o.value),rcvOk=opts.includes('Người nhận trả'),rcv=v==='Người nhận trả';
-  const sub=x=>x==='Ví VC'?(u?`Số dư ${fmt(w)}`:'Đăng nhập để dùng ví'):(PAYI[x]||[])[1]||(/••••/.test(x)?'Thẻ đã lưu':'Ví điện tử đã liên kết');
+  const sub=x=>x==='Ví VC'?(u?`Số dư ${fmt(w)}`:'Đăng nhập để dùng ví'):x==='Tiền mặt'&&ride()?'Trả tài xế khi xuống xe':(PAYI[x]||[])[1]||(/••••/.test(x)?'Thẻ đã lưu':'Ví điện tử đã liên kết');
   const ico=x=>(PAYI[x]||[])[0]||(/••••/.test(x)?'💳':'📱');
   const low=v==='Ví VC'&&u&&payTot>w;
-  box.innerHTML=`<div class="seg2" role="radiogroup" aria-label="Ai trả phí giao">
+  box.innerHTML=`<div class="seg2${ride()?' hide':''}" role="radiogroup" aria-label="Ai trả phí giao">
      <button type="button" role="radio" aria-checked="${!rcv}" class="${rcv?'':'on'}" data-who="s">🙋 Người gửi trả</button>
      <button type="button" role="radio" aria-checked="${rcv}" class="${rcv?'on':''}" data-who="r"${rcvOk?'':' disabled title="Đơn nhiều điểm giao không dùng được"'}>📥 Người nhận trả</button></div>
    ${rcv?'<p class="mute" style="margin:10px 0 0">Người nhận trả tiền mặt cho tài xế khi nhận hàng.</p>':`<div class="pays" role="radiogroup" aria-label="Cách trả">${opts.filter(x=>x!=='Người nhận trả').map(x=>`<button type="button" role="radio" aria-checked="${x===v}" class="pay${x===v?' on':''}" data-pv="${esc(x)}"><span class="pi" aria-hidden="true">${ico(x)}</span><span class="pt2"><b>${esc(x)}</b><small${x==='Ví VC'&&u&&payTot>w?' class="bad"':''}>${esc(sub(x))}</small></span><span class="ck" aria-hidden="true"></span></button>`).join('')}</div>`}
    <div class="paysum${low?' low':''}">${low?`⚠️ Ví VC còn ${fmt(w)}, thiếu ${fmt(payTot-w)}. <button class="link" data-act2="topup">Nạp thêm</button> hoặc chọn cách khác.`
-     :`<span>${rcv?'Người nhận trả':'Bạn trả'}</span><b>${payTot?fmt(payTot):'–'}</b><span>${rcv?'tiền mặt khi nhận hàng':v==='Tiền mặt'?'tiền mặt cho tài xế khi lấy hàng':v==='Chuyển khoản'?'bằng chuyển khoản, quét mã sau khi đặt':'bằng '+esc(v)}</span>`}</div>
-   ${!rcvOk?'<p class="mute" style="margin:8px 0 0;font-size:13px">Đơn nhiều điểm giao: chỉ người gửi trả.</p>':''}`;
+     :`<span>${rcv?'Người nhận trả':'Bạn trả'}</span><b>${payTot?fmt(payTot):'–'}</b><span>${rcv?'tiền mặt khi nhận hàng':v==='Tiền mặt'?(ride()?'tiền mặt cho tài xế khi xuống xe':'tiền mặt cho tài xế khi lấy hàng'):v==='Chuyển khoản'?'bằng chuyển khoản, quét mã sau khi đặt':'bằng '+esc(v)}</span>`}</div>
+   ${!rcvOk&&!ride()?'<p class="mute" style="margin:8px 0 0;font-size:13px">Đơn nhiều điểm giao: chỉ người gửi trả.</p>':''}`;
 }
 function paySet(x){$('pay').value=x;$('pay').dataset.touched='1';payRender()}
 document.addEventListener('click',e=>{const b=e.target.closest('#payBox [data-pv],#payBox [data-who],#payBox [data-act2]');if(!b)return;
@@ -687,8 +755,9 @@ function rcvCheck(i,showErr){const r=st.rcv[i]||{},box=$('rbox'+i);if(!box)retur
   if(ok){box.classList.remove('bad');$('re'+i).textContent=''}}
 function rcvFill(i,n,p){st.rcv[i]={n,p};$('rn'+i).value=n;$('rp'+i).value=showPh(p);$('rp'+i).classList.remove('bad');rcvCheck(i,true)}
 function stopsRender(){
-  $('stops').innerHTML=st.stops.map((v,i)=>{const r=st.rcv[i+1]||{};return `<span class="dot b"></span><div><label for="s${i}">Điểm giao ${i+2}</label><div class="inrow"><input id="s${i}" data-i="${i}" list="places" placeholder="Nhập địa chỉ giao" autocomplete="off" value="${esc(v)}"><button class="x" data-rm="${i}" aria-label="Bỏ điểm giao ${i+2}">×</button></div>
-    ${rcvHtml(i+1)}</div>`}).join('');
+  const R=ride(),w=R?'Điểm đến':'Điểm giao';
+  $('stops').innerHTML=st.stops.map((v,i)=>{const r=st.rcv[i+1]||{};return `<span class="dot b"></span><div><label for="s${i}">${w} ${i+2}</label><div class="inrow"><input id="s${i}" data-i="${i}" list="places" placeholder="${R?'Nhập điểm đến':'Nhập địa chỉ giao'}" autocomplete="off" value="${esc(v)}"><button class="x" data-rm="${i}" aria-label="Bỏ ${w.toLowerCase()} ${i+2}">×</button></div>
+    ${R?'':rcvHtml(i+1)}</div>`}).join('');
   $('addStop').classList.toggle('hide',st.stops.length>=4);
 }
 const local=t=>{const d=new Date(t);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`};
@@ -702,7 +771,7 @@ function show(v,title,bk,keep){
   view=v;for(const s of ['vBook','vTrack','vOrders','vMe','vSub']) $(s).classList.toggle('hide',s!==v);
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(v==='vTrack'&&b.dataset.v==='vOrders')||(v==='vSub'&&b.dataset.v==='vMe')));
   $('bar').classList.toggle('hide',v!=='vBook');
-  $('hTitle').textContent=title||TITLES[v];
+  $('hTitle').textContent=title||(v==='vBook'&&ride()?'Bạn muốn đi đâu?':TITLES[v]);
   backFn=bk||null;$('hBack').classList.toggle('hide',!bk);
   if(v==='vOrders') list();
   if(v==='vMe') meRender();
@@ -803,6 +872,9 @@ function refreshAll(){rcvRender();stopsRender();chips();senderRender();payOpts()
 const DTEXT=['Dạ em nhận được rồi ạ.','Em đang tới, khoảng vài phút nữa ạ.','Vâng, em sẽ gọi trước khi đến ạ.','Dạ em hiểu rồi, anh chị yên tâm.'];
 function book(){
   const c=calc();if(!c)return;
+  if(ride()){if(st.rOv&&(!st.rOv.n.trim()||!validPh(st.rOv.p))){toast('Nhập đủ tên và số điện thoại người đi');$('rdn')?.focus();return}
+    if(!rideFit(c.v)){toast(`${c.v.n} không chở vừa ${st.pax} người${st.lug?' và hành lý':''}. Chọn xe lớn hơn.`);return}
+    auth(u=>confirmBook(u),'Đăng nhập để đặt xe. Thông tin bạn đã nhập vẫn được giữ nguyên.');return}
   const dl=dropList();
   for(let i=0;i<dl.length;i++){const d=dl[i],idx=i===0?0:st.stops.indexOf(d.a)+1;
     const box=$('rbox'+idx);
@@ -821,7 +893,7 @@ function confirmBook(u){
   const pay=$('pay').value;
   if(pay==='Người nhận trả'&&multiDrop()){toast('Đơn nhiều điểm giao không dùng "Người nhận trả". Chọn người gửi trả.',3500);payOpts();return}
   if(pay==='Ví VC'&&(u.pays.wallet||0)<c.total){toast(`Ví VC còn ${fmt(u.pays.wallet||0)}, chưa đủ. Nạp thêm ở Tài khoản › Thanh toán.`,3500);return}
-  const S=settings(),dl=dropList(),manual=!S.sim,dv=drivers().filter(d=>!d.lock),pick=dv.find(d=>d.veh===c.v.id)||dv[0]||{n:'Minh',plate:'59-X1 234.56',ph:'0901000001',id:'D1'};
+  const S=settings(),dl=dropList(),manual=!S.sim,dv=drivers().filter(d=>!d.lock),pick=dv.find(d=>VC.canTake(d,{vid:c.v.id}))||dv[0]||{n:'Minh',plate:'59-X1 234.56',ph:'0901000001',id:'D1'};
   const o={id:'VC'+String(Date.now()).slice(-6),t:Date.now(),at:atTime(),uid:u.ph,sn:st.sOv?st.sOv.n.trim():u.n,sp:st.sOv?normPh(st.sOv.p):u.ph,
     from:$('from').value.trim(),to:dl.map(d=>d.a).join(' → '),drops:dl.map(d=>d.a),rcv:dl.map(d=>({n:d.n,p:normPh(d.p)})),
     otp:dl.map(()=>String(1000+Math.floor(Math.random()*9000))),pics:st.pics.slice(),val:+$('val').value||0,ins:$('ins').checked,what:$('what').value.trim()||'Hàng hoá',
@@ -829,12 +901,15 @@ function confirmBook(u){
     pool:st.mode==='pool'?poolDay():'',hour:st.mode==='hour'?hrsOf(VEH.find(v=>v.id===st.veh)):0,bv:(BV()[+$('bv').value]||[''])[0],
     geo:(a=>a&&{a:[a.lat,a.lng],b:(z=>[z.lat,z.lng])(place(dl[dl.length-1].a))})(place($('from').value)),
     eta:etaPromise(c),manual,s:0,ts:[Date.now()],drv:manual?null:[pick.n,pick.plate,pick.ph,pick.id],chat:[]};
+  if(ride()){const R=st.rOv?{n:st.rOv.n.trim(),p:normPh(st.rOv.p)}:{n:u.n,p:u.ph};
+    Object.assign(o,{kind:'ride',pax:st.pax,lug:st.lug,rn:R.n,rp:R.p,rcv:[],otp:[String(1000+Math.floor(Math.random()*9000))],pics:[],val:0,ins:false,
+      what:`${st.pax} người${st.lug?' · '+LUG[st.lug].toLowerCase():''}`,cod:0,codFee:0,codDrv:0,bv:'',pool:'',retFee:0,sn:u.n,sp:u.ph})}
   if(pay==='Ví VC'||(c.pr&&c.pr.vi!=null))updUser(u.ph,x=>{
     if(pay==='Ví VC'){x.pays.wallet-=c.total;x.pays.tx=[{t:Date.now(),x:'Trả phí đơn '+o.id,a:-c.total},...(x.pays.tx||[])]}
     if(c.pr&&c.pr.vi!=null&&x.vouchers[c.pr.vi])x.vouchers[c.pr.vi].used=o.id});
   const a=VC.orders();a.unshift(o);saveOrders(a);orders=a;
   st.pics=[];st.promo='';$('promo').value='';thumbs();payOpts();promoChips();bill();rcvRender();stopsRender();
-  track(o.id,'vBook');toast(o.at?'Đã hẹn đơn '+o.id:'Đã đặt đơn '+o.id);
+  track(o.id,'vBook');toast(ride()?(o.at?'Đã đặt lịch chuyến '+o.id:'Đã đặt chuyến '+o.id):o.at?'Đã hẹn đơn '+o.id:'Đã đặt đơn '+o.id);
 }
 
 // ====== Theo dõi đơn ======
@@ -845,7 +920,8 @@ function track(id,from){
 }
 function paint(){
   const o=cur;if(!o)return;const s=stage(o);
-  $('tCode').textContent=`Đơn ${o.id} · ${label(o)}`;
+  const R=VC.isRide(o),SS=R?VC.RSTEPS:STEPS;
+  $('tCode').textContent=`${R?'Chuyến':'Đơn'} ${o.id} · ${label(o)}`;
   let prog;
   if(o.manual)prog=[0,0,.25,.6,1][Math.max(0,s)]||0;
   else prog=Math.max(0,Math.min(1,(Date.now()-(o.at||o.t))/(SIM*(STEPS.length-1))));
@@ -858,7 +934,7 @@ function paint(){
   if(key===paintKey)return;paintKey=key;
   $('etaBox').innerHTML=etaHtml(VC.etaBig(o));
   $('steps').innerHTML=s===-2?`<li class="cx">Đã huỷ${o.cancel.by?' bởi '+esc(o.cancel.by):''}: ${esc(o.cancel.why||'')}</li>`:
-    STEPS.map((x,i)=>`<li class="${i<s||s===STEPS.length-1?'done':i===s?'now':''}">${stepName(o,i)}${o.ts&&o.ts[i]&&i<=s?` <span class="mute">· ${when(o.ts[i]).slice(0,5)}</span>`:''}</li>`).join('');
+    SS.map((x,i)=>`<li class="${i<s||s===STEPS.length-1?'done':i===s?'now':''}">${stepName(o,i)}${o.ts&&o.ts[i]&&i<=s?` <span class="mute">· ${when(o.ts[i]).slice(0,5)}</span>`:''}</li>`).join('');
   const d=$('drv');
   if(s>0&&o.drv){const ds=drvStats(o.drv[3],orders);d.classList.remove('hide');
     d.innerHTML=`<div class="av">${esc(o.drv[0][0])}</div><div style="flex:1"><b>Tài xế ${esc(o.drv[0])}</b> · ★ ${String(ds.rate).replace('.',',')}<div class="mute">${esc(o.veh)} · ${esc(o.drv[1])}</div></div>
@@ -867,14 +943,25 @@ function paint(){
   else d.classList.add('hide');
   // Nút thao tác
   const A=[];
-  if(s>=-1&&s<2)A.push(['cancel','Huỷ đơn','<path d="M6 6l12 12M18 6L6 18"/>','cx']);
-  if(s>=-1&&s<4&&!o.ret)A.push(['share','Gửi link người nhận','<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>']);
+  if(s>=-1&&s<2)A.push(['cancel',R?'Huỷ chuyến':'Huỷ đơn','<path d="M6 6l12 12M18 6L6 18"/>','cx']);
+  if(s>=-1&&s<4&&!o.ret)A.push(['share',R?'Chia sẻ hành trình':'Gửi link người nhận','<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>']);
   if(s===4)A.push(['invoice','Hoá đơn','<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>']);
   if(s!==-2)A.push(['issue',s===4?'Khiếu nại':'Báo sự cố','<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>']);
   if(s===4||s===-2)A.push(['again','Đặt lại','<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>']);
   $('acts').innerHTML=`<div class="acts">${A.map(a=>`<button data-act="${a[0]}" class="${a[3]||''}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${a[2]}</svg>${a[1]}</button>`).join('')}</div>
-   ${s>=-1&&s<2?`<p class="mute" style="margin:10px 0 0">Huỷ miễn phí trước khi tài xế lấy hàng.</p>`:''}${o.manual&&s===0?`<p class="mute" style="margin:10px 0 0">Đang chờ tài xế nhận đơn trên app tài xế (driver.html).</p>`:''}`;
-  $('tInfo').innerHTML=`<h2>Chi tiết</h2><div class="row"><span class="mute">Người gửi</span><span>${esc(o.sn||'')}${o.sp?' · '+esc(showPh(o.sp)):''}</span></div>
+   ${s>=-1&&s<2?`<p class="mute" style="margin:10px 0 0">Huỷ miễn phí trước khi tài xế ${R?'đón':'lấy hàng'}.</p>`:''}${o.manual&&s===0?`<p class="mute" style="margin:10px 0 0">Đang chờ tài xế nhận đơn trên app tài xế (driver.html).</p>`:''}`;
+  if(R){$('tInfo').innerHTML=`<h2>Chi tiết chuyến đi</h2><div class="row"><span class="mute">Người đi</span><span>${esc(o.rn||o.sn||'')}${o.rp?' · '+esc(showPh(o.rp)):''}</span></div>
+   ${o.rp&&o.rp!==o.sp?`<div class="row"><span class="mute">Người đặt</span><span>${esc(o.sn||'')}</span></div>`:''}
+   <div class="row"><span class="mute">Đón</span><span>${esc(o.from)}</span></div>
+   ${(o.drops||[o.to]).map((a,i)=>`<div class="row"><span class="mute">Đến${o.drops&&o.drops.length>1?' '+(i+1):''}</span><span>${esc(a)}</span></div>`).join('')}
+   <div class="row"><span class="mute">Số người</span><span>${o.pax||1} người${o.lug?' · '+esc(LUG[o.lug].toLowerCase()):''}</span></div>
+   <div class="row"><span class="mute">Xe</span><span>${esc(o.veh)}${o.km?' · '+String(o.km).replace('.',',')+' km':''}</span></div>
+   ${o.at?`<div class="row"><span class="mute">Hẹn đón</span><span>${esc(when(o.at))}</span></div>`:''}${o.hour?`<div class="row"><span class="mute">Hình thức</span><span>Thuê xe ${o.hour} giờ</span></div>`:''}${o.note?`<div class="row"><span class="mute">Ghi chú</span><span>${esc(o.note)}</span></div>`:''}
+   <div class="row"><span class="mute">Thanh toán</span><span>${esc(o.pay==='Tiền mặt'?'Tiền mặt, trả tài xế khi xuống xe':o.pay)}</span></div>
+   ${(o.lines||[]).slice(1).filter(l=>l[1]>0).map(l=>`<div class="row"><span class="mute">${esc(l[0])}</span><span>${fmt(l[1])}</span></div>`).join('')}
+   ${o.disc?`<div class="row disc"><span>Mã ${esc(o.promo)}</span><span>${fmt(-o.disc)}</span></div>`:''}
+   <div class="row t"><span>Tiền chuyến</span><span>${fmt(o.total)}</span></div>${o.ot?`<div class="row"><span class="mute">Quá giờ thuê ${o.ot.h} giờ (trả tài xế)</span><span>${fmt(o.ot.fee)}</span></div>`:''}`}
+  else $('tInfo').innerHTML=`<h2>Chi tiết</h2><div class="row"><span class="mute">Người gửi</span><span>${esc(o.sn||'')}${o.sp?' · '+esc(showPh(o.sp)):''}</span></div>
    <div class="row"><span class="mute">Lấy</span><span>${esc(o.from)}</span></div>
    ${(o.drops||[o.to]).map((a,i)=>`<div class="row"><span class="mute">Giao${o.drops&&o.drops.length>1?' '+(i+1):''}</span><span>${esc(a)}${o.rcv&&o.rcv[i]?`<br><span class="mute">${esc(o.rcv[i].n)} · ${esc(showPh(o.rcv[i].p))}</span>`:''}</span></div>`).join('')}
    <div class="row"><span class="mute">Hàng</span><span>${esc(o.what)}</span></div>${o.cod?`<div class="row"><span class="mute">Thu hộ</span><span>${fmt(o.cod)}<br><span class="mute">tài xế ứng trước khi lấy hàng</span></span></div>`:''}
@@ -908,7 +995,8 @@ function paint(){
     qb.querySelectorAll('[data-copy]').forEach(x=>x.onclick=async()=>{try{await navigator.clipboard.writeText(x.dataset.copy);toast('Đã sao chép '+x.dataset.copy)}catch(e){toast(x.dataset.copy)}})}
   else qb.classList.add('hide');
   const ob=$('otpBox');
-  if(o.otp&&!o.ret&&s>=-1&&s<STEPS.length-1){const multi=o.drops.length>1,nd=o.drops.filter((_,i)=>o.okd?.[i]||o.nok?.[i]).length;
+  if(R){if(o.otp&&s>=-1&&s<2){ob.classList.remove('hide');ob.innerHTML=`<h2>Mã lên xe</h2><div class="otpbig">${esc(o.otp[0])}</div><p class="mute" style="margin:0;text-align:center">Đọc mã này cho tài xế khi lên xe. Tài xế chỉ bắt đầu chuyến khi đúng mã, giúp bạn lên đúng xe, đúng người.</p>`}else ob.classList.add('hide')}
+  else if(o.otp&&!o.ret&&s>=-1&&s<STEPS.length-1){const multi=o.drops.length>1,nd=o.drops.filter((_,i)=>o.okd?.[i]||o.nok?.[i]).length;
     ob.classList.remove('hide');ob.innerHTML=`<h2>${multi?`Mã nhận hàng · ${nd}/${o.drops.length} điểm xong`:'Mã nhận hàng'}</h2><p class="mute" style="margin:0 0 8px">Gửi mã cho người nhận. Tài xế chỉ hoàn tất đơn khi người nhận đọc đúng mã, tránh giao nhầm người.</p>`+
     o.drops.map((d,i)=>`<div class="row" style="align-items:center"><span>${multi?`<b>${i+1}.</b> `:''}${esc(d)}${o.rcv?.[i]?`<br><span class="mute">${esc(o.rcv[i].n)}</span>`:''}${multi&&i===0&&o.cod?`<br><span class="mute">Thu hộ ${fmt(o.cod)} ở điểm này</span>`:''}</span>${o.okd?.[i]?'<span class="pill ok">✓ Đã giao</span>':o.nok?.[i]?`<span class="pill bad" title="${esc(o.nok[i].why)}">✗ Không nhận</span>`:`<span class="otp">${esc(o.otp[i])}</span>`}</div>`).join('')+
     (o.nok||[]).map((x,i)=>x?`<p class="mute" style="margin:6px 0 0">Điểm ${i+1} không nhận: ${esc(x.why)}. Tài xế giao tiếp các điểm còn lại rồi mang gói này về cho bạn.</p>`:'').join('')}
@@ -917,18 +1005,18 @@ function paint(){
   if(s===-2)clearInterval(timer);
 }
 // Đánh giá + bo thêm sau khi giao
-const TAGS=['Đúng giờ','Cẩn thận với hàng','Thân thiện','Bê vác nhiệt tình'];
+const TAGS=['Đúng giờ','Cẩn thận với hàng','Thân thiện','Bê vác nhiệt tình'],RTAGS=['Đúng giờ','Lái xe an toàn','Thân thiện','Xe sạch sẽ'];
 let rs={star:0,tags:[],tip:0};
 function rateRender(){
   const o=cur,r=$('rate');r.classList.remove('hide');
   if(o.rate){r.innerHTML=`<h2>Cảm ơn bạn đã đánh giá</h2><div style="font-size:26px;color:#f5a623">${'★'.repeat(o.rate.star)}<span style="color:var(--line)">${'★'.repeat(5-o.rate.star)}</span></div>`+
     (o.rate.tags.length?`<p class="mute" style="margin:4px 0 0">${o.rate.tags.map(esc).join(' · ')}</p>`:'')+(o.rate.tip?`<p style="margin:6px 0 0">Đã bo thêm <b>${fmt(o.rate.tip)}</b> cho tài xế</p>`:'')+(o.rate.msg?`<p class="mute" style="margin:6px 0 0">Lời nhắn: “${esc(o.rate.msg)}”</p>`:'');return}
-  r.innerHTML=`<h2>Tài xế ${esc(o.drv?o.drv[0]:'')} giao thế nào?</h2>
+  r.innerHTML=`<h2>${VC.isRide(o)?`Chuyến đi với tài xế ${esc(o.drv?o.drv[0]:'')} thế nào?`:`Tài xế ${esc(o.drv?o.drv[0]:'')} giao thế nào?`}</h2>
    <div class="stars">${[1,2,3,4,5].map(i=>`<button data-star="${i}" class="${i<=rs.star?'on':''}" aria-label="${i} sao">★</button>`).join('')}</div>
-   <div class="chips">${TAGS.map(t=>`<button class="chip${rs.tags.includes(t)?' on':''}" data-tag="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+   <div class="chips">${(VC.isRide(o)?RTAGS:TAGS).map(t=>`<button class="chip${rs.tags.includes(t)?' on':''}" data-tag="${esc(t)}">${esc(t)}</button>`).join('')}</div>
    <label>Bo thêm cho tài xế (100% cho tài xế)</label>
    <div class="chips">${[0,10000,20000,50000].map(v=>`<button class="chip${rs.tip===v?' on':''}" data-tip2="${v}">${v?fmt(v):'Không'}</button>`).join('')}</div>
-   <label for="rateMsg">Lời nhắn cho tài xế (tài xế đọc được)</label><textarea id="rateMsg" placeholder="Ví dụ: Cảm ơn anh đã bê hàng lên tận lầu 3" style="min-height:70px">${esc(rs.msg||'')}</textarea>
+   <label for="rateMsg">Lời nhắn cho tài xế (tài xế đọc được)</label><textarea id="rateMsg" placeholder="${VC.isRide(o)?'Ví dụ: Cảm ơn anh, lái xe rất êm':'Ví dụ: Cảm ơn anh đã bê hàng lên tận lầu 3'}" style="min-height:70px">${esc(rs.msg||'')}</textarea>
    <button class="cta" id="rateGo" style="margin-top:14px;justify-content:center"${rs.star?'':' disabled'}>Gửi đánh giá</button>`;
 }
 // Nhắn tin với tài xế
@@ -949,8 +1037,8 @@ function chatSheet(id){
     draw()});
 }
 function cancelSheet(o){
-  const R=['Đổi ý, không cần gửi nữa','Đặt sai địa chỉ hoặc thông tin','Chờ tài xế quá lâu','Tài xế yêu cầu huỷ','Lý do khác'];
-  sheet(`<h2 id="shT">Huỷ đơn ${esc(o.id)}?</h2><p class="mute" style="margin:0 0 6px">Cho VC biết lý do để phục vụ tốt hơn.</p>
+  const R=VC.isRide(o)?['Đổi ý, không đi nữa','Đặt sai điểm đón hoặc điểm đến','Chờ tài xế quá lâu','Tài xế yêu cầu huỷ','Lý do khác']:['Đổi ý, không cần gửi nữa','Đặt sai địa chỉ hoặc thông tin','Chờ tài xế quá lâu','Tài xế yêu cầu huỷ','Lý do khác'];
+  sheet(`<h2 id="shT">Huỷ ${VC.isRide(o)?'chuyến':'đơn'} ${esc(o.id)}?</h2><p class="mute" style="margin:0 0 6px">Cho VC biết lý do để phục vụ tốt hơn.</p>
    ${R.map((x,i)=>`<label class="radio"><input type="radio" name="cr" value="${esc(x)}"${i===0?' checked':''}>${esc(x)}</label>`).join('')}
    <textarea id="crT" placeholder="Ghi thêm (không bắt buộc)" aria-label="Ghi thêm lý do"></textarea>
    ${o.pay==='Ví VC'?`<div class="note">${fmt(o.total)} sẽ được hoàn vào Ví VC.</div>`:''}
@@ -968,6 +1056,13 @@ function refund(o){
 // Gửi cho người nhận link theo dõi (có mã nhận hàng), để họ khỏi phải gọi hỏi hàng tới đâu
 async function shareTrip(o,i){
   const n=(o.drops||[o.to]).length;
+  if(VC.isRide(o)){const k=n-1,url=VC.trackLink(o,k),en=VC.etaNote(o);
+    const txt=`${o.rn||o.sn||'Mình'} đang đi xe VC từ ${o.from} đến ${(o.drops||[o.to])[k]}.${o.drv?` Tài xế ${o.drv[0]}, xe ${o.veh} biển ${o.drv[1]}.`:''}${en&&en.kind==='wait'?' '+en.txt+'.':''} Theo dõi hành trình: ${url}`;
+    try{if(navigator.share){await navigator.share({title:'Hành trình VC '+o.id,text:txt});return}}catch(e){if(e.name==='AbortError')return}
+    sheet(`<h2 id="shT">Chia sẻ hành trình</h2><p class="mute" style="margin:0">Gửi cho người thân qua Zalo hoặc tin nhắn. Người nhận link thấy xe, tài xế và chuyến đi đang ở đâu.</p>
+     <textarea id="shTx" readonly style="margin-top:10px;min-height:120px">${esc(txt)}</textarea>
+     <div class="g3" style="margin-top:10px"><a class="btn2" href="${esc(url)}" target="_blank" rel="noopener" style="display:grid;place-items:center;text-decoration:none">Xem thử</a><button class="btn1" id="shCp">Sao chép</button></div>`,r=>{
+      r.querySelector('#shCp').onclick=async()=>{try{await navigator.clipboard.writeText(txt);toast('Đã sao chép, dán vào Zalo để gửi')}catch(e){r.querySelector('#shTx').select();toast('Nhấn giữ để sao chép')}}});return}
   if(i==null&&n>1){sheet(`<h2 id="shT">Gửi link cho người nhận nào?</h2><p class="mute" style="margin:0 0 8px">Mỗi người nhận có link và mã nhận hàng riêng.</p>
     ${o.drops.map((a,k)=>`<button class="btn2" data-k="${k}" style="width:100%;margin-top:8px;text-align:left;padding:10px 14px">${esc(o.rcv?.[k]?.n||'Điểm '+(k+1))}<br><span class="mute">${esc(a)}</span></button>`).join('')}`,r=>{
       r.onclick=e=>{const b=e.target.closest('[data-k]');if(b){closeSheet(true);shareTrip(o,+b.dataset.k)}}});return}
@@ -980,8 +1075,8 @@ async function shareTrip(o,i){
     r.querySelector('#shCp').onclick=async()=>{try{await navigator.clipboard.writeText(txt);toast('Đã sao chép, dán vào Zalo để gửi')}catch(e){r.querySelector('#shTx').select();toast('Nhấn giữ để sao chép')}}});
 }
 function issueSheet(o){
-  const done=stage(o)===4,T=done?['Hàng bị hư hỏng','Thiếu hoặc mất hàng','Giao nhầm người','Tính sai phí','Thái độ tài xế','Khác']:['Tài xế không đến','Tài xế đi sai đường','Tài xế đòi thêm tiền','Thái độ tài xế','Khác'];let pic=null;
-  sheet(`<h2 id="shT">${done?'Khiếu nại':'Báo sự cố'} đơn ${esc(o.id)}</h2>
+  const done=stage(o)===4,T=VC.isRide(o)?(done?['Tài xế đi vòng, sai đường','Tính sai tiền','Bỏ quên đồ trên xe','Lái xe không an toàn','Thái độ tài xế','Khác']:['Tài xế không đến','Tài xế đòi thêm tiền','Thái độ tài xế','Khác']):done?['Hàng bị hư hỏng','Thiếu hoặc mất hàng','Giao nhầm người','Tính sai phí','Thái độ tài xế','Khác']:['Tài xế không đến','Tài xế đi sai đường','Tài xế đòi thêm tiền','Thái độ tài xế','Khác'];let pic=null;
+  sheet(`<h2 id="shT">${done?'Khiếu nại':'Báo sự cố'} ${VC.isRide(o)?'chuyến':'đơn'} ${esc(o.id)}</h2>
    <label>Vấn đề gặp phải</label><div class="chips" id="isT">${T.map((x,i)=>`<button class="chip${i===0?' on':''}" data-t="${esc(x)}">${esc(x)}</button>`).join('')}</div>
    <label for="isX">Mô tả</label><textarea id="isX" placeholder="Mô tả ngắn chuyện gì đã xảy ra"></textarea>
    <input id="isP" class="sr" type="file" accept="image/*"><label for="isP" class="addBtn" style="margin-top:8px">Thêm ảnh làm bằng chứng</label><div class="thumbs" id="isTh"></div>
@@ -1023,6 +1118,9 @@ function vatSheet(o){
       orders=updOrder(o.id,x=>{x.vat=v});closeSheet(true);toast('Đã gửi yêu cầu hoá đơn VAT')}});
 }
 function again(o){
+  if(VC.isRide(o)){const ds=o.drops||[o.to];setSvc('ride');$('from').value=o.from;$('to').value=ds[0];st.stops=ds.slice(1);st.pax=o.pax||1;st.lug=o.lug||0;
+    if(o.vid){st.veh=o.vid;st.auto=false}stopsRender();show('vBook');render();toast('Đã điền lại chuyến cũ');return}
+  setSvc('goods');
   const ds=o.drops||[o.to];$('from').value=o.from;$('to').value=ds[0];st.stops=ds.slice(1);st.rcv=(o.rcv||[]).map(r=>({...r}));if(!st.rcv.length)st.rcv=[{}];
   rcvRender();stopsRender();$('what').value=o.what;if(o.vid){st.veh=o.vid;st.auto=false}show('vBook');render();toast('Đã điền lại đơn cũ');
 }
@@ -1036,7 +1134,7 @@ function list(){
   document.querySelectorAll('#oSeg button').forEach(b=>b.classList.toggle('on',b.dataset.seg===seg));
   if(!u){el.innerHTML=`<div class="empty">Đăng nhập để xem đơn của bạn.<br><button class="btn1" id="lsLogin" style="margin-top:12px;max-width:260px">Đăng nhập / Đăng ký</button></div>`;return}
   const L=myOrders().filter(o=>{const s=stage(o);return seg==='run'?(s>=-1&&s<4):(s===4||s===-2)});
-  el.innerHTML=L.length?L.map(o=>{const s=stage(o);return `<div class="order" data-o="${esc(o.id)}"><b>${esc(o.what)} <span class="mute" style="font-weight:400">· ${esc(o.id)}</span></b><span>${fmt(o.total)}</span>
+  el.innerHTML=L.length?L.map(o=>{const s=stage(o);return `<div class="order" data-o="${esc(o.id)}"><b>${VC.isRide(o)?'🚗 Đi xe · ':''}${esc(o.what)} <span class="mute" style="font-weight:400">· ${esc(o.id)}</span></b><span>${fmt(o.total)}</span>
    <span class="mute">${esc(o.from)} → ${esc(o.to)}</span><span class="st ${s===-2?'cx':s<4?'run':''}">${esc(label(o))}</span>
    <span class="mute" style="grid-column:1/-1;font-size:13px">${day(o.t)} ${when(o.t).slice(0,5)} · ${esc(o.veh)}${o.rate?` · ${'★'.repeat(o.rate.star)}`:''}</span>
    ${seg==='run'?etaHtml(VC.etaBig(o),1):''}
@@ -1372,6 +1470,8 @@ function locate(onlyCheck){
 }
 
 // ====== Thông báo khi trạng thái đơn thay đổi ======
+const RMSG={1:o=>[`Tài xế ${o.drv?o.drv[0]:''} đã nhận chuyến ${o.id}`,VC.atLeft(o)>0?`Tài xế sẽ đón bạn lúc ${VC.dueTxt(o.at)} như bạn hẹn.`:`Tài xế đang đến điểm đón. Mã lên xe: ${o.otp?.[0]||''}.`],2:o=>[`Đã đón khách · chuyến ${o.id}`,'Chúc bạn thượng lộ bình an.'],
+  3:o=>[`Chuyến ${o.id} đang đi`,'Bạn có thể chia sẻ hành trình cho người thân.'],4:o=>[`Đã đến nơi · chuyến ${o.id}`,'Đánh giá tài xế để VC phục vụ tốt hơn.'],'-2':o=>[`Chuyến ${o.id} đã bị huỷ`,o.cancel?.why||'']};
 const MSG={1:o=>[`Tài xế ${o.drv?o.drv[0]:''} đã nhận đơn ${o.id}`,VC.atLeft(o)>0?`Tài xế sẽ đến lấy hàng lúc ${VC.dueTxt(o.at)} như bạn hẹn.`:'Tài xế đang đến điểm lấy hàng.'],2:o=>[`Đã lấy hàng đơn ${o.id}`,'Hàng đã lên xe.'],3:o=>[`Đơn ${o.id} đang giao`,'Gửi mã nhận hàng cho người nhận nhé.'],
   4:o=>o.ret?(o.ret.part?[`Đơn ${o.id} đã xong`,`Đã giao ${o.drops.length-o.ret.drops.length}/${o.drops.length} điểm. Tài xế đã trả lại bạn gói hàng không giao được.`]:[`Đã hoàn hàng đơn ${o.id}`,'Tài xế đã trả hàng cho người gửi.']):[`Giao thành công đơn ${o.id}`,'Đánh giá tài xế để VC phục vụ tốt hơn.'],'-2':o=>[`Đơn ${o.id} đã bị huỷ`,o.cancel?.why||'']};
 let actx=null;
@@ -1399,7 +1499,7 @@ function watch(){
   const u=me();badges();if(!u)return;orders=VC.orders();if(cur)cur=orders.find(x=>x.id===cur.id)||cur;const sn=load(K.seen,{});let ch=false;
   for(const o of orders.filter(o=>o.uid===u.ph)){
     const s=stage(o),k='s'+o.id;
-    if(sn[k]!==s){if(sn[k]!==undefined&&s!==-1&&s!==0&&!(s===-2&&o.cancel?.by==='Khách')){const m=MSG[s]?.(o);if(m)notify(u,m[0],m[1],'order')}sn[k]=s;ch=true}
+    if(sn[k]!==s){if(sn[k]!==undefined&&s!==-1&&s!==0&&!(s===-2&&o.cancel?.by==='Khách')){const m=(VC.isRide(o)?RMSG:MSG)[s]?.(o);if(m)notify(u,m[0],m[1],'order')}sn[k]=s;ch=true}
     if(o.ot&&!sn['o'+o.id]){sn['o'+o.id]=1;ch=true;notify(u,`Đơn ${o.id} dùng quá ${o.ot.h} giờ`,`Trả tài xế ${fmt(o.ot.fee)} tiền quá giờ thuê.`,'order')}
     const kr='r'+o.id,rv=o.ret?(o.ret.done?2:1):0;
     if((sn[kr]??0)!==rv){if(rv===1&&!o.ret.drops)notify(u,`Người nhận không nhận đơn ${o.id}`,`Tài xế đang mang hàng về. Cước chiều về ${fmt(o.ret.fee)}.`,'order');sn[kr]=rv;ch=true}
@@ -1407,8 +1507,8 @@ function watch(){
       if((sn[kd]??0)!==v){if(v===1)notify(u,`Đã giao điểm ${i+1}/${o.drops.length} · đơn ${o.id}`,`${o.rcv?.[i]?.n||'Người nhận'} đã nhận hàng tại ${a}.`,'order');
         if(v===2)notify(u,`Điểm ${i+1} không nhận hàng · đơn ${o.id}`,`${o.nok[i].why}. Tài xế giao tiếp các điểm còn lại rồi mang gói này về cho bạn. Cước chiều về ${fmt(VC.retFeeOf(o))}.`,'order');sn[kd]=v;ch=true}});
     if(o.at&&o.manual&&!o.cancel&&(o.s||0)<=1){const m=VC.atLeft(o);
-      if(o.dId&&m<=VC.AT_SOON&&m>-60&&!sn['h'+o.id]){sn['h'+o.id]=1;ch=true;notify(u,`Tài xế ${o.drv?o.drv[0]:''} sắp đến lấy hàng`,`Đơn ${o.id} hẹn lấy lúc ${VC.dueTxt(o.at)}. Bạn chuẩn bị sẵn hàng nhé.`,'order')}
-      if(!o.dId&&m<=0&&!sn['u'+o.id]){sn['u'+o.id]=1;ch=true;notify(u,`Đơn ${o.id} chưa có tài xế`,`Đã tới giờ hẹn lấy ${VC.dueTxt(o.at)} mà chưa có tài xế nhận. VC đang tìm tài xế gấp. Bạn có thể huỷ miễn phí.`,'order')}}
+      if(o.dId&&m<=VC.AT_SOON&&m>-60&&!sn['h'+o.id]){sn['h'+o.id]=1;ch=true;notify(u,VC.isRide(o)?`Tài xế ${o.drv?o.drv[0]:''} sắp đến đón`:`Tài xế ${o.drv?o.drv[0]:''} sắp đến lấy hàng`,VC.isRide(o)?`Chuyến ${o.id} hẹn đón lúc ${VC.dueTxt(o.at)}. Mã lên xe: ${o.otp?.[0]||''}.`:`Đơn ${o.id} hẹn lấy lúc ${VC.dueTxt(o.at)}. Bạn chuẩn bị sẵn hàng nhé.`,'order')}
+      if(!o.dId&&m<=0&&!sn['u'+o.id]){sn['u'+o.id]=1;ch=true;notify(u,`${VC.isRide(o)?'Chuyến':'Đơn'} ${o.id} chưa có tài xế`,`Đã tới giờ hẹn ${VC.isRide(o)?'đón':'lấy'} ${VC.dueTxt(o.at)} mà chưa có tài xế nhận. VC đang tìm tài xế gấp. Bạn có thể huỷ miễn phí.`,'order')}}
     const dm=(o.chat||[]).filter(m=>m.f==='d').length,kc='n'+o.id;
     if((sn[kc]??dm)<dm&&chatOpen!==o.id){const last=o.chat.filter(m=>m.f==='d').pop();notify(u,`Tin nhắn từ tài xế ${o.drv?o.drv[0]:''}`,last.x,'order')}
     if(sn[kc]!==dm){sn[kc]=dm;ch=true}
@@ -1416,8 +1516,8 @@ function watch(){
   // Trễ quá hạn: tự tặng mã xin lỗi, khách không cần khiếu nại
   for(const o of orders.filter(o=>o.uid===u.ph&&o.eta&&!o.lateGift&&VC.delivered(o))){const d=VC.doneAt(o);
     if(d&&d>=o.eta+VC.LATE_MIN*60000){const late=Math.round((d-o.eta)/60000),G=VC.LATE_GIFT;
-      orders=updOrder(o.id,x=>{x.lateGift=G.code});updUser(u.ph,x=>{x.vouchers=[...(x.vouchers||[]),{...G,d:`Xin lỗi vì đơn ${o.id} giao trễ ${late} phút: giảm 20.000 đ`}]});
-      notify(u,`Xin lỗi vì đơn ${o.id} giao trễ`,`Đơn giao trễ ${late} phút so với hẹn. VC tặng bạn mã ${G.code} giảm 20.000 đ cho đơn sau.`,'order');promoChips()}}
+      orders=updOrder(o.id,x=>{x.lateGift=G.code});updUser(u.ph,x=>{x.vouchers=[...(x.vouchers||[]),{...G,d:`Xin lỗi vì ${VC.isRide(o)?'chuyến':'đơn'} ${o.id} ${VC.isRide(o)?'đến':'giao'} trễ ${late} phút: giảm 20.000 đ`}]});
+      notify(u,VC.isRide(o)?`Xin lỗi vì chuyến ${o.id} đến trễ`:`Xin lỗi vì đơn ${o.id} giao trễ`,`${VC.isRide(o)?'Chuyến đi đến nơi':'Đơn giao'} trễ ${late} phút so với hẹn. VC tặng bạn mã ${G.code} giảm 20.000 đ cho đơn sau.`,'order');promoChips()}}
   for(const t of tickets().filter(t=>t.uid===u.ph&&t.reply)){const k='t'+t.id+t.reply.length;if(!sn[k]){sn[k]=1;ch=true;notify(u,`VC đã trả lời yêu cầu ${t.id}`,t.reply,'order')}}
   for(const p of promos().filter(p=>p.on!==false&&p.push)){const k='p'+p.code;if(!sn[k]){sn[k]=1;ch=true;notify(u,`Ưu đãi mới: ${p.code}`,p.d||'','promo')}}
   if(ch)save(K.seen,{...load(K.seen,{}),...sn});
@@ -1435,24 +1535,41 @@ addEventListener('storage',e=>{
   if(e.key===K.set){applyTheme()}
 });
 
+// ====== Chọn dịch vụ: Giao hàng / Đi xe ======
+function setMode(m){st.mode=m;document.querySelectorAll('#mode .chip').forEach(c=>c.classList.toggle('on',c.dataset.m===m))}
+function setSvc(s){
+  if(st.svc!==s){st.vk[st.svc]=st.veh;st.svc=s;st.opt={};st.veh=st.vk[s]||(s==='ride'?'c4':st.veh);st.auto=s==='ride'?!st.vk.ride:st.auto}
+  save('vc_svc',s);$('vBook').classList.toggle('ride',s==='ride');VEH=s==='ride'?VEHR:VEHG;
+  document.querySelectorAll('#svc [data-svc]').forEach(b=>{b.classList.toggle('on',b.dataset.svc===s);b.setAttribute('aria-selected',b.dataset.svc===s)});
+  if(s==='ride'&&st.mode==='pool')setMode('now');
+  $('from').placeholder=s==='ride'?'Nhập điểm đón':'Nhập địa chỉ lấy hàng';$('to').placeholder=s==='ride'?'Nhập điểm đến':'Nhập địa chỉ giao';
+  $('note').placeholder=s==='ride'?'Ví dụ: đón ở cổng số 2, mặc áo xanh':'Ví dụ: gọi trước khi đến';$('at').setAttribute('aria-label',s==='ride'?'Giờ hẹn đón':'Giờ hẹn lấy hàng');
+  if(view==='vBook')$('hTitle').textContent=s==='ride'?'Bạn muốn đi đâu?':TITLES.vBook;
+  stopsRender();payOpts();render()}
+$('svc').addEventListener('click',e=>{const b=e.target.closest('[data-svc]');if(b&&b.dataset.svc!==st.svc){setSvc(b.dataset.svc);$('addrCard').scrollIntoView({block:'nearest',behavior:'smooth'})}});
+$('paxM').addEventListener('click',()=>{st.pax=Math.max(1,st.pax-1);st.auto=true;render()});
+$('paxP').addEventListener('click',()=>{st.pax=Math.min(VEHR[VEHR.length-1].cap,st.pax+1);st.auto=true;render()});
+$('lug').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b){st.lug=+b.dataset.l;st.auto=true;render()}});
+$('rider').addEventListener('click',e=>{if(e.target.id==='rEdit'){st.rOv={n:'',p:''};riderRender();$('rdn').focus()}if(e.target.id==='rMe'){st.rOv=null;riderRender()}});
+
 // ====== Sự kiện màn hình đặt đơn ======
 $('pcs').addEventListener('input',render);
 $('bv').addEventListener('change',render);
 ['from','to','what','kg','cod'].forEach(i=>$(i).addEventListener('input',()=>{if(i==='what'||i==='kg')st.auto=true;render()}));
-$('veh').addEventListener('click',e=>{const b=e.target.closest('.v');if(b){if(st.mode==='hour'&&!VEH.find(v=>v.id===b.dataset.id).pkg){toast('Xe này chưa có gói thuê theo giờ');return}st.veh=b.dataset.id;st.auto=false;render()}});
+$('veh').addEventListener('click',e=>{const b=e.target.closest('.v');if(b&&!b.disabled){if(st.mode==='hour'&&!VEH.find(v=>v.id===b.dataset.id).pkg){toast('Xe này chưa có gói thuê theo giờ');return}st.veh=b.dataset.id;st.auto=false;render()}});
 $('opts').addEventListener('change',e=>{const c=e.target.dataset.o;if(c){st.opt[c]=e.target.checked;render()}});
 $('saved').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const a=saved()[b.dataset.s].a;
   if(!$('from').value.trim())$('from').value=a;else $('to').value=a;render()});
 $('quick').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b){$('what').value=b.dataset.q;st.auto=true;render()}});
 $('go').addEventListener('click',book);
 $('hrs').addEventListener('change',e=>{st.hrs=+e.target.value;render()});
-$('mode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;st.mode=b.dataset.m;
-  document.querySelectorAll('#mode .chip').forEach(c=>c.classList.toggle('on',c===b));render()});
+$('mode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;setMode(b.dataset.m);render()});
 $('addStop').addEventListener('click',()=>{st.stops.push('');rcvRender();stopsRender();$('s'+(st.stops.length-1)).focus()});
 $('stops').addEventListener('input',e=>{const i=e.target.dataset.i;if(i!=null){st.stops[+i]=e.target.value;render()}});
 $('stops').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(b){st.stops.splice(+b.dataset.rm,1);st.rcv.splice(+b.dataset.rm+1,1);rcvRender();stopsRender();render()}});
 $('addrCard').addEventListener('input',e=>{const t=e.target;if(t.dataset.r!=null){const i=+t.dataset.r;st.rcv[i]={...(st.rcv[i]||{}),[t.dataset.k]:t.value};t.classList.remove('bad');rcvCheck(i,false)}
-  if(t.id==='sn'||t.id==='sp')st.sOv={n:$('sn').value,p:$('sp').value}});
+  if(t.id==='sn'||t.id==='sp')st.sOv={n:$('sn').value,p:$('sp').value};
+  if(t.id==='rdn'||t.id==='rdp')st.rOv={n:$('rdn').value,p:$('rdp').value}});
 $('addrCard').addEventListener('focusout',e=>{const t=e.target;if(t.dataset.r!=null)rcvCheck(+t.dataset.r,t.dataset.k==='p')});
 $('addrCard').addEventListener('click',async e=>{const b=e.target.closest('[data-me],[data-rec],[data-ct]');if(!b)return;
   if(b.dataset.me!=null){const u=me();rcvFill(+b.dataset.me,u.n,u.ph);return}
@@ -1468,7 +1585,7 @@ $('at').addEventListener('input',render);
 // Chọn chờ qua giờ cao điểm: chuyển sang hẹn giờ
 $('peak').addEventListener('click',e=>{const b=e.target.closest('[data-wait]');if(!b)return;st.when='later';
   document.querySelectorAll('#when .chip').forEach(c=>c.classList.toggle('on',c.dataset.w==='later'));
-  const at=$('at');at.classList.remove('hide');at.min=local(Date.now()+15*60000);at.value=local(+b.dataset.wait);render();toast('Đã hẹn lấy hàng sau giờ cao điểm, giá đã giảm');$('at').scrollIntoView({block:'center',behavior:'smooth'})});
+  const at=$('at');at.classList.remove('hide');at.min=local(Date.now()+15*60000);at.value=local(+b.dataset.wait);render();toast(ride()?'Đã đặt lịch đón sau giờ cao điểm, giá đã giảm':'Đã hẹn lấy hàng sau giờ cao điểm, giá đã giảm');$('at').scrollIntoView({block:'center',behavior:'smooth'})});
 $('val').addEventListener('input',bill);$('ins').addEventListener('change',bill);
 $('pay').addEventListener('change',()=>{$('pay').dataset.touched='1'});
 $('promoGo').addEventListener('click',()=>{const c=calc();if(st.promo&&c&&!c.perr){st.promo='';$('promo').value='';bill();promoChips();return}
@@ -1487,7 +1604,10 @@ $('rate').addEventListener('input',e=>{if(e.target.id==='rateMsg')rs.msg=e.targe
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
 
 // ====== Ngôn ngữ: dịch giao diện sang tiếng Anh (các câu chính) ======
-const EN={'Gửi gì hôm nay?':'What are you sending?','Theo dõi đơn':'Track order','Đơn hàng':'Orders','Tài khoản':'Account','Đặt đơn':'Book','Đặt xe':'Book now','Hẹn giao':'Schedule',
+const EN={'Giao hàng':'Delivery','Đi xe':'Rides','Bạn muốn đi đâu?':'Where to?','Đón và đến':'Pickup and destination','Đón tại':'Pick up at','Điểm đến':'Destination','Nhập điểm đón':'Enter pickup point','Nhập điểm đến':'Enter destination',
+ 'Thời gian đón':'Pickup time','Đặt lịch':'Schedule','Chuyến đi':'Trip','Số người đi':'Passengers','Hành lý':'Luggage','Không hoặc ít đồ':'None or little','Vali xách tay':'Carry-on','Vali lớn, nhiều đồ':'Large suitcase','Đi ngay':'Ride now',
+ 'Mã lên xe':'Boarding code','Khứ hồi':'Round trip','Ghế trẻ em':'Child seat','Mang theo thú cưng':'Bring a pet','Tổng tiền chuyến':'Trip total','Huỷ chuyến':'Cancel trip','Chi tiết chuyến đi':'Trip details','Đặt hộ người khác':'Book for someone else',
+ 'Gửi gì hôm nay?':'What are you sending?','Theo dõi đơn':'Track order','Đơn hàng':'Orders','Tài khoản':'Account','Đặt đơn':'Book','Đặt xe':'Book now','Hẹn giao':'Schedule',
  'Lấy hàng tại':'Pick up at','Giao đến':'Deliver to','Vị trí của tôi':'My location','Nhập địa chỉ lấy hàng':'Enter pickup address','Nhập địa chỉ giao':'Enter drop-off address','Tên người nhận':'Recipient name','SĐT người nhận':'Recipient phone','Người nhận':'Recipient','Họ tên':'Full name','Tôi nhận':'Me','Danh bạ':'Contacts',
  '+ Thêm điểm giao (giao nhiều nơi trong 1 đơn)':'+ Add stop (multiple drop-offs)','Thời gian lấy hàng':'Pickup time','Ngay bây giờ':'Now','Hẹn giờ':'Schedule','Bạn gửi gì?':'What are you sending?','Khối lượng ước tính (kg)':'Estimated weight (kg)',
  'Ảnh hàng hoá (tối đa 3 ảnh)':'Item photos (up to 3)','Chụp hoặc chọn ảnh hàng':'Take or choose photos','Cần bác tài hỗ trợ bê vác cùng':'Need the driver to help carry','Số kiện hàng':'Number of parcels','Khối lượng cần bê vác':'Weight to carry',
@@ -1513,8 +1633,8 @@ if(settings().lang==='en'){
 
 // ====== Khởi động ======
 $('from').value='Chợ Bến Thành, Quận 1';$('to').value='Landmark 81, Bình Thạnh';$('what').value='Tài liệu';
-applyCfg();refreshAll();watch();
-fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.xe){CFG=j;const v=$('bv').value;applyCfg();$('bv').value=v;render()}}).catch(()=>{});
+applyCfg();setSvc(st.svc);refreshAll();watch();
+fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.xe){CFG=j;const v=$('bv').value;applyCfg();$('bv').value=v;stopsRender();render()}}).catch(()=>{});
 if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
 }
 </script>

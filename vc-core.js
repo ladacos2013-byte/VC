@@ -28,8 +28,15 @@ const day=t=>{const d=new Date(t);return `${pad(d.getDate())}/${pad(d.getMonth()
 const atLeft=o=>o.at?Math.round((o.at-Date.now())/60000):null;
 const AT_SOON=30; // nhắc trước giờ hẹn lấy (phút)
 // Tài xế nhận đơn hẹn trước giờ: chưa phải "đang đến lấy hàng"
-const pickName=o=>{const m=atLeft(o);return m==null||m<=0?STEPS[1]:m<=AT_SOON?`Tài xế sắp đến lấy hàng (hẹn ${when(o.at).slice(0,5)})`:`Tài xế đã nhận · hẹn lấy lúc ${dueTxt(o.at)}`};
-const stepName=(o,i)=>o.pool&&i===0?'Đang ghép với đơn cùng hướng':i===1&&o.at?pickName(o):o.ret&&i===3?'Đang hoàn hàng về người gửi':o.ret&&i===4?(o.ret.part?'Giao xong, đã hoàn hàng điểm không nhận':'Đã hoàn hàng cho người gửi'):STEPS[i];
+const pickName=o=>{const m=atLeft(o),r=isRide(o);return m==null||m<=0?(r?RSTEPS:STEPS)[1]:m<=AT_SOON?`Tài xế sắp đến ${r?'đón':'lấy hàng'} (hẹn ${when(o.at).slice(0,5)})`:`Tài xế đã nhận · hẹn ${r?'đón':'lấy'} lúc ${dueTxt(o.at)}`};
+// Dịch vụ đi xe (chở người): cùng 5 bước nhưng tên khác. o.kind = 'ride'
+const RSTEPS=['Đang tìm tài xế','Tài xế đang đến đón','Đã đón khách','Đang trên đường đi','Đã đến nơi'];
+const isRide=o=>o&&o.kind==='ride';
+// Xe chở khách: xm (xe máy) do tài xế xe máy giao hàng chạy luôn; ô tô và xe khách có tài xế riêng
+const RIDE_VEH=['xm','c4','c5','c16','c29'];
+const VEHN={bike:'Xe máy',van:'Xe van',t1:'Xe tải 1 tấn',t2:'Xe tải 2 tấn',xm:'Xe máy',c4:'Ô tô 4 chỗ',c5:'Ô tô 5 chỗ',c16:'Xe 16 chỗ',c29:'Xe 29 chỗ'};
+const canTake=(d,o)=>o.vid===d.veh||(o.vid==='xm'&&d.veh==='bike');
+const stepName=(o,i)=>isRide(o)?(i===1&&o.at?pickName(o):RSTEPS[i]):o.pool&&i===0?'Đang ghép với đơn cùng hướng':i===1&&o.at?pickName(o):o.ret&&i===3?'Đang hoàn hàng về người gửi':o.ret&&i===4?(o.ret.part?'Giao xong, đã hoàn hàng điểm không nhận':'Đã hoàn hàng cho người gửi'):STEPS[i];
 // Hoàn hàng: người nhận không nhận → tài xế mang hàng về, người gửi trả cước chiều về (o.ret.fee) bằng tiền mặt cho tài xế.
 // Đơn 'Người nhận trả' bị hoàn: người gửi trả luôn cước chiều đi. Thu hộ: người gửi trả lại tài xế số tiền đã ứng.
 const retFeeOf=o=>o.hour?0:o.retFee??vnd(((o.lines&&o.lines[0]&&o.lines[0][1])||o.total)); // thuê theo giờ: chạy về nằm trong giờ thuê, không tính cước chiều về
@@ -45,7 +52,7 @@ const hireOver=(o,now)=>{if(!o.hour||!o.hx)return 0;const m=hireUsed(o,now)-o.ho
 const delivered=o=>stage(o)===4&&(!o.ret||!!o.ret.part); // giao thành công (đơn hoàn cả đơn không tính, hoàn một phần vẫn tính)
 // Người gửi trả lại tài xế tiền thu hộ đã ứng khi điểm thu hộ (điểm giao 1) không nhận hàng
 const codBack=o=>!!(o.cod&&o.ret&&(!o.ret.part||(o.nok&&o.nok[0])));
-const label=o=>{const s=stage(o);return s===-2?'Đã huỷ':s<0?'Đã hẹn lấy lúc '+when(o.at):stepName(o,s)};
+const label=o=>{const s=stage(o);return s===-2?'Đã huỷ':s<0?(isRide(o)?'Đã đặt lịch đón lúc ':'Đã hẹn lấy lúc ')+when(o.at):stepName(o,s)};
 
 // Đơn hàng: luôn đọc lại trước khi ghi để không đè thay đổi của trang khác (app tài xế, admin)
 const orders=()=>load(K.orders,[]);
@@ -63,8 +70,16 @@ const DRV0=[
   {id:'D1',n:'Minh',ph:'0901000001',plate:'59-X1 234.56',veh:'bike',on:true,lock:false},
   {id:'D2',n:'Hùng',ph:'0901000002',plate:'51-H2 118.09',veh:'van',on:true,lock:false},
   {id:'D3',n:'Lan',ph:'0901000003',plate:'59-T3 667.21',veh:'t1',on:true,lock:false},
-  {id:'D4',n:'Tuấn',ph:'0901000004',plate:'51-D4 902.33',veh:'t2',on:true,lock:false}];
-function drivers(){const d=load(K.drivers,null);if(d)return d;save(K.drivers,DRV0);return structuredClone(DRV0)}
+  {id:'D4',n:'Tuấn',ph:'0901000004',plate:'51-D4 902.33',veh:'t2',on:true,lock:false},
+  {id:'D5',n:'Quang',ph:'0901000005',plate:'51K-205.18',veh:'c4',on:true,lock:false},
+  {id:'D6',n:'Hải',ph:'0901000006',plate:'51K-377.42',veh:'c5',on:true,lock:false},
+  {id:'D7',n:'Sơn',ph:'0901000007',plate:'51B-162.09',veh:'c16',on:true,lock:false},
+  {id:'D8',n:'Bình',ph:'0901000008',plate:'51B-290.65',veh:'c29',on:true,lock:false}];
+const DRV_V=2; // lần 2: thêm tài xế mẫu chở khách cho máy đã có danh sách tài xế cũ
+function drivers(){const d=load(K.drivers,null);
+  if(!d){save(K.drivers,DRV0);save('vc_drv_v',DRV_V);return structuredClone(DRV0)}
+  if(load('vc_drv_v',1)<DRV_V){DRV0.forEach(x=>{if(!d.some(y=>y.id===x.id))d.push(structuredClone(x))});save(K.drivers,d);save('vc_drv_v',DRV_V)}
+  return d}
 const saveDrivers=a=>save(K.drivers,a);
 function drvStats(id,list){
   const mine=(list||orders()).filter(o=>o.drv&&o.drv[3]===id&&stage(o)===4),r=mine.filter(o=>o.rate&&!rateRemoved(o));
@@ -111,24 +126,25 @@ function sameWay(x,y){if(!x.geo||!y.geo)return false;const r=v=>v*Math.PI/180;
   const brg=g=>Math.atan2(r(g.b[1]-g.a[1])*Math.cos(r(g.a[0])),r(g.b[0]-g.a[0]))*180/Math.PI;
   const dif=Math.abs(((brg(x.geo)-brg(y.geo))%360+540)%360-180);return km(x.geo.a,y.geo.a)<=5&&dif<=45}
 function etaNote(o){ // {txt, kind:'ok'|'late'|'wait'}
-  if(!o.eta||o.cancel||o.ret)return null;const d=doneAt(o),hm=dueTxt;
-  if(d){const m=Math.round((o.eta-d)/60000);return m>=1?{txt:o.pool?`Giao lúc ${hm(d)}, trước hạn ghép đơn`:`Giao lúc ${hm(d)}, sớm hơn dự kiến ${m} phút`,kind:'ok'}:m>-ONTIME_MIN?{txt:`Giao lúc ${hm(d)}, đúng hẹn`,kind:'ok'}:{txt:`Giao lúc ${hm(d)}, trễ ${-m} phút so với hẹn${o.lateGift?'. VC đã tặng bạn mã '+o.lateGift+' để xin lỗi':''}`,kind:'late'}}
-  const now=Date.now();if(now<=o.eta)return {txt:o.pool?`Ghép đơn: giao trước ${hm(o.eta)}`:`Dự kiến giao trước ${hm(o.eta)}`,kind:'wait'};
-  return {txt:`Đơn ${o.pool?'ghép đã quá hạn':'đang chậm hơn dự kiến'} ${Math.round((now-o.eta)/60000)} phút. Trễ từ ${LATE_MIN} phút, VC tự tặng bạn mã giảm giá 20.000 đ`,kind:'late'};
+  if(!o.eta||o.cancel||o.ret)return null;const d=doneAt(o),hm=dueTxt,G=isRide(o)?'Đến nơi':'Giao',g=G.toLowerCase();
+  if(d){const m=Math.round((o.eta-d)/60000);return m>=1?{txt:o.pool?`${G} lúc ${hm(d)}, trước hạn ghép đơn`:`${G} lúc ${hm(d)}, sớm hơn dự kiến ${m} phút`,kind:'ok'}:m>-ONTIME_MIN?{txt:`${G} lúc ${hm(d)}, đúng hẹn`,kind:'ok'}:{txt:`${G} lúc ${hm(d)}, trễ ${-m} phút so với hẹn${o.lateGift?'. VC đã tặng bạn mã '+o.lateGift+' để xin lỗi':''}`,kind:'late'}}
+  const now=Date.now();if(now<=o.eta)return {txt:o.pool?`Ghép đơn: giao trước ${hm(o.eta)}`:`Dự kiến ${g} trước ${hm(o.eta)}`,kind:'wait'};
+  return {txt:`${isRide(o)?'Chuyến':'Đơn'} ${o.pool?'ghép đã quá hạn':'đang chậm hơn dự kiến'} ${Math.round((now-o.eta)/60000)} phút. Trễ từ ${LATE_MIN} phút, VC tự tặng bạn mã giảm giá 20.000 đ`,kind:'late'};
 }
 // Thời lượng dễ đọc: '25 phút', '1 giờ 5 phút', '2 giờ'
 const dur=m=>m>=60?`${Math.floor(m/60)} giờ${m%60?' '+m%60+' phút':''}`:`${m} phút`;
 // Giờ giao dạng to để hiện nổi bật: {kind:'ok'|'late'|'wait', lb nhãn, big giờ to, day ngày (nếu khác hôm nay), sub dòng phụ}
 function etaBig(o){const n=etaNote(o);if(!n)return null;const d=doneAt(o),hm=t=>when(t).slice(0,5),dy=t=>dueTxt(t).slice(5).trim(),cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
-  if(d)return {kind:n.kind,lb:'Đã giao lúc',big:hm(d),day:dy(d),sub:cap(n.txt.replace(/^Giao lúc [^,]+, /,''))};
+  const g=isRide(o)?'đến nơi':'giao';
+  if(d)return {kind:n.kind,lb:isRide(o)?'Đã đến nơi lúc':'Đã giao lúc',big:hm(d),day:dy(d),sub:cap(n.txt.replace(/^(Giao|Đến nơi) lúc [^,]+, /,''))};
   const m=Math.round((o.eta-Date.now())/60000);
-  if(n.kind==='wait')return {kind:'wait',lb:o.pool?'Hạn giao ghép đơn':'Dự kiến giao trước',big:hm(o.eta),day:dy(o.eta),sub:m<1?'Sắp đến giờ hẹn giao':`Còn khoảng ${dur(m)}`};
-  return {kind:'late',lb:o.pool?'Đơn ghép đã quá hạn':'Đang chậm so với hẹn',big:'+'+dur(-m),day:'',sub:`Hẹn giao trước ${dueTxt(o.eta)}. Trễ từ ${LATE_MIN} phút, VC tự tặng bạn mã giảm giá 20.000 đ`}}
+  if(n.kind==='wait')return {kind:'wait',lb:o.pool?'Hạn giao ghép đơn':`Dự kiến ${g} trước`,big:hm(o.eta),day:dy(o.eta),sub:m<1?`Sắp đến giờ hẹn ${g}`:`Còn khoảng ${dur(m)}`};
+  return {kind:'late',lb:o.pool?'Đơn ghép đã quá hạn':'Đang chậm so với hẹn',big:'+'+dur(-m),day:'',sub:`Hẹn ${g} trước ${dueTxt(o.eta)}. Trễ từ ${LATE_MIN} phút, VC tự tặng bạn mã giảm giá 20.000 đ`}}
 // Link theo dõi cho người nhận: thông tin chính gói trong link để mở được trên máy khác
 function b64e(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function b64d(s){try{return JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){return null}}
 function trackLink(o,i){
-  const snap={id:o.id,t:o.t,from:o.from,a:(o.drops||[o.to])[i],rn:o.rcv?.[i]?.n||'',sn:o.sn||'',veh:o.veh,eta:o.eta||0,otp:o.otp?.[i]||'',cod:i===0?o.cod||0:0,fee:i===0&&o.pay==='Người nhận trả'?o.total:0,drv:o.drv?[o.drv[0],o.drv[1],o.drv[2]]:null};
+  const snap={id:o.id,t:o.t,kind:o.kind||'',pax:o.pax||0,from:o.from,a:(o.drops||[o.to])[i],rn:o.rcv?.[i]?.n||'',sn:o.sn||'',veh:o.veh,eta:o.eta||0,otp:isRide(o)?'':o.otp?.[i]||'',cod:i===0?o.cod||0:0,fee:i===0&&o.pay==='Người nhận trả'?o.total:0,drv:o.drv?[o.drv[0],o.drv[1],o.drv[2]]:null};
   return new URL(`track.html?id=${encodeURIComponent(o.id)}&d=${i}#${b64e(snap)}`,location.href).href;
 }
 
@@ -152,7 +168,7 @@ function promoDisc(p,sub,vid,uOrders){
   if(p.to&&Date.now()>new Date(p.to+'T23:59:59').getTime())return {msg:'Mã đã hết hạn'};
   const used=(uOrders||[]).filter(o=>!o.cancel);
   if(p.first&&used.length)return {msg:'Mã chỉ dùng cho đơn đầu tiên'};
-  if(p.veh==='truck'&&vid==='bike')return {msg:'Mã chỉ dùng cho xe van, xe tải'};
+  if(p.veh==='truck'&&(vid==='bike'||RIDE_VEH.includes(vid)))return {msg:'Mã chỉ dùng cho giao hàng bằng xe van, xe tải'};
   if(p.veh==='bike'&&vid!=='bike')return {msg:'Mã chỉ dùng cho xe máy'};
   if(sub<(p.min||0))return {msg:`Đơn từ ${fmt(p.min)} mới dùng được mã này`};
   if(p.per&&p.vi==null&&used.filter(o=>o.promo===p.code).length>=p.per)return {msg:'Bạn đã dùng hết lượt của mã này'};
@@ -189,6 +205,6 @@ function devName(){const u=navigator.userAgent;
   const br=/Edg\//.test(u)?'Edge':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'Trình duyệt';
   return os+' · '+br}
 
-return {LATE_MIN,LATE_GIFT,doneAt,etaNote,etaBig,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
+return {RSTEPS,isRide,RIDE_VEH,VEHN,canTake,LATE_MIN,LATE_GIFT,doneAt,etaNote,etaBig,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
   drivers,saveDrivers,drvStats,earn,retFeeOf,delivered,codBack,HIRE_GRACE,graceOf,hireStart,hireUsed,hireOver,CASH_PAY,isCash,money,drvDone,ledger,addSettle,setSettle,CTY0,qrPay,promos,savePromos,findPromo,promoDisc,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
 })();
