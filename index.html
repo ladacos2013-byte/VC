@@ -1072,7 +1072,7 @@ function rateRender(){
   const o=cur,r=$('rate');r.classList.remove('hide');
   if(o.rate){r.innerHTML=`<h2>Cảm ơn bạn đã đánh giá</h2><div style="font-size:26px;color:#f5a623">${'★'.repeat(o.rate.star)}<span style="color:var(--line)">${'★'.repeat(5-o.rate.star)}</span></div>`+
     (o.rate.tags.length?`<p class="mute" style="margin:4px 0 0">${o.rate.tags.map(esc).join(' · ')}</p>`:'')+(o.rate.tip?`<p style="margin:6px 0 0">Đã bo thêm <b>${fmt(o.rate.tip)}</b> cho tài xế</p>`:'')+(o.rate.msg?`<p class="mute" style="margin:6px 0 0">Lời nhắn: “${esc(o.rate.msg)}”</p>`:'');return}
-  r.innerHTML=`<h2>${VC.isRide(o)?`Chuyến đi với tài xế ${esc(o.drv?o.drv[0]:'')} thế nào?`:`Tài xế ${esc(o.drv?o.drv[0]:'')} giao thế nào?`}</h2>
+  r.innerHTML=`<h2>${VC.isRide(o)?`Chuyến đi với tài xế ${esc(o.drv?o.drv[0]:'')} thế nào?`:`Tài xế ${esc(o.drv?o.drv[0]:'')} giao thế nào?`}</h2>${o.want&&o.drv&&o.drv[3]===o.want&&!o.pickRef?`<p class="mute" style="margin:-4px 0 8px">⭐ Bạn đã chọn ${esc(o.drv[0])} cho ${VC.isRide(o)?'chuyến':'đơn'} xa này. Đánh giá của bạn giúp khách khác chọn đúng tài xế.</p>`:''}
    <div class="stars">${[1,2,3,4,5].map(i=>`<button data-star="${i}" class="${i<=rs.star?'on':''}" aria-label="${i} sao">★</button>`).join('')}</div>
    <div class="chips">${(VC.isRide(o)?RTAGS:TAGS).map(t=>`<button class="chip${rs.tags.includes(t)?' on':''}" data-tag="${esc(t)}">${esc(t)}</button>`).join('')}</div>
    <label>Bo thêm cho tài xế (100% cho tài xế)</label>
@@ -1157,8 +1157,10 @@ function invoiceSheet(o){
    ${biz?`<div class="row"><span class="mute">Mã số thuế</span><span>${esc(biz.mst)}</span></div>`:''}
    <div class="row"><span class="mute">Tuyến</span><span>${esc(o.from)} → ${esc(o.to)}</span></div>
    <div class="row"><span class="mute">Xe</span><span>${esc(o.veh)} · ${String(o.km).replace('.',',')} km</span></div>
+   ${o.want&&o.drv?`<div class="row"><span class="mute">Tài xế</span><span>${esc(o.drv[0])}${o.drv[3]===o.want&&!o.pickRef?' · ⭐ bạn chọn':o.pickRef?` · nhận thay ${esc(o.wantN||'')}`:''}</span></div>`:''}
    <hr style="border:0;border-top:1px solid var(--line);margin:10px 0">
    ${(o.lines||[['Phí giao',o.total]]).map(l=>`<div class="row${l[1]<0?' disc':''}"><span>${esc(l[0])}</span><span>${fmt(l[1])}</span></div>`).join('')}
+   ${o.pickRef&&o.pickFee?`<div class="row disc"><span>Phí chọn tài xế ${esc(o.wantN||'')} (tài xế bận, ${VC.isCash(o)?'không tính':'đã hoàn vào Ví NVC'})</span><span>${fmt(0)}</span></div>`:''}
    ${o.disc&&!(o.lines||[]).some(l=>l[1]<0)?`<div class="row disc"><span>Mã ${esc(o.promo)}</span><span>${fmt(-o.disc)}</span></div>`:''}
    ${o.rate&&o.rate.tip?`<div class="row"><span>Bo tài xế</span><span>${fmt(o.rate.tip)}</span></div>`:''}
    ${o.ret&&o.ret.fee?`<div class="row"><span>Cước chiều về (hoàn hàng)</span><span>${fmt(o.ret.fee)}</span></div>`:''}${o.ot?`<div class="row"><span>Quá giờ thuê ${o.ot.h} giờ</span><span>${fmt(o.ot.fee)}</span></div>`:''}
