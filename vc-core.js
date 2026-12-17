@@ -110,7 +110,28 @@ function pickList(vid,sort,list){const L=list||orders();return drivers().filter(
 const PK={phi:500000,tuKm:PICK_KM,giuPhut:PICK_MIN,mocSao:4.8,mocDanhGia:2,hoaHongPhanTram:FEE*100,quenSoChuyen:3,quenGiam:200000,giuTruocGio:2,huyHoanPhanTram:50};
 function setPick(c){if(c&&typeof c==='object')for(const k in PK)if(typeof c[k]==='number'&&isFinite(c[k]))PK[k]=c[k];try{dispatchEvent(new Event('vc-pick'))}catch(e){}}
 const pickCfg=()=>({...PK});
-try{fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>j&&setPick(j.chonTaiXe)).catch(()=>{})}catch(e){}
+// Phụ phí ban đêm / ngày lễ (gia-cuoc.json › phuPhi), phí chờ (› phiCho), thưởng tuần cho tài xế (› thuongTuan)
+const EX={phuPhi:{demPhanTram:20,demTu:22,demDen:5,lePhanTram:30,ngayLe:'01-01, 04-30, 05-01, 09-02'},phiCho:{mienPhut:10,moiPhut:5,xeMay:3000,xeKhac:5000},thuongTuan:{moc1:30,thuong1:300000,moc2:50,thuong2:600000}};
+function setEx(j){if(!j)return;for(const k in EX)if(j[k]&&typeof j[k]==='object')for(const f in EX[k]){const v=j[k][f];if(typeof v===typeof EX[k][f]&&(typeof v!=='number'||isFinite(v)))EX[k][f]=v}try{dispatchEvent(new Event('vc-ex'))}catch(e){}}
+const exCfg=()=>structuredClone(EX);
+try{fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j){setPick(j.chonTaiXe);setEx(j)}}).catch(()=>{})}catch(e){}
+// Ngày lễ: "MM-DD" (hằng năm) hoặc "YYYY-MM-DD" (một lần, ví dụ Tết âm lịch), ngăn bởi dấu phẩy
+const holidays=()=>String(EX.phuPhi.ngayLe||'').split(/[,;\s]+/).map(s=>s.trim()).filter(s=>/^(\d{4}-)?\d{2}-\d{2}$/.test(s));
+function surOf(t){const d=new Date(t||Date.now()),P=EX.phuPhi,h=d.getHours(),p2=n=>String(n).padStart(2,'0'),md=p2(d.getMonth()+1)+'-'+p2(d.getDate()),ymd=d.getFullYear()+'-'+md,H=holidays();
+  const night=P.demPhanTram>0&&(P.demTu>P.demDen?(h>=P.demTu||h<P.demDen):(h>=P.demTu&&h<P.demDen)),hol=P.lePhanTram>0&&H.some(x=>x===md||x===ymd);
+  return {night,hol,pn:night?P.demPhanTram:0,ph:hol?P.lePhanTram:0}}
+// Phí chờ: tài xế bấm "Đã đến" (o.arr). Miễn mienPhut phút đầu, sau đó tính theo từng moiPhut phút. Chốt lúc lấy hàng / đón khách (o.wait).
+const waitRate=o=>(o.vid==='bike'||o.vid==='xm')?EX.phiCho.xeMay:EX.phiCho.xeKhac;
+function waitFee(o,now){if(o.wait)return o.wait;if(!o.arr)return null;const end=(o.ts&&o.ts[2])||now||Date.now(),used=Math.max(0,(end-o.arr)/60000),C=EX.phiCho,over=Math.max(0,used-C.mienPhut),b=Math.ceil(over/C.moiPhut);
+  return {used:Math.floor(used),free:C.mienPhut,blocks:b,m:b*C.moiPhut,fee:b*waitRate(o),rate:waitRate(o),per:C.moiPhut}}
+// Chốt phí chờ khi tài xế lấy hàng / đón khách. Khách trả qua Ví NVC và ví đủ tiền thì trừ ví; còn lại khách trả tiền mặt cho tài xế (o.wait.cash).
+function waitClose(id){const a=orders(),o=a.find(x=>x.id===id);if(!o||!o.arr||o.wait)return null;const w=waitFee(o,Date.now());w.t=Date.now();
+  if(w.fee>0){const u=o.uid&&users()[o.uid],bal=(u&&u.pays&&u.pays.wallet)||0;
+    if(o.pay==='Ví NVC'&&bal>=w.fee){w.cash=false;updUser(o.uid,x=>{x.pays.wallet-=w.fee;x.pays.tx=[{t:Date.now(),x:`Phí chờ ${w.m} phút đơn ${o.id}`,a:-w.fee},...(x.pays.tx||[])]})}else w.cash=true}
+  o.wait=w;saveOrders(a);return w}
+// Thưởng tuần: chạy đủ moc1 chuyến xong trong tuần → thuong1; đủ moc2 → thuong2 (lấy mức cao nhất)
+const bonusFor=n=>{const T=EX.thuongTuan;return n>=T.moc2&&T.moc2>0?T.thuong2:n>=T.moc1&&T.moc1>0?T.thuong1:0};
+const bonusNext=n=>{const T=EX.thuongTuan;return n<T.moc1?{need:T.moc1-n,at:T.moc1,a:T.thuong1}:n<T.moc2?{need:T.moc2-n,at:T.moc2,a:T.thuong2}:null};
 const round1=x=>Math.round(x*10)/10;
 // Điểm khách chọn riêng chấm tài xế id: chỉ chuyến khách chọn đúng tài xế đó và tài xế đó chạy; bỏ đánh giá đã gỡ. r làm tròn 1 chữ số trước khi so mốc.
 function pickRv(id,list){const R=(list||orders()).filter(o=>o.want===id&&o.dId===id&&o.rate&&!rateRemoved(o)),n=R.length,r=n?round1(R.reduce((s,o)=>s+o.rate.star,0)/n):0;
@@ -135,14 +156,15 @@ const weekTxt=wk=>{const a=new Date(wk),b=new Date(wk+6*864e5),p=n=>String(n).pa
 const doneT=o=>(o.ts&&o.ts[4])||o.t;
 function weekStmt(id,wk,list){const L=list||orders(),end=wk+7*864e5,D=L.filter(o=>o.drv&&o.drv[3]===id&&stage(o)===4&&doneT(o)>=wk&&doneT(o)<end),
     C=L.filter(o=>o.cancel&&o.pkKeep&&o.dId===id&&o.cancel.t>=wk&&o.cancel.t<end);
-  const r={wk,id,trips:D.length,cuoc:0,pick:0,keep:0,lost:0,tip:0,other:0,cash:0,inc:0,net:0};
-  D.forEach(o=>{const m=money(o),p=pickShare(o);r.pick+=p;r.tip+=m.tip;r.other+=m.cd+vnd(m.rf*(1-FEE));r.cuoc+=m.fee-p-vnd(m.rf*(1-FEE));r.cash+=m.cash;r.inc+=m.inc;r.net+=m.net;
+  const r={wk,id,trips:D.length,cuoc:0,pick:0,keep:0,lost:0,tip:0,wait:0,other:0,cash:0,inc:0,net:0,bonus:bonusFor(D.length)};
+  r.inc+=r.bonus;r.net-=r.bonus;
+  D.forEach(o=>{const m=money(o),p=pickShare(o);r.pick+=p;r.tip+=m.tip;r.wait+=m.wf;r.other+=m.cd+vnd(m.rf*(1-FEE));r.cuoc+=m.fee-p-m.wf-vnd(m.rf*(1-FEE));r.cash+=m.cash;r.inc+=m.inc;r.net+=m.net;
     if(pickRfd(o))r.lost+=vnd((o.pickFee+(o.pickDisc||0))*(1-pickCut(o)))});
   C.forEach(o=>{const k=pkKeepShare(o);r.keep+=k;r.inc+=k;r.net-=k});
   const d=drivers().find(x=>x.id===id),S=((d&&d.settle)||[]).filter(x=>x.wk===wk&&x.st==='Đã xác nhận');r.paid=S.reduce((s,x)=>s+x.a,0);r.done=!!S.length;r.orders=D;r.cancels=C;return r}
 const stmtCsv=rows=>{const q=v=>{const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
-  return '\ufeff'+[['Tuần','Mã tài xế','Tài xế','Số chuyến','Cước (sau hoa hồng)','Phí khách chọn','Bù khách huỷ','Bị hoàn phí chọn','Tiền bo','Khác (thu hộ, chiều về)','Tổng thu nhập','Tài xế cầm tiền mặt','Còn lại (+ tài xế nộp / − NVC trả)','Trạng thái']]
-    .concat(rows.map(r=>{const d=drivers().find(x=>x.id===r.id)||{};return [weekTxt(r.wk),r.id,d.n||'',r.trips,r.cuoc,r.pick,r.keep,-r.lost,r.tip,r.other,r.inc,r.cash,r.net,r.done?'Đã thanh toán':'Chưa thanh toán']}))
+  return '\ufeff'+[['Tuần','Mã tài xế','Tài xế','Số chuyến','Cước (sau hoa hồng)','Phí khách chọn','Bù khách huỷ','Bị hoàn phí chọn','Tiền bo','Phí chờ','Thưởng tuần','Khác (thu hộ, chiều về)','Tổng thu nhập','Tài xế cầm tiền mặt','Còn lại (+ tài xế nộp / − NVC trả)','Trạng thái']]
+    .concat(rows.map(r=>{const d=drivers().find(x=>x.id===r.id)||{};return [weekTxt(r.wk),r.id,d.n||'',r.trips,r.cuoc,r.pick,r.keep,-r.lost,r.tip,r.wait,r.bonus,r.other,r.inc,r.cash,r.net,r.done?'Đã thanh toán':'Chưa thanh toán']}))
     .map(x=>x.map(q).join(',')).join('\n')}
 // Ưu đãi khách quen: số chuyến đã xong của khách uid với tài xế id
 const tripsWith=(uid,id,list)=>uid?(list||orders()).filter(o=>o.uid===uid&&o.drv&&o.drv[3]===id&&stage(o)===4).length:0;
@@ -202,15 +224,16 @@ const earn=o=>money(o).inc; // tài xế nhận theo giá trước khuyến mãi
 // Mỗi đơn: net = tiền tài xế cầm − thu nhập tài xế. net > 0: tài xế nộp lại công ty. net < 0: công ty trả tài xế.
 const CASH_PAY=['Tiền mặt','Người nhận trả'];
 const isCash=o=>CASH_PAY.includes(o.pay);
-function money(o){const cf=o.codFee||0,cd=o.codDrv??cf,rf=o.ret&&o.ret.done?o.ret.fee||0:0,pf=pickPaid(o)?o.pickFee:0,fee=vnd((o.total+(o.disc||0)-cf-pf)*(1-FEE))+pickShare(o)+vnd(rf*(1-FEE)),tip=(o.rate&&o.rate.tip)||0,cash=(isCash(o)?o.total:0)+rf,cod=o.cod||0;
-  return {fee,tip,cd,rf,inc:fee+tip+cd,cash,cod,hold:cash,net:cash-fee-tip-cd}}
+function money(o){const cf=o.codFee||0,cd=o.codDrv??cf,rf=o.ret&&o.ret.done?o.ret.fee||0:0,pf=pickPaid(o)?o.pickFee:0,W=o.wait&&o.wait.fee||0,wf=vnd(W*(1-FEE)),fee=vnd((o.total+(o.disc||0)-cf-pf)*(1-FEE))+pickShare(o)+vnd(rf*(1-FEE))+wf,tip=(o.rate&&o.rate.tip)||0,cash=(isCash(o)?o.total:0)+rf+(W&&o.wait.cash?W:0),cod=o.cod||0;
+  return {fee,tip,cd,rf,wf,inc:fee+tip+cd,cash,cod,hold:cash,net:cash-fee-tip-cd}}
 const drvDone=(id,list)=>(list||orders()).filter(o=>o.drv&&o.drv[3]===id&&stage(o)===4);
 // Khoản nộp/trả: {id,t,a,how,st,note}. a > 0: tài xế nộp công ty. a < 0: công ty trả tài xế. st: Chờ xác nhận | Đã xác nhận | Từ chối
 function ledger(id,list){const d=drivers().find(x=>x.id===id)||{},S=(d.settle||[]).slice().sort((x,y)=>y.t-x.t),done=drvDone(id,list);
   const kc=(list||orders()).filter(o=>o.cancel&&o.pkKeep&&o.dId===id); // bù phí chọn khi khách huỷ: NVC trả tài xế
-  const owe=done.reduce((s,o)=>s+money(o).net,0)-kc.reduce((s,o)=>s+pkKeepShare(o),0),ok=S.filter(x=>x.st==='Đã xác nhận'),wait=S.filter(x=>x.st==='Chờ xác nhận');
+  const W={};done.forEach(o=>{const w=weekOf(doneT(o));W[w]=(W[w]||0)+1});const bonus=Object.values(W).reduce((s,n)=>s+bonusFor(n),0); // thưởng tuần: NVC trả tài xế
+  const owe=done.reduce((s,o)=>s+money(o).net,0)-kc.reduce((s,o)=>s+pkKeepShare(o),0)-bonus,ok=S.filter(x=>x.st==='Đã xác nhận'),wait=S.filter(x=>x.st==='Chờ xác nhận');
   const paid=ok.reduce((s,x)=>s+x.a,0);
-  return {done,kc,S,owe,paid,wait:wait.reduce((s,x)=>s+x.a,0),bal:owe-paid}}
+  return {done,kc,bonus,S,owe,paid,wait:wait.reduce((s,x)=>s+x.a,0),bal:owe-paid}}
 function addSettle(id,e){const a=drivers(),d=a.find(x=>x.id===id);if(!d)return;d.settle=[...(d.settle||[]),{id:'S'+Date.now().toString(36),t:Date.now(),...e}];saveDrivers(a)}
 function setSettle(id,sid,fn){const a=drivers(),d=a.find(x=>x.id===id),x=d&&(d.settle||[]).find(y=>y.id===sid);if(x){fn(x);saveDrivers(a)}}
 // Thông tin công ty nhận tiền (gia-cuoc.json › congTy ghi đè được)
@@ -311,6 +334,6 @@ function devName(){const u=navigator.userAgent;
   const br=/Edg\//.test(u)?'Edge':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'Trình duyệt';
   return os+' · '+br}
 
-return {pickCancel,pkKeepShare,areasOf,areaHit,weekOf,weekTxt,weekStmt,stmtCsv,pickRfd,tripsWith,pickDiscFor,pickHoldMin,drvReviews,pickRefund,pickClash,setPick,pickCfg,pickRv,pickHiTxt,pickCut,pickPaid,pickShare,repeatN,PICK_WHY,pickAgain,PICK_FEE0,PICK_LINE,pickMiss,pickSweep,get PICK_KM(){return PK.tuKm},get PICK_MIN(){return PK.giuPhut},PICK_SORT,drvProfile,pickList,wantLeft,canSee,RSTEPS,isRide,RIDE_VEH,VEHN,canTake,LATE_MIN,LATE_GIFT,doneAt,etaNote,etaBig,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
+return {EX,setEx,exCfg,holidays,surOf,waitFee,waitClose,waitRate,bonusFor,bonusNext,pickCancel,pkKeepShare,areasOf,areaHit,weekOf,weekTxt,weekStmt,stmtCsv,pickRfd,tripsWith,pickDiscFor,pickHoldMin,drvReviews,pickRefund,pickClash,setPick,pickCfg,pickRv,pickHiTxt,pickCut,pickPaid,pickShare,repeatN,PICK_WHY,pickAgain,PICK_FEE0,PICK_LINE,pickMiss,pickSweep,get PICK_KM(){return PK.tuKm},get PICK_MIN(){return PK.giuPhut},PICK_SORT,drvProfile,pickList,wantLeft,canSee,RSTEPS,isRide,RIDE_VEH,VEHN,canTake,LATE_MIN,LATE_GIFT,doneAt,etaNote,etaBig,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
   drivers,saveDrivers,drvStats,earn,retFeeOf,delivered,codBack,CASH_PAY,isCash,money,drvDone,ledger,addSettle,setSettle,CTY0,qrPay,promos,savePromos,findPromo,promoDisc,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
 })();

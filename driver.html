@@ -53,6 +53,7 @@ input:focus{border-color:var(--blue);outline:none}
 .job{border:1.5px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
 .pkst{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pkst>div{border:1.5px solid var(--line);border-radius:12px;padding:8px;text-align:center}.pkst b{display:block;font-size:19px}.pkst small{display:block;font-size:12px;color:var(--mute);line-height:1.25}
 .row>b.ok{white-space:nowrap;margin-left:auto}
+.bbar{position:relative;height:12px;border-radius:99px;background:var(--line);overflow:visible;margin-top:8px}.bbar i{display:block;height:100%;border-radius:99px;background:var(--ok)}.bbar .bm{position:absolute;top:-3px;width:2px;height:18px;background:var(--mute)}
 .pkset{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 12px}.pksw{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.pksw input{width:22px;height:22px;margin-top:2px;flex:none}.pksw small{display:block;font-size:13px;color:var(--mute);margin-top:2px}
 .pkme .tg{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:99px;padding:1px 8px;margin:4px 4px 0 0}
 .tag.pk{background:#f5a623;color:#1b1300}
@@ -299,7 +300,7 @@ const plus=n=>(n>0?'+':'')+fmt(n);
 function moneyTab(d){
   const L=ledger(d.id),[a,b]=range(per),P=L.done.filter(o=>{const t=tDone(o);return t>=a&&t<b}).sort((x,y)=>tDone(y)-tDone(x));
   const M=P.map(money),S=k=>M.reduce((s,x)=>s+x[k],0);
-  const rf=S('rf'),nRet=P.filter(o=>o.ret).length,fee=S('fee'),pks=P.reduce((a,o)=>a+VC.pickShare(o),0),tip=S('tip'),cd=S('cd'),KC=(L.kc||[]).filter(o=>o.cancel.t>=a&&o.cancel.t<b),kcs=KC.reduce((s,o)=>s+VC.pkKeepShare(o),0),inc=fee+tip+cd+kcs,cash=S('cash'),cod=S('cod'),hold=cash,net=hold-inc;
+  const rf=S('rf'),nRet=P.filter(o=>o.ret).length,fee=S('fee'),pks=P.reduce((a,o)=>a+VC.pickShare(o),0),wfs=S('wf'),tip=S('tip'),cd=S('cd'),KC=(L.kc||[]).filter(o=>o.cancel.t>=a&&o.cancel.t<b),kcs=KC.reduce((s,o)=>s+VC.pkKeepShare(o),0),inc=fee+tip+cd+kcs,cash=S('cash'),cod=S('cod'),hold=cash,net=hold-inc;
   const nCash=P.filter(isCash).length,nCod=P.filter(o=>o.cod).length,km=P.reduce((s,o)=>s+(o.km||0),0);
   const bal=L.bal,left=bal-L.wait; // số còn lại sau khi trừ khoản đang chờ xác nhận
   const hero=bal>0?`<div class="hero owe"><div class="lb">Bạn cần nộp cho công ty</div><div class="amt">${fmt(bal)}</div>
@@ -314,7 +315,8 @@ function moneyTab(d){
   const chips=`<div class="chips" style="margin-bottom:10px">${Object.entries(PER).map(([k,v])=>`<button class="chip${k===per?' on':''}" data-per="${k}">${v}</button>`).join('')}</div>`;
   const sum=`<div class="card"><div class="row" style="align-items:baseline"><h2 style="margin:0">${PER[per]}</h2><span class="mute">${P.length} chuyến${km?` · ${String(Math.round(km*10)/10).replace('.',',')} km · ${fmt(inc/Math.max(1,km))}/km`:''}</span></div>
     <div class="box"><h3><i style="background:var(--ok)"></i>① Thu nhập của bạn</h3>
-     <div class="row"><span>Phí giao (bạn hưởng ${Math.round((1-FEE)*100)}%)</span><span>${fmt(fee-pks)}</span></div>${pks?`
+     <div class="row"><span>Phí giao (bạn hưởng ${Math.round((1-FEE)*100)}%)</span><span>${fmt(fee-pks-wfs)}</span></div>${wfs?`
+     <div class="row"><span>Phí chờ khách <span class="mute">(sau hoa hồng)</span></span><span>${fmt(wfs)}</span></div>`:''}${pks?`
      <div class="row"><span>Phí khách chọn bạn <span class="mute">(sau hoa hồng)</span></span><span>${fmt(pks)}</span></div>`:''}
      ${kcs?`<div class="row"><span>Bù khách huỷ đơn đã chọn bạn <span class="mute">(${KC.length} đơn)</span></span><span>${fmt(kcs)}</span></div>`:''}
      <div class="row"><span>Tiền bo của khách</span><span>${fmt(tip)}</span></div>
@@ -342,9 +344,15 @@ function moneyTab(d){
      <span style="text-align:right"><b>${fmt(Math.abs(x.a))}</b><br><span class="${ST[x.st]||''}" style="font-size:13px;font-weight:700">${esc(x.st)}</span></span></div>`).join('')||'<p class="mute" style="margin:0">Chưa có lần nộp hoặc nhận tiền nào.</p>'}</div>`;
   const WK=[0,1,2,3,4,5].map(i=>VC.weekStmt(d.id,VC.weekOf(Date.now())-i*7*864e5)).filter(r=>r.trips||r.keep);
   const stm=`<div class="card"><div class="row" style="align-items:center"><h2 style="margin:0">🧾 Bảng kê tuần</h2>${WK.length?'<button class="btn2" id="myCsv" style="min-height:36px">⬇️ Tải CSV</button>':''}</div>
-   ${WK.map(r=>`<div class="stl"><span><b>Tuần ${esc(VC.weekTxt(r.wk))}</b><br><span class="mute">${r.trips} chuyến · cước ${fmt(r.cuoc+r.other)}${r.pick?' · khách chọn '+fmt(r.pick):''}${r.keep?' · bù huỷ '+fmt(r.keep):''}${r.lost?' · bị hoàn −'+fmt(r.lost):''}${r.tip?' · bo '+fmt(r.tip):''}</span></span>
+   ${WK.map(r=>`<div class="stl"><span><b>Tuần ${esc(VC.weekTxt(r.wk))}</b><br><span class="mute">${r.trips} chuyến · cước ${fmt(r.cuoc+r.other)}${r.pick?' · khách chọn '+fmt(r.pick):''}${r.keep?' · bù huỷ '+fmt(r.keep):''}${r.wait?' · phí chờ '+fmt(r.wait):''}${r.bonus?' · thưởng '+fmt(r.bonus):''}${r.lost?' · bị hoàn −'+fmt(r.lost):''}${r.tip?' · bo '+fmt(r.tip):''}</span></span>
      <span style="text-align:right"><b>${fmt(r.inc)}</b><br><span class="${r.done?'st-ok':'st-wait'}" style="font-size:13px;font-weight:700">${r.done?'✅ NVC đã thanh toán':r.net>=0?'Chưa đối soát':'⏳ Chờ NVC trả'}</span></span></div>`).join('')||'<p class="mute" style="margin:0">Chưa có tuần nào có chuyến.</p>'}</div>`;
-  return hero+chips+sum+stm+list+hist;
+  const wk=VC.weekOf(Date.now()),nw=L.done.filter(o=>VC.weekOf(tDone(o))===wk).length,bn=VC.bonusFor(nw),nx=VC.bonusNext(nw),T=VC.EX.thuongTuan,goal=nx?nx.at:T.moc2,pct=Math.min(100,Math.round(nw/Math.max(1,goal)*100));
+  const bonus=`<div class="card bonus"><h2>🏆 Thưởng tuần này</h2>
+   <div class="bbar" role="progressbar" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${nw}" aria-label="Số chuyến tuần này"><i style="width:${pct}%"></i><span class="bm" style="left:${Math.round(T.moc1/Math.max(1,T.moc2)*100)}%"></span></div>
+   <div class="row" style="margin-top:6px"><span><b>${nw} chuyến</b> · tuần ${esc(VC.weekTxt(wk))}</span><span>${bn?`<b class="ok">Đã đạt ${fmt(bn)}</b>`:''}</span></div>
+   <p class="mute" style="margin:4px 0 0">${nx?`Còn <b>${nx.need} chuyến</b> nữa đạt mốc ${nx.at} chuyến, thưởng <b>${fmt(nx.a)}</b>.`:`Bạn đã đạt mốc cao nhất tuần này.`} Mốc thưởng: ${T.moc1} chuyến ${fmt(T.thuong1)} · ${T.moc2} chuyến ${fmt(T.thuong2)}. Thưởng cộng vào bảng kê tuần, NVC trả khi đối soát.</p>
+   ${L.bonus?`<p class="mute" style="margin:4px 0 0">Tổng thưởng tuần đã đạt từ trước tới nay: <b>${fmt(L.bonus)}</b>.</p>`:''}</div>`;
+  return hero+bonus+chips+sum+stm+list+hist;
 }
 function howSheet(){sheet(`<h2>Tiền được tính thế nào?</h2>
   <div class="box"><h3><i style="background:var(--ok)"></i>Bạn được hưởng</h3><p style="margin:0">${Math.round((1-FEE)*100)}% phí giao của mỗi đơn (tính trên giá gốc, kể cả khi khách dùng mã giảm giá), 100% tiền bo và 100% phí thu hộ.</p></div>
@@ -448,7 +456,13 @@ function retGo(id){const o=VC.orders().find(z=>z.id===id);if(!o)return;
   toast('Mang hàng hoàn về người gửi');app()}
 // Chuyển bước đơn. Gọi lại chính hàm này (không bấm lại nút) sau các bảng hỏi,
 // vì màn hình có thể đã vẽ lại khi dữ liệu đổi và nút cũ không còn trên trang.
+// Phí chờ: bấm "Đã đến" khi tới điểm đón / lấy hàng; quá số phút miễn phí thì tính theo từng block, chốt khi lấy hàng / đón khách
+function waitBox(o,s){const R=VC.isRide(o),C=VC.EX.phiCho;if(s!==1&&!o.wait)return '';
+  if(o.wait)return o.wait.fee?`<div class="note">⏱ Phí chờ ${o.wait.m} phút: <b>${fmt(o.wait.fee)}</b> · ${o.wait.cash?'thu tiền mặt của khách':'đã trừ Ví NVC của khách'} · bạn hưởng ${fmt(VC.money(o).wf)}</div>`:'';
+  if(!o.arr)return `<button class="btn2" data-arr="${esc(o.id)}" style="width:100%;margin-top:8px">📍 Đã đến ${R?'điểm đón':'điểm lấy hàng'}</button>`;
+  const w=VC.waitFee(o);return `<div class="note">⏱ Đến lúc ${when(o.arr).slice(0,5)} · đã chờ <b>${w.used} phút</b> (miễn ${C.mienPhut} phút đầu)${w.fee?` · phí chờ <b>${fmt(w.fee)}</b>`:''}. ${fmt(w.rate)} mỗi ${C.moiPhut} phút sau đó.</div>`}
 function stepOrder(id,f){const d=meD(),o0=VC.orders().find(z=>z.id===id);if(!o0)return;
+  if(stage(o0)===1&&o0.arr&&!o0.wait){const w=VC.waitClose(id);if(w&&w.fee)toast(`Phí chờ ${w.m} phút: ${fmt(w.fee)}${w.cash?' · thu tiền mặt của khách':' · đã trừ Ví NVC của khách'}`,4000)}
   updOrder(id,o=>{o.s=(o.s||0)+1;o.ts=[...(o.ts||[]),Date.now()]});const o=VC.orders().find(z=>z.id===id);
   if(stage(o)===4){const g=d.goal||500000,e=todayEarn(d.id);toast(`+${fmt(earn(o))}. ${e>=g?'Bạn đã đạt mục tiêu hôm nay!':'Còn '+fmt(g-e)+' nữa là đạt mục tiêu hôm nay'}`,3500);tab='earn'}else toast(label(o));app()}
 function retOk(id,f){const o=VC.orders().find(z=>z.id===id);if(!o)return;
@@ -504,7 +518,7 @@ function rideTrip(o){
    <div class="steps">${[1,2,3,4].map(k=>`<span class="${s>=k?'on':''}"></span>`).join('')}</div><b class="stt">${esc(label(o))}</b>${(q=>q?`<div style="margin-top:6px">${q}</div>`:'')(quen(o))}${pickNote(o)}
    <div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">Đón khách</small>${esc(o.from)}<br><span class="mute">${esc(o.rn||o.sn||'')} · ${esc(showPh(ph))}</span></span><i style="background:#d9480f"></i><span><small class="cap">Đến</small>${esc(last)}${o.drops.length>1?`<br><span class="mute">${o.drops.length} điểm đến</span>`:''}</span></div>
    <div class="what">👤 ${esc(o.what)}${o.note?` <span class="mute">· Ghi chú: ${esc(o.note)}</span>`:''}</div>${rideExtras(o)}
-   ${o.at&&s===1?atNote(o):''}${s<4?etaHtml(drvEta(o)):''}
+   ${o.at&&s===1?atNote(o):''}${waitBox(o,s)}${s<4?etaHtml(drvEta(o)):''}
    <div class="g3" style="margin:10px 0">${s===1?`<a class="btn2" href="${navLink(o.from)}" target="_blank" rel="noopener">Chỉ đường</a>`:''}<a class="btn2" href="tel:${esc(ph)}">Gọi khách</a><button class="btn2" data-chat="${esc(o.id)}">Nhắn${(o.chat||[]).length?' ('+o.chat.length+')':''}</button></div>
    ${act}${s===1?`<button class="btnx" data-drop="${esc(o.id)}" style="width:100%;margin-top:10px">Trả chuyến</button>`:''}</div>`}
 // Chuyến khách đã chọn đích danh tài xế này (chuyến xa): nhắc khoản phí khách trả thêm
@@ -540,7 +554,7 @@ function trip(o){
    <div class="steps">${[1,2,3,4].map(k=>`<span class="${s>=k?'on':''}"></span>`).join('')}</div><b class="stt">${esc(label(o))}</b>${(q=>q?`<div style="margin-top:6px">${q}</div>`:'')(quen(o))}${pickNote(o)}
    <div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">Lấy hàng</small>${esc(o.from)}<br><span class="mute">${esc(o.sn||'')} · ${esc(showPh(o.sp||''))}</span></span><i style="background:#d9480f"></i><span><small class="cap">Giao đến</small>${esc(o.to)}</span></div>
    <div class="what">📦 ${esc(o.what)}${o.bv?' · bê vác '+esc(o.bv):''}${o.note?` <span class="mute">· Ghi chú: ${esc(o.note)}</span>`:''}</div>
-   ${o.at&&s===1?atNote(o):''}${s<4&&!o.ret?etaHtml(drvEta(o)):''}
+   ${o.at&&s===1?atNote(o):''}${waitBox(o,s)}${s<4&&!o.ret?etaHtml(drvEta(o)):''}
    ${o.ret?'':fareNote(o,s)}
    ${o.pics&&o.pics.length?`<div class="thumbs">${o.pics.map((p,k)=>`<img src="${esc(p)}" alt="Ảnh hàng ${k+1}">`).join('')}</div>`:''}
    <div class="g3" style="margin:10px 0">${s===1?`<a class="btn2" href="${navLink(o.from)}" target="_blank" rel="noopener">Chỉ đường</a>`:''}<a class="btn2" href="tel:${esc(o.sp||'')}">Gọi khách</a><button class="btn2" data-chat="${esc(o.id)}">Nhắn${(o.chat||[]).length?' ('+o.chat.length+')':''}</button></div>
@@ -566,6 +580,7 @@ $('main').addEventListener('click',e=>{
     if(!cur||cur.dId||cur.cancel){toast('Đơn đã có tài xế khác nhận hoặc đã huỷ');app();return}
     updOrder(x.take,o=>{o.dId=d.id;o.drv=[d.n,d.plate,d.ph,d.id];o.s=1;o.ts=[o.ts?.[0]||o.t,Date.now()]});tab='run';toast(cur.at&&cur.want===d.id?`Đã xác nhận lịch ${when(cur.at)}. NVC nhắc bạn trước giờ đón 1 tiếng.`:'Đã nhận đơn '+x.take);app();return}
   if(x.step){stepOrder(x.step,{});return}
+  if(x.arr){updOrder(x.arr,z=>{if(!z.arr)z.arr=Date.now()});toast(`Đã báo khách bạn đã đến. Miễn phí chờ ${VC.EX.phiCho.mienPhut} phút đầu.`);app();return}
   if(x.board){const o=VC.orders().find(z=>z.id===x.board),v=$('bd_'+o.id).value.trim();
     if(v!==(o.otp||[])[0]){toast('Mã chưa đúng, hỏi lại khách');return}
     stepOrder(o.id,{});return}
