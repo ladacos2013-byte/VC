@@ -70,7 +70,8 @@ nav button.on{color:var(--acc);font-weight:700}
 .badge{position:absolute;top:6px;right:calc(50% - 26px);background:#d9480f;color:#fff;font-size:11px;font-weight:800;border-radius:99px;min-width:18px;height:18px;padding:0 5px;display:grid;place-items:center}
 .hide{display:none!important}
 .sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
-.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#0b1024;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;max-width:90vw}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#0b1024;color:#fff;padding:12px 18px;border-radius:14px;font-size:15px;font-weight:600;box-shadow:0 8px 24px rgb(0 0 0/.3);animation:tIn .25s ease;z-index:30;max-width:90vw}
+@keyframes tIn{from{opacity:0;transform:translate(-50%,-12px)}}
 .sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheet .bg{position:absolute;inset:0;background:rgb(0 0 0/.45)}
 .sheet .in{position:relative;background:var(--card);width:100%;max-width:520px;max-height:90vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px))}
