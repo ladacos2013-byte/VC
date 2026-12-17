@@ -69,19 +69,24 @@ function delUser(ph){const a=users();delete a[ph];save(K.users,a)}
 
 // Tài xế mẫu
 const DRV0=[
-  {id:'D1',n:'Minh',ph:'0901000001',plate:'59-X1 234.56',veh:'bike',on:true,lock:false},
-  {id:'D2',n:'Hùng',ph:'0901000002',plate:'51-H2 118.09',veh:'van',on:true,lock:false},
-  {id:'D3',n:'Lan',ph:'0901000003',plate:'59-T3 667.21',veh:'t1',on:true,lock:false},
-  {id:'D4',n:'Tuấn',ph:'0901000004',plate:'51-D4 902.33',veh:'t2',on:true,lock:false},
-  {id:'D5',n:'Quang',ph:'0901000005',plate:'51K-205.18',veh:'c4',on:true,lock:false},
-  {id:'D6',n:'Hải',ph:'0901000006',plate:'51K-377.42',veh:'c5',on:true,lock:false},
-  {id:'D7',n:'Sơn',ph:'0901000007',plate:'51B-162.09',veh:'c16',on:true,lock:false},
-  {id:'D8',n:'Bình',ph:'0901000008',plate:'51B-290.65',veh:'c29',on:true,lock:false},
-  {id:'D9',n:'Phúc',ph:'0901000009',plate:'51K-718.36',veh:'c7',on:true,lock:false}];
-const DRV_V=3; // lần 2: thêm tài xế mẫu chở khách; lần 3: thêm tài xế xe 7 chỗ
+  {id:'D1',n:'Minh',ph:'0901000001',plate:'59-X1 234.56',veh:'bike',on:true,lock:false,yr:2016},
+  {id:'D2',n:'Hùng',ph:'0901000002',plate:'51-H2 118.09',veh:'van',on:true,lock:false,yr:2012},
+  {id:'D3',n:'Lan',ph:'0901000003',plate:'59-T3 667.21',veh:'t1',on:true,lock:false,yr:2018},
+  {id:'D4',n:'Tuấn',ph:'0901000004',plate:'51-D4 902.33',veh:'t2',on:true,lock:false,yr:2009},
+  {id:'D5',n:'Quang',ph:'0901000005',plate:'51K-205.18',veh:'c4',on:true,lock:false,yr:2014},
+  {id:'D6',n:'Hải',ph:'0901000006',plate:'51K-377.42',veh:'c5',on:true,lock:false,yr:2019},
+  {id:'D7',n:'Sơn',ph:'0901000007',plate:'51B-162.09',veh:'c16',on:true,lock:false,yr:2010},
+  {id:'D8',n:'Bình',ph:'0901000008',plate:'51B-290.65',veh:'c29',on:true,lock:false,yr:2006},
+  {id:'D9',n:'Phúc',ph:'0901000009',plate:'51K-718.36',veh:'c7',on:true,lock:false,yr:2013},
+  {id:'D10',n:'Khoa',ph:'0901000010',plate:'51K-450.27',veh:'c4',on:true,lock:false,yr:2008},
+  {id:'D11',n:'Thảo',ph:'0901000011',plate:'51K-833.60',veh:'c7',on:true,lock:false,yr:2017},
+  {id:'D12',n:'Đức',ph:'0901000012',plate:'51-H5 274.18',veh:'van',on:true,lock:false,yr:2011},
+  {id:'D13',n:'Nam',ph:'0901000013',plate:'59-T6 391.05',veh:'t1',on:true,lock:false,yr:2007},
+  {id:'D14',n:'Vy',ph:'0901000014',plate:'59-X2 516.73',veh:'bike',on:true,lock:false,yr:2020}];
+const DRV_V=4; // lần 2: thêm tài xế mẫu chở khách; lần 3: thêm tài xế xe 7 chỗ; lần 4: năm bắt đầu lái xe (yr) + tài xế mẫu thứ hai cho các loại xe hay chạy xa
 function drivers(){const d=load(K.drivers,null);
   if(!d){save(K.drivers,DRV0);save('vc_drv_v',DRV_V);return structuredClone(DRV0)}
-  if(load('vc_drv_v',1)<DRV_V){DRV0.forEach(x=>{if(!d.some(y=>y.id===x.id))d.push(structuredClone(x))});save(K.drivers,d);save('vc_drv_v',DRV_V)}
+  if(load('vc_drv_v',1)<DRV_V){DRV0.forEach(x=>{const y=d.find(y=>y.id===x.id);if(!y){if(!d.some(z=>z.ph===x.ph))d.push(structuredClone(x))}else if(!y.yr&&y.ph===x.ph)y.yr=x.yr});save(K.drivers,d);save('vc_drv_v',DRV_V)}
   return d}
 const saveDrivers=a=>save(K.drivers,a);
 function drvStats(id,list){
@@ -90,6 +95,22 @@ function drvStats(id,list){
     earn:mine.reduce((s,o)=>s+earn(o),0)};
 }
 const rateRemoved=o=>!!(o.appeal&&o.appeal.st==='Đã gỡ'); // đánh giá bị gỡ sau khi tài xế kháng cáo thành công
+// ---- Khách chọn tài xế cho chuyến xa (từ PICK_KM km), cả chở hàng và chở người
+// Hồ sơ: điểm trung bình, số lần 5★, số năm lái xe (d.yr = năm bắt đầu lái), số chuyến đã chạy, số lần khách khen nhiệt tình/thân thiện.
+// Đơn có o.want = id tài xế: chỉ tài xế đó thấy đơn trong PICK_MIN phút đầu; quá giờ hoặc tài xế bấm không nhận (o.wantNo) thì mở cho mọi tài xế cùng loại xe.
+const PICK_KM=50,PICK_MIN=15,WARM=/nhiệt tình|thân thiện/i;
+function drvProfile(d,list){const L=list||orders(),done=L.filter(o=>o.drv&&o.drv[3]===d.id&&stage(o)===4),R=done.filter(o=>o.rate&&!rateRemoved(o));
+  const nrev=R.length,rate=nrev?Math.round(R.reduce((s,o)=>s+o.rate.star,0)/nrev*10)/10:0,five=R.filter(o=>o.rate.star===5).length,
+    warm=R.filter(o=>(o.rate.tags||[]).some(t=>WARM.test(t))||WARM.test(o.rate.msg||'')).length,
+    far=done.filter(o=>(o.km||0)>=PICK_KM).length,exp=d.yr?Math.max(0,new Date().getFullYear()-d.yr):0,
+    tags={};R.forEach(o=>(o.rate.tags||[]).forEach(t=>tags[t]=(tags[t]||0)+1));
+  // Điểm phù hợp: điểm sao có hiệu chỉnh theo số đánh giá (ít đánh giá thì kéo về 4,5) + kinh nghiệm + nhiệt tình
+  const bay=(rate*nrev+4.5*5)/(nrev+5),score=Math.round((bay*20+Math.min(exp,20)*1.5+Math.min(done.length,300)/15+(nrev?warm/nrev*10:0)+Math.min(far,30)/3)*10)/10;
+  return {d,trips:done.length,far,nrev,rate,five,warm,exp,score,top:Object.entries(tags).sort((a,b)=>b[1]-a[1]).slice(0,3)}}
+const PICK_SORT={fit:['Phù hợp nhất',(a,b)=>b.score-a.score],five:['Nhiều 5★',(a,b)=>b.five-a.five||b.rate-a.rate],exp:['Kinh nghiệm',(a,b)=>b.exp-a.exp||b.trips-a.trips],warm:['Nhiệt tình',(a,b)=>b.warm-a.warm||b.rate-a.rate]};
+function pickList(vid,sort,list){const L=list||orders();return drivers().filter(d=>!d.lock&&canTake(d,{vid})).map(d=>drvProfile(d,L)).sort((a,b)=>(b.d.on-a.d.on)||(PICK_SORT[sort]||PICK_SORT.fit)[1](a,b))}
+const wantLeft=o=>o.want&&!o.wantNo&&!o.dId?Math.ceil((o.t+PICK_MIN*60000-Date.now())/60000):0; // phút còn giữ đơn cho tài xế được chọn
+const canSee=(d,o)=>canTake(d,o)&&(wantLeft(o)<=0||o.want===d.id);
 const earn=o=>money(o).inc; // tài xế nhận theo giá trước khuyến mãi, VC chịu phần giảm giá
 
 // ---- Đối soát tiền giữa tài xế và công ty
@@ -208,6 +229,6 @@ function devName(){const u=navigator.userAgent;
   const br=/Edg\//.test(u)?'Edge':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'Trình duyệt';
   return os+' · '+br}
 
-return {RSTEPS,isRide,RIDE_VEH,VEHN,canTake,LATE_MIN,LATE_GIFT,doneAt,etaNote,etaBig,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
+return {PICK_KM,PICK_MIN,PICK_SORT,drvProfile,pickList,wantLeft,canSee,RSTEPS,isRide,RIDE_VEH,VEHN,canTake,LATE_MIN,LATE_GIFT,doneAt,etaNote,etaBig,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
   drivers,saveDrivers,drvStats,earn,retFeeOf,delivered,codBack,HIRE_GRACE,graceOf,hireStart,hireUsed,hireOver,CASH_PAY,isCash,money,drvDone,ledger,addSettle,setSettle,CTY0,qrPay,promos,savePromos,findPromo,promoDisc,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
 })();
