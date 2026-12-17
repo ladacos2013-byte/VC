@@ -340,6 +340,7 @@ details p{margin:0 0 8px;color:var(--mute)}
     </div>
     <div class="addr" id="stops"></div>
     <button class="addBtn" id="addStop"><span class="goods">+ Thêm điểm giao (giao nhiều nơi trong 1 đơn)</span><span class="rideonly">+ Thêm điểm đến (đi nhiều nơi trong 1 chuyến)</span></button>
+    <button class="addBtn" id="mapPickB" type="button">🗺️ Chọn điểm trên bản đồ</button>
     <datalist id="places"></datalist>
     <div class="chips" id="saved"></div>
     <label><span class="goods">Thời gian lấy hàng</span><span class="rideonly">Thời gian đón</span></label>
@@ -533,8 +534,11 @@ const pts=u=>Math.max(0,Math.floor(orders.filter(o=>o.uid===u.ph&&stage(o)===4).
 const unread=u=>(u?.inbox||[]).filter(x=>!x.rd).length;
 
 // ====== Vị trí, quãng đường, giá ======
+// Vị trí khách ghim trên bản đồ (theo chữ trong ô địa chỉ), dùng thay cho vị trí đoán từ địa chỉ
+const PINS={};
 function place(s){
   s=s.trim().toLowerCase(); if(!s) return null;
+  if(PINS[s]) return {...PINS[s],known:true};
   const p=PLACES.find(p=>p[0].toLowerCase()===s)||PLACES.find(p=>p[0].toLowerCase().includes(s)||s.includes(p[0].toLowerCase().split(',')[0]));
   if(p) return {lat:p[1],lng:p[2],known:true};
   let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0; // địa chỉ lạ: vị trí giả để thử
@@ -1182,9 +1186,9 @@ function issueSheet(o){
       if(!saveTickets(a)){a[0].pic=null;saveTickets(a)}closeSheet(true);toast('Đã gửi. NVC sẽ liên hệ bạn sớm.')}});
 }
 // ---- Bồi thường hàng hư hỏng / mất: trong vài ngày sau khi giao, kèm ảnh và giá trị hàng
-function claimNote(o){const c=o.claim;if(!c)return '';const C={'Chờ duyệt':['⏳',c.ap?'NVC đang xem lại yêu cầu bồi thường theo khiếu nại của bạn, phản hồi trong 3 ngày làm việc.':'NVC đang xem yêu cầu bồi thường, phản hồi trong 3 ngày làm việc.'],'Cần bổ sung':['📝','NVC cần thêm thông tin để xử lý.'],'Đã bồi thường':['✅',`NVC đã bồi thường ${fmt(c.a)} vào Ví NVC.`],'Từ chối':['ℹ️',c.ap?'NVC giữ nguyên quyết định sau khi xem lại.':'NVC chưa chấp nhận yêu cầu bồi thường.']}[c.st]||['',''];
+function claimNote(o){const c=o.claim;if(!c)return '';const B=VC.EX.boiThuong,C={'Chờ duyệt':['⏳',(c.ap?'NVC đang xem lại yêu cầu bồi thường theo khiếu nại của bạn':'NVC đang xem yêu cầu bồi thường')+`, phản hồi trong ${B.hanXuLy} ngày làm việc.`],'Đã đóng':['🔒','Yêu cầu đã đóng vì NVC chưa nhận được thông tin bổ sung.'],'Cần bổ sung':['📝','NVC cần thêm thông tin để xử lý.'],'Đã bồi thường':['✅',`NVC đã bồi thường ${fmt(c.a)} vào Ví NVC.`],'Từ chối':['ℹ️',c.ap?'NVC giữ nguyên quyết định sau khi xem lại.':'NVC chưa chấp nhận yêu cầu bồi thường.']}[c.st]||['',''];
   return `<div class="note" id="clNote" style="margin-top:10px">${C[0]} <b>Bồi thường: ${esc(c.kind)}</b>, khai giá trị ${fmt(c.val)}. ${C[1]}${c.reply?' '+esc(c.reply):''}
-   ${c.st==='Cần bổ sung'&&c.ask?`<div style="margin-top:6px"><b>NVC hỏi:</b> ${esc(c.ask.x)}</div><button class="btn1" data-act="clAdd" style="margin-top:8px;width:100%">Gửi thêm thông tin</button>`:''}
+   ${c.st==='Cần bổ sung'&&c.ask?`<div style="margin-top:6px"><b>NVC hỏi:</b> ${esc(c.ask.x)}</div><button class="btn1" data-act="clAdd" style="margin-top:8px;width:100%">Gửi thêm thông tin</button>${B.tuDong>0?`<div class="mute" style="font-size:13px;margin-top:4px">Gửi trước ${esc(VC.day(c.ask.t+B.tuDong*864e5))}, sau đó yêu cầu tự đóng.</div>`:''}`:''}
    ${(c.add||[]).length?`<div class="mute" style="margin-top:6px;font-size:13px">Bạn đã gửi thêm ${c.add.length} lần.</div>`:''}
    ${VC.claimCanAppeal(o)?`<button class="btn2" data-act="clAp" style="margin-top:8px;width:100%">Khiếu nại lại</button><div class="mute" style="font-size:13px;margin-top:4px">Được khiếu nại lại một lần trong ${VC.EX.boiThuong.ngay} ngày.</div>`:''}</div>`}
 function clAddSheet(o){let pic=null;
@@ -1254,7 +1258,7 @@ function again(o){
 }
 $('vTrack').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!cur)return;const o=cur,a=b.dataset.act;
   if(a==='claim'){claimSheet(o);return}if(a==='blk'){blkToggle(o);return}
-  if(a==='label'){VC.openHtml(VC.labelHtml([o]));return}if(a==='clAdd'){clAddSheet(o);return}if(a==='clAp'){clApSheet(o);return}
+  if(a==='label'){VC.printDoc('labelHtml',[o]);return}if(a==='clAdd'){clAddSheet(o);return}if(a==='clAp'){clApSheet(o);return}
   if(a==='recur'){RC={tpl:VC.recurTpl(o),src:o.id};show('vMe');pg(pgRecur);scrollTo(0,0);return}
   if(a==='chat')chatSheet(o.id);else if(a==='cancel')cancelSheet(o);else if(a==='share')shareTrip(o);else if(a==='issue')issueSheet(o);else if(a==='invoice')invoiceSheet(o);else if(a==='again')again(o);else if(a==='fav')favToggle(o.drv[3],o.drv[0]);else if(a==='repick')repickSheet(o)});
 function rvSheet(id){const d=VC.drivers().find(z=>z.id===id);if(!d)return;const L=VC.drvReviews(id,20,orders),v=VC.pickRv(id,orders);
@@ -1494,7 +1498,7 @@ function lotsCard(){const u=me(),L=(u&&u.lots)||[];if(!L.length)return '';
      <div style="font-size:13px">✅ Đã giao ${S.done} · 🚚 Đang giao ${S.run} · ⏳ Chờ tài xế ${S.wait}${S.fail?` · <b style="color:var(--bad)">✗ Không nhận ${S.fail}</b>`:''}${S.cx?` · Đã huỷ ${S.cx}`:''}</div>
      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button class="btn2" style="margin:0" data-lotcsv="${esc(l.id)}">⬇️ File kết quả</button><button class="btn2" style="margin:0" data-lotshare="${esc(l.id)}">🔗 Link người nhận</button></div><button class="btn2" style="margin:8px 0 0;width:100%" data-lotlbl="${esc(l.id)}">🏷️ In nhãn cả lô</button></div>`}).join('')}</div>`}
 $('vSub').addEventListener('click',e=>{const t=e.target.closest('[data-lotcsv],[data-lotshare],[data-lotlbl]');if(!t)return;const id=t.dataset.lotcsv||t.dataset.lotshare||t.dataset.lotlbl;
-  if(t.dataset.lotlbl){const L=VC.lotStats(id,VC.orders()).O.filter(o=>!o.cancel&&VC.stage(o)<4);if(!L.length){toast('Lô không còn đơn nào cần in nhãn');return}VC.openHtml(VC.labelHtml(L));return}
+  if(t.dataset.lotlbl){const L=VC.lotStats(id,VC.orders()).O.filter(o=>!o.cancel&&VC.stage(o)<4);if(!L.length){toast('Lô không còn đơn nào cần in nhãn');return}VC.printDoc('labelHtml',L);return}
   if(t.dataset.lotcsv){dlFile(`lo-${id}.csv`,VC.lotCsv(id,VC.orders()),'text/csv;charset=utf-8');toast('Đã tải file kết quả lô '+id);return}
   const S=VC.lotStats(id,VC.orders()),txt=S.O.filter(o=>!o.cancel).map(o=>`${o.rcv?.[0]?.n||''} (${showPh(o.rcv?.[0]?.p||'')}): ${VC.trackLink(o,0)} · mã nhận hàng ${o.otp?.[0]||''}`).join('\n');
   sheet(`<h2>Link theo dõi lô ${esc(id)}</h2><p class="mute">Mỗi dòng là một người nhận: link theo dõi đơn và mã nhận hàng. Sao chép rồi gửi qua Zalo, SMS hoặc email.</p><textarea id="lotTxt" readonly rows="8" style="width:100%;font-size:13px">${esc(txt)}</textarea><button class="btn1" id="lotCp" style="width:100%;margin-top:8px">Sao chép tất cả</button>`,r=>{
@@ -1661,7 +1665,7 @@ $('vSub').addEventListener('click',async e=>{
   if(d.rmcard!=null){updUser(u.ph,x=>{const c=x.pays.cards.splice(+d.rmcard,1)[0];if(c&&x.pays.def===c.n)x.pays.def='Tiền mặt'});payOpts();rePg();return}
   if(d.bizrm){updUser(u.ph,x=>x.biz.mem=(x.biz.mem||[]).filter(y=>y!==d.bizrm));rePg();toast('Đã xoá nhân viên');return}
   if(d.bizcsv){const m=VC.bizMonths(u.ph).find(x=>x.k===d.bizcsv);if(m)dlFile(`bang-ke-${d.bizcsv}.csv`,VC.bizCsv(u,m),'text/csv;charset=utf-8');return}
-  if(d.bizprint){const m=VC.bizMonths(u.ph).find(x=>x.k===d.bizprint);if(!m)return;const w=open(URL.createObjectURL(new Blob([VC.bizPrint(u,m)],{type:'text/html'})),'_blank');if(!w)toast('Trình duyệt chặn cửa sổ mới. Cho phép cửa sổ bật lên để in bảng kê.');return}
+  if(d.bizprint){const m=VC.bizMonths(u.ph).find(x=>x.k===d.bizprint);if(!m)return;VC.printDoc('bizPrint',u,m);return}
   if(d.unblk){updUser(u.ph,x=>x.blk=(x.blk||[]).filter(y=>y!==d.unblk));rePg();toast('Đã bỏ chặn');return}
   if(d.mbuy!=null){const err=VC.memBuy(u.ph);if(err){toast(err,4000);return}payOpts();rePg();toast('Đã mua gói hội viên NVC');return}
   if(d.mauto!=null){updUser(u.ph,x=>{x.mem.auto=!x.mem.auto});rePg();return}
@@ -1785,7 +1789,7 @@ function notify(u,ti,b,kind){
   const oid=(String(ti).match(/\b(VC\d{4,})\b/)||[])[1];VC.sysNotify(ti,b,oid?'index.html?o='+oid:'index.html')
 }
 function watch(){
-  const u=me();badges();if(!u)return;VC.refSweep();VC.memSweep();VC.retainSweep();VC.bizRemind();VC.recurSweep();orders=VC.orders();if(cur)cur=orders.find(x=>x.id===cur.id)||cur;const sn=load(K.seen,{});let ch=false;
+  const u=me();badges();if(!u)return;VC.refSweep();VC.memSweep();VC.retainSweep();VC.bizRemind();VC.recurSweep();VC.claimSweep();orders=VC.orders();if(cur)cur=orders.find(x=>x.id===cur.id)||cur;const sn=load(K.seen,{});let ch=false;
   // Tin về tài xế được chọn: chỉ báo việc mới xảy ra (30 phút), việc cũ chỉ đánh dấu đã thấy
   const ev=(k,t,f)=>{if(sn[k])return;sn[k]=1;ch=true;if(t&&Date.now()-t<30*60e3)f()};
   for(const o of orders.filter(o=>o.uid===u.ph)){
@@ -1883,6 +1887,17 @@ $('addrCard').addEventListener('click',async e=>{const b=e.target.closest('[data
   try{const [c]=await navigator.contacts.select(['name','tel'],{multiple:false});if(c)rcvFill(+b.dataset.ct,(c.name||[''])[0],normPh((c.tel||[''])[0]))}catch(er){toast('Không mở được danh bạ')}});
 $('sender').addEventListener('click',e=>{if(e.target.id==='sEdit'){st.sOv={n:'',p:''};senderRender();$('sn').focus()}if(e.target.id==='sMe'){st.sOv=null;senderRender()}});
 $('myLoc').addEventListener('click',()=>locate(false));
+// Chọn điểm trên bản đồ: chạm để ghim cho điểm đi hoặc từng điểm đến; ô địa chỉ trống thì điền toạ độ đã ghim
+function mpSheet(){const F=[['from','Điểm đi (lấy hàng, đón)'],['to',st.stops.length?'Điểm đến 1':'Điểm đến'],...st.stops.map((_,i)=>['s'+i,'Điểm đến '+(i+2)])];let f='from',pt=null;
+  const val=id=>(($(id)||{}).value||'').trim(),start=id=>{const p=place(val(id))||place(val('from'))||place(val('to'));return p?[p.lat,p.lng]:[10.7769,106.7009]};
+  sheet(`<h2>Chọn điểm trên bản đồ</h2><label for="mpF">Ghim cho</label><select id="mpF">${F.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select><div id="mpM" style="margin-top:8px"></div>
+   <p class="mute" id="mpT" style="font-size:13px;margin:6px 0 0">Chạm vào bản đồ để ghim. Kéo để di chuyển, nút + / − để phóng to.</p><button class="btn1" id="mpOk" style="margin-top:10px" disabled>Dùng vị trí này</button>`,r=>{
+    const ok=r.querySelector('#mpOk'),show=()=>{pt=null;ok.disabled=true;r.querySelector('#mpT').textContent='Chạm vào bản đồ để ghim. Kéo để di chuyển, nút + / − để phóng to.';
+      VC.mapPick(r.querySelector('#mpM'),start(f),p=>{pt=p;ok.disabled=false;r.querySelector('#mpT').textContent=`Đã ghim ${p[0].toFixed(5)}, ${p[1].toFixed(5)}`})};
+    r.querySelector('#mpF').onchange=e=>{f=e.target.value;show()};show();
+    ok.onclick=()=>{const el=$(f);if(!pt||!el)return;const cur=val(f),txt=!cur||/^📍 /.test(cur)?`📍 ${pt[0].toFixed(5)}, ${pt[1].toFixed(5)}`:cur;
+      PINS[txt.toLowerCase()]={lat:pt[0],lng:pt[1]};el.value=txt;if(f[0]==='s')st.stops[+f.slice(1)]=txt;el.dispatchEvent(new Event('input',{bubbles:true}));closeSheet();toast('Đã ghim vị trí')}})}
+$('mapPickB').addEventListener('click',mpSheet);
 $('when').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;st.when=b.dataset.w;
   document.querySelectorAll('#when .chip').forEach(c=>c.classList.toggle('on',c===b));
   const at=$('at');at.classList.toggle('hide',st.when!=='later');at.min=local(Date.now()+15*60000);

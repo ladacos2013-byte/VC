@@ -174,7 +174,9 @@
   "boiThuong": {
     "toiDa": 1000000,
     "ngay": 7,
-    "taiXePhanTram": 30
+    "taiXePhanTram": 30,
+    "hanXuLy": 3,
+    "tuDong": 7
   },
   "hoiVien": {
     "gia": 99000,
@@ -213,7 +215,8 @@
   "thue": {
     "gtgtPhanTram": 3,
     "tncnPhanTram": 1.5,
-    "nguongNam": 100000000
+    "nguongNam": 100000000,
+    "canhBaoPhanTram": 80
   },
   "chonTaiXe": {
     "phi": 500000,
