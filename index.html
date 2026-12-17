@@ -625,7 +625,7 @@ function render(){
 const PKM=()=>CFG.chonTaiXe?.tuKm??VC.PICK_KM,PFEE=()=>CFG.chonTaiXe?.phi??VC.PICK_FEE0;
 const pickOn=d=>d>=PKM()&&st.mode!=='pool';
 const pickFee=k=>k&&st.want&&pickOn(k.d)&&VC.drivers().some(x=>x.id===st.want&&!x.lock&&VC.canTake(x,{vid:st.veh}))?PFEE():0;
-const pkRv=id=>{const R=VC.orders().filter(o=>o.want===id&&o.dId===id&&o.rate&&!VC.rateRemoved(o));const v=R.length?R.reduce((a,o)=>a+o.rate.star,0)/R.length:0;return {n:R.length,r:v.toFixed(1).replace('.',','),hi:R.length>=2&&v>=4.8}},pkHi='<span class="pill" style="background:#f5a623;color:#1b1300">🏅 Đánh giá cao</span>';
+const pkRv=id=>{const R=VC.orders().filter(o=>o.want===id&&o.dId===id&&o.rate&&!VC.rateRemoved(o));const v=R.length?Math.round(R.reduce((a,o)=>a+o.rate.star,0)/R.length*10)/10:0;return {n:R.length,r:v.toFixed(1).replace('.',','),hi:R.length>=2&&v>=4.8}},pkHi='<span class="pill" style="background:#f5a623;color:#1b1300">🏅 Đánh giá cao</span>';
 function pickRender(d){
   const el=$('pickCard'),on=pickOn(d);el.classList.toggle('hide',!on);if(!on){st.want='';return}
   const L=VC.pickList(st.veh,st.psort),vn=(VEH.find(v=>v.id===st.veh)||{}).n||'';

@@ -368,7 +368,7 @@ function paySheet(d){const L=ledger(d.id),left=Math.max(0,L.bal-L.wait),b=CTY.ng
 // Lời khen và đánh giá từ khách; đánh giá từ 3 sao trở xuống được kháng cáo
 // Hồ sơ khách xem khi chọn tài xế cho chuyến xa (giống thẻ trong app khách)
 function pickCard(d,all){const p=VC.drvProfile(d,all),n1=x=>String(x).replace('.',','),Y=new Date().getFullYear();
-  const A=all.filter(o=>o.want===d.id&&!o.cancel),miss=A.filter(o=>o.pickRef&&o.dId!==d.id).length,C=A.filter(o=>o.dId===d.id),paid=C.filter(o=>!o.pickRef&&o.pickFee),inc=paid.filter(o=>stage(o)===4).reduce((s,o)=>s+VC.vnd(o.pickFee*(1-VC.FEE)),0),RV=C.filter(o=>o.rate&&!VC.rateRemoved(o)),rv=RV.length?RV.reduce((a,o)=>a+o.rate.star,0)/RV.length:0;
+  const A=all.filter(o=>o.want===d.id&&!o.cancel),miss=A.filter(o=>o.pickRef&&o.dId!==d.id).length,C=A.filter(o=>o.dId===d.id),paid=C.filter(o=>!o.pickRef&&o.pickFee),inc=paid.filter(o=>stage(o)===4).reduce((s,o)=>s+VC.vnd(o.pickFee*(1-VC.FEE)),0),RV=C.filter(o=>o.rate&&!VC.rateRemoved(o)),rv=RV.length?Math.round(RV.reduce((a,o)=>a+o.rate.star,0)/RV.length*10)/10:0;
   const tips=[miss&&`Bạn đã không nhận ${miss} đơn khách chọn riêng. Nhận đơn khách chọn trong ${VC.PICK_MIN} phút để giữ uy tín.`,!d.yr&&'Báo NVC năm bạn bắt đầu lái xe để hồ sơ hiện số năm kinh nghiệm.',p.nrev<5&&'Chạy thêm chuyến và nhận đánh giá để khách tin chọn bạn.',RV.length&&rv<4.8&&`Khách chọn riêng chấm bạn ★ ${rv.toFixed(1).replace('.',',')}. Khách trả thêm tiền nên mong được phục vụ chu đáo hơn, cố giữ từ 4,8 trở lên.`,p.nrev&&p.rate<4.8&&'Điểm sao từ 4,8 trở lên giúp bạn đứng đầu mục "Phù hợp nhất".',p.far<3&&`Nhận chuyến xa từ ${VC.PICK_KM} km để có thêm "chuyến xa" trong hồ sơ.`,'Đúng giờ, chủ động gọi khách, nhiệt tình hỗ trợ để được khen "Nhiệt tình".'].filter(Boolean);
   return `<div class="card pkme"><h2>⭐ Hồ sơ khi khách chọn tài xế</h2>
    <p class="mute" style="margin:0 0 10px">Chuyến xa từ ${VC.PICK_KM} km, khách được xem hồ sơ này và trả thêm phí để chọn bạn. Đơn khách chọn giữ riêng cho bạn ${VC.PICK_MIN} phút.</p>
@@ -376,7 +376,7 @@ function pickCard(d,all){const p=VC.drvProfile(d,all),n1=x=>String(x).replace('.
     <div><b>${d.yr?Y-d.yr+' năm':'–'}</b><small>${d.yr?'lái xe từ '+d.yr:'chưa có năm lái xe'}</small></div><div><b>${p.trips}</b><small>chuyến · ${p.far} chuyến xa</small></div>
     <div><b>${p.warm}</b><small>lần khen nhiệt tình</small></div><div><b>${A.length}</b><small>lần khách chọn bạn · ${C.length} nhận${miss?` · <span style="color:var(--red,#c42b1c);font-weight:700">${miss} không nhận</span>`:''}</small></div></div>
    <div class="row" style="margin-top:10px"><span class="mute">⭐ Khách chọn riêng chấm</span><b style="white-space:nowrap">${RV.length?`<span style="color:#f5a623">★ ${rv.toFixed(1).replace('.',',')}</span> (${RV.length})`:'Chưa có'}</b></div>
-   <p class="mute" style="margin:2px 0 0;font-size:13px">Khách khác thấy dòng này trên thẻ của bạn khi chọn tài xế.</p>
+   ${RV.length>=2&&rv>=4.8?`<div style="margin-top:4px"><span class="tag pk">🏅 Đánh giá cao</span> <span class="mute" style="font-size:13px">khách thấy huy hiệu này trên thẻ của bạn</span></div>`:`<p class="mute" style="margin:2px 0 0;font-size:13px">Khách khác thấy dòng này trên thẻ của bạn khi chọn tài xế. Đạt ★ 4,8 trở lên từ 2 đánh giá khách chọn riêng để có huy hiệu 🏅 Đánh giá cao.</p>`}
    ${p.top.length?`<div style="margin-top:8px">${p.top.map(([t,c])=>`<span class="tg">${esc(t)} · ${c}</span>`).join('')}</div>`:''}
    ${inc?`<div class="row" style="margin-top:10px"><span class="mute">Thu nhập từ phí khách chọn bạn</span><b class="ok" style="white-space:nowrap">+${fmt(inc)}</b></div>`:''}
    <h3 style="margin:12px 0 4px">Để được chọn nhiều hơn</h3><ul class="mute" style="margin:0;padding-left:20px">${tips.slice(0,3).map(t=>`<li>${t}</li>`).join('')}</ul></div>`}
@@ -389,7 +389,7 @@ function reviews(d,mine){
    ${PK.length?`<div class="pickb" style="margin:0 0 8px">⭐ <b>Khách chọn bạn chấm ★ ${pkr.toFixed(1).replace(".",",")}</b><small>${PK.length} đánh giá từ chuyến khách chọn riêng bạn. Khách khác xem kỹ các đánh giá này khi chọn tài xế.</small></div>`:''}
    ${Object.keys(cnt).length?`<div class="chips" style="margin-bottom:6px">${Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`<span class="praise">${esc(t)} × ${n}</span>`).join('')}</div>`:''}
    ${R.map(o=>`<div class="rv"><div class="row"><span class="st">${'★'.repeat(o.rate.star)}<span style="color:var(--line)">${'★'.repeat(5-o.rate.star)}</span></span><span class="mute">${esc(o.id)} · ${when(o.t)}</span></div>
-     ${o.want===d.id?'<div><span class="tag pk">⭐ Khách chọn bạn</span></div>':o.want?`<div class="mute">🔄 Nhận thay tài xế ${esc(o.wantN||'khác')}</div>`:''}${o.rate.tags?.length?`<div class="mute">${o.rate.tags.map(esc).join(' · ')}</div>`:''}${o.rate.msg?`<div>“${esc(o.rate.msg)}”</div>`:''}${o.rate.tip?`<div class="ok">Khách bo ${fmt(o.rate.tip)}</div>`:''}
+     ${o.want===d.id?`<div><span class="tag pk">⭐ Khách chọn bạn</span></div>${o.rate.star<=3?'<div class="note" style="margin:6px 0">Khách đã trả thêm tiền để chọn bạn nên NVC xem kỹ đánh giá này. Kháng cáo nếu chưa đúng.</div>':''}`:o.want?`<div class="mute">🔄 Nhận thay tài xế ${esc(o.wantN||'khác')}</div>`:''}${o.rate.tags?.length?`<div class="mute">${o.rate.tags.map(esc).join(' · ')}</div>`:''}${o.rate.msg?`<div>“${esc(o.rate.msg)}”</div>`:''}${o.rate.tip?`<div class="ok">Khách bo ${fmt(o.rate.tip)}</div>`:''}
      ${o.appeal?`<div class="note" style="margin-top:6px">Kháng cáo: ${esc(AP[o.appeal.st]||o.appeal.st)}${o.appeal.reply?' · '+esc(o.appeal.reply):''}</div>`:o.rate.star<=3?`<button class="btn2" data-appeal="${esc(o.id)}" style="margin-top:6px">Kháng cáo đánh giá này</button>`:''}</div>`).join('')||'<p class="mute" style="margin:0">Chưa có đánh giá nào.</p>'}</div>`;
 }
 // Hoàn hàng về người gửi: người gửi trả cước chiều về (+ cước chiều đi nếu Người nhận trả) và trả lại tiền thu hộ đã ứng
@@ -668,7 +668,7 @@ function dwatch(){const d=meD();if(!d)return;const all=VC.orders(),first=!localS
     if(o.cancel)once('x'+o.id,1,()=>dnotify(d,`Khách đã huỷ đơn ${o.id}`,o.cancel.why||'Bạn không cần đi lấy hàng nữa.','run'));
     // Đánh giá
     if(o.rate)once('r'+o.id,1,()=>{const r=o.rate;const pk=o.want===d.id;r.star>=4?dnotify(d,`${pk?'Khách chọn bạn':'Khách'} vừa khen bạn ${'★'.repeat(r.star)}`,`Đơn ${o.id}${r.tags?.length?': '+r.tags.join(', '):''}${r.tip?' · bo '+fmt(r.tip):''}${pk?' · giúp bạn được chọn nhiều hơn':''}`,'me')
-      :dnotify(d,`Đơn ${o.id} nhận ${r.star} sao.`,'Xem và kháng cáo ở tab Tôi nếu chưa đúng.','me')});
+      :dnotify(d,pk?`Khách chọn bạn chấm ${r.star} sao · đơn ${o.id}`:`Đơn ${o.id} nhận ${r.star} sao.`,pk?'Khách đã trả thêm tiền để chọn bạn nên NVC xem kỹ đánh giá này. Kháng cáo ở tab Tôi nếu chưa đúng.':'Xem và kháng cáo ở tab Tôi nếu chưa đúng.','me')});
     // Kết quả kháng cáo
     if(o.appeal&&o.appeal.st!=='Chờ duyệt')once('a'+o.id,o.appeal.st,()=>dnotify(d,o.appeal.st==='Đã gỡ'?`Kháng cáo đơn ${o.id}: đã gỡ đánh giá`:`Kháng cáo đơn ${o.id}: giữ nguyên đánh giá`,o.appeal.reply||'','me'));
   }
