@@ -131,6 +131,17 @@ details summary{cursor:pointer;color:var(--brand);font-weight:600;margin-top:8px
 .tk{border-bottom:1px solid var(--line);padding:12px 0}.tk:last-child{border:0}
 .tk img{width:120px;border-radius:10px;margin-top:6px}
 .login{max-width:420px;margin:40px auto}
+.pwf{position:relative}.pwf input{padding-right:54px}
+.eye{position:absolute;right:3px;top:50%;transform:translateY(-50%);width:46px;height:44px;border:0;background:none;color:var(--mute);display:grid;place-items:center;cursor:pointer;border-radius:10px}
+.eye[aria-pressed=true]{color:var(--brand)}
+.linkb{background:none;border:0;color:var(--brand);font-weight:700;font-size:15px;padding:10px 0;cursor:pointer}
+.anote{background:var(--brand2);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px}
+.anote.warn{background:light-dark(#fff4e5,#3a2a12);color:light-dark(#8a4b00,#ffd8a8)}
+.mth{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.mth button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:12px 10px;text-align:left;font:inherit;cursor:pointer}
+.mth button b{display:block;font-size:15px}.mth button small{display:block;font-size:12px;color:var(--mute);margin-top:2px}
+.mth button.on{border-color:var(--brand);background:var(--brand2)}
+.fs{margin-top:12px}.fs label{margin-top:10px}
 .toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#0b1024;color:#fff;padding:12px 18px;border-radius:14px;font-size:15px;font-weight:600;box-shadow:0 8px 24px rgb(0 0 0/.3);animation:tIn .25s ease;z-index:30}
 @keyframes tIn{from{opacity:0;transform:translate(-50%,-12px)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -144,7 +155,7 @@ details summary{cursor:pointer;color:var(--brand);font-weight:600;margin-top:8px
   <div class="tabs hide" id="tabs" role="tablist">
     <button data-tab="dash" class="on">Tổng quan</button><button data-tab="ord">Đơn hàng</button><button data-tab="drv">Tài xế<span class="n hide" id="nAp"></span></button>
     <button data-tab="cus">Khách hàng<span class="n hide" id="nCus"></span></button><button data-tab="pro">Khuyến mãi</button>
-    <button data-tab="tk">Khiếu nại<span class="n hide" id="nTk"></span></button><button data-tab="price">Bảng giá</button>
+    <button data-tab="tk">Khiếu nại<span class="n hide" id="nTk"></span></button><button data-tab="price">Bảng giá</button><button data-tab="sec">🔐 Bảo mật<span class="n hide" id="nSec">!</span></button>
   </div>
 </header>
 
@@ -156,6 +167,7 @@ details summary{cursor:pointer;color:var(--brand);font-weight:600;margin-top:8px
 <main id="pCus" class="hide"></main>
 <main id="pPro" class="hide"></main>
 <main id="pTk" class="hide"></main>
+<main id="pSec" class="hide"></main>
 
 <main id="pPrice" class="hide">
   <div class="card">
@@ -309,31 +321,133 @@ let tab='dash',priceInit=false;
 // ===== Mật khẩu quản trị =====
 // Lưu ý: trang tĩnh nên mật khẩu chỉ chặn người dùng thông thường trên máy này. Bản thật cần máy chủ và đăng nhập phía server.
 const hash=async(p,salt)=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+p)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+// Ô mật khẩu có nút mắt để xem lại điều vừa gõ
+const EYE='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYEX='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+const pwf=(id,lab,ac,ex='')=>`<label for="${id}" style="margin-top:10px">${lab}</label><div class="pwf"><input id="${id}" type="password" autocomplete="${ac}"${ex}><button type="button" class="eye" data-eye="${id}" aria-label="Hiện mật khẩu" aria-pressed="false">${EYE}</button></div>`;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-eye]');if(!b)return;const i=$(b.dataset.eye),on=i.type==='password';
+  i.type=on?'text':'password';b.innerHTML=on?EYEX:EYE;b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Ẩn mật khẩu':'Hiện mật khẩu');i.focus()});
+// Khoá tạm 5 phút sau 5 lần nhập sai (mật khẩu hoặc cách lấy lại)
+const LK='vc_admin_lock',lockMin=()=>{const L=load(LK,{n:0,u:0});return L.u>Date.now()?Math.ceil((L.u-Date.now())/60000):0};
+const fail=()=>{const L=load(LK,{n:0,u:0});L.n++;if(L.n>=5){L.n=0;L.u=Date.now()+5*60000}save(LK,L);return L.u>Date.now()};
+const passOk=()=>save(LK,{n:0,u:0});
+const nrm=x=>String(x||'').trim().toLowerCase().replace(/\s+/g,' ');
+const salt0=()=>crypto.getRandomValues(new Uint32Array(2)).join('-');
+const QS=['Tên trường tiểu học đầu tiên của bạn?','Tên thú cưng đầu tiên của bạn?','Bạn sinh ra ở tỉnh, thành nào?','Tên thân mật của mẹ bạn?','Biển số chiếc xe đầu tiên của bạn?'];
+const maskPh=p=>{p=showPh(p);return p.slice(0,2)+p.slice(2,-3).replace(/\d/g,'•')+p.slice(-3)};
+const maskEm=m=>{const [u,d]=String(m).split('@');return u.slice(0,2)+'•••@'+d};
+const emOk=m=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m);
+const pwBad=(p,p2)=>p.length<6?'Mật khẩu ít nhất 6 ký tự.':p!==p2?'Hai lần nhập mật khẩu chưa khớp.':'';
+// Ô nhập thông tin lấy lại mật khẩu (R: thông tin cũ, để trống câu trả lời / số bí mật là giữ nguyên)
+function recForm(R){const cq=R&&!QS.includes(R.q);
+  return `<div class="fs"><label for="rq">Câu hỏi bí mật</label><select id="rq">${QS.map(q=>`<option${R?.q===q?' selected':''}>${esc(q)}</option>`).join('')}<option value="_"${cq?' selected':''}>Tự đặt câu hỏi khác…</option></select>
+   <input id="rqc" class="${cq?'':'hide'}" style="margin-top:8px" placeholder="Câu hỏi của bạn" value="${cq?esc(R.q):''}">
+   ${pwf('ra','Câu trả lời'+(R?' <span class="small">(để trống nếu giữ nguyên)</span>':''),'off')}
+   ${pwf('rpin','Số bí mật 6 chữ số'+(R?' <span class="small">(để trống nếu giữ nguyên)</span>':''),'off',' inputmode="numeric" maxlength="6"')}
+   <label for="rph">Số điện thoại nhận mã OTP</label><input id="rph" type="tel" inputmode="tel" placeholder="09xx xxx xxx" value="${R?esc(showPh(R.phone)):''}">
+   <label for="rem">Email quản trị</label><input id="rem" type="email" inputmode="email" autocomplete="email" placeholder="ten@vidu.com" value="${R?esc(R.email):''}"></div>`}
+function recWire(){$('rq').onchange=()=>$('rqc').classList.toggle('hide',$('rq').value!=='_')}
+// Đọc và kiểm tra thông tin lấy lại; trả về {err} hoặc {rec}
+async function recRead(R){
+  const q=$('rq').value==='_'?$('rqc').value.trim():$('rq').value,a=nrm($('ra').value),pin=$('rpin').value.trim(),ph=normPh($('rph').value),em=$('rem').value.trim().toLowerCase();
+  if(q.length<5)return {err:'Câu hỏi bí mật quá ngắn.'};
+  if((!R||q!==R.q||a)&&a.length<2)return {err:R&&q!==R.q?'Đổi câu hỏi thì nhập luôn câu trả lời mới.':'Nhập câu trả lời cho câu hỏi bí mật.'};
+  if((!R||pin)&&!/^\d{6}$/.test(pin))return {err:'Số bí mật phải đúng 6 chữ số.'};
+  if(!validPh(ph))return {err:'Số điện thoại nhận mã chưa đúng.'};
+  if(!emOk(em))return {err:'Email quản trị chưa đúng.'};
+  const S=salt0();
+  return {rec:{q,s:S,ah:a?await hash(a,S+'a'):null,ph:pin?await hash(pin,S+'p'):null,phone:ph,email:em,_old:R}};
+}
+// Gộp với thông tin cũ khi người dùng để trống câu trả lời / số bí mật
+function recMerge(x){const R=x._old;delete x._old;if(R){if(!x.ah){x.ah=R.ah;x.as=R.as||R.s}if(!x.ph){x.ph=R.ph;x.ps=R.ps||R.s}}
+  if(!x.as)x.as=x.s;if(!x.ps)x.ps=x.s;delete x.s;return x}
 function gate(){
   const A=load('vc_admin',null);
   $('gate').classList.remove('hide');$('tabs').classList.add('hide');$('logout').classList.add('hide');$('bell').classList.add('hide');$('ibox')?.remove();document.querySelectorAll('main').forEach(m=>m.classList.add('hide'));
-  $('hT').textContent='Trang quản lý';$('hP').textContent=A?'Nhập mật khẩu quản trị.':'Lần đầu dùng: tạo mật khẩu quản trị cho máy này.';
-  $('gate').innerHTML=`<div class="card"><h2>${A?'Đăng nhập quản trị':'Tạo mật khẩu quản trị'}</h2>
-   <label for="pw" style="margin-top:10px">Mật khẩu</label><input id="pw" type="password" autocomplete="${A?'current-password':'new-password'}">
-   ${A?'':'<label for="pw2" style="margin-top:10px">Nhập lại mật khẩu</label><input id="pw2" type="password" autocomplete="new-password">'}
-   <div class="err" id="pe"></div><button class="btn b1" id="pgo" style="width:100%;margin-top:12px">${A?'Vào trang quản lý':'Tạo mật khẩu'}</button>
+  $('hT').textContent='Trang quản lý';$('hP').textContent=A?'Nhập mật khẩu quản trị.':'Lần đầu dùng: tạo tài khoản quản trị cho máy này.';
+  const lm=lockMin();
+  $('gate').innerHTML=`<div class="card"><h2>${A?'Đăng nhập quản trị':'Tạo tài khoản quản trị'}</h2>
+   ${pwf('pw','Mật khẩu',A?'current-password':'new-password')}
+   ${A?'':pwf('pw2','Nhập lại mật khẩu','new-password')}
+   ${A?'':`<h3 style="margin:18px 0 0">Thông tin lấy lại mật khẩu</h3><p class="small" style="margin:4px 0 0">Dùng khi quên mật khẩu. Ghi nhớ hoặc cất ở nơi an toàn.</p>${recForm(null)}`}
+   <div class="err" id="pe">${lm?`Nhập sai quá nhiều lần. Thử lại sau ${lm} phút.`:''}</div><button class="btn b1" id="pgo" style="width:100%;margin-top:12px">${A?'Vào trang quản lý':'Tạo tài khoản quản trị'}</button>
+   ${A?'<div style="text-align:center"><button class="linkb" id="pfg">Quên mật khẩu?</button></div>':''}
    <p class="small" style="margin:10px 0 0">Bản chạy thử: mật khẩu chỉ lưu trên trình duyệt này. Khi có máy chủ sẽ đổi sang tài khoản quản trị thật.</p></div>`;
+  if(!A)recWire();else $('pfg').onclick=forgot;
   const go=async()=>{const p=$('pw').value;
-    if(!A){if(p.length<6){$('pe').textContent='Mật khẩu ít nhất 6 ký tự.';return}if(p!==$('pw2').value){$('pe').textContent='Hai lần nhập chưa khớp.';return}
-      const salt=crypto.getRandomValues(new Uint32Array(2)).join('-');save('vc_admin',{salt,h:await hash(p,salt)})}
-    else if(await hash(p,A.salt)!==A.h){$('pe').textContent='Mật khẩu chưa đúng.';return}
+    if(!A){const e=pwBad(p,$('pw2').value);if(e){$('pe').textContent=e;return}
+      const r=await recRead(null);if(r.err){$('pe').textContent=r.err;return}
+      const S=salt0();save('vc_admin',{salt:S,h:await hash(p,S),rec:recMerge(r.rec)})}
+    else{const m=lockMin();if(m){$('pe').textContent=`Nhập sai quá nhiều lần. Thử lại sau ${m} phút.`;return}
+      if(await hash(p,A.salt)!==A.h){$('pe').textContent=fail()?'Nhập sai quá nhiều lần. Thử lại sau 5 phút.':'Mật khẩu chưa đúng.';return}passOk()}
     sessionStorage.setItem('vc_adm_ok','1');open()};
-  $('pgo').onclick=go;$('gate').onkeydown=e=>{if(e.key==='Enter')go()};
+  $('pgo').onclick=go;$('gate').onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')go()};
+}
+// ===== Quên mật khẩu: 4 cách lấy lại =====
+function forgot(){
+  const A=load('vc_admin',null),R=A?.rec;$('hT').textContent='Quên mật khẩu';$('hP').textContent='Chọn một cách để lấy lại quyền vào trang quản lý.';
+  if(!R){$('gate').innerHTML=`<div class="card"><h2>Chưa cài cách lấy lại</h2><p>Máy này tạo mật khẩu quản trị trước khi có chức năng lấy lại, nên chưa lưu câu hỏi bí mật, số bí mật, số điện thoại hay email.</p>
+    <div class="anote warn">Cách duy nhất là xoá dữ liệu trang web trong cài đặt trình duyệt rồi tạo tài khoản quản trị mới. Việc này xoá luôn đơn, tài khoản và cài đặt đang lưu trên máy này.</div>
+    <button class="btn b2" id="fbk" style="width:100%;margin-top:12px">← Quay lại đăng nhập</button></div>`;$('fbk').onclick=gate;return}
+  const M=[['q','❓ Câu hỏi bí mật','Trả lời câu hỏi đã đặt'],['pin','🔢 Số bí mật','6 chữ số đã đặt'],['ph','📱 Mã qua điện thoại',maskPh(R.phone)],['em','✉️ Mã qua email',maskEm(R.email)]];
+  $('gate').innerHTML=`<div class="card"><h2>Lấy lại mật khẩu</h2><div class="mth" id="fm">${M.map(m=>`<button data-m="${m[0]}"><b>${m[1]}</b><small>${esc(m[2])}</small></button>`).join('')}</div>
+   <div id="fb"></div><div class="err" id="fe"></div>
+   <button class="btn b2" id="fbk" style="width:100%;margin-top:12px">← Quay lại đăng nhập</button></div>`;
+  $('fbk').onclick=gate;
+  let code=null,exp=0;
+  const lockedMsg=()=>{const m=lockMin();if(m){$('fe').textContent=`Nhập sai quá nhiều lần. Thử lại sau ${m} phút.`;return true}return false};
+  const wrong=t=>{$('fe').textContent=fail()?'Nhập sai quá nhiều lần. Thử lại sau 5 phút.':t};
+  const pick=m=>{document.querySelectorAll('#fm button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('fe').textContent='';code=null;const fb=$('fb');
+    if(m==='q'){fb.innerHTML=`<div class="fs"><label>Câu hỏi</label><div style="font-weight:700">${esc(R.q)}</div>${pwf('fa','Câu trả lời','off')}<button class="btn b1" id="fgo" style="width:100%;margin-top:12px">Kiểm tra</button></div>`;
+      $('fgo').onclick=async()=>{if(lockedMsg())return;if(await hash(nrm($('fa').value),R.as+'a')===R.ah){passOk();newPw()}else wrong('Câu trả lời chưa đúng.')}}
+    else if(m==='pin'){fb.innerHTML=`<div class="fs">${pwf('fp','Số bí mật 6 chữ số','off',' inputmode="numeric" maxlength="6"')}<button class="btn b1" id="fgo" style="width:100%;margin-top:12px">Kiểm tra</button></div>`;
+      $('fgo').onclick=async()=>{if(lockedMsg())return;if(await hash($('fp').value.trim(),R.ps+'p')===R.ph){passOk();newPw()}else wrong('Số bí mật chưa đúng.')}}
+    else{const ph=m==='ph';fb.innerHTML=`<div class="fs"><label for="fw">${ph?`Nhập đầy đủ số điện thoại đã lưu (${esc(maskPh(R.phone))})`:`Nhập đầy đủ email đã lưu (${esc(maskEm(R.email))})`}</label>
+        <input id="fw" ${ph?'type="tel" inputmode="tel" placeholder="09xx xxx xxx"':'type="email" inputmode="email" placeholder="ten@vidu.com"'}><button class="btn b1" id="fsend" style="width:100%;margin-top:12px">Gửi mã xác nhận</button><div id="fc"></div></div>`;
+      $('fsend').onclick=()=>{if(lockedMsg())return;const v=$('fw').value;const ok=ph?normPh(v)===R.phone:v.trim().toLowerCase()===R.email;
+        if(!ok){wrong(ph?'Số điện thoại không khớp với số đã lưu.':'Email không khớp với email đã lưu.');return}
+        code=String(Math.floor(100000+Math.random()*900000));exp=Date.now()+5*60000;$('fe').textContent='';
+        $('fc').innerHTML=`<div class="anote">Bản chạy thử chưa gửi ${ph?'SMS':'email'} thật. Mã của bạn là <b id="fdemo">${code}</b> (hết hạn sau 5 phút).</div>
+          <label for="fcode" style="margin-top:10px">Mã 6 số</label><input id="fcode" inputmode="numeric" maxlength="6" autocomplete="one-time-code"><button class="btn b1" id="fgo" style="width:100%;margin-top:12px">Xác nhận</button>`;
+        $('fgo').onclick=()=>{if(lockedMsg())return;if(!code||Date.now()>exp){$('fe').textContent='Mã đã hết hạn. Bấm gửi lại mã.';return}
+          if($('fcode').value.trim()===code){passOk();newPw()}else wrong('Mã chưa đúng.')}}}};
+  $('fm').onclick=e=>{const b=e.target.closest('[data-m]');if(b)pick(b.dataset.m)};
+  $('gate').onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){const b=$('fgo')||$('fsend');b?.click()}};
+}
+function newPw(){
+  $('hT').textContent='Đặt mật khẩu mới';$('hP').textContent='Xác minh thành công.';
+  $('gate').innerHTML=`<div class="card"><h2>Đặt mật khẩu mới</h2>${pwf('np','Mật khẩu mới','new-password')}${pwf('np2','Nhập lại mật khẩu mới','new-password')}
+   <div class="err" id="ne"></div><button class="btn b1" id="ngo" style="width:100%;margin-top:12px">Lưu và vào trang quản lý</button></div>`;
+  const go=async()=>{const p=$('np').value,e=pwBad(p,$('np2').value);if(e){$('ne').textContent=e;return}
+    const A=load('vc_admin',null),S=salt0();save('vc_admin',{...A,salt:S,h:await hash(p,S)});sessionStorage.setItem('vc_adm_ok','1');toast('Đã đổi mật khẩu');open()};
+  $('ngo').onclick=go;$('gate').onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')go()};
+}
+// ===== Tab Bảo mật: đổi mật khẩu, cài thông tin lấy lại =====
+function secPage(){const P=$('pSec');if(P.dataset.on)return;P.dataset.on='1';const A=load('vc_admin',null),R=A?.rec;
+  P.innerHTML=`${R?'':'<div class="card"><div class="anote warn" style="margin:0"><b>Chưa cài cách lấy lại mật khẩu.</b> Nếu quên mật khẩu bạn sẽ không vào lại được. Hãy điền phần bên dưới.</div></div>'}
+   <div class="card"><h2>Đổi mật khẩu</h2>${pwf('scur','Mật khẩu hiện tại','current-password')}${pwf('snew','Mật khẩu mới','new-password')}${pwf('snew2','Nhập lại mật khẩu mới','new-password')}
+    <div class="err" id="se1"></div><button class="btn b1" id="sgo1" style="margin-top:12px">Đổi mật khẩu</button></div>
+   <div class="card"><h2>Thông tin lấy lại mật khẩu</h2><p class="small" style="margin:0">Dùng khi quên mật khẩu: câu hỏi bí mật, số bí mật, mã qua số điện thoại hoặc email.</p>${recForm(R)}
+    ${pwf('scur2','Mật khẩu hiện tại (để xác nhận)','current-password')}
+    <div class="err" id="se2"></div><button class="btn b1" id="sgo2" style="margin-top:12px">Lưu thông tin lấy lại</button></div>`;
+  recWire();
+  const chk=async(id,er)=>{const A=load('vc_admin',null);if(lockMin()){$(er).textContent='Nhập sai quá nhiều lần. Thử lại sau vài phút.';return null}
+    if(await hash($(id).value,A.salt)!==A.h){$(er).textContent=fail()?'Nhập sai quá nhiều lần. Thử lại sau 5 phút.':'Mật khẩu hiện tại chưa đúng.';return null}passOk();return A};
+  $('sgo1').onclick=async()=>{$('se1').textContent='';const A=await chk('scur','se1');if(!A)return;const e=pwBad($('snew').value,$('snew2').value);if(e){$('se1').textContent=e;return}
+    const S=salt0();save('vc_admin',{...A,salt:S,h:await hash($('snew').value,S)});toast('Đã đổi mật khẩu');P.dataset.on='';secPage()};
+  $('sgo2').onclick=async()=>{$('se2').textContent='';const A=await chk('scur2','se2');if(!A)return;const r=await recRead(A.rec||null);if(r.err){$('se2').textContent=r.err;return}
+    save('vc_admin',{...A,rec:recMerge(r.rec)});toast('Đã lưu thông tin lấy lại mật khẩu');P.dataset.on='';draw()};
 }
 function open(){
-  $('gate').classList.add('hide');$('tabs').classList.remove('hide');$('logout').classList.remove('hide');show(tab);$('bell').classList.remove('hide');bellBadge();
+  $('gate').classList.add('hide');$('tabs').classList.remove('hide');$('logout').classList.remove('hide');$('pSec').dataset.on='';
+  if(!load('vc_admin',null)?.rec){tab='sec';setTimeout(()=>toast('Hãy cài cách lấy lại mật khẩu quản trị'),300)}show(tab);$('bell').classList.remove('hide');bellBadge();
 }
 $('logout').onclick=()=>{sessionStorage.removeItem('vc_adm_ok');gate()};
 
 // ===== Chuyển tab =====
 const TT={dash:['Tổng quan','Số liệu từ dữ liệu trên trình duyệt này (bản chạy thử chưa có máy chủ).'],ord:['Đơn hàng','Theo dõi, gán tài xế, huỷ đơn.'],drv:['Tài xế','Thêm, khoá tài xế, xem thu nhập và đánh giá.'],
-  cus:['Khách hàng','Duyệt tài khoản doanh nghiệp, khoá tài khoản.'],pro:['Khuyến mãi','Tạo và tắt mã giảm giá.'],tk:['Khiếu nại','Trả lời khách và cập nhật trạng thái.'],price:['Bảng giá cước','Sửa giá, xem thử, rồi lưu lên GitHub.']};
-const PAGES={dash:'pDash',ord:'pOrd',drv:'pDrv',cus:'pCus',pro:'pPro',tk:'pTk',price:'pPrice'};
+  cus:['Khách hàng','Duyệt tài khoản doanh nghiệp, khoá tài khoản.'],pro:['Khuyến mãi','Tạo và tắt mã giảm giá.'],tk:['Khiếu nại','Trả lời khách và cập nhật trạng thái.'],price:['Bảng giá cước','Sửa giá, xem thử, rồi lưu lên GitHub.'],sec:['Bảo mật','Mật khẩu quản trị và cách lấy lại khi quên.']};
+const PAGES={dash:'pDash',ord:'pOrd',drv:'pDrv',cus:'pCus',pro:'pPro',tk:'pTk',price:'pPrice',sec:'pSec'};
 function show(t){
   tab=t;document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===t);b.setAttribute('aria-selected',b.dataset.tab===t)});
   for(const [k,id] of Object.entries(PAGES))$(id).classList.toggle('hide',k!==t);
@@ -346,7 +460,8 @@ function draw(){
   const tk=tickets().filter(t=>t.st==='Mới').length,bz=Object.values(users()).filter(u=>u.biz&&u.biz.st==='pending').length;
   const ap=VC.orders().filter(o=>o.appeal&&o.appeal.st==='Chờ duyệt').length;$('nAp').classList.toggle('hide',!ap);$('nAp').textContent=ap;
   $('nTk').classList.toggle('hide',!tk);$('nTk').textContent=tk;$('nCus').classList.toggle('hide',!bz);$('nCus').textContent=bz;
-  ({dash,ord,drv,cus,pro,tk:tks,price:()=>{}})[tab]();
+  $('nSec').classList.toggle('hide',!!load('vc_admin',null)?.rec);
+  ({dash,ord,drv,cus,pro,tk:tks,price:()=>{},sec:secPage})[tab]();
 }
 const stPill=o=>{const s=stage(o);return `<span class="pill ${s===-2?'bad':s===4?'ok':s===0&&o.manual?'wait':''}">${esc(label(o))}</span>`};
 
