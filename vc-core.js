@@ -111,7 +111,9 @@ const PICK_SORT={fit:['Phù hợp nhất',(a,b)=>b.score-a.score],five:['Nhiều
 function pickList(vid,sort,list){const L=list||orders();return drivers().filter(d=>!d.lock&&canTake(d,{vid})).map(d=>drvProfile(d,L)).sort((a,b)=>(b.d.on-a.d.on)||(PICK_SORT[sort]||PICK_SORT.fit)[1](a,b))}
 // Cấu hình (gia-cuoc.json › chonTaiXe): phi, tuKm, giuPhut (phút giữ đơn), mocSao + mocDanhGia (mốc huy hiệu "Đánh giá cao"),
 // hoaHongPhanTram (% NVC giữ trên phí chọn tài xế). Trang nào tải gia-cuoc.json thì gọi setPick; lõi cũng tự tải một lần.
-const PK={phi:500000,tuKm:PICK_KM,giuPhut:PICK_MIN,mocSao:4.8,mocDanhGia:2,hoaHongPhanTram:FEE*100};
+// quenSoChuyen + quenGiam: khách đã đi từ quenSoChuyen chuyến với tài xế yêu thích thì phí chọn tài xế đó giảm quenGiam (NVC chịu, tài xế hưởng như phí đầy đủ).
+// giuTruocGio: chuyến đặt trước giờ thì giữ đơn cho tài xế được chọn tới trước giờ đón số giờ này (ít nhất giuPhut).
+const PK={phi:500000,tuKm:PICK_KM,giuPhut:PICK_MIN,mocSao:4.8,mocDanhGia:2,hoaHongPhanTram:FEE*100,quenSoChuyen:3,quenGiam:200000,giuTruocGio:2};
 function setPick(c){if(c&&typeof c==='object')for(const k in PK)if(typeof c[k]==='number'&&isFinite(c[k]))PK[k]=c[k];try{dispatchEvent(new Event('vc-pick'))}catch(e){}}
 const pickCfg=()=>({...PK});
 try{fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>j&&setPick(j.chonTaiXe)).catch(()=>{})}catch(e){}
@@ -122,8 +124,28 @@ function pickRv(id,list){const R=(list||orders()).filter(o=>o.want===id&&o.dId==
 const pickHiTxt=()=>`★ ${String(PK.mocSao).replace('.',',')} trở lên từ ${PK.mocDanhGia} đánh giá khách chọn riêng`;
 // Hoa hồng NVC trên phí chọn tài xế: lưu trên đơn lúc đặt (o.pickCut, 0–1); đơn cũ dùng cấu hình hiện tại.
 const pickCut=o=>o&&typeof o.pickCut==='number'?o.pickCut:PK.hoaHongPhanTram/100;
-const pickPaid=o=>!!(o&&o.want&&o.pickFee&&!o.pickRef&&o.dId===o.want); // phí chọn tài xế được tính (đúng tài xế được chọn chạy)
-const pickShare=o=>pickPaid(o)?vnd(o.pickFee*(1-pickCut(o))):0; // phần tài xế hưởng
+const pickPaid=o=>!!(o&&o.want&&o.pickFee&&!o.pickRef&&o.dId===o.want); // phí chọn tài xế nằm trong cước (đúng tài xế được chọn chạy)
+const pickRfd=o=>!!(o&&o.pkRf&&o.pkRf.st==='Đã hoàn'); // NVC đã hoàn phí chọn tài xế vì phục vụ kém
+// Phần tài xế hưởng: tính trên phí đầy đủ (cả phần ưu đãi khách quen NVC chịu); bằng 0 khi NVC hoàn phí cho khách.
+const pickShare=o=>pickPaid(o)&&!pickRfd(o)?vnd((o.pickFee+(o.pickDisc||0))*(1-pickCut(o))):0;
+// Ưu đãi khách quen: số chuyến đã xong của khách uid với tài xế id
+const tripsWith=(uid,id,list)=>uid?(list||orders()).filter(o=>o.uid===uid&&o.drv&&o.drv[3]===id&&stage(o)===4).length:0;
+const pickDiscFor=(uid,id,list)=>{const u=uid&&users()[uid];return u&&(u.fav||[]).includes(id)&&tripsWith(uid,id,list)>=PK.quenSoChuyen?Math.min(PK.quenGiam,PK.phi):0};
+// Số phút giữ đơn cho tài xế được chọn: đặt trước giờ thì giữ tới trước giờ đón giuTruocGio giờ
+const pickHoldMin=at=>at?Math.max(PK.giuPhut,Math.floor((at-PK.giuTruocGio*3600e3-Date.now())/60000)):PK.giuPhut;
+// Đánh giá gần nhất của tài xế (bỏ đánh giá đã gỡ); trả lời của tài xế bị NVC ẩn thì không kèm
+function drvReviews(id,n,list){return (list||orders()).filter(o=>o.drv&&o.drv[3]===id&&o.rate&&!rateRemoved(o)&&stage(o)===4).sort((a,b)=>b.t-a.t).slice(0,n||99)
+  .map(o=>({id:o.id,t:o.t,star:o.rate.star,tags:o.rate.tags||[],msg:o.rate.msg||'',pick:o.want===id,reply:o.rate.reply&&o.rate.reply.st!=='Đã ẩn'?o.rate.reply.x:''}))}
+// NVC duyệt yêu cầu hoàn phí chọn tài xế (o.pkRf = {why,t,st,drv?,reply?}): ok → hoàn vào Ví NVC của khách
+function pickRefund(id,ok,reply){const a=orders(),o=a.find(x=>x.id===id);if(!o||!o.pkRf||o.pkRf.st!=='Chờ duyệt')return false;
+  o.pkRf.st=ok?'Đã hoàn':'Từ chối';o.pkRf.reply=reply||'';o.pkRf.done=Date.now();
+  if(ok){const f=o.pickFee||0;o.pkRf.a=f;if(o.uid)updUser(o.uid,u=>{u.pays=u.pays||{};u.pays.wallet=(u.pays.wallet||0)+f;u.pays.tx=[{t:Date.now(),x:'Hoàn phí chọn tài xế (phục vụ chưa tốt) đơn '+o.id,a:f},...(u.pays.tx||[])]})}
+  saveOrders(a);return true}
+// Trùng lịch: cùng tài xế có 2 chuyến đặt trước (đã nhận hoặc đang giữ riêng) cách nhau ít hơn thời gian chạy chuyến trước + 1 giờ
+function pickClash(list){const L=(list||orders()).filter(o=>o.at&&!o.cancel&&o.at>Date.now()-3600e3&&stage(o)<4&&(o.dId||(o.want&&wantLeft(o)>0))),by={},out=[];
+  L.forEach(o=>{const d=o.dId||o.want;(by[d]=by[d]||[]).push(o)});
+  for(const d in by){const a=by[d].sort((x,y)=>x.at-y.at);for(let i=1;i<a.length;i++){const p=a[i-1],need=((p.km||0)/40+1)*3600e3;if(a[i].at-p.at<need)out.push({d,a:p,b:a[i]})}}
+  return out}
 // Số chuyến đã xong trước đơn o của cùng khách với tài xế id (khách quen)
 const repeatN=(o,id,list)=>{id=id||o.dId||o.want;if(!id||!o.uid)return 0;return (list||orders()).filter(x=>x.id!==o.id&&x.uid===o.uid&&x.drv&&x.drv[3]===id&&stage(x)===4&&x.t<o.t).length};
 // Lý do tài xế không nhận đơn khách chọn
@@ -272,6 +294,6 @@ function devName(){const u=navigator.userAgent;
   const br=/Edg\//.test(u)?'Edge':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'Trình duyệt';
   return os+' · '+br}
 
-return {setPick,pickCfg,pickRv,pickHiTxt,pickCut,pickPaid,pickShare,repeatN,PICK_WHY,pickAgain,PICK_FEE0,PICK_LINE,pickMiss,pickSweep,get PICK_KM(){return PK.tuKm},get PICK_MIN(){return PK.giuPhut},PICK_SORT,drvProfile,pickList,wantLeft,canSee,RSTEPS,isRide,RIDE_VEH,VEHN,canTake,LATE_MIN,LATE_GIFT,doneAt,etaNote,etaBig,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
+return {pickRfd,tripsWith,pickDiscFor,pickHoldMin,drvReviews,pickRefund,pickClash,setPick,pickCfg,pickRv,pickHiTxt,pickCut,pickPaid,pickShare,repeatN,PICK_WHY,pickAgain,PICK_FEE0,PICK_LINE,pickMiss,pickSweep,get PICK_KM(){return PK.tuKm},get PICK_MIN(){return PK.giuPhut},PICK_SORT,drvProfile,pickList,wantLeft,canSee,RSTEPS,isRide,RIDE_VEH,VEHN,canTake,LATE_MIN,LATE_GIFT,doneAt,etaNote,etaBig,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
   drivers,saveDrivers,drvStats,earn,retFeeOf,delivered,codBack,HIRE_GRACE,graceOf,hireStart,hireUsed,hireOver,CASH_PAY,isCash,money,drvDone,ledger,addSettle,setSettle,CTY0,qrPay,promos,savePromos,findPromo,promoDisc,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
 })();

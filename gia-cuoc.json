@@ -167,7 +167,10 @@
     "giuPhut": 15,
     "mocSao": 4.8,
     "mocDanhGia": 2,
-    "hoaHongPhanTram": 20
+    "hoaHongPhanTram": 20,
+    "quenSoChuyen": 3,
+    "quenGiam": 200000,
+    "giuTruocGio": 2
   },
   "diXe": {
     "xe": {
