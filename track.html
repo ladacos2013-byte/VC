@@ -61,7 +61,6 @@ main{padding:0 16px 40px;margin-top:-40px}
 <main id="m"></main>
 </div>
 <script src="vc-core.js"></script>
-<script src="en.js"></script>
 <script>
 {
 const {$,esc,fmt,load,K,stage,stepName,STEPS,when,showPh,etaNote,b64d}=VC;
@@ -122,7 +121,7 @@ function draw(){
 }
 draw();setInterval(draw,2000);addEventListener('storage',draw);
 }
-VCEN.start();
+VC.loadEn();
 </script>
 </body>
 </html>

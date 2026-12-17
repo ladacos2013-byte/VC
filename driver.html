@@ -288,7 +288,7 @@ function app(){
        ${sim?'<div class="note">App khách đang bật <b>Tài xế mô phỏng</b> nên đơn tự chạy, không về đây. Tắt ở app khách: Tài khoản › Cài đặt › Chạy thử.</div>':''}</div>`);
   }
   if(tab==='run'){
-    m.innerHTML=crCards(mine)+(act.length?act.map(trip).join(''):`<div class="card" style="text-align:center"><h2>Không có chuyến nào</h2><p class="mute">Nhận đơn ở tab Đơn mới.</p></div>`);
+    m.innerHTML=crCards(mine)+stopsCard(d,all)+alongCard(d,all)+(act.length?act.map(trip).join(''):`<div class="card" style="text-align:center"><h2>Không có chuyến nào</h2><p class="mute">Nhận đơn ở tab Đơn mới.</p></div>`);
   }
   if(tab==='earn')m.innerHTML=crCards(mine)+goalCard(d)+moneyTab(d);
   if(tab==='me'){
@@ -619,6 +619,17 @@ function sosRow(o,s){if(s<1||s>3)return '';const op=(o.sos||[]).filter(x=>x.st==
 function sosSheet(d,id){const W=['Khách có hành vi nguy hiểm','Tai nạn, va chạm','Khách cần cấp cứu','Lý do khác'];
   sheet(`<h2>Báo khẩn cấp</h2><p class="mute">NVC gọi lại bạn ngay. Nguy hiểm tới tính mạng, gọi <a href="tel:113">113</a> hoặc <a href="tel:115">115</a> trước.</p>${W.map(w=>`<button class="btn2" data-w="${esc(w)}" style="width:100%;margin-top:8px">${esc(w)}</button>`).join('')}`,r=>{
    r.onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;VC.sosAdd(id,'Tài xế',b.dataset.w);closeSheet();toast('Đã báo NVC, giữ máy để NVC gọi lại',4000);app()}})}
+// Đang chạy từ 2 đơn trở lên: tuyến chung đi điểm gần nhất kế tiếp (lấy hàng trước khi giao đơn đó), chỉ đường cả tuyến
+function stopsCard(d,all){const A=VC.drvActive(d,all);if(A.length<2)return '';const S=VC.drvStops(d,all),n1=v=>String(v).replace('.',',');
+  return `<div class="card" id="stops"><h2 style="margin:0 0 6px">🧭 Tuyến chung · ${A.length} đơn, ${S.length} điểm</h2><p class="mute" style="margin:0 0 6px;font-size:13px">Đi lần lượt theo thứ tự dưới đây, khoảng ${n1(Math.round(VC.pathKm(S.map(x=>x.p))*10)/10)} km.</p>
+   <ol style="margin:0;padding-left:22px">${S.map(x=>`<li style="margin:4px 0">${x.k===-1?'📦 Lấy':'📍 Giao'} · <b>${esc(x.id)}</b> · ${esc(x.a)}</li>`).join('')}</ol>
+   <a class="btn2" id="stopsGo" href="${esc(VC.stopsLink(S))}" target="_blank" rel="noopener" style="width:100%;margin-top:8px">🗺️ Chỉ đường cả tuyến</a></div>`}
+// Đơn mới nằm gần tuyến đang chạy: đi thêm ít km, nhận thêm tiền
+function alongCard(d,all){if(!d.on||VC.docBlocked(d)||VC.qLocked(d))return '';const L=VC.alongOffers(d,all).filter(x=>VC.canSee(d,x.o)&&!skip.has(x.o.id)).slice(0,3);if(!L.length)return '';const n1=v=>String(v).replace('.',',');
+  return `<div class="card" id="along" style="border:2px solid var(--ok)"><h2 style="margin:0 0 6px">➕ Nhận thêm đơn dọc đường</h2><p class="mute" style="margin:0 0 6px;font-size:13px">Điểm lấy và điểm giao nằm gần tuyến bạn đang chạy. Nhận thì đơn được ghép vào tuyến chung.</p>
+   ${L.map(({o,extra})=>`<div style="padding:8px 0;border-top:1px solid var(--line)"><div class="row" style="align-items:center"><b>${esc(o.id)}</b><b class="ok">+${fmt(earn(o))}</b></div>
+    <div style="font-size:14px">${esc(o.from)} → ${esc(o.drops[0])}</div><div class="mute" style="font-size:13px">📦 ${esc(o.what||'')} · ${esc(o.veh||'')} · đi thêm khoảng <b>${n1(extra)} km</b></div>
+    <button class="btn1" data-take="${esc(o.id)}" style="width:100%;margin-top:6px">Nhận thêm đơn này</button></div>`).join('')}</div>`}
 // Nhiều điểm giao: gợi ý thứ tự ngắn nhất, tài xế tự đổi thứ tự, chỉ đường cả tuyến. Khách thấy thứ tự và giờ dự kiến mới.
 function routeBox(o){const seq=VC.seqOf(o),op=VC.routeOpt(o),L=VC.routeLink(o),n1=v=>String(v).replace('.',','),und=seq.filter(k=>!VC.stopDone(o,k));
   return `<div class="note" id="rt_${esc(o.id)}" style="margin-top:8px"><b>🧭 Thứ tự giao (${o.drops.length} điểm)</b>${(k=>k!=null?` <span class="mute">· khoảng ${n1(k)} km</span>`:'')(VC.routeKm(o,seq))}

@@ -198,6 +198,18 @@
     "sinhNhat": 50000,
     "hanNgay": 14
   },
+  "dinhKy": {
+    "taoTruocGio": 12,
+    "phutGiao": 60
+  },
+  "dieuPhoi": {
+    "choPhut": 5,
+    "sapTrePhut": 10,
+    "themKmToiDa": 4
+  },
+  "congNo": {
+    "nhacTruocNgay": 5
+  },
   "chonTaiXe": {
     "phi": 500000,
     "tuKm": 50,
