@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Theo dõi đơn VC</title>
-<meta name="claude:search" content="Trang theo dõi đơn hàng VC dành cho người nhận, mở từ link người gửi chia sẻ, không cần cài app. Hiện trạng thái đơn, giờ giao dự kiến, tài xế, biển số, mã nhận hàng 4 số và số tiền thu hộ.">
+<title>Theo dõi đơn NVC</title>
+<meta name="claude:search" content="Trang theo dõi đơn hàng NVC dành cho người nhận, mở từ link người gửi chia sẻ, không cần cài app. Hiện trạng thái đơn, giờ giao dự kiến, tài xế, biển số, mã nhận hàng 4 số và số tiền thu hộ.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0078d4">
 <link rel="icon" href="icon-192.png">
@@ -89,13 +89,13 @@ function draw(){
       :s===1?banner('🚗','#0078d4',`Đã có tài xế${dn?' '+dn:''}`,'Tài xế đang đến điểm đón.'):0)
     :s===-2?banner('⚠️','#d9480f','Đơn hàng đã bị huỷ',o?.cancel?.why||'Liên hệ người gửi nếu cần.')
     :nok?banner('↩️','#d9480f','Hàng được trả về người gửi',nok.why||'')
-    :okd||s===4?banner('✅','#2f9e44','Bạn đã nhận hàng','Cảm ơn bạn đã dùng VC.')
+    :okd||s===4?banner('✅','#2f9e44','Bạn đã nhận hàng','Cảm ơn bạn đã dùng NVC.')
     :s===3?banner('🚚','#0078d4','Hàng đang trên đường tới bạn','Chuẩn bị sẵn mã nhận hàng để đọc cho tài xế.')
     :s===2?banner('📦','#0078d4','Tài xế đã lấy hàng',dn?`Tài xế ${dn} sắp giao tới bạn.`:'')
     :s===1?banner('🛵','#0078d4',`Đã có tài xế${dn?' '+dn:''}`,'Tài xế đang đến lấy hàng.'):0}
    lastK=k}
   $('h').textContent=R?(s===-2?'Chuyến đi đã bị huỷ':s===4?'Đã đến nơi':s===3?'Đang trên đường đi':s===2?'Đã lên xe':'Đang chờ xe đón'):s===-2?'Đơn đã bị huỷ':okd||(s===4&&!nok)?'Bạn đã nhận hàng':nok?'Hàng được trả về người gửi':s===3?'Hàng đang trên đường tới bạn':'Hàng đang được chuẩn bị';
-  $('m').innerHTML=`<div class="card"><p class="mute" style="margin:0">${R?`${esc(x.rn||x.sn||'Người thân của bạn')} chia sẻ hành trình đi xe VC với bạn`:`${x.rn?'Chào '+esc(x.rn)+', ':''}${esc(x.sn||'Người gửi')} gửi hàng cho bạn`}</p>
+  $('m').innerHTML=`<div class="card"><p class="mute" style="margin:0">${R?`${esc(x.rn||x.sn||'Người thân của bạn')} chia sẻ hành trình đi xe NVC với bạn`:`${x.rn?'Chào '+esc(x.rn)+', ':''}${esc(x.sn||'Người gửi')} gửi hàng cho bạn`}</p>
     <div class="big" style="margin-top:4px">${R?'Chuyến':'Đơn'} ${esc(x.id)}</div>
     ${s===-2?`<p class="cx">${R?'Chuyến':'Đơn'} đã bị huỷ${o.cancel?.why?': '+esc(o.cancel.why):''}</p>`:`<ol class="steps">${(R?VC.RSTEPS:STEPS).map((t,i)=>`<li class="${i<s||s===4?'done':i===s?'now':''}">${t}</li>`).join('')}</ol>`}
     ${en&&s!==-2&&!nok&&!okd?`<div class="eta ${en.kind}">${esc(en.txt)}</div>`:''}</div>
@@ -105,7 +105,7 @@ function draw(){
    ${x.drv&&s>0&&s<4?`<div class="card"><div class="drv"><div class="av">${esc(x.drv[0][0])}</div><div style="flex:1"><b>Tài xế ${esc(x.drv[0])}</b><div class="mute">${esc(x.veh)} · ${esc(x.drv[1])}</div></div>${x.drv[2]?`<a class="btn2" href="tel:${esc(x.drv[2])}">Gọi</a>`:''}</div></div>`:''}
    <div class="card"><div class="row"><span class="mute">${R?'Đón tại':'Lấy tại'}</span><span>${esc(x.from)}</span></div>${o?.at&&s<2&&s!==-2?`<div class="row"><span class="mute">${R?'Hẹn đón lúc':'Hẹn lấy lúc'}</span><span>${esc(when(o.at))}</span></div>`:''}<div class="row"><span class="mute">${R?'Đến':'Giao đến'}</span><span>${esc(x.a)}</span></div><div class="row"><span class="mute">Xe</span><span>${esc(x.veh)}</span></div>${R&&x.pax?`<div class="row"><span class="mute">Số người</span><span>${x.pax} người</span></div>`:''}</div>
    ${live?'':'<p class="note">Bạn đang xem thông tin lúc người gửi chia sẻ link. Bản chạy thử chưa có máy chủ nên trạng thái chỉ tự cập nhật khi mở trên cùng máy với người gửi.</p>'}
-   <div class="card" style="text-align:center"><b>${R?'Bạn cũng cần đi xe?':'Bạn cũng cần gửi hàng?'}</b><p class="mute" style="margin:4px 0 0">Báo giá ngay, giá đã chốt, không phát sinh.</p><a class="btn" href="index.html${R?'?svc=ride':''}">Đặt xe với VC</a></div>`;
+   <div class="card" style="text-align:center"><b>${R?'Bạn cũng cần đi xe?':'Bạn cũng cần gửi hàng?'}</b><p class="mute" style="margin:4px 0 0">Báo giá ngay, giá đã chốt, không phát sinh.</p><a class="btn" href="index.html${R?'?svc=ride':''}">Đặt xe với NVC</a></div>`;
 }
 draw();setInterval(draw,2000);addEventListener('storage',draw);
 }

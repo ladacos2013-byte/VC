@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VC quản lý</title>
-<meta name="claude:search" content="Trang quản lý của app giao hàng VC, có mật khẩu. Tổng quan doanh thu 7 ngày, danh sách đơn hàng, gán tài xế, huỷ đơn, quản lý tài xế, khách hàng và duyệt tài khoản doanh nghiệp, mã khuyến mãi, xử lý khiếu nại, sửa bảng giá cước. Giao diện xanh dương và trắng dạng bảng.">
+<title>NVC quản lý</title>
+<meta name="claude:search" content="Trang quản lý của app giao hàng NVC, có mật khẩu. Tổng quan doanh thu 7 ngày, danh sách đơn hàng, gán tài xế, huỷ đơn, quản lý tài xế, khách hàng và duyệt tài khoản doanh nghiệp, mã khuyến mãi, xử lý khiếu nại, sửa bảng giá cước. Giao diện xanh dương và trắng dạng bảng.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -186,7 +186,7 @@ details summary{cursor:pointer;color:var(--brand);font-weight:600;margin-top:8px
     <h2>Đưa bảng giá mới lên app</h2>
     <ol>
       <li>Bấm <b>Sao chép</b>.</li>
-      <li>Bấm <a id="ghLink" href="https://github.com/ladacos2013-byte/VC/edit/main/gia-cuoc.json" target="_blank" rel="noopener">Mở file giá trên GitHub</a> (cần đăng nhập GitHub).</li>
+      <li>Bấm <a id="ghLink" href="https://github.com/ladacos2013-byte/NVC/edit/main/gia-cuoc.json" target="_blank" rel="noopener">Mở file giá trên GitHub</a> (cần đăng nhập GitHub).</li>
       <li>Trong khung chữ trên GitHub: bấm vào, nhấn <b>Ctrl + A</b> rồi <b>Ctrl + V</b> để dán đè.</li>
       <li>Bấm nút xanh <b>Commit changes</b> hai lần. Khoảng 1–2 phút sau app dùng giá mới.</li>
     </ol>
@@ -481,7 +481,7 @@ function draw(){
 const stPill=o=>{const s=stage(o);return `<span class="pill ${s===-2?'bad':s===4?'ok':s===0&&o.manual?'wait':''}">${esc(label(o))}</span>`};
 
 // ===== Tổng quan =====
-const PAYC={'Tiền mặt':['💵','--po'],'Người nhận trả':['📥','--po'],'Ví VC':['👛','--pb'],'Chuyển khoản':['🏦','--pp'],'Công nợ doanh nghiệp':['🏢','--pt']};
+const PAYC={'Tiền mặt':['💵','--po'],'Người nhận trả':['📥','--po'],'Ví NVC':['👛','--pb'],'Chuyển khoản':['🏦','--pp'],'Công nợ doanh nghiệp':['🏢','--pt']};
 const ckWait=o=>o.pay==='Chuyển khoản'&&!o.paid&&!o.cancel;
 function payTag(o){const [ic,c]=PAYC[o.pay]||['💳','--pb'];let t=o.pay||'Chưa rõ',k=c;
   if(o.pay==='Chuyển khoản'&&!o.cancel){t+=o.paid?' · đã nhận':' · chờ tiền';if(o.paid)k='--pg'}
@@ -502,7 +502,7 @@ function payCard(O,D,w){
 function dash(){
   const O=VC.orders(),t0=new Date().setHours(0,0,0,0),U=Object.values(users()),D=drivers();
   const ok=O.filter(o=>stage(o)===4),today=O.filter(o=>o.t>=t0),w=O.filter(o=>o.t>=t0-6*864e5);
-  // Phí giao = khách trả (cả cước chiều về, quá giờ). VC thu về = phí giao − phần tài xế hưởng (không tính bo)
+  // Phí giao = khách trả (cả cước chiều về, quá giờ). NVC thu về = phí giao − phần tài xế hưởng (không tính bo)
   const gmv=a=>a.reduce((s,o)=>{const m=VC.money(o);return s+o.total+m.rf+m.ot},0),rev=a=>a.reduce((s,o)=>{const m=VC.money(o);return s+o.total+m.rf+m.ot-m.fee-m.cd},0);
   const okw=w.filter(o=>stage(o)===4),cx=w.filter(o=>o.cancel).length;
   const days=[...Array(7)].map((_,i)=>{const a=t0-(6-i)*864e5,b=a+864e5,d=new Date(a);const L=ok.filter(o=>o.t>=a&&o.t<b);return {k:`${pad(d.getDate())}/${pad(d.getMonth()+1)}`,v:gmv(L),n:L.length}});
@@ -510,7 +510,7 @@ function dash(){
     <div class="kpi"><p>Đơn hôm nay</p><b>${today.length}</b><span class="small">${today.filter(VC.delivered).length} đã giao${(n=>n?` · ${n} hoàn hàng`:'')(today.filter(o=>stage(o)===4&&o.ret&&!o.ret.part).length)+(n=>n?` · ${n} hoàn một phần`:'')(today.filter(o=>stage(o)===4&&o.ret?.part).length)}</span></div>
     <div class="kpi"><p>Đang chạy</p><b>${O.filter(o=>{const s=stage(o);return s>=0&&s<4}).length}</b><span class="small">${O.filter(o=>o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0).length} chờ tài xế${(n=>n?` · <b style="color:#c42b1c">${n} quá giờ hẹn</b>`:'')(O.filter(o=>o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0&&o.at&&VC.atLeft(o)<0).length)}</span></div>
     <div class="kpi"><p>Phí giao 7 ngày</p><b>${fmt(gmv(okw))}</b><span class="small">${okw.filter(VC.delivered).length} đơn đã giao${(n=>n?` · ${n} hoàn hàng`:'')(okw.filter(o=>o.ret&&!o.ret.part).length)+(n=>n?` · ${n} hoàn một phần`:'')(okw.filter(o=>o.ret?.part).length)}</span></div>
-    <div class="kpi"><p>VC thu về 7 ngày</p><b>${fmt(rev(okw))}</b><span class="small">${Math.round(FEE*100)}% phí, trừ khuyến mãi và phí thu hộ</span></div>
+    <div class="kpi"><p>NVC thu về 7 ngày</p><b>${fmt(rev(okw))}</b><span class="small">${Math.round(FEE*100)}% phí, trừ khuyến mãi và phí thu hộ</span></div>
     <div class="kpi"><p>Tỉ lệ huỷ 7 ngày</p><b>${w.length?Math.round(cx/w.length*100):0}%</b><span class="small">${cx} / ${w.length} đơn</span></div>
     <div class="kpi"><p>Khách hàng</p><b>${U.length}</b><span class="small">${U.filter(u=>u.biz&&u.biz.st==='ok').length} doanh nghiệp</span></div>
     <div class="kpi"><p>Tài xế đang nhận đơn</p><b>${D.filter(d=>d.on&&!d.lock).length} / ${D.length}</b></div>
@@ -571,8 +571,8 @@ $('pOrd').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   if(b.dataset.of){of=b.dataset.of;ord()}
   if(b.dataset.opd){if(!confirm('Xác nhận đã thấy khoản chuyển khoản của đơn '+b.dataset.opd+' trong sao kê tài khoản công ty?'))return;updOrder(b.dataset.opd,x=>{x.paid=Date.now()});toast('Đã ghi nhận tiền chuyển khoản');ord()}
   if(b.dataset.ocx){const why=prompt('Lý do huỷ đơn '+b.dataset.ocx+' (khách sẽ thấy lý do này):','Không tìm được tài xế phù hợp');if(why==null)return;
-    let o;updOrder(b.dataset.ocx,x=>{x.cancel={t:Date.now(),why:why||'VC huỷ',by:'VC'};o=x});
-    if(o)updUser(o.uid,u=>{if(o.pay==='Ví VC'){u.pays.wallet+=o.total;u.pays.tx=[{t:Date.now(),x:'Hoàn tiền đơn huỷ '+o.id,a:o.total},...(u.pays.tx||[])]}(u.vouchers||[]).forEach(v=>{if(v.used===o.id)v.used=false})});
+    let o;updOrder(b.dataset.ocx,x=>{x.cancel={t:Date.now(),why:why||'NVC huỷ',by:'NVC'};o=x});
+    if(o)updUser(o.uid,u=>{if(o.pay==='Ví NVC'){u.pays.wallet+=o.total;u.pays.tx=[{t:Date.now(),x:'Hoàn tiền đơn huỷ '+o.id,a:o.total},...(u.pays.tx||[])]}(u.vouchers||[]).forEach(v=>{if(v.used===o.id)v.used=false})});
     toast('Đã huỷ đơn');ord()}});
 $('pOrd').addEventListener('change',e=>{const id=e.target.dataset.asg;if(!id||!e.target.value)return;const d=drivers().find(x=>x.id===e.target.value);
   updOrder(id,o=>{if(o.dId||o.cancel)return;o.dId=d.id;o.drv=[d.n,d.plate,d.ph,d.id];o.s=1;o.ts=[o.ts?.[0]||o.t,Date.now()]});toast('Đã gán '+d.n);ord()});
@@ -631,7 +631,7 @@ $('pDrv').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
 // ===== Khách hàng =====
 function cus(){
   const U=Object.values(users()).sort((a,b)=>(b.biz?.st==='pending')-(a.biz?.st==='pending')||b.t-a.t),O=VC.orders();
-  $('pCus').innerHTML=`<div class="card"><div class="scroll"><table class="tbl"><thead><tr><th>Khách</th><th class="r">Đơn</th><th class="r">Đã chi</th><th class="r">Ví VC</th><th>Doanh nghiệp</th><th></th></tr></thead><tbody>
+  $('pCus').innerHTML=`<div class="card"><div class="scroll"><table class="tbl"><thead><tr><th>Khách</th><th class="r">Đơn</th><th class="r">Đã chi</th><th class="r">Ví NVC</th><th>Doanh nghiệp</th><th></th></tr></thead><tbody>
    ${U.map(u=>{const mo=O.filter(o=>o.uid===u.ph),sp=mo.filter(o=>stage(o)===4).reduce((s,o)=>s+o.total,0),b=u.biz;
     return `<tr><td><b>${esc(u.n)}</b>${u.lock?' <span class="pill bad">Đã khoá</span>':''}<div class="small">${esc(showPh(u.ph))}${u.email?' · '+esc(u.email):''}</div><div class="small">Từ ${day(u.t)} · mã ${esc(u.ref)}${u.refN?` · mời ${u.refN}`:''}</div></td>
      <td class="r">${mo.length}</td><td class="r">${fmt(sp)}</td><td class="r">${fmt(u.pays?.wallet||0)}</td>
@@ -697,7 +697,7 @@ function banner(ti,b,go){
   document.body.append(el);bnT=setTimeout(close,8000);
 }
 function ringBell(){const e=$('bell');e.classList.remove('ring');void e.offsetWidth;e.classList.add('ring')}
-function bellBadge(){const n=load('vc_adm_inbox',[]).filter(x=>!x.rd).length;$('bellN').classList.toggle('hide',!n);$('bellN').textContent=n>9?'9+':n;document.title=(n?`(${n}) `:'')+'Trang quản lý VC'}
+function bellBadge(){const n=load('vc_adm_inbox',[]).filter(x=>!x.rd).length;$('bellN').classList.toggle('hide',!n);$('bellN').textContent=n>9?'9+':n;document.title=(n?`(${n}) `:'')+'Trang quản lý NVC'}
 function anotify(ti,b,go){
   save('vc_adm_inbox',[{t:Date.now(),ti,b,go,rd:false},...load('vc_adm_inbox',[])].slice(0,80));
   beep();banner(ti,b,go);ringBell();bellBadge();
