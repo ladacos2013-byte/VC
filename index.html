@@ -54,6 +54,18 @@ main{flex:1;padding:0 16px 150px;margin-top:-44px;position:relative}
 .card h2:not(.st):not(.sub){padding-left:12px;border-left:4px solid var(--brand)}
 .sheet h2{border:0!important;padding-left:0!important}
 .card h3{font-size:15px;margin:14px 0 4px;color:var(--mute);font-weight:600}
+/* Thanh toán: nút ai trả, ô chọn cách trả, dòng tóm tắt */
+.seg2{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--brand2);border-radius:14px;padding:5px}
+.seg2 button{border:0;background:none;border-radius:10px;min-height:46px;font-size:15px;font-weight:700;color:var(--ink);cursor:pointer}
+.seg2 button.on{background:var(--card);color:var(--acc);box-shadow:0 2px 8px rgb(11 16 36/.12)}.seg2 button:disabled{opacity:.45;cursor:not-allowed}
+.pays{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
+.pay{display:flex;align-items:center;gap:10px;text-align:left;border:2px solid var(--line);background:var(--card);border-radius:14px;padding:12px 10px;min-height:68px;cursor:pointer;position:relative;color:var(--ink)}
+.pay .pi{font-size:24px;flex:none}.pay .pt2{flex:1;min-width:0}.pay b{display:block;font-size:15px;font-weight:800;line-height:1.25}.pay small{display:block;font-size:12px;color:var(--mute);line-height:1.3;margin-top:2px}.pay small.bad{color:var(--bad);font-weight:700}
+.pay .ck{position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:50%;border:2px solid var(--line)}
+.pay.on{border-color:var(--brand);background:var(--brand2)}.pay.on .ck{border-color:var(--brand);background:var(--brand) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='4'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/12px no-repeat}
+.paysum{margin-top:12px;border-radius:14px;padding:12px 14px;background:light-dark(#e3f6ea,#123d27);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font-size:15px}
+.paysum b{font-size:22px;font-weight:800;color:var(--ok)}
+.paysum.low{background:light-dark(#fff1e0,#3d2a12);color:light-dark(#a14d00,#ffb870);font-weight:600;display:block}
 /* Màn đặt xe: đánh số từng bước, tiêu đề to và đậm để dễ dò */
 #vBook{counter-reset:st}
 #vBook .card{margin-bottom:18px}
@@ -322,8 +334,7 @@ details p{margin:0 0 8px;color:var(--mute)}
     <div class="mute" id="codNote" style="font-size:14px;margin-top:4px"></div>
     <label for="note">Ghi chú cho tài xế</label>
     <input id="note" placeholder="Ví dụ: gọi trước khi đến">
-    <label for="pay">Thanh toán phí giao</label>
-    <select id="pay"></select>
+    <select id="pay" class="hide" aria-hidden="true" tabindex="-1"></select>
   </div>
 
   <div class="card">
@@ -334,6 +345,11 @@ details p{margin:0 0 8px;color:var(--mute)}
     <div class="chips" id="promoChips"></div>
     <div id="bill" style="margin-top:12px"></div>
     <p class="mute" style="margin:8px 0 0">Bảng giá là số mẫu để thử app.</p>
+  </div>
+
+  <div class="card" id="payCard">
+    <h2 class="st">Thanh toán</h2>
+    <div id="payBox"></div>
   </div>
 </section>
 
@@ -574,7 +590,7 @@ function bill(){
    ${(e=>e?`<div>${ICT}<span><b>Giao trước ${VC.dueTxt(e)}</b>${st.mode==='pool'?' (hạn ghép đơn)':atTime()?' theo giờ hẹn':''}. Trễ từ ${VC.LATE_MIN} phút, VC tự tặng bạn mã giảm giá 20.000 đ.</span></div>`:'')(etaPromise(c))}</div>`:'<p class="mute" style="margin:0">Nhập điểm lấy và điểm giao để xem giá.</p>';
   $('promoErr').textContent=c&&c.perr?c.perr:'';
   $('promoGo').textContent=st.promo&&c&&!c.perr?'Bỏ mã':'Áp dụng';
-  $('promo').value=st.promo||$('promo').value;
+  $('promo').value=st.promo||$('promo').value;payRender(c?c.total:0);
   $('go').disabled=!ok;$('goP').textContent=c?fmt(c.total):'0 đ';$('go').firstElementChild.textContent=st.when==='later'?'Hẹn giao':'Đặt xe';
 }
 // Mã gợi ý: mã riêng của khách + mã chung đang chạy
@@ -612,8 +628,30 @@ function payOpts(){
   if(multi&&$('pay').value==='Người nhận trả'&&$('pay').dataset.touched)toast('Đơn nhiều điểm giao không dùng "Người nhận trả". Đã chuyển sang người gửi trả tiền mặt.',3500);
   const cur=$('pay').dataset.touched?$('pay').value:(p.def||'Tiền mặt');
   $('pay').innerHTML=o.map(x=>`<option value="${esc(x)}">${esc(payLabel(x,u?p.wallet||0:null))}</option>`).join('');
-  $('pay').value=o.includes(cur)?cur:'Tiền mặt';
+  $('pay').value=o.includes(cur)?cur:'Tiền mặt';payRender();
 }
+// Thanh toán: chọn ai trả, rồi chọn cách trả bằng ô lớn có biểu tượng. Ô chọn ẩn #pay vẫn giữ giá trị để đặt đơn.
+let payTot=0;
+const PAYI={'Tiền mặt':['💵','Đưa tài xế khi lấy hàng'],'Ví VC':['👛',''],'Chuyển khoản':['🏦','Quét mã QR sau khi đặt'],'Công nợ doanh nghiệp':['🏢','Cộng vào hoá đơn cuối tháng']};
+function payRender(tot){if(tot!=null)payTot=tot;const box=$('payBox');if(!box)return;
+  const u=me(),w=u?.pays?.wallet||0,v=$('pay').value,opts=[...$('pay').options].map(o=>o.value),rcvOk=opts.includes('Người nhận trả'),rcv=v==='Người nhận trả';
+  const sub=x=>x==='Ví VC'?(u?`Số dư ${fmt(w)}`:'Đăng nhập để dùng ví'):(PAYI[x]||[])[1]||(/••••/.test(x)?'Thẻ đã lưu':'Ví điện tử đã liên kết');
+  const ico=x=>(PAYI[x]||[])[0]||(/••••/.test(x)?'💳':'📱');
+  const low=v==='Ví VC'&&u&&payTot>w;
+  box.innerHTML=`<div class="seg2" role="radiogroup" aria-label="Ai trả phí giao">
+     <button type="button" role="radio" aria-checked="${!rcv}" class="${rcv?'':'on'}" data-who="s">🙋 Người gửi trả</button>
+     <button type="button" role="radio" aria-checked="${rcv}" class="${rcv?'on':''}" data-who="r"${rcvOk?'':' disabled title="Đơn nhiều điểm giao không dùng được"'}>📥 Người nhận trả</button></div>
+   ${rcv?'<p class="mute" style="margin:10px 0 0">Người nhận trả tiền mặt cho tài xế khi nhận hàng.</p>':`<div class="pays" role="radiogroup" aria-label="Cách trả">${opts.filter(x=>x!=='Người nhận trả').map(x=>`<button type="button" role="radio" aria-checked="${x===v}" class="pay${x===v?' on':''}" data-pv="${esc(x)}"><span class="pi" aria-hidden="true">${ico(x)}</span><span class="pt2"><b>${esc(x)}</b><small${x==='Ví VC'&&u&&payTot>w?' class="bad"':''}>${esc(sub(x))}</small></span><span class="ck" aria-hidden="true"></span></button>`).join('')}</div>`}
+   <div class="paysum${low?' low':''}">${low?`⚠️ Ví VC còn ${fmt(w)}, thiếu ${fmt(payTot-w)}. <button class="link" data-act2="topup">Nạp thêm</button> hoặc chọn cách khác.`
+     :`<span>${rcv?'Người nhận trả':'Bạn trả'}</span><b>${payTot?fmt(payTot):'–'}</b><span>${rcv?'tiền mặt khi nhận hàng':v==='Tiền mặt'?'tiền mặt cho tài xế khi lấy hàng':v==='Chuyển khoản'?'bằng chuyển khoản, quét mã sau khi đặt':'bằng '+esc(v)}</span>`}</div>
+   ${!rcvOk?'<p class="mute" style="margin:8px 0 0;font-size:13px">Đơn nhiều điểm giao: chỉ người gửi trả.</p>':''}`;
+}
+function paySet(x){$('pay').value=x;$('pay').dataset.touched='1';payRender()}
+document.addEventListener('click',e=>{const b=e.target.closest('#payBox [data-pv],#payBox [data-who],#payBox [data-act2]');if(!b)return;
+  if(b.dataset.pv)paySet(b.dataset.pv);
+  else if(b.dataset.who)paySet(b.dataset.who==='r'?'Người nhận trả':([...$('pay').options].some(o=>o.value===st.paySender)?st.paySender:'Tiền mặt'));
+  else if(b.dataset.act2==='topup'){if(!me()){auth(()=>{});return}show('vMe');pg(pgPay)}
+  if($('pay').value!=='Người nhận trả')st.paySender=$('pay').value});
 
 // Nhiều điểm giao, mỗi điểm có người nhận
 // Khung người nhận cho mỗi điểm giao: bắt buộc tên + SĐT, chọn nhanh Tôi nhận / gửi gần đây / danh bạ
@@ -1442,7 +1480,7 @@ const EN={'Gửi gì hôm nay?':'What are you sending?','Theo dõi đơn':'Track
  '+ Thêm điểm giao (giao nhiều nơi trong 1 đơn)':'+ Add stop (multiple drop-offs)','Thời gian lấy hàng':'Pickup time','Ngay bây giờ':'Now','Hẹn giờ':'Schedule','Bạn gửi gì?':'What are you sending?','Khối lượng ước tính (kg)':'Estimated weight (kg)',
  'Ảnh hàng hoá (tối đa 3 ảnh)':'Item photos (up to 3)','Chụp hoặc chọn ảnh hàng':'Take or choose photos','Cần bác tài hỗ trợ bê vác cùng':'Need the driver to help carry','Số kiện hàng':'Number of parcels','Khối lượng cần bê vác':'Weight to carry',
  'Chọn xe':'Choose vehicle','Lấy hàng và giao đến':'Pickup and drop-off','Giao ngay':'Deliver now','Thuê xe theo giờ':'Hourly rental','Tuỳ chọn thêm':'Add-ons','Giá trị hàng hoá':'Declared value','Bảo hiểm hàng hoá':'Goods insurance','Thu hộ tiền hàng (COD)':'Cash on delivery (COD)',
- 'Ghi chú cho tài xế':'Note for driver','Thanh toán phí giao':'Payment method','Chi phí':'Cost','Mã khuyến mãi':'Promo code','Áp dụng':'Apply','Bỏ mã':'Remove','Tổng phí giao':'Total','Nhập điểm lấy và điểm giao để xem giá.':'Enter pickup and drop-off to see the price.',
+ 'Ghi chú cho tài xế':'Note for driver','Thanh toán phí giao':'Payment method','Thanh toán':'Payment','Chi phí':'Cost','Mã khuyến mãi':'Promo code','Áp dụng':'Apply','Bỏ mã':'Remove','Tổng phí giao':'Total','Nhập điểm lấy và điểm giao để xem giá.':'Enter pickup and drop-off to see the price.',
  'Đang giao':'Active','Lịch sử':'History','Hoá đơn':'Receipt','Khiếu nại':'Complaint','Đặt lại':'Rebook','Huỷ đơn':'Cancel order','Chia sẻ hành trình':'Share trip','Báo sự cố':'Report issue','Chi tiết':'Details','Mã nhận hàng':'Delivery code',
  'Đang tìm tài xế':'Finding a driver','Tài xế đang đến lấy hàng':'Driver heading to pickup','Đã lấy hàng':'Picked up','Giao thành công':'Delivered','Đã huỷ':'Cancelled','Gửi đánh giá':'Submit rating',
  'Phương thức thanh toán':'Payment methods','Địa chỉ hay dùng':'Saved places','Ưu đãi của tôi':'My offers','Tài khoản doanh nghiệp':'Business account','Giới thiệu bạn bè':'Refer friends','Cài đặt':'Settings','Trung tâm hỗ trợ':'Help center',
