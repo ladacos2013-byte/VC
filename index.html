@@ -624,7 +624,8 @@ function render(){
 // Chọn tài xế: chỉ hiện cho chuyến từ VC.PICK_KM km (không áp dụng ghép đơn)
 const PKM=()=>CFG.chonTaiXe?.tuKm??VC.PICK_KM,PFEE=()=>CFG.chonTaiXe?.phi??VC.PICK_FEE0;
 const pickOn=d=>d>=PKM()&&st.mode!=='pool';
-const pickFee=k=>k&&st.want&&pickOn(k.d)&&VC.drivers().some(x=>x.id===st.want&&!x.lock&&VC.canTake(x,{vid:st.veh}))?PFEE():0;
+const pkDisc=id=>{const u=me();return u?VC.pickDiscFor(u.ph,id,orders):0};
+const pickFee=k=>k&&st.want&&pickOn(k.d)&&VC.drivers().some(x=>x.id===st.want&&!x.lock&&VC.canTake(x,{vid:st.veh}))?Math.max(0,PFEE()-pkDisc(st.want)):0;
 const pkRv=id=>VC.pickRv(id),favs=()=>(me()||{}).fav||[],tripsWith=id=>{const u=me();return u?orders.filter(o=>o.uid===u.ph&&o.drv&&o.drv[3]===id&&stage(o)===4).length:0},pkHi='<span class="pill" style="background:#f5a623;color:#1b1300">🏅 Đánh giá cao</span>';
 function pickRender(d){
   const el=$('pickCard'),on=pickOn(d);el.classList.toggle('hide',!on);if(!on){st.want='';return}
@@ -642,10 +643,10 @@ function pickRender(d){
      ${(n=>n?`<span class="l">🔁 Đã đi ${n} chuyến cùng bạn</span>`:'')(tripsWith(x.id))}
      ${(v=>v.n?`<span class="l">⭐ Khách chọn riêng chấm <span class="st5">★ ${v.txt}</span> · ${v.n} đánh giá${v.hi?' '+pkHi:''}</span>`:'')(pkRv(x.id))}
      <span class="l">🚗 ${p.exp?`<b style="color:var(--ink)">${p.exp} năm</b> lái xe · `:''}${p.trips} chuyến với NVC${p.far?` · ${p.far} chuyến xa`:''}</span>
-     <span class="l" style="color:var(--warn);font-weight:700">+${fmt(PFEE())} phí chọn tài xế</span>
+     ${(g=>`<span class="l" style="color:var(--warn);font-weight:700">+${fmt(PFEE()-g)} phí chọn tài xế${g?` <span style="color:var(--ok)">🎁 khách quen −${fmt(g)}</span>`:''}</span>`)(pkDisc(x.id))}
      ${p.warm?`<span class="l">💛 Được khen nhiệt tình ${p.warm} lần</span>`:''}
-     ${p.top.length?`<span style="display:block">${p.top.map(([t,c])=>`<span class="tg">${esc(t)} · ${c}</span>`).join('')}</span>`:''}</span></button>`}).join('')||`<p class="mute">Chưa có tài xế ${esc(vn.toLowerCase())} nào để chọn. NVC sẽ tự tìm tài xế cho bạn.</p>`}
-   ${w?`<div class="smart" style="margin:12px 0 0"><span>Đã cộng <b>${fmt(PFEE())}</b> phí chọn tài xế vào chi phí. Tài xế <b>${esc(w.d.n)}</b> có ${VC.PICK_MIN} phút để nhận chuyến. Nếu ${esc(w.d.n)} bận, NVC tìm tài xế ${esc(vn.toLowerCase())} khác ngay và hoàn ${fmt(PFEE())} cho bạn.</span></div>`:''}`}
+     ${p.top.length?`<span style="display:block">${p.top.map(([t,c])=>`<span class="tg">${esc(t)} · ${c}</span>`).join('')}</span>`:''}</span></button>${p.nrev?`<button class="chip" data-rvs="${esc(x.id)}" style="margin:4px 0 0">💬 Xem ${p.nrev} đánh giá của ${esc(x.n)}</button>`:''}`}).join('')||`<p class="mute">Chưa có tài xế ${esc(vn.toLowerCase())} nào để chọn. NVC sẽ tự tìm tài xế cho bạn.</p>`}
+   ${w?`<div class="smart" style="margin:12px 0 0"><span>Đã cộng <b>${fmt(PFEE())}</b> phí chọn tài xế vào chi phí. ${st.when==='later'&&atTime()?`Tài xế <b>${esc(w.d.n)}</b> xác nhận lịch trước ${esc(when(atTime()-VC.pickCfg().giuTruocGio*3600e3))}.`:`Tài xế <b>${esc(w.d.n)}</b> có ${VC.PICK_MIN} phút để nhận chuyến.`} Nếu ${esc(w.d.n)} bận, NVC tìm tài xế ${esc(vn.toLowerCase())} khác ngay và hoàn ${fmt(PFEE())} cho bạn.</span></div>`:''}`}
 function icon(id){
   if(id==='xm')id='bike';
   if(id==='c4'||id==='c5')return `<path d="M6 26v-6l6-8h${id==='c5'?26:22}l8 8h6a3 3 0 0 1 3 3v3z" fill="#0078d4"/><path d="M14 13h8v7H9zM25 13h${id==='c5'?10:7}l6 7H25z" fill="#cfe6f8"/><circle cx="14" cy="29" r="5" fill="currentColor"/><circle cx="${id==='c5'?42:39}" cy="29" r="5" fill="currentColor"/>`;
@@ -669,11 +670,12 @@ function calc(){
   const val=+$('val').value||0,B=CFG.baoHiem,cv=Math.min(val,B.denToiDa);if($('ins').checked&&val) lines.push([`Bảo hiểm hàng (giá trị ${fmt(cv)})`,Math.max(B.toiThieu,cv*B.phanTram/100)]);
   cod=codVal();cf=cod&&codOk().ok&&cod<=TH().toiDa?codFee(cod):0;if(cf)lines.push([`Phí thu hộ (${fmt(cod)})`,cf]);}
   const sub0=lines.reduce((s,l)=>s+vnd(l[1]),0),pf=pickFee(k);
-  if(pf){const w=VC.drivers().find(x=>x.id===st.want);lines.push([`${VC.PICK_LINE} ${w.n}`,pf])}
+  const pdisc=pf?pkDisc(st.want):0;
+  if(pf){const w=VC.drivers().find(x=>x.id===st.want);lines.push([`${VC.PICK_LINE} ${w.n}${pdisc?` (khách quen −${fmt(pdisc)})`:''}`,pf])}
   const sub=sub0+pf;
   let disc=0,pr=null,perr='';
   if(st.promo){const r=promoDisc(findPromo(st.promo,me()),sub0,v.id,myOrders());if(r.d){disc=r.d;pr=r.p;lines.push([`Mã ${st.promo}`,-disc])}else perr=r.msg} // mã giảm giá không tính trên phí chọn tài xế
-  return {k,v,lines,sub,disc,pr,perr,total:sub-disc,cod,cf,pf};
+  return {k,v,lines,sub,disc,pr,perr,total:sub-disc,cod,cf,pf,pdisc};
 }
 // ---- Thu hộ (COD): công ty không giữ tiền hàng. Tài xế ứng trước cho người gửi lúc lấy hàng, rồi thu lại của người nhận.
 const TH0={toiDa:2000000,bac:[{den:1000000,phi:30000},{den:2000000,phi:50000}],soDonToiThieu:20,taiXeHuongPhanTram:100};
@@ -956,7 +958,7 @@ function confirmBook(u){
     vid:c.v.id,veh:c.v.n,km:c.k.d,lines:c.lines.map(l=>[l[0],vnd(l[1])]),sub:c.sub,disc:c.disc,promo:c.disc?st.promo:'',total:c.total,retFee:retCalc(c).fee,hx:st.mode==='hour'?(VEH.find(v=>v.id===st.veh).pkg.giaMoiGioThem||0):0,hg:st.mode==='hour'?GRACE():undefined,cod:c.cf?c.cod:0,codFee:c.cf,codDrv:vnd(c.cf*TH().taiXeHuongPhanTram/100),note:$('note').value.trim(),pay,
     pool:st.mode==='pool'?poolDay():'',hour:st.mode==='hour'?hrsOf(VEH.find(v=>v.id===st.veh)):0,bv:(BV()[+$('bv').value]||[''])[0],
     geo:(a=>a&&{a:[a.lat,a.lng],b:(z=>[z.lat,z.lng])(place(dl[dl.length-1].a))})(place($('from').value)),
-    eta:etaPromise(c),manual,want:want?want.id:'',wantN:want?want.n:'',pickFee:want?c.pf:0,...(want?{pickCut:VC.pickCfg().hoaHongPhanTram/100,wantMin:VC.pickCfg().giuPhut,wantT:Date.now()}:{}),s:0,ts:[Date.now()],drv:manual?null:[pick.n,pick.plate,pick.ph,pick.id],chat:[]};
+    eta:etaPromise(c),manual,want:want?want.id:'',wantN:want?want.n:'',pickFee:want?c.pf:0,...(want?{pickCut:VC.pickCfg().hoaHongPhanTram/100,wantMin:VC.pickHoldMin(atTime()),wantT:Date.now(),...(c.pdisc?{pickDisc:c.pdisc}:{})}:{}),s:0,ts:[Date.now()],drv:manual?null:[pick.n,pick.plate,pick.ph,pick.id],chat:[]};
   if(ride()){const R=st.rOv?{n:st.rOv.n.trim(),p:normPh(st.rOv.p)}:{n:u.n,p:u.ph};
     Object.assign(o,{kind:'ride',pax:st.pax,lug:st.lug,rn:R.n,rp:R.p,rcv:[],otp:[String(1000+Math.floor(Math.random()*9000))],pics:[],val:0,ins:false,
       what:`${st.pax} người${st.lug?' · '+LUG[st.lug].toLowerCase():''}`,cod:0,codFee:0,codDrv:0,bv:'',pool:'',retFee:0,sn:u.n,sp:u.ph})}
@@ -998,12 +1000,12 @@ function paint(){
     SS.map((x,i)=>`<li class="${i<s||s===STEPS.length-1?'done':i===s?'now':''}">${stepName(o,i)}${o.ts&&o.ts[i]&&i<=s?` <span class="mute">· ${when(o.ts[i]).slice(0,5)}</span>`:''}</li>`).join('');
   const d=$('drv');
   if(s>0&&o.drv){const ds=drvStats(o.drv[3],orders);d.classList.remove('hide');
-    d.innerHTML=`<div class="av">${esc(o.drv[0][0])}</div><div style="flex:1"><b>Tài xế ${esc(o.drv[0])}</b>${o.want&&o.drv[3]===o.want&&!o.pickRef&&s<4?'':` · ★ ${String(ds.rate).replace('.',',')}`}${o.want&&o.drv[3]===o.want&&!o.pickRef?` <span class="pill" style="background:#f5a623;color:#1b1300">⭐ Tài xế bạn chọn</span>${s<4?pickProf(o.want):''}`:''}<div class="mute">${esc(o.veh)} · ${esc(o.drv[1])}</div>${(n=>n?`<div class="mute pkpro">🔁 Tài xế quen: bạn đã đi ${n} chuyến cùng ${esc(o.drv[0])}</div>`:'')(VC.repeatN(o,o.drv[3],orders))}<button class="chip${favs().includes(o.drv[3])?' on':''}" data-act="fav" style="margin-top:6px">${favs().includes(o.drv[3])?'❤️ Tài xế yêu thích':'🤍 Lưu tài xế yêu thích'}</button>${o.want&&o.pickRef&&o.drv[3]!==o.want?`<div class="pkchg">Tài xế ${esc(o.wantN)} bạn chọn bận. NVC đã sắp xếp tài xế ${esc(o.drv[0])} và ${isCashO(o)?'không tính':'hoàn vào Ví NVC'} ${fmt(o.pickFee||0)} phí chọn tài xế.</div>`:''}</div>
+    d.innerHTML=`<div class="av">${esc(o.drv[0][0])}</div><div style="flex:1"><b>Tài xế ${esc(o.drv[0])}</b>${o.want&&o.drv[3]===o.want&&!o.pickRef&&s<4?'':` · ★ ${String(ds.rate).replace('.',',')}`}${o.want&&o.drv[3]===o.want&&!o.pickRef?` <span class="pill" style="background:#f5a623;color:#1b1300">⭐ Tài xế bạn chọn</span>${s<4?pickProf(o.want):''}`:''}<div class="mute">${esc(o.veh)} · ${esc(o.drv[1])}</div>${o.at&&o.at>Date.now()&&s<2&&o.want===o.drv[3]?`<div class="pkpro" style="color:var(--ok);font-weight:700">✅ ${esc(o.drv[0])} đã xác nhận lịch đón ${esc(when(o.at))}</div>`:''}${(n=>n?`<div class="mute pkpro">🔁 Tài xế quen: bạn đã đi ${n} chuyến cùng ${esc(o.drv[0])}</div>`:'')(VC.repeatN(o,o.drv[3],orders))}<button class="chip${favs().includes(o.drv[3])?' on':''}" data-act="fav" style="margin-top:6px">${favs().includes(o.drv[3])?'❤️ Tài xế yêu thích':'🤍 Lưu tài xế yêu thích'}</button>${o.want&&o.pickRef&&o.drv[3]!==o.want?`<div class="pkchg">Tài xế ${esc(o.wantN)} bạn chọn bận. NVC đã sắp xếp tài xế ${esc(o.drv[0])} và ${isCashO(o)?'không tính':'hoàn vào Ví NVC'} ${fmt(o.pickFee||0)} phí chọn tài xế.</div>`:''}</div>
      ${s<4?`<a class="ibtn" href="tel:${esc(o.drv[2]||'')}" aria-label="Gọi tài xế"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg></a>
      <button class="ibtn" data-act="chat" aria-label="Nhắn tài xế"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>${dmsg>seen?`<span class="badge">${dmsg-seen}</span>`:''}</button>`:''}`}
   else if(s<=0&&s!==-2&&o.want&&o.manual&&!o.dId){const m=VC.wantLeft(o);d.classList.remove('hide');
     d.innerHTML=`<div class="av" aria-hidden="true">${esc((o.wantN||'?')[0])}</div><div style="flex:1"><b>${m>0?`Bạn đã chọn tài xế ${esc(o.wantN)}`:`Tài xế ${esc(o.wantN)} đang bận`}</b>
-     <div class="mute">${m>0?`Đang chờ ${esc(o.wantN)} nhận ${R?'chuyến':'đơn'} · còn ${m} phút. Quá giờ, NVC tự tìm tài xế khác.`:`${o.wantWhy?`Lý do: ${esc(o.wantWhy.toLowerCase())}. `:''}NVC đang tìm tài xế ${esc((o.veh||'').toLowerCase())} khác phù hợp cho bạn.${o.pickRef?` Đã ${isCashO(o)?'không tính':'hoàn vào Ví NVC'} ${fmt(o.pickFee||0)} phí chọn tài xế.`:''}`}</div>${m>0?pickProf(o.want):`<button class="btn2" data-act="repick" style="margin-top:8px">👤 Chọn tài xế khác (+${fmt(VC.pickCfg().phi)})</button>`}</div>`}
+     <div class="mute">${m>0?(o.at?`Đang chờ ${esc(o.wantN)} xác nhận lịch ${esc(when(o.at))} · giữ tới ${esc(when((o.wantT||o.t)+(o.wantMin||0)*60000))}. Quá giờ, NVC tự tìm tài xế khác.`:`Đang chờ ${esc(o.wantN)} nhận ${R?'chuyến':'đơn'} · còn ${m} phút. Quá giờ, NVC tự tìm tài xế khác.`):`${o.wantWhy?`Lý do: ${esc(o.wantWhy.toLowerCase())}. `:''}NVC đang tìm tài xế ${esc((o.veh||'').toLowerCase())} khác phù hợp cho bạn.${o.pickRef?` Đã ${isCashO(o)?'không tính':'hoàn vào Ví NVC'} ${fmt(o.pickFee||0)} phí chọn tài xế.`:''}`}</div>${m>0?pickProf(o.want):`<button class="btn2" data-act="repick" style="margin-top:8px">👤 Chọn tài xế khác (+${fmt(VC.pickCfg().phi)})</button>`}</div>`}
   else d.classList.add('hide');
   // Nút thao tác
   const A=[];
@@ -1074,7 +1076,7 @@ let rs={star:0,tags:[],tip:0};
 function rateRender(){
   const o=cur,r=$('rate');r.classList.remove('hide');
   if(o.rate){r.innerHTML=`<h2>Cảm ơn bạn đã đánh giá</h2><div style="font-size:26px;color:#f5a623">${'★'.repeat(o.rate.star)}<span style="color:var(--line)">${'★'.repeat(5-o.rate.star)}</span></div>`+
-    (o.rate.tags.length?`<p class="mute" style="margin:4px 0 0">${o.rate.tags.map(esc).join(' · ')}</p>`:'')+(o.rate.tip?`<p style="margin:6px 0 0">Đã bo thêm <b>${fmt(o.rate.tip)}</b> cho tài xế</p>`:'')+(o.rate.msg?`<p class="mute" style="margin:6px 0 0">Lời nhắn: “${esc(o.rate.msg)}”</p>`:'')+(o.want&&o.drv&&o.drv[3]===o.want&&!o.pickRef?`<p class="mute" style="margin:8px 0 0">⭐ ${o.rate.star<=3?`NVC đã ghi nhận. Bạn đã trả thêm tiền để chọn ${esc(o.drv[0])} nên NVC sẽ nhắc tài xế giữ chất lượng. Cần hỗ trợ thêm, bạn chat với NVC ở Trung tâm hỗ trợ.`:`Đánh giá của bạn giúp khách khác chọn đúng tài xế ${esc(o.drv[0])}.`}</p>`:'');return}
+    (o.rate.tags.length?`<p class="mute" style="margin:4px 0 0">${o.rate.tags.map(esc).join(' · ')}</p>`:'')+(o.rate.tip?`<p style="margin:6px 0 0">Đã bo thêm <b>${fmt(o.rate.tip)}</b> cho tài xế</p>`:'')+(o.rate.msg?`<p class="mute" style="margin:6px 0 0">Lời nhắn: “${esc(o.rate.msg)}”</p>`:'')+(VC.pickPaid(o)&&o.rate.star<=2?(o.pkRf?`<div class="note" style="margin:8px 0 0">${o.pkRf.st==='Chờ duyệt'?`⏳ Yêu cầu hoàn ${fmt(o.pickFee)} phí chọn tài xế đang chờ NVC xem xét (trong 48 giờ).`:o.pkRf.st==='Đã hoàn'?`✅ NVC đã hoàn ${fmt(o.pkRf.a||o.pickFee)} phí chọn tài xế vào Ví NVC.${o.pkRf.reply?' '+esc(o.pkRf.reply):''}`:`NVC không hoàn phí chọn tài xế${o.pkRf.reply?': '+esc(o.pkRf.reply):'.'}`}</div>`:`<button class="btn2" id="pkRfGo" style="margin-top:8px;width:100%">Yêu cầu hoàn ${fmt(o.pickFee)} phí chọn tài xế</button>`):'')+(o.want&&o.drv&&o.drv[3]===o.want&&!o.pickRef?`<p class="mute" style="margin:8px 0 0">⭐ ${o.rate.star<=3?`NVC đã ghi nhận. Bạn đã trả thêm tiền để chọn ${esc(o.drv[0])} nên NVC sẽ nhắc tài xế giữ chất lượng. Cần hỗ trợ thêm, bạn chat với NVC ở Trung tâm hỗ trợ.`:`Đánh giá của bạn giúp khách khác chọn đúng tài xế ${esc(o.drv[0])}.`}</p>`:'');return}
   r.innerHTML=`<h2>${VC.isRide(o)?`Chuyến đi với tài xế ${esc(o.drv?o.drv[0]:'')} thế nào?`:`Tài xế ${esc(o.drv?o.drv[0]:'')} giao thế nào?`}</h2>${o.want&&o.drv&&o.drv[3]===o.want&&!o.pickRef?`<p class="mute" style="margin:-4px 0 8px">⭐ Bạn đã chọn ${esc(o.drv[0])} cho ${VC.isRide(o)?'chuyến':'đơn'} xa này. Đánh giá của bạn giúp khách khác chọn đúng tài xế.</p>`:''}
    <div class="stars">${[1,2,3,4,5].map(i=>`<button data-star="${i}" class="${i<=rs.star?'on':''}" aria-label="${i} sao">★</button>`).join('')}</div>
    <div class="chips">${(VC.isRide(o)?RTAGS:TAGS).map(t=>`<button class="chip${rs.tags.includes(t)?' on':''}" data-tag="${esc(t)}">${esc(t)}</button>`).join('')}</div>
@@ -1192,6 +1194,10 @@ function again(o){
 }
 $('vTrack').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!cur)return;const o=cur,a=b.dataset.act;
   if(a==='chat')chatSheet(o.id);else if(a==='cancel')cancelSheet(o);else if(a==='share')shareTrip(o);else if(a==='issue')issueSheet(o);else if(a==='invoice')invoiceSheet(o);else if(a==='again')again(o);else if(a==='fav')favToggle(o.drv[3],o.drv[0]);else if(a==='repick')repickSheet(o)});
+function rvSheet(id){const d=VC.drivers().find(z=>z.id===id);if(!d)return;const L=VC.drvReviews(id,20,orders),v=VC.pickRv(id,orders);
+  sheet(`<h2>Đánh giá tài xế ${esc(d.n)}</h2><p class="mute" style="margin:0 0 8px">${L.length} đánh giá gần nhất${v.n?` · khách chọn riêng chấm ★ ${v.txt}${v.hi?' · 🏅 Đánh giá cao':''}`:''}</p>
+   ${L.map(r=>`<div style="border-top:1px solid var(--line);padding:10px 0"><div style="display:flex;justify-content:space-between;gap:8px"><span style="color:#f5a623">${'★'.repeat(r.star)}<span style="color:var(--line)">${'★'.repeat(5-r.star)}</span></span><span class="mute" style="font-size:13px">${esc(day(r.t))}${r.pick?' · ⭐ khách chọn riêng':''}</span></div>
+     ${r.tags.length?`<div class="mute" style="font-size:14px">${r.tags.map(esc).join(' · ')}</div>`:''}${r.msg?`<div>“${esc(r.msg)}”</div>`:''}${r.reply?`<div style="margin:6px 0 0 12px;padding-left:10px;border-left:3px solid var(--brand);font-size:14px"><b>${esc(d.n)} trả lời:</b> ${esc(r.reply)}</div>`:''}</div>`).join('')||'<p class="mute">Chưa có đánh giá.</p>'}`)}
 function favToggle(id,n){const u=me();if(!u)return;const on=(u.fav||[]).includes(id);updUser(u.ph,x=>{x.fav=on?(x.fav||[]).filter(z=>z!==id):[...(x.fav||[]),id]});paintKey='';paint();toast(on?`Đã bỏ ${n} khỏi tài xế yêu thích`:`Đã lưu ${n}. Lần sau ${n} hiện đầu danh sách khi bạn chọn tài xế.`)}
 function repickSheet(o){const no=[o.want,...(o.wantHist||[]).map(h=>h.id)],F=favs(),fee=VC.pickCfg().phi,n1=x=>String(x).replace('.',',');
   const L=VC.pickList(o.vid,'fit').filter(p=>!no.includes(p.d.id)).sort((a,b)=>(b.d.on-a.d.on)||(F.includes(b.d.id)-F.includes(a.d.id)));
@@ -1642,6 +1648,7 @@ $('go').addEventListener('click',book);
 $('hrs').addEventListener('change',e=>{st.hrs=+e.target.value;render()});
 $('pickCard').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.psort){st.psort=b.dataset.psort;render();return}
+  if(b.dataset.rvs){rvSheet(b.dataset.rvs);return}
   if(b.dataset.want!=null){st.want=b.dataset.want;render();const w=st.want&&VC.drivers().find(x=>x.id===st.want);if(w)toast('Đã chọn tài xế '+w.n)}});
 $('mode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;setMode(b.dataset.m);render()});
 $('addStop').addEventListener('click',()=>{st.stops.push('');rcvRender();stopsRender();$('s'+(st.stops.length-1)).focus()});
@@ -1678,6 +1685,8 @@ $('pics').addEventListener('change',async e=>{for(const f of [...e.target.files]
 $('thumbs').addEventListener('click',e=>{const b=e.target.closest('[data-pic]');if(b){st.pics.splice(+b.dataset.pic,1);thumbs()}});
 $('rate').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.star){rs.star=+t.dataset.star}else if(t.dataset.tag){const g=t.dataset.tag;rs.tags=rs.tags.includes(g)?rs.tags.filter(x=>x!==g):[...rs.tags,g]}
+  else if(t.id==='pkRfGo'){const o=cur;sheet(`<h2>Yêu cầu hoàn phí chọn tài xế</h2><p class="mute">Bạn đã trả thêm ${fmt(o.pickFee)} để chọn ${esc(o.drv[0])}. Cho NVC biết tài xế phục vụ chưa tốt ở đâu. NVC xem xét trong 48 giờ, đồng ý thì hoàn vào Ví NVC.</p><label for="rfWhy">Lý do</label><textarea id="rfWhy" style="min-height:80px" placeholder="Ví dụ: tài xế đến trễ 40 phút, không gọi báo trước"></textarea><button class="cta" id="rfSend" style="margin-top:12px;justify-content:center">Gửi yêu cầu</button>`,
+      r=>r.querySelector('#rfSend').onclick=()=>{const why=r.querySelector('#rfWhy').value.trim();if(why.length<5){toast('Nhập lý do (ít nhất vài chữ)');return}orders=updOrder(o.id,x=>{x.pkRf={why,t:Date.now(),st:'Chờ duyệt'}});cur=orders.find(x=>x.id===o.id);closeSheet(true);rateRender();toast('Đã gửi yêu cầu hoàn phí')});return}
   else if(t.dataset.tip2!=null){rs.tip=+t.dataset.tip2}else if(t.id==='rateGo'){const r={...rs};orders=updOrder(cur.id,o=>{o.rate=r});cur=orders.find(o=>o.id===cur.id);rs={star:0,tags:[],tip:0,msg:''};toast('Đã gửi đánh giá')}
   rateRender()});
 $('rate').addEventListener('input',e=>{if(e.target.id==='rateMsg')rs.msg=e.target.value.slice(0,300)});
