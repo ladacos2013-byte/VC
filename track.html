@@ -15,7 +15,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif}
 .app{max-width:520px;margin:0 auto}
 header{background:var(--brand);color:#fff;padding:16px 16px 56px}
-.logo{font-weight:800;font-size:22px;display:flex;gap:8px;align-items:center}.logo b{background:#fff;color:var(--brand);border-radius:8px;padding:0 7px}
+.logo{font-weight:800;font-size:22px;display:flex;gap:10px;align-items:center}.logo .tag{font-size:16px;font-weight:700;line-height:1.25;text-wrap:balance}.logo b{flex:none}.logo b{background:#fff;color:var(--brand);border-radius:8px;padding:0 7px}
 header h1{font-size:26px;line-height:1.15;margin:14px 0 0}
 main{padding:0 16px 40px;margin-top:-40px}
 .card{background:var(--card);border-radius:18px;padding:16px;box-shadow:0 6px 24px rgb(11 16 36/.08);margin-bottom:14px}
@@ -55,7 +55,7 @@ main{padding:0 16px 40px;margin-top:-40px}
 </head>
 <body>
 <div class="app">
-<header><div class="logo"><b title="NVC · Người vận chuyển">NVC</b> giao hàng</div><h1 id="h">Hàng đang đến với bạn</h1></header>
+<header><div class="logo"><b title="NVC · Người vận chuyển">NVC</b><span class="tag">Cảm ơn bạn đã sử dụng dịch vụ của NGƯỜI VẬN CHUYỂN</span></div><h1 id="h">Hàng đang đến với bạn</h1></header>
 <main id="m"></main>
 </div>
 <script src="vc-core.js"></script>
