@@ -70,6 +70,24 @@ textarea{min-height:90px}
 #json{min-height:180px;font:13px/1.45 ui-monospace,Consolas,monospace}
 a{color:var(--brand);font-weight:600}
 .hide{display:none!important}
+/* Thanh toán: màu theo cách trả */
+:root{--po:light-dark(#c2570c,#fb923c);--pp:light-dark(#7c3aed,#c4b5fd);--pg:light-dark(#12813f,#4ade80);--pb:light-dark(#0067b8,#60a5fa);--pt:light-dark(#0f766e,#5eead4)}
+.pp{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:800;padding:3px 10px;border-radius:99px;white-space:nowrap;margin-top:5px;color:var(--pc);background:color-mix(in srgb,var(--pc) 13%,transparent);border:1.5px solid color-mix(in srgb,var(--pc) 45%,transparent)}
+.amt{font-size:17px;font-weight:800;white-space:nowrap;color:var(--ink)}
+.cashs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:10px 0 14px}
+.cash{border-radius:16px;padding:14px 16px;border:2px solid color-mix(in srgb,var(--pc) 45%,transparent);background:color-mix(in srgb,var(--pc) 9%,var(--card));display:flex;flex-direction:column;gap:2px}
+.cash p{margin:0;font-weight:700;font-size:15px;color:var(--ink);display:flex;gap:8px;align-items:center}
+.cash p i{font-style:normal;font-size:22px}
+.cash>b{font-size:28px;font-weight:800;color:var(--pc);line-height:1.2;margin:2px 0}
+.cash .btn{align-self:flex-start;margin-top:8px}
+.pbar{margin-top:6px}.prow{display:grid;grid-template-columns:210px 1fr 130px;gap:4px 12px;align-items:center;padding:5px 0}.prow .tr{order:2}.prow .v{order:3}
+@media(max-width:560px){.prow{grid-template-columns:1fr auto}.prow .tr{order:4;grid-column:1/-1}}
+.pbar .lb{font-weight:700;white-space:nowrap}.pbar .tr{height:14px;border-radius:99px;background:var(--brand2);overflow:hidden}
+.pbar .tr span{display:block;height:100%;border-radius:99px;background:var(--pc)}
+.pbar .v{text-align:right;white-space:nowrap;font-weight:800}.pbar .v small{display:block;font-weight:500;color:var(--mute);font-size:12px}
+.tk.pay{border:2px solid color-mix(in srgb,var(--pp) 45%,transparent);background:color-mix(in srgb,var(--pp) 8%,var(--card));border-radius:14px;padding:12px 14px;margin:8px 0}
+.tbl .chips .btn{white-space:nowrap}
+.tk.pay>b{font-size:17px}.tk.pay .big{color:var(--pp);font-size:22px;font-weight:800}
 .scroll{overflow-x:auto}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
 .kpi{background:var(--card);border-radius:16px;padding:14px 16px;box-shadow:0 4px 18px rgb(11 16 36/.07)}
@@ -315,6 +333,24 @@ function draw(){
 const stPill=o=>{const s=stage(o);return `<span class="pill ${s===-2?'bad':s===4?'ok':s===0&&o.manual?'wait':''}">${esc(label(o))}</span>`};
 
 // ===== Tổng quan =====
+const PAYC={'Tiền mặt':['💵','--po'],'Người nhận trả':['📥','--po'],'Ví VC':['👛','--pb'],'Chuyển khoản':['🏦','--pp'],'Công nợ doanh nghiệp':['🏢','--pt']};
+const ckWait=o=>o.pay==='Chuyển khoản'&&!o.paid&&!o.cancel;
+function payTag(o){const [ic,c]=PAYC[o.pay]||['💳','--pb'];let t=o.pay||'Chưa rõ',k=c;
+  if(o.pay==='Chuyển khoản'&&!o.cancel){t+=o.paid?' · đã nhận':' · chờ tiền';if(o.paid)k='--pg'}
+  return `<span class="pp" style="--pc:var(${k})">${ic} ${esc(t)}</span>`}
+function cashBox(ic,lb,amt,sub,c,btn){return `<div class="cash" style="--pc:var(${amt?c:'--pg'})"><p><i aria-hidden="true">${ic}</i>${lb}</p><b>${amt?fmt(amt):'0 đ'}</b><span class="small">${amt?sub:'Không có việc cần làm'}</span>${amt&&btn?btn:''}</div>`}
+function payCard(O,D,w){
+  const CK=O.filter(ckWait),SW=D.flatMap(d=>(d.settle||[]).filter(x=>x.st==='Chờ xác nhận'));
+  const B=D.map(d=>VC.ledger(d.id,O).bal),owe=B.reduce((s,b)=>s+Math.max(0,b),0),pay=B.reduce((s,b)=>s+Math.max(0,-b),0);
+  const sum=a=>a.reduce((s,o)=>s+o.total,0),ok=w.filter(o=>!o.cancel),G={};ok.forEach(o=>{(G[o.pay||'Chưa rõ']??=[]).push(o)});
+  const R=Object.entries(G).map(([k,a])=>({k,a,v:sum(a)})).sort((x,y)=>y.v-x.v),mx=Math.max(1,...R.map(r=>r.v)),tot=sum(ok);
+  return `<div class="card"><h2>Thanh toán</h2><p class="hint">Các khoản tiền cần xử lý. Ô màu cam, tím là việc cần làm; ô xanh là đã xong.</p>
+   <div class="cashs">${cashBox('🏦','Chuyển khoản chờ nhận',sum(CK),`${CK.length} đơn · kiểm tra sao kê rồi bấm Đã nhận`,'--pp','<button class="btn b1 sm" data-go="ck">Xem đơn chờ tiền</button>')}
+    ${cashBox('🧾','Tài xế báo đã nộp',SW.reduce((s,x)=>s+x.a,0),`${SW.length} khoản chờ xác nhận`,'--pp','<button class="btn b1 sm" data-go="drv">Xác nhận</button>')}
+    ${cashBox('💵','Tài xế còn phải nộp',owe,'Tiền cước khách trả tiền mặt','--po','<button class="btn b2 sm" data-go="drv">Đối soát</button>')}
+    ${cashBox('💸','Công ty còn phải trả tài xế',pay,'Thu nhập từ đơn trả qua app','--po','<button class="btn b2 sm" data-go="drv">Đối soát</button>')}</div>
+   <h3 style="margin:6px 0 2px">Khách trả bằng gì · 7 ngày</h3><p class="small" style="margin:0">Tổng ${fmt(tot)} · ${ok.length} đơn không huỷ</p>
+   ${R.length?`<div class="pbar">${R.map(r=>{const [ic,c]=PAYC[r.k]||['💳','--pb'];return `<div class="prow"><span class="lb">${ic} ${esc(r.k)}</span><span class="v">${fmt(r.v)}<small>${r.a.length} đơn · ${tot?Math.round(r.v/tot*100):0}%</small></span><span class="tr" style="--pc:var(${c})"><span style="width:${Math.max(2,r.v/mx*100)}%"></span></span></div>`}).join('')}</div>`:'<p class="small">Chưa có đơn nào trong 7 ngày.</p>'}</div>`}
 function dash(){
   const O=VC.orders(),t0=new Date().setHours(0,0,0,0),U=Object.values(users()),D=drivers();
   const ok=O.filter(o=>stage(o)===4),today=O.filter(o=>o.t>=t0),w=O.filter(o=>o.t>=t0-6*864e5);
@@ -331,10 +367,11 @@ function dash(){
     <div class="kpi"><p>Khách hàng</p><b>${U.length}</b><span class="small">${U.filter(u=>u.biz&&u.biz.st==='ok').length} doanh nghiệp</span></div>
     <div class="kpi"><p>Tài xế đang nhận đơn</p><b>${D.filter(d=>d.on&&!d.lock).length} / ${D.length}</b></div>
     <div class="kpi"><p>Khiếu nại chưa xong</p><b>${tickets().filter(t=>t.st!=='Đã giải quyết').length}</b></div></div>
+   ${payCard(O,D,w)}
    <div class="card"><h2>Phí giao theo ngày</h2><p class="hint">Tổng phí giao của các đơn đã giao thành công, 7 ngày gần nhất. Rê chuột hoặc chạm vào cột để xem chi tiết.</p>
     <div class="chart" id="chart"></div>
     <details><summary>Xem dạng bảng</summary><div class="scroll"><table class="tbl"><thead><tr><th>Ngày</th><th class="r">Số đơn</th><th class="r">Phí giao</th></tr></thead><tbody>${days.map(d=>`<tr><td>${d.k}</td><td class="r">${d.n}</td><td class="r">${fmt(d.v)}</td></tr>`).join('')}</tbody></table></div></details></div>
-   <div class="card"><h2>Đơn mới nhất</h2><div class="scroll"><table class="tbl"><tbody>${O.slice(0,6).map(o=>`<tr><td><b>${esc(o.id)}</b><div class="small">${when(o.t)}</div></td><td>${esc(o.from)} → ${esc(o.to)}</td><td class="r">${fmt(o.total)}</td><td>${stPill(o)}</td></tr>`).join('')||'<tr><td class="small">Chưa có đơn nào.</td></tr>'}</tbody></table></div></div>`;
+   <div class="card"><h2>Đơn mới nhất</h2><div class="scroll"><table class="tbl"><tbody>${O.slice(0,6).map(o=>`<tr><td><b>${esc(o.id)}</b><div class="small">${when(o.t)}</div></td><td>${esc(o.from)} → ${esc(o.to)}</td><td class="r"><span class="amt">${fmt(o.total)}</span><div>${payTag(o)}</div></td><td>${stPill(o)}</td></tr>`).join('')||'<tr><td class="small">Chưa có đơn nào.</td></tr>'}</tbody></table></div></div>`;
   chart(days);
 }
 // Biểu đồ cột 1 chuỗi: cột ≤24px, đầu bo 4px, lưới mảnh, nhãn giá trị chỉ ở cột cao nhất, tooltip khi rê/chạm
@@ -363,26 +400,28 @@ addEventListener('resize',()=>{if(tab==='dash')dash()});
 let of='all',oq='';
 function ord(){
   const O=VC.orders(),D=drivers(),U=users();
-  const F={all:()=>true,wait:o=>o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0,run:o=>{const s=stage(o);return s>=-1&&s<4},done:o=>stage(o)===4,cx:o=>!!o.cancel};
+  const F={ck:ckWait,all:()=>true,wait:o=>o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0,run:o=>{const s=stage(o);return s>=-1&&s<4},done:o=>stage(o)===4,cx:o=>!!o.cancel};
   const q=oq.toLowerCase(),L=O.filter(F[of]).filter(o=>!q||[o.id,o.from,o.to,o.uid,o.sn].join(' ').toLowerCase().includes(q));
   const keep=document.activeElement?.id==='oq';
   $('pOrd').innerHTML=`<div class="card"><div class="ofl"><div><label for="oq">Tìm mã đơn, địa chỉ, SĐT khách</label><input id="oq" value="${esc(oq)}"></div>
-    <div class="chips">${[['all','Tất cả'],['wait','Chờ tài xế'],['run','Đang chạy'],['done','Đã giao'],['cx','Đã huỷ']].map(([k,t])=>`<button class="chip${of===k?' on':''}" data-of="${k}">${t} (${O.filter(F[k]).length})</button>`).join('')}</div></div></div>
+    <div class="chips">${[['all','Tất cả'],['wait','Chờ tài xế'],['run','Đang chạy'],['done','Đã giao'],['cx','Đã huỷ'],['ck','🏦 Chờ chuyển khoản']].map(([k,t])=>`<button class="chip${of===k?' on':''}" data-of="${k}">${t} (${O.filter(F[k]).length})</button>`).join('')}</div></div></div>
    <div class="card"><div class="scroll"><table class="tbl"><thead><tr><th>Đơn</th><th>Khách</th><th>Tuyến</th><th>Xe, tài xế</th><th class="r">Phí</th><th>Trạng thái</th><th></th></tr></thead><tbody>
    ${L.map(o=>{const s=stage(o),u=U[o.uid];const canAssign=o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0;const dv=D.filter(d=>d.veh===o.vid&&!d.lock);
      return `<tr><td><b>${esc(o.id)}</b><div class="small">${when(o.t)}</div>${o.at?`<div class="small">Hẹn ${when(o.at)}</div>${o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0&&VC.atLeft(o)<0?'<div class="small" style="color:#c42b1c;font-weight:700">Quá giờ hẹn, chưa có tài xế</div>':''}`:''}</td>
       <td>${esc(o.sn||u?.n||'')}<div class="small">${esc(showPh(o.uid||''))}</div></td>
       <td>${esc(o.from)}<div class="small">→ ${esc(o.to)}</div><div class="small">${esc(o.what)}${o.cod?' · COD '+fmt(o.cod):''}${o.hour?` · thuê ${o.hour} giờ`:''}${o.pool?(o.eta?` · ghép đơn, hạn ${VC.dueTxt(o.eta)}${stage(o)>=0&&stage(o)<4&&VC.dueLeft(o)<0?' <b style="color:#c42b1c">QUÁ HẠN</b>':''}`:' · ghép đơn'):''}${o.hsManual?` · <b style="color:#b45309">giờ bắt đầu do tài xế nhập (${VC.when(o.hs).slice(0,5)}, nhận đơn ${VC.when((o.ts&&o.ts[1])||o.t).slice(0,5)})</b>`:''}${o.ot?` · quá ${o.ot.h} giờ, thu ${fmt(o.ot.fee)}`:''}${o.otw?` · <b style="color:#b45309">tài xế miễn ${o.otw.h}/${o.otw.clock} giờ quá (${fmt(o.otw.fee)})</b>`:''}</div></td>
       <td>${esc(o.veh)}<div class="small">${o.drv?esc(o.drv[0]+' · '+o.drv[1]):o.manual?'Chưa có':'Mô phỏng'}</div>${canAssign?`<select data-asg="${esc(o.id)}" aria-label="Gán tài xế cho ${esc(o.id)}" style="min-height:36px;padding:4px 8px;font-size:14px;margin-top:4px"><option value="">Gán tài xế…</option>${dv.map(d=>`<option value="${d.id}">${esc(d.n)}${d.on?'':' (nghỉ)'}</option>`).join('')}</select>`:''}</td>
-      <td class="r">${fmt(o.total)}${o.disc?`<div class="small">mã ${esc(o.promo)} −${fmt(o.disc)}</div>`:''}<div class="small">${esc(o.pay)}</div></td>
+      <td class="r"><span class="amt">${fmt(o.total)}</span>${o.disc?`<div class="small">mã ${esc(o.promo)} −${fmt(o.disc)}</div>`:''}<div>${payTag(o)}</div>${o.cod?`<div><span class="pp" style="--pc:var(--po)">📦 Thu hộ ${fmt(o.cod)}</span></div>`:''}${ckWait(o)?`<div><button class="btn b1 sm" style="margin-top:6px" data-opd="${esc(o.id)}">Đã nhận tiền</button></div>`:''}</td>
       <td>${stPill(o)}${o.cancel?`<div class="small">${esc(o.cancel.by)}: ${esc(o.cancel.why)}</div>`:''}${o.rate?`<div class="small">★${o.rate.star}${o.rate.tip?' · bo '+fmt(o.rate.tip):''}</div>`:''}</td>
       <td>${s>=-1&&s<2?`<button class="btn b3 sm" data-ocx="${esc(o.id)}">Huỷ</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="7" class="small">Không có đơn nào.</td></tr>'}
    </tbody></table></div></div>`;
   if(keep){const i=$('oq');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
 }
+$('pDash').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;if(b.dataset.go==='ck'){of='ck';show('ord')}else show(b.dataset.go)});
 $('pOrd').addEventListener('input',e=>{if(e.target.id==='oq'){oq=e.target.value;ord()}});
 $('pOrd').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.of){of=b.dataset.of;ord()}
+  if(b.dataset.opd){if(!confirm('Xác nhận đã thấy khoản chuyển khoản của đơn '+b.dataset.opd+' trong sao kê tài khoản công ty?'))return;updOrder(b.dataset.opd,x=>{x.paid=Date.now()});toast('Đã ghi nhận tiền chuyển khoản');ord()}
   if(b.dataset.ocx){const why=prompt('Lý do huỷ đơn '+b.dataset.ocx+' (khách sẽ thấy lý do này):','Không tìm được tài xế phù hợp');if(why==null)return;
     let o;updOrder(b.dataset.ocx,x=>{x.cancel={t:Date.now(),why:why||'VC huỷ',by:'VC'};o=x});
     if(o)updUser(o.uid,u=>{if(o.pay==='Ví VC'){u.pays.wallet+=o.total;u.pays.tx=[{t:Date.now(),x:'Hoàn tiền đơn huỷ '+o.id,a:o.total},...(u.pays.tx||[])]}(u.vouchers||[]).forEach(v=>{if(v.used===o.id)v.used=false})});
@@ -398,13 +437,13 @@ function settleCard(D,O){
   const owe=R.reduce((s,r)=>s+Math.max(0,r.L.bal),0),pay=R.reduce((s,r)=>s+Math.max(0,-r.L.bal),0);
   return `<div class="card"><h2>Đối soát tiền với tài xế</h2>
    <p class="hint">Tài xế giữ tiền cước khách trả tiền mặt. Công ty giữ tiền khách trả qua app. Thu hộ (COD) tài xế tự ứng trước và thu lại của người nhận, không qua công ty; phí thu hộ là thu nhập của tài xế. Còn lại = tiền tài xế cầm − thu nhập tài xế − các lần đã nộp/trả.</p>
-   <div class="grid" style="margin:8px 0"><div class="kpi"><p>Tài xế còn phải nộp</p><b style="color:#b45309">${fmt(owe)}</b></div><div class="kpi"><p>Công ty còn phải trả tài xế</p><b style="color:#12813f">${fmt(pay)}</b></div><div class="kpi"><p>Khoản nộp chờ xác nhận</p><b>${W.length}</b></div></div>
-   ${W.length?`<h3 style="margin:12px 0 4px">Chờ xác nhận</h3>${W.map(x=>`<div class="tk"><b>${esc(x.d.n)} báo đã nộp ${fmt(x.a)}</b><div class="small">${when(x.t)} · ${esc(x.how)}${x.note?' · '+esc(x.note):''}</div>
+   <div class="cashs">${cashBox('🧾','Tài xế báo đã nộp, chờ xác nhận',W.reduce((s,x)=>s+x.a,0),`${W.length} khoản · xem bên dưới`,'--pp')}${cashBox('💵','Tài xế còn phải nộp',owe,'Tiền cước khách trả tiền mặt','--po')}${cashBox('💸','Công ty còn phải trả tài xế',pay,'Thu nhập từ đơn trả qua app','--po')}</div>
+   ${W.length?`<h3 style="margin:12px 0 4px">Chờ xác nhận</h3>${W.map(x=>`<div class="tk pay"><b>${esc(x.d.n)} báo đã nộp</b> <span class="big">${fmt(x.a)}</span><div class="small">${when(x.t)} · ${esc(x.how)}${x.note?' · '+esc(x.note):''}</div>
      <div class="small">Kiểm tra sao kê tài khoản công ty có khoản này trước khi xác nhận.</div>
      <div class="chips" style="margin-top:6px"><button class="btn b1 sm" data-sok="${x.d.id}|${x.id}">Đã nhận được tiền</button><button class="btn b3 sm" data-sno="${x.d.id}|${x.id}">Chưa nhận được</button></div></div>`).join('')}`:''}
    <div class="scroll" style="margin-top:10px"><table class="tbl"><thead><tr><th>Tài xế</th><th class="r">Cước tài xế đã thu</th><th class="r">Thu nhập tài xế</th><th class="r">Đã nộp (+) / đã trả (−)</th><th class="r">Còn lại</th><th class="r">Miễn quá giờ</th><th></th></tr></thead><tbody>
    ${R.map(({d,L,hold,inc,wn,wh,wf})=>`<tr><td><b>${esc(d.n)}</b><div class="small">${esc(d.id)} · ${L.done.length} chuyến</div></td><td class="r">${fmt(hold)}</td><td class="r">${fmt(inc)}</td><td class="r">${fmt(L.paid)}</td>
-     <td class="r">${L.bal>0?`<b style="color:#b45309">Tài xế nộp ${fmt(L.bal)}</b>`:L.bal<0?`<b style="color:#12813f">Công ty trả ${fmt(-L.bal)}</b>`:'<span class="pill ok">Đã xong</span>'}</td>
+     <td class="r">${L.bal>0?`<span class="amt" style="color:var(--po)">${fmt(L.bal)}</span><div><span class="pp" style="--pc:var(--po)">💵 Tài xế nộp</span></div>`:L.bal<0?`<span class="amt" style="color:var(--po)">${fmt(-L.bal)}</span><div><span class="pp" style="--pc:var(--po)">💸 Công ty trả</span></div>`:'<span class="pp" style="--pc:var(--pg)">✅ Đã xong</span>'}${L.wait?`<div><span class="pp" style="--pc:var(--pp)">🧾 Chờ xác nhận ${fmt(L.wait)}</span></div>`:''}</td>
      <td class="r">${wn?`<b style="color:#b45309">${wh} giờ · ${fmt(wf)}</b><div class="small">${wn} đơn</div>`:'–'}</td>
      <td><div class="chips">${L.bal>0?`<button class="btn b2 sm" data-sin="${d.id}">Thu tiền mặt</button>`:''}${L.bal<0?`<button class="btn b2 sm" data-sout="${d.id}">Đã trả tài xế</button>`:''}</div></td></tr>`).join('')}</tbody></table></div></div>`}
 function drv(){
