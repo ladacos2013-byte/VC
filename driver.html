@@ -54,6 +54,7 @@ input:focus{border-color:var(--blue);outline:none}
 .pkst{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pkst>div{border:1.5px solid var(--line);border-radius:12px;padding:8px;text-align:center}.pkst b{display:block;font-size:19px}.pkst small{display:block;font-size:12px;color:var(--mute);line-height:1.25}
 .row>b.ok{white-space:nowrap;margin-left:auto}
 .bbar{position:relative;height:12px;border-radius:99px;background:var(--line);overflow:visible;margin-top:8px}.bbar i{display:block;height:100%;border-radius:99px;background:var(--ok)}.bbar .bm{position:absolute;top:-3px;width:2px;height:18px;background:var(--mute)}
+.doc{border-top:1px solid var(--line);padding:10px 0}.doc:first-of-type{border-top:0}.dst{font-size:13px;font-weight:700;border-radius:99px;padding:3px 10px;white-space:nowrap}.dst.ok{background:light-dark(#e6f6ec,#123522);color:light-dark(#137333,#7ee2a0)}.dst.soon{background:light-dark(#fff4e0,#3a2a0a);color:light-dark(#9a5b00,#ffc66b)}.dst.exp{background:light-dark(#fdecea,#3b1414);color:light-dark(#b3261e,#ffb4ab)}.dst.none{background:var(--line);color:var(--mute)}.dbad{color:light-dark(#b3261e,#ffb4ab)}.note.dbad{background:light-dark(#fdecea,#3b1414)}
 .pkset{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 12px}.pksw{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.pksw input{width:22px;height:22px;margin-top:2px;flex:none}.pksw small{display:block;font-size:13px;color:var(--mute);margin-top:2px}
 .pkme .tg{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:99px;padding:1px 8px;margin:4px 4px 0 0}
 .tag.pk{background:#f5a623;color:#1b1300}
@@ -260,9 +261,10 @@ function app(){
   {const L=ledger(d.id,all);$('moneyN').classList.toggle('hide',!(L.bal-L.wait>0))}
   const m=$('main');
   if(tab==='new'){
+    if(VC.docBlocked(d)){m.innerHTML=docNote(d);return}
     if(!d.on){m.innerHTML=`<div class="card" style="text-align:center"><h2>Bạn đang nghỉ</h2><p class="mute">Bật công tắc ở góc trên để bắt đầu nhận đơn.</p><button class="btn1" id="turnOn">Bật nhận đơn</button></div>`;$('turnOn').onclick=()=>setOn(true);return}
     const sim=settings().sim;
-    m.innerHTML=goalCard(d)+(act.length?`<div class="note" style="margin:0 0 12px">Bạn đang có ${act.length} chuyến chạy. <button class="btn2" data-t2="run">Xem</button></div>`:'')+
+    m.innerHTML=docNote(d)+goalCard(d)+(act.length?`<div class="note" style="margin:0 0 12px">Bạn đang có ${act.length} chuyến chạy. <button class="btn2" data-t2="run">Xem</button></div>`:'')+
      (pool.length?pool.map(o=>`<div class="job${forMe(o)?' pick':''}">${o.want&&o.want!==d.id?`<div class="note" style="margin:0 0 8px">🔄 Khách từng chọn tài xế ${esc(o.wantN||'khác')} nhưng tài xế đó bận. ${isCash(o)?'Khách không phải trả phí chọn tài xế':'Phí chọn tài xế đã hoàn cho khách'}, cước như thường. Nhận ngay để khách không phải chờ.</div>`:''}${forMe(o)?`<div class="pickb">⭐ <b>Khách chọn bạn</b> cho ${VC.isRide(o)?'chuyến':'đơn'} xa ${String(o.km).replace('.',',')} km<small>${o.pickFee?`Khách trả thêm ${fmt(o.pickFee)} để chọn bạn (đã gồm trong cước). `:''}${o.pickDisc?`🎁 Khách quen được NVC giảm ${fmt(o.pickDisc)}, bạn vẫn hưởng đủ ${fmt(VC.vnd((o.pickFee+o.pickDisc)*(1-VC.pickCut(o))))}. `:''}${o.at?`Khách đặt lịch ${VC.isRide(o)?'đón':'lấy hàng'} lúc <b>${esc(when(o.at))}</b>. Giữ riêng cho bạn tới ${esc(when((o.wantT||o.t)+(o.wantMin||0)*60000))}, bấm “Xác nhận lịch” để khách yên tâm.`:`Đơn giữ riêng cho bạn thêm ${VC.wantLeft(o)} phút.`} Không nhận được thì bấm “Không nhận được” để NVC tìm tài xế khác ngay.</small></div>`:''}<div class="row"><span class="fee">+${fmt(earn(o))}</span><span class="mute">${String(o.km).replace('.',',')} km · ${esc(o.veh)}</span></div><span class="perkm">${perKm(o)}</span> 
        ${quen(o)}${VC.isRide(o)?'<span class="pill ride">🚗 Chở khách</span> ':''}${o.at?atBadge(o):''}${o.pool?' <span class="pill">Ghép đơn</span>':''}
        ${o.eta?etaHtml(drvEta(o),1):''}${o.pool?wayNote(o,pool,act):''}
@@ -282,6 +284,7 @@ function app(){
     m.innerHTML=`<div class="card"><h2>${esc(d.n)}</h2><div class="row"><span class="mute">Số điện thoại</span><span>${esc(showPh(d.ph))}</span></div>
      <div class="row"><span class="mute">Xe</span><span>${esc(VN[d.veh]||d.veh)} · ${esc(d.plate)}</span></div><div class="row"><span class="mute">Đánh giá</span><span>★ ${String(ds.rate).replace('.',',')} · ${ds.trips} chuyến</span></div></div>
      ${pickCard(d,all)}
+     ${docsCard(d)}
      ${reviews(d,mine)}
      <div class="card"><a class="btn2" href="tel:19000000" style="width:100%">Gọi tổng đài tài xế (số mẫu)</a><a class="btn2" href="index.html" style="width:100%;margin-top:8px">Mở app khách</a></div>
      <button class="btnx" id="out" style="width:100%">Đăng xuất</button>`;
@@ -384,6 +387,25 @@ function paySheet(d){const L=ledger(d.id),left=Math.max(0,L.bal-L.wait),b=CTY.ng
       addSettle(d.id,{a:v,how:'Chuyển khoản',st:'Chờ xác nhận',note:'Nội dung: '+info});closeSheet();toast('Đã gửi, chờ công ty xác nhận '+fmt(v));app()}})}
 // Lời khen và đánh giá từ khách; đánh giá từ 3 sao trở xuống được kháng cáo
 // Hồ sơ khách xem khi chọn tài xế cho chuyến xa (giống thẻ trong app khách)
+// ===== Giấy tờ xe: bằng lái, đăng kiểm, bảo hiểm. Quá hạn thì tạm khoá nhận đơn tới khi NVC duyệt giấy tờ mới =====
+const dmy=x=>x?x.split('-').reverse().join('/'):'';
+function docsCard(d){const S=VC.docState(d),bl=VC.docBlocked(d);
+  return `<div class="card" id="docs"><h2>🪪 Giấy tờ xe</h2>${bl?'<div class="note dbad">Có giấy tờ đã hết hạn nên bạn đang <b>tạm khoá nhận đơn</b>. Gửi giấy tờ mới, NVC duyệt xong là nhận đơn lại được.</div>':''}
+   ${S.map(x=>`<div class="doc"><div class="row" style="align-items:center"><span><b>${esc(x.n)}</b><small class="mute" style="display:block">${x.no?'Số '+esc(x.no):'Chưa có số'}${x.exp?' · hết hạn '+esc(dmy(x.exp)):''}</small></span><span class="dst ${x.st}">${esc(VC.docTxt(x))}</span></div>
+     ${x.req?`<p class="mute" style="margin:4px 0 0">⏳ Đã gửi giấy tờ mới (hạn ${esc(dmy(x.req.exp))}), NVC đang duyệt.</p>`:x.why?`<p class="dbad" style="margin:4px 0 0">NVC chưa duyệt lần gửi trước: ${esc(x.why)}</p>`:''}
+     ${x.req?'':`<button class="btn2" data-doc="${x.k}" style="width:100%;margin-top:6px">${x.st==='none'?'Khai báo':'Gửi giấy tờ mới'}</button>`}</div>`).join('')}
+   <p class="mute" style="margin:8px 0 0;font-size:13px">NVC nhắc bạn trước ${VC.DOC_WARN.join(' ngày và ')} ngày khi giấy tờ sắp hết hạn.</p></div>`}
+function docSheet(d,k){const x=VC.docState(d).find(y=>y.k===k);let pic='';
+  sheet(`<h2>${esc(x.n)}</h2><label for="dNo">Số giấy tờ</label><input id="dNo" value="${esc(x.no)}" autocomplete="off"><label for="dExp">Ngày hết hạn</label><input id="dExp" type="date" value="">
+   <input id="dPic" class="sr" type="file" accept="image/*" capture="environment"><label for="dPic" class="btn2" style="width:100%;margin-top:10px;cursor:pointer">📷 Chụp ảnh giấy tờ</label><div id="dPv"></div>
+   <div class="err" id="dErr" style="color:var(--bad);margin-top:6px"></div><button class="btn1" id="dGo" style="margin-top:10px">Gửi NVC duyệt</button>`,r=>{
+   r.querySelector('#dPic').onchange=async e=>{const f=e.target.files[0];if(!f)return;pic=await VC.shrink(f,900)||'';r.querySelector('#dPv').innerHTML=pic?`<div class="thumbs"><img src="${pic}" alt="Ảnh giấy tờ"></div>`:''};
+   r.querySelector('#dGo').onclick=()=>{const no=r.querySelector('#dNo').value.trim(),exp=r.querySelector('#dExp').value,err=r.querySelector('#dErr');
+     if(no.length<4){err.textContent='Nhập số giấy tờ.';return}if(!/^\d{4}-\d{2}-\d{2}$/.test(exp)||new Date(exp+'T23:59:59').getTime()<Date.now()){err.textContent='Ngày hết hạn phải từ hôm nay trở đi.';return}
+     VC.docReq(d.id,k,{no,exp,pic});closeSheet();toast('Đã gửi, NVC duyệt trong 1 ngày làm việc');app()}})}
+function docNote(d){const S=VC.docState(d),bad=S.filter(x=>x.st==='exp'),soon=S.filter(x=>x.st==='soon');
+  if(bad.length)return `<div class="card" style="text-align:center"><h2>⛔ Tạm khoá nhận đơn</h2><p class="mute">${bad.map(x=>`${esc(x.n)} đã hết hạn ${-x.days} ngày`).join(', ')}. Gửi giấy tờ mới ở tab Tôi, NVC duyệt xong là bạn nhận đơn lại được.</p><button class="btn1" data-t2="me">Cập nhật giấy tờ</button></div>`;
+  return soon.length?`<div class="note" style="margin:0 0 12px">🪪 ${soon.map(x=>`${esc(x.n)} còn ${x.days} ngày`).join(', ')}. <button class="btn2" data-t2="me">Cập nhật</button></div>`:''}
 function pickCard(d,all){const p=VC.drvProfile(d,all),n1=x=>String(x).replace('.',','),Y=new Date().getFullYear();
   const A=all.filter(o=>o.want===d.id&&!o.cancel),miss=A.filter(o=>o.pickRef&&o.dId!==d.id).length,C=A.filter(o=>o.dId===d.id),paid=C.filter(o=>!o.pickRef&&o.pickFee),inc=paid.filter(o=>stage(o)===4).reduce((s,o)=>s+VC.pickShare(o),0),V=VC.pickRv(d.id,all),P=VC.pickCfg(),ms=String(P.mocSao).replace('.',','),cut=Math.round((1-VC.pickCut())*100),rq=(()=>{const L=all.filter(o=>o.dId===d.id&&stage(o)===4),U={};L.forEach(o=>o.uid&&(U[o.uid]=(U[o.uid]||0)+1));return Object.values(U).filter(n=>n>=2).length})(),fv=Object.values(VC.users()).filter(u=>(u.fav||[]).includes(d.id)).length;
   const tips=[miss&&`Bạn đã không nhận ${miss} đơn khách chọn riêng. Nhận đơn khách chọn trong ${VC.PICK_MIN} phút để giữ uy tín.`,!d.yr&&'Báo NVC năm bạn bắt đầu lái xe để hồ sơ hiện số năm kinh nghiệm.',p.nrev<5&&'Chạy thêm chuyến và nhận đánh giá để khách tin chọn bạn.',V.n&&V.r<P.mocSao&&`Khách chọn riêng chấm bạn ★ ${V.txt}. Khách trả thêm tiền nên mong được phục vụ chu đáo hơn, cố giữ từ ${ms} trở lên.`,p.nrev&&p.rate<P.mocSao&&'Điểm sao từ '+ms+' trở lên giúp bạn đứng đầu mục "Phù hợp nhất".',p.far<3&&`Nhận chuyến xa từ ${VC.PICK_KM} km để có thêm "chuyến xa" trong hồ sơ.`,'Đúng giờ, chủ động gọi khách, nhiệt tình hỗ trợ để được khen "Nhiệt tình".'].filter(Boolean);
@@ -464,7 +486,7 @@ function waitBox(o,s){const R=VC.isRide(o),C=VC.EX.phiCho;if(s!==1&&!o.wait)retu
 function stepOrder(id,f){const d=meD(),o0=VC.orders().find(z=>z.id===id);if(!o0)return;
   if(stage(o0)===1&&o0.arr&&!o0.wait){const w=VC.waitClose(id);if(w&&w.fee)toast(`Phí chờ ${w.m} phút: ${fmt(w.fee)}${w.cash?' · thu tiền mặt của khách':' · đã trừ Ví NVC của khách'}`,4000)}
   updOrder(id,o=>{o.s=(o.s||0)+1;o.ts=[...(o.ts||[]),Date.now()]});const o=VC.orders().find(z=>z.id===id);
-  if(stage(o)===4){const g=d.goal||500000,e=todayEarn(d.id);toast(`+${fmt(earn(o))}. ${e>=g?'Bạn đã đạt mục tiêu hôm nay!':'Còn '+fmt(g-e)+' nữa là đạt mục tiêu hôm nay'}`,3500);tab='earn'}else toast(label(o));app()}
+  if(stage(o)===4){VC.refSweep();const g=d.goal||500000,e=todayEarn(d.id);toast(`+${fmt(earn(o))}. ${e>=g?'Bạn đã đạt mục tiêu hôm nay!':'Còn '+fmt(g-e)+' nữa là đạt mục tiêu hôm nay'}`,3500);tab='earn'}else toast(label(o));app()}
 function retOk(id,f){const o=VC.orders().find(z=>z.id===id);if(!o)return;
   sheet(`<h2>Xác nhận đã trả hàng</h2><p>Bạn đã trả hàng cho người gửi và thu <b>${fmt(retDue(o))}</b> tiền cước${VC.codBack(o)?`, nhận lại ${fmt(o.cod)} tiền thu hộ`:''}?</p>
    <div class="g2"><button class="btn2" id="n">Chưa</button><button class="btn1" id="y">Đã xong</button></div>`,r=>{
@@ -518,7 +540,7 @@ function rideTrip(o){
    <div class="steps">${[1,2,3,4].map(k=>`<span class="${s>=k?'on':''}"></span>`).join('')}</div><b class="stt">${esc(label(o))}</b>${(q=>q?`<div style="margin-top:6px">${q}</div>`:'')(quen(o))}${pickNote(o)}
    <div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">Đón khách</small>${esc(o.from)}<br><span class="mute">${esc(o.rn||o.sn||'')} · ${esc(showPh(ph))}</span></span><i style="background:#d9480f"></i><span><small class="cap">Đến</small>${esc(last)}${o.drops.length>1?`<br><span class="mute">${o.drops.length} điểm đến</span>`:''}</span></div>
    <div class="what">👤 ${esc(o.what)}${o.note?` <span class="mute">· Ghi chú: ${esc(o.note)}</span>`:''}</div>${rideExtras(o)}
-   ${o.at&&s===1?atNote(o):''}${waitBox(o,s)}${s<4?etaHtml(drvEta(o)):''}
+   ${o.at&&s===1?atNote(o):''}${waitBox(o,s)}${s<4?etaHtml(drvEta(o)):''}${sosRow(o,s)}
    <div class="g3" style="margin:10px 0">${s===1?`<a class="btn2" href="${navLink(o.from)}" target="_blank" rel="noopener">Chỉ đường</a>`:''}<a class="btn2" href="tel:${esc(ph)}">Gọi khách</a><button class="btn2" data-chat="${esc(o.id)}">Nhắn${(o.chat||[]).length?' ('+o.chat.length+')':''}</button></div>
    ${act}${s===1?`<button class="btnx" data-drop="${esc(o.id)}" style="width:100%;margin-top:10px">Trả chuyến</button>`:''}</div>`}
 // Chuyến khách đã chọn đích danh tài xế này (chuyến xa): nhắc khoản phí khách trả thêm
@@ -530,6 +552,12 @@ const pickNote0=o=>chosen(o)?`<div class="pickb" style="margin:10px 0 0">⭐ <b>
 function cashNote(o,s){if(!isCash(o))return cashBox('none','✅','Khách đã trả qua app','Không thu tiền',esc(o.pay));
   return cashBox('in','💵',s>=3?'Thu của khách khi xuống xe':'Khách trả tiền mặt khi xuống xe',o.total,'Tiền mặt, tiền chuyến đi')}
 // Thẻ một chuyến đang chạy
+// Báo khẩn cấp (chuyến chở khách): NVC thấy ngay trên trang quản trị
+function sosRow(o,s){if(s<1||s>3)return '';const op=(o.sos||[]).filter(x=>x.st==='Mới');
+  return op.length?`<div class="note dbad" style="margin-top:8px">🚨 Đã báo khẩn cấp lúc ${when(op[op.length-1].t).slice(0,5)} (${esc(op[op.length-1].by)}). NVC đang liên hệ.</div>`:`<button class="btnx" data-sos="${esc(o.id)}" style="width:100%;margin-top:8px">🚨 Báo khẩn cấp cho NVC</button>`}
+function sosSheet(d,id){const W=['Khách có hành vi nguy hiểm','Tai nạn, va chạm','Khách cần cấp cứu','Lý do khác'];
+  sheet(`<h2>Báo khẩn cấp</h2><p class="mute">NVC gọi lại bạn ngay. Nguy hiểm tới tính mạng, gọi <a href="tel:113">113</a> hoặc <a href="tel:115">115</a> trước.</p>${W.map(w=>`<button class="btn2" data-w="${esc(w)}" style="width:100%;margin-top:8px">${esc(w)}</button>`).join('')}`,r=>{
+   r.onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;VC.sosAdd(id,'Tài xế',b.dataset.w);closeSheet();toast('Đã báo NVC, giữ máy để NVC gọi lại',4000);app()}})}
 function trip(o){
   if(VC.isRide(o))return rideTrip(o);
   const s=stage(o),i=o.drops.length,ok=o.okd||[],nok=o.nok||[],multi=i>1;
@@ -576,7 +604,9 @@ $('main').addEventListener('click',e=>{
       updOrder(id,o=>{if(!o.dId){o.wantNo=true;o.wantWhy=why;if(!o.pickFee)o.chat=[...(o.chat||[]),{f:'d',x:`Tài xế ${d.n} không nhận được (${why.toLowerCase()}). NVC đang tìm tài xế khác cho bạn.`,t:Date.now()}]}});VC.pickSweep();
       skip.add(id);sessionStorage.setItem('vc_skip',JSON.stringify([...skip]));closeSheet();toast('Đã báo khách, đơn chuyển cho tài xế khác');app()}));return}
   if(x.skip){skip.add(x.skip);sessionStorage.setItem('vc_skip',JSON.stringify([...skip]));app();return}
-  if(x.take){const cur=VC.orders().find(o=>o.id===x.take);
+  if(x.doc){docSheet(d,x.doc);return}
+  if(x.sos){sosSheet(d,x.sos);return}
+  if(x.take){if(VC.docBlocked(d)){toast('Giấy tờ đã hết hạn: cập nhật ở tab Tôi để nhận đơn');app();return}const cur=VC.orders().find(o=>o.id===x.take);
     if(!cur||cur.dId||cur.cancel){toast('Đơn đã có tài xế khác nhận hoặc đã huỷ');app();return}
     updOrder(x.take,o=>{o.dId=d.id;o.drv=[d.n,d.plate,d.ph,d.id];o.s=1;o.ts=[o.ts?.[0]||o.t,Date.now()]});tab='run';toast(cur.at&&cur.want===d.id?`Đã xác nhận lịch ${when(cur.at)}. NVC nhắc bạn trước giờ đón 1 tiếng.`:'Đã nhận đơn '+x.take);app();return}
   if(x.step){stepOrder(x.step,{});return}
@@ -662,6 +692,11 @@ function dwatch(){const d=meD();if(!d)return;const all=VC.orders(),first=!localS
   // Đơn mới đúng loại xe, khi đang nhận đơn
   if(d.on)for(const o of all.filter(o=>o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0&&VC.canSee(d,o)&&!skip.has(o.id)))
     once('p'+o.id,1,()=>dnotify(d,o.want===d.id&&VC.wantLeft(o)>0?`⭐ Khách chọn bạn cho ${VC.isRide(o)?'chuyến':'đơn'} xa +${fmt(earn(o))}`:VC.isRide(o)?`Có chuyến chở khách mới +${fmt(earn(o))}`:`Có đơn mới +${fmt(earn(o))}`,`${o.from} → ${o.to} · ${String(o.km).replace('.',',')} km`,'new'));
+  // Giấy tờ sắp hết hạn (trước 30 và 7 ngày), đã hết hạn, NVC duyệt / từ chối
+  for(const x of VC.docState(d)){if(!x.exp)continue;const w=x.st==='exp'?'x':x.days<=VC.DOC_WARN[1]?'7':x.days<=VC.DOC_WARN[0]?'30':'';
+    if(w)once('doc'+w+x.k+x.exp,1,()=>dnotify(d,w==='x'?`${x.n} đã hết hạn: tạm khoá nhận đơn`:`${x.n} còn ${x.days} ngày hết hạn`,w==='x'?'Gửi giấy tờ mới ở tab Tôi để nhận đơn lại.':`Hết hạn ngày ${dmy(x.exp)}. Gia hạn sớm rồi gửi ảnh ở tab Tôi để không bị khoá nhận đơn.`,'me'));
+    if(x.why)once('dn'+x.k,x.why,()=>dnotify(d,`NVC chưa duyệt ${x.n.toLowerCase()} mới`,x.why,'me'));
+    if(!x.why&&!x.req&&x.st!=='none')once('dok'+x.k,x.exp,had=>{if(had)dnotify(d,`NVC đã duyệt ${x.n.toLowerCase()}`,`Hạn mới ${dmy(x.exp)}.`,'me')})}
   // NVC nhắc giữ chất lượng cho khách chọn riêng
   if(d.pkWarn)once('pw',d.pkWarn.t,()=>dnotify(d,'NVC nhắc: giữ chất lượng cho khách chọn bạn',d.pkWarn.msg,'me'));
   for(const o of all.filter(o=>o.dId===d.id)){

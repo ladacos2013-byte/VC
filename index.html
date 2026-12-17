@@ -161,6 +161,8 @@ label.addBtn{display:grid;place-items:center;cursor:pointer}
 .order .st.run{color:var(--acc)}.order .st.cx{color:var(--bad)}
 .order .ob{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
 .btn2{background:var(--brand2);color:var(--ink);border:0;border-radius:12px;min-height:44px;padding:0 14px;font-weight:600}
+.btnsos{background:#c92a2a;color:#fff;border:0;border-radius:12px;min-height:44px;padding:0 14px;font-weight:700}.btnsos:active{transform:scale(.98)}
+.safe{margin-top:12px}.sosOn{background:light-dark(#fff1f0,#3b1414);color:light-dark(#9b1c1c,#ffb4b4);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:14px;font-weight:600}.sosOn a{color:inherit}
 .btn1{background:var(--brand);color:#fff;border:0;border-radius:12px;min-height:50px;padding:0 16px;font-weight:700;width:100%}
 .btn1:disabled{opacity:.55}
 .btnx{background:none;border:1.5px solid var(--bad);color:var(--bad);border-radius:12px;min-height:46px;padding:0 14px;font-weight:600;width:100%}
@@ -661,13 +663,14 @@ function calc(){
   const val=+$('val').value||0,B=CFG.baoHiem,cv=Math.min(val,B.denToiDa);if($('ins').checked&&val) lines.push([`Bảo hiểm hàng (giá trị ${fmt(cv)})`,Math.max(B.toiThieu,cv*B.phanTram/100)]);
   cod=codVal();cf=cod&&codOk().ok&&cod<=TH().toiDa?codFee(cod):0;if(cf)lines.push([`Phí thu hộ (${fmt(cod)})`,cf]);}
   {const sr=VC.surOf(atTime()||Date.now());if(sr.pn&&st.mode!=='pool')lines.push([`Phụ phí ban đêm (+${sr.pn}%)`,ship*sr.pn/100]);if(sr.ph)lines.push([`Phụ phí ngày lễ, Tết (+${sr.ph}%)`,ship*sr.ph/100])}
+  let off=0;if(st.mode!=='pool'){off=VC.offDisc(ship,atTime()||Date.now());if(off)lines.push([`Giảm giờ vắng (−${VC.offOf(atTime()||Date.now()).pct}%)`,-off])}
   const sub0=lines.reduce((s,l)=>s+vnd(l[1]),0),pf=pickFee(k);
   const pdisc=pf?pkDisc(st.want):0;
   if(pf){const w=VC.drivers().find(x=>x.id===st.want);lines.push([`${VC.PICK_LINE} ${w.n}${pdisc?` (khách quen −${fmt(pdisc)})`:''}`,pf])}
   const sub=sub0+pf;
   let disc=0,pr=null,perr='';
   if(st.promo){const r=promoDisc(findPromo(st.promo,me()),sub0,v.id,myOrders());if(r.d){disc=r.d;pr=r.p;lines.push([`Mã ${st.promo}`,-disc])}else perr=r.msg} // mã giảm giá không tính trên phí chọn tài xế
-  return {k,v,lines,sub,disc,pr,perr,total:sub-disc,cod,cf,pf,pdisc};
+  return {k,v,lines,sub,disc,pr,perr,total:sub-disc,cod,cf,pf,pdisc,off};
 }
 // ---- Thu hộ (COD): công ty không giữ tiền hàng. Tài xế ứng trước cho người gửi lúc lấy hàng, rồi thu lại của người nhận.
 const TH0={toiDa:2000000,bac:[{den:1000000,phi:30000},{den:2000000,phi:50000}],soDonToiThieu:20,taiXeHuongPhanTram:100};
@@ -752,7 +755,7 @@ function payLabel(x,bal){const en=settings().lang==='en';
   return (en?'Sender pays – ':'Người gửi trả – ')+m}
 function payOpts(){
   const u=me(),p=u?.pays||{},multi=multiDrop(),o=['Tiền mặt','Ví NVC',...(p.links||[]),...(p.cards||[]).map(c=>c.n),'Chuyển khoản',...(multi||ride()?[]:['Người nhận trả'])];
-  if(u?.biz?.st==='ok')o.push('Công nợ doanh nghiệp');st.payMulti=multi+'|'+st.svc; // đơn nhiều điểm: không rõ người nhận nào trả nên bỏ "Người nhận trả"
+  if(u&&VC.bizOf(u.ph))o.push('Công nợ doanh nghiệp');st.payMulti=multi+'|'+st.svc; // đơn nhiều điểm: không rõ người nhận nào trả nên bỏ "Người nhận trả"
   if(multi&&!ride()&&$('pay').value==='Người nhận trả'&&$('pay').dataset.touched)toast('Đơn nhiều điểm giao không dùng "Người nhận trả". Đã chuyển sang người gửi trả tiền mặt.',3500);
   const cur=$('pay').dataset.touched?$('pay').value:(p.def||'Tiền mặt');
   $('pay').innerHTML=o.map(x=>`<option value="${esc(x)}">${esc(payLabel(x,u?p.wallet||0:null))}</option>`).join('');
@@ -895,11 +898,12 @@ function signup(ph){
       if(e&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){err.textContent='Email chưa đúng.';return}
       const all=users(),refU=rc?Object.values(all).find(x=>x.ref===rc):null;
       if(rc&&!refU){err.textContent='Mã giới thiệu không tồn tại. Kiểm tra lại hoặc để trống.';return}
+      if(refU&&((refU.devices||[]).some(d=>d.id===VC.dev())||refU.dev0===VC.dev())){err.textContent='Không dùng được mã giới thiệu của tài khoản đã đăng nhập trên máy này. Để trống ô mã giới thiệu.';return}
       let ref='VC'+ph.slice(-6);while(Object.values(all).some(x=>x.ref===ref))ref='VC'+Math.floor(100000+Math.random()*900000);
       const gift={code:'BANBE20K',t:'amt',v:20000,min:0,d:'Quà giới thiệu bạn bè: giảm 20.000 đ'};
-      putUser({ph,n,email:e,av:'',t:Date.now(),saved:LEGACY_SAVED||[],pays:{wallet:0,links:[],cards:[],def:'Tiền mặt',tx:[]},vouchers:refU?[{...gift}]:[],ptsUsed:0,ref,refBy:refU?refU.ref:'',refN:0,biz:null,
+      putUser({ph,n,email:e,av:'',t:Date.now(),saved:LEGACY_SAVED||[],pays:{wallet:0,links:[],cards:[],def:'Tiền mặt',tx:[]},vouchers:refU?[{...gift}]:[],ptsUsed:0,ref,refBy:refU?refU.ref:'',refN:0,biz:null,dev0:VC.dev(),
         inbox:[{t:Date.now(),ti:'Chào mừng bạn đến với NVC',b:'Nhập mã VCMOI ở phần Chi phí để giảm 20% đơn đầu tiên (tối đa 30.000 đ).',rd:false}],chat:[],devices:[]});
-      if(refU)updUser(refU.ph,x=>{x.refN=(x.refN||0)+1;x.vouchers=[...(x.vouchers||[]),{...gift,d:`Quà vì đã giới thiệu ${n}: giảm 20.000 đ`}];x.inbox=[{t:Date.now(),ti:'Bạn nhận quà giới thiệu',b:`${n} vừa đăng ký bằng mã của bạn. Mã BANBE20K đã vào mục Ưu đãi.`,rd:false},...(x.inbox||[])]});
+      if(refU)updUser(refU.ph,x=>{x.refN=(x.refN||0)+1;x.inbox=[{t:Date.now(),ti:`${n} vừa đăng ký bằng mã của bạn`,b:`Bạn nhận ${fmt(VC.EX.gioiThieu.thuong)} vào Ví NVC khi ${n} hoàn thành đơn đầu tiên.`,rd:false},...(x.inbox||[])]});
       loginDone(ph,true)};
   },shClose);
 }
@@ -946,7 +950,7 @@ function confirmBook(u){
   const o={id:'VC'+String(Date.now()).slice(-6),t:Date.now(),at:atTime(),uid:u.ph,sn:st.sOv?st.sOv.n.trim():u.n,sp:st.sOv?normPh(st.sOv.p):u.ph,
     from:$('from').value.trim(),to:dl.map(d=>d.a).join(' → '),drops:dl.map(d=>d.a),rcv:dl.map(d=>({n:d.n,p:normPh(d.p)})),
     otp:dl.map(()=>String(1000+Math.floor(Math.random()*9000))),pics:st.pics.slice(),val:+$('val').value||0,ins:$('ins').checked,what:$('what').value.trim()||'Hàng hoá',
-    vid:c.v.id,veh:c.v.n,km:c.k.d,lines:c.lines.map(l=>[l[0],vnd(l[1])]),sub:c.sub,disc:c.disc,promo:c.disc?st.promo:'',total:c.total,retFee:retCalc(c).fee,cod:c.cf?c.cod:0,codFee:c.cf,codDrv:vnd(c.cf*TH().taiXeHuongPhanTram/100),note:$('note').value.trim(),pay,
+    vid:c.v.id,veh:c.v.n,km:c.k.d,lines:c.lines.map(l=>[l[0],vnd(l[1])]),sub:c.sub,disc:c.disc,promo:c.disc?st.promo:'',off:c.off||0,biz:pay==='Công nợ doanh nghiệp'?((me()&&VC.bizOf(me().ph))||{}).ph||'':'',total:c.total,retFee:retCalc(c).fee,cod:c.cf?c.cod:0,codFee:c.cf,codDrv:vnd(c.cf*TH().taiXeHuongPhanTram/100),note:$('note').value.trim(),pay,
     pool:st.mode==='pool'?poolDay():'',bv:(BV()[+$('bv').value]||[''])[0],
     geo:(a=>a&&{a:[a.lat,a.lng],b:(z=>[z.lat,z.lng])(place(dl[dl.length-1].a))})(place($('from').value)),
     eta:etaPromise(c),manual,want:want?want.id:'',wantN:want?want.n:'',pickFee:want?c.pf:0,...(want?{pickCut:VC.pickCfg().hoaHongPhanTram/100,wantMin:VC.pickHoldMin(atTime()),wantT:Date.now(),...(c.pdisc?{pickDisc:c.pdisc}:{})}:{}),s:0,ts:[Date.now()],drv:manual?null:[pick.n,pick.plate,pick.ph,pick.id],chat:[]};
@@ -975,6 +979,20 @@ function pickProf(id){const d=VC.drivers().find(z=>z.id===id);if(!d)return '';co
 function waitNote(o,s){const w=VC.waitFee(o),R=VC.isRide(o),C=VC.EX.phiCho;if(!w||s===-2)return '';
   if(o.wait)return o.wait.fee?`<div class="note">⏱ Phí chờ ${o.wait.m} phút (chờ ${o.wait.used} phút, miễn ${o.wait.free} phút đầu): <b>${fmt(o.wait.fee)}</b> · ${o.wait.cash?'trả tiền mặt cho tài xế':'đã trừ Ví NVC'}.</div>`:'';
   return `<div class="note">📍 Tài xế đã đến ${R?'điểm đón':'điểm lấy hàng'} lúc ${when(o.arr).slice(0,5)} · đã chờ <b>${w.used} phút</b>. Miễn phí ${C.mienPhut} phút đầu, sau đó ${fmt(w.rate)} mỗi ${C.moiPhut} phút.${w.fee?` Phí chờ hiện tại: <b>${fmt(w.fee)}</b>.`:''}</div>`}
+function safeBox(o,s){if(!VC.isRide(o)||s<1||s>3)return '';const u=me(),T=(u&&u.trust)||[],open=(o.sos||[]).filter(x=>x.st==='Mới'),lt=VC.rideLate(o);
+  return `<div class="safe">${open.length?`<div class="sosOn" role="status">🚨 Đã báo khẩn cấp lúc ${when(open[open.length-1].t).slice(0,5)}. NVC đang gọi cho bạn và tài xế. Nguy hiểm, hãy gọi <a href="tel:113">113</a>.</div>`
+    :lt?`<div class="sosOn">Chuyến đang lâu hơn dự kiến ${lt.m-lt.need} phút. Bạn vẫn ổn chứ? Cần giúp, bấm SOS.</div>`:''}
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btnsos" id="sosBtn">🚨 SOS</button><button class="btn2" id="shareBtn">📤 Chia sẻ</button></div>
+   ${T.length?`<p class="mute" style="margin:6px 0 0;font-size:13px">Người thân nhận hành trình: ${T.map(x=>esc(x.n)).join(', ')}${o.shared?' · đã gửi':''}</p>`:''}</div>`}
+function safeBind(o){const sb=$('sosBtn');if(sb)sb.onclick=()=>confirmBox('Gửi báo khẩn cấp?',`NVC gọi ngay cho bạn và tài xế ${o.drv?o.drv[0]+' ('+o.drv[1]+')':''}, theo dõi chuyến tới khi bạn an toàn. Nguy hiểm, hãy gọi 113.`,'Gửi SOS',()=>{VC.sosAdd(o.id,'Khách','');orders=VC.orders();paint();toast('Đã báo NVC. Giữ máy, NVC gọi bạn ngay.',4000)},1);
+  const sh=$('shareBtn');if(sh)sh.onclick=()=>safeShare(o)}
+function safeShare(o){const u=me(),T=(u&&u.trust)||[],url=VC.trackLink(o,0),txt=`Mình đang đi xe NVC ${o.veh||''}${o.drv?`, tài xế ${o.drv[0]}, biển số ${o.drv[1]}`:''}. Theo dõi hành trình: ${url}`;
+  const mark=()=>{orders=updOrder(o.id,x=>x.shared=Date.now())};
+  sheet(`<h2>Chia sẻ hành trình</h2><p class="mute" style="margin:0 0 8px">Người nhận mở link là thấy xe đang ở bước nào, tài xế và biển số.</p>
+   ${T.map(x=>`<a class="btn2" style="width:100%;margin-top:8px;display:grid;place-items:center;text-decoration:none" data-sms href="sms:${esc(x.ph)}?body=${encodeURIComponent(txt)}">💬 Nhắn cho ${esc(x.n)} (${esc(showPh(x.ph))})</a>`).join('')}
+   <button class="btn1" id="shOther" style="width:100%;margin-top:8px">Gửi qua ứng dụng khác</button>${T.length?'':'<p class="mute" style="font-size:13px">Thêm người thân ở Tài khoản › An toàn khi đi xe để lần sau gửi nhanh.</p>'}`,r=>{
+   r.querySelectorAll('[data-sms]').forEach(a=>a.addEventListener('click',mark));
+   r.querySelector('#shOther').onclick=async()=>{mark();try{if(navigator.share){await navigator.share({title:'Hành trình NVC',text:txt});return}}catch(e){if(e.name==='AbortError')return}try{await navigator.clipboard.writeText(txt);toast('Đã sao chép link theo dõi')}catch(e){toast(url,5000)}}})}
 function paint(){
   if(cur&&cur.want&&cur.pickFee&&!cur.pickRef&&VC.pickSweep()){orders=VC.orders();cur=orders.find(x=>x.id===cur.id)||cur;paintKey=''}
   const o=cur;if(!o)return;const s=stage(o);
@@ -988,9 +1006,9 @@ function paint(){
    <circle cx="20" cy="95" r="8" fill="#0078d4"/><circle cx="280" cy="25" r="8" fill="#d9480f"/>
    ${s===-2?'':`<g transform="translate(${20+vp*260} ${95-vp*70})"><circle r="11" fill="#fff" stroke="#0078d4" stroke-width="2.5"/><text y="3" font-size="7.5" font-weight="800" text-anchor="middle" fill="#0078d4">NVC</text></g>`}`;
   const dmsg=(o.chat||[]).filter(m=>m.f==='d').length,seen=load(K.seen,{})['c'+o.id]||0;
-  const key=[o.id,s,o.ret?(o.ret.done?2:1):0,o.hs||0,o.cancel?1:0,o.rate?1:0,dmsg-seen,o.drv&&o.drv[0],(o.ts||[]).length,o.lateGift||'',o.wantNo?1:0,o.pickRef?1:0,o.arr||0,o.wait?1:0,Math.floor(Date.now()/60000)].join('|');
+  const key=[o.id,s,o.ret?(o.ret.done?2:1):0,o.hs||0,o.cancel?1:0,o.rate?1:0,dmsg-seen,o.drv&&o.drv[0],(o.ts||[]).length,o.lateGift||'',o.wantNo?1:0,o.pickRef?1:0,o.arr||0,o.wait?1:0,(o.sos||[]).map(x=>x.st).join(),o.shared||0,Math.floor(Date.now()/60000)].join('|');
   if(key===paintKey)return;paintKey=key;
-  $('etaBox').innerHTML=etaHtml(VC.etaBig(o))+waitNote(o,s);
+  {const h=etaHtml(VC.etaBig(o))+waitNote(o,s)+safeBox(o,s),eb=$('etaBox');if(eb._h!==h||eb._id!==o.id){eb.innerHTML=h;eb._h=h;eb._id=o.id;safeBind(o)}}
   $('steps').innerHTML=s===-2?`<li class="cx">Đã huỷ${o.cancel.by?' bởi '+esc(o.cancel.by):''}: ${esc(o.cancel.why||'')}${o.pkKeep?`<div class="mute" style="font-weight:400">NVC giữ ${fmt(o.pkKeep)} phí chọn tài xế để bù cho tài xế ${esc(o.wantN||'')} đã ${o.at?'xác nhận lịch':'nhận đơn'}, phần còn lại đã hoàn.</div>`:''}</li>`:
     SS.map((x,i)=>`<li class="${i<s||s===STEPS.length-1?'done':i===s?'now':''}">${stepName(o,i)}${o.ts&&o.ts[i]&&i<=s?` <span class="mute">· ${when(o.ts[i]).slice(0,5)}</span>`:''}</li>`).join('');
   const d=$('drv');
@@ -1151,7 +1169,7 @@ function issueSheet(o){
       if(!saveTickets(a)){a[0].pic=null;saveTickets(a)}closeSheet(true);toast('Đã gửi. NVC sẽ liên hệ bạn sớm.')}});
 }
 function invoiceSheet(o){
-  const u=me(),biz=u?.biz?.st==='ok'?u.biz:null;
+  const u=me(),bo=o.biz?VC.users()[o.biz]:null,biz=bo&&bo.biz?.st==='ok'?bo.biz:u?.biz?.st==='ok'?u.biz:null;
   sheet(`<div class="doc"><h2 id="shT">Hoá đơn đơn ${esc(o.id)}</h2>
    <p class="mute" style="margin:0">NVC giao hàng · ${day(o.t)} ${when(o.t).slice(0,5)}</p>
    <div class="row" style="margin-top:10px"><span class="mute">Khách hàng</span><span>${esc(biz?biz.name:o.sn||'')}</span></div>
@@ -1277,10 +1295,10 @@ function meRender(){
    <h3 class="sec">Tiện ích & Ưu đãi</h3><div class="tiles">
      ${tile('tier','star','Hạng thành viên',u?`Hạng ${T.t[0]}`:'')}${tile('history','list','Lịch sử đơn')}
      ${tile('pay','wallet','Ví NVC',u?fmt(u.pays.wallet||0):'')}${tile('ref','ref','Giới thiệu bạn bè',u?`Mã ${esc(u.ref)}`:'')}</div>
-   <button class="promo" data-act="ref"><span class="ti">${ic('gift',26)}</span><span style="flex:1"><b>Mời bạn bè, cả hai nhận 20.000 đ</b><small>Quà nhỏ cho mỗi lần giới thiệu thành công</small></span><span class="chev">›</span></button>
+   <button class="promo" data-act="ref"><span class="ti">${ic('gift',26)}</span><span style="flex:1"><b>Mời bạn bè, nhận ${fmt(VC.EX.gioiThieu.thuong)} vào ví</b><small>Bạn bè nhận mã giảm 20.000 đ cho đơn đầu tiên</small></span><span class="chev">›</span></button>
    <h3 class="sec">Hợp tác & Thông tin</h3><div class="card" style="padding:4px 16px"><ul class="menu">
      ${li('','truck','Trở thành tài xế NVC','Mở app tài xế: nhận đơn, xem thu nhập','driver.html')}
-     ${li('docs','doc','Điều khoản & Chính sách')}${li('company','biz','Thông tin công ty')}${li('privacy','shield','Kiểm soát quyền riêng tư','Dữ liệu NVC lưu và cách xoá')}
+     ${li('safe','shield','An toàn khi đi xe',u?`${(u.trust||[]).length} người thân nhận hành trình`:'Người thân, nút SOS')}${li('docs','doc','Điều khoản & Chính sách')}${li('company','biz','Thông tin công ty')}${li('privacy','shield','Kiểm soát quyền riêng tư','Dữ liệu NVC lưu và cách xoá')}
    </ul></div>
    <h3 class="sec">Cài đặt chung</h3><div class="card" style="padding:4px 16px"><ul class="menu">
      ${li('settings','globe','Ngôn ngữ',S.lang==='en'?'English':'Tiếng Việt')}${li('settings','moon','Giao diện',{auto:'Theo máy',light:'Sáng',dark:'Tối'}[S.theme])}
@@ -1311,7 +1329,7 @@ const rePg=()=>{if(view==='vSub'&&curPg)pg(null,true)};
 const needLogin=fn=>()=>auth(()=>pg(fn));
 const ACT={
   login:()=>auth(()=>meRender()),
-  profile:needLogin(pgProfile),pay:needLogin(pgPay),addr:needLogin(pgAddr),offers:needLogin(pgOffers),biz:needLogin(pgBiz),ref:needLogin(pgRef),
+  profile:needLogin(pgProfile),pay:needLogin(pgPay),addr:needLogin(pgAddr),offers:needLogin(pgOffers),biz:needLogin(pgBiz),safe:needLogin(pgSafe),ref:needLogin(pgRef),
   settings:()=>pg(pgSettings),help:()=>pg(pgHelp),docs:()=>docs('terms'),company:()=>docs('company'),privacy:()=>docs('privacy'),
   tier:needLogin(pgTier),safety:()=>pg(pgSafety),history:()=>show('vOrders'),
   logout:()=>confirmBox('Đăng xuất?','Bạn có thể đăng nhập lại bất cứ lúc nào bằng số điện thoại.','Đăng xuất',logout),
@@ -1330,7 +1348,7 @@ function pgProfile(){const u=me();return ['Hồ sơ',`<div class="card">
   <p class="mute" style="margin:12px 0 0">Thành viên từ ${day(u.t)}</p></div>`]}
 // --- Thanh toán
 const WALLETS=['MoMo','ZaloPay','ShopeePay'];
-function pgPay(){const u=me(),p=u.pays,opts=['Tiền mặt','Ví NVC',...(p.links||[]),...(p.cards||[]).map(c=>c.n),'Chuyển khoản','Người nhận trả',...(u.biz?.st==='ok'?['Công nợ doanh nghiệp']:[])];
+function pgPay(){const u=me(),p=u.pays,opts=['Tiền mặt','Ví NVC',...(p.links||[]),...(p.cards||[]).map(c=>c.n),'Chuyển khoản','Người nhận trả',...(VC.bizOf(u.ph)?['Công nợ doanh nghiệp']:[])];
   return ['Thanh toán',`<div class="card"><h2>Ví NVC</h2><div class="big">${fmt(p.wallet||0)}</div><p class="mute" style="margin:4px 0 0">Trả phí giao 1 chạm, hoàn tiền ngay khi huỷ đơn.</p>
    <label>Nạp tiền</label><div class="chips">${[100000,200000,500000,1000000].map(v=>`<button class="chip" data-top="${v}">${fmt(v)}</button>`).join('')}</div>
    ${(p.tx||[]).length?`<h3>Giao dịch gần đây</h3>${p.tx.slice(0,6).map(t=>`<div class="row"><span>${esc(t.x)}<br><span class="mute">${when(t.t)}</span></span><span style="color:${t.a>0?'var(--ok)':'inherit'};font-weight:600">${t.a>0?'+':''}${fmt(t.a)}</span></div>`).join('')}`:''}</div>
@@ -1354,27 +1372,41 @@ function pgOffers(){const u=me(),p=pts(u),pub=promos().filter(x=>x.on!==false&&!
   <div class="card"><h2>Mã của riêng bạn</h2>${(u.vouchers||[]).map(v=>vc(v,1)).join('')||'<p class="mute" style="margin:0">Chưa có. Mời bạn bè hoặc đổi điểm để nhận mã.</p>'}</div>
   <div class="card"><h2>Ưu đãi đang có</h2>${pub.map(v=>vc(v)).join('')||'<p class="mute" style="margin:0">Hiện chưa có chương trình nào.</p>'}</div>`]}
 // --- Doanh nghiệp
-function pgBiz(){const u=me(),b=u.biz;
+function pgBiz(){const u=me(),b=u.biz,boss=!b||b.st!=='ok'?VC.bizOf(u.ph):null;
   const form=(v={})=>`<label for="bN">Tên công ty</label><input id="bN" value="${esc(v.name||'')}"><label for="bM">Mã số thuế</label><input id="bM" inputmode="numeric" value="${esc(v.mst||'')}">
    <label for="bA">Địa chỉ trên hoá đơn</label><input id="bA" value="${esc(v.addr||'')}"><label for="bE">Email nhận hoá đơn</label><input id="bE" type="email" value="${esc(v.email||u.email||'')}">
    <label for="bC">Người liên hệ</label><input id="bC" value="${esc(v.contact||u.n)}"><div class="err" id="bErr"></div><button class="btn1" data-p="bizsend" style="margin-top:12px">Gửi đăng ký</button>`;
+  const now=Date.now(),mk=VC.mKey(now),mine=VC.orders().filter(o=>o.uid===u.ph&&o.pay==='Công nợ doanh nghiệp'&&!o.cancel&&VC.mKey(o.t)===mk);
+  if(boss)return ['Tài khoản doanh nghiệp',`<div class="card"><h2>🏢 ${esc(boss.biz.name)}</h2><p class="mute" style="margin:0">Bạn là nhân viên được ${esc(boss.n)} thêm vào tài khoản doanh nghiệp. Chọn "Công nợ doanh nghiệp" khi thanh toán, phí giao cộng vào công nợ cuối tháng của công ty.</p>
+    <div class="row" style="margin-top:10px"><span class="mute">Đơn của bạn tháng này</span><b>${mine.length} đơn · ${fmt(mine.reduce((s,o)=>s+o.total,0))}</b></div></div>`];
   if(!b)return ['Tài khoản doanh nghiệp',`<div class="card"><h2>Dành cho shop và công ty</h2><ul class="mute" style="padding-left:20px;margin:0">
-    <li>Hoá đơn VAT điện tử tự gửi sau mỗi đơn</li><li>Trả sau: gom phí giao cả tháng, thanh toán trước ngày 10 tháng sau</li><li>Bảng kê chi tiết theo tháng</li></ul></div><div class="card">${form()}</div>`];
-  const now=new Date(),mo=orders.filter(o=>o.uid===u.ph&&o.pay==='Công nợ doanh nghiệp'&&!o.cancel&&new Date(o.t).getMonth()===now.getMonth()&&new Date(o.t).getFullYear()===now.getFullYear());
+    <li>Hoá đơn VAT điện tử tự gửi sau mỗi đơn</li><li>Trả sau: gom phí giao cả tháng, thanh toán trước ngày 10 tháng sau</li><li>Nhiều nhân viên cùng đặt, chung một công nợ</li><li>Bảng kê chi tiết theo tháng</li></ul></div><div class="card">${form()}</div>`];
+  const M=b.st==='ok'?VC.bizMonths(u.ph):[],cur=M.find(m=>m.k===mk),nx=new Date();nx.setMonth(nx.getMonth()+1);
   return ['Tài khoản doanh nghiệp',`<div class="card"><h2>${esc(b.name)} <span class="pill ${BIZST[b.st][1]}">${BIZST[b.st][0]}</span></h2>
    <div class="row"><span class="mute">Mã số thuế</span><span>${esc(b.mst)}</span></div><div class="row"><span class="mute">Địa chỉ</span><span>${esc(b.addr)}</span></div>
    <div class="row"><span class="mute">Email hoá đơn</span><span>${esc(b.email)}</span></div><div class="row"><span class="mute">Liên hệ</span><span>${esc(b.contact)}</span></div>
    ${b.st==='pending'?'<div class="note">NVC đang xét duyệt, thường trong 1 ngày làm việc.</div>':''}
    ${b.st==='no'?`<div class="note" style="color:var(--bad)">Lý do: ${esc(b.why||'Thông tin chưa khớp với mã số thuế')}. Sửa thông tin và gửi lại.</div>`:''}</div>
-   ${b.st==='ok'?`<div class="card"><h2>Công nợ tháng ${now.getMonth()+1}</h2><div class="big">${fmt(mo.reduce((s,o)=>s+o.total,0))}</div><p class="mute" style="margin:4px 0 0">${mo.length} đơn trả sau · hạn thanh toán ngày 10/${pad((now.getMonth()+1)%12+1)}</p>
-     <p class="mute">Chọn "Công nợ doanh nghiệp" ở mục Thanh toán khi đặt đơn.</p></div>`:''}
+   ${b.st==='ok'?`<div class="card"><h2>Công nợ tháng ${new Date().getMonth()+1}</h2><div class="big">${fmt(cur?cur.v:0)}</div><p class="mute" style="margin:4px 0 0">${cur?cur.n:0} đơn trả sau của cả công ty · hạn thanh toán ngày 10/${pad(nx.getMonth()+1)}</p></div>
+   <div class="card"><h2>Nhân viên dùng chung (${(b.mem||[]).length})</h2><p class="mute" style="margin:0 0 8px">Nhân viên đăng nhập app NVC bằng số điện thoại dưới đây sẽ thấy "Công nợ doanh nghiệp" khi thanh toán.</p>
+    ${(b.mem||[]).map(ph=>{const x=users()[ph],n=VC.orders().filter(o=>o.biz===u.ph&&o.uid===ph&&!o.cancel&&VC.mKey(o.t)===mk).length;return `<div class="opt"><span>${esc(x?x.n:'Chưa đăng ký app')}<small>${esc(showPh(ph))} · ${n} đơn tháng này</small></span><button class="btn2" data-bizrm="${esc(ph)}">Xoá</button></div>`}).join('')}
+    <label for="bMem">Thêm số điện thoại nhân viên</label><div class="g2"><input id="bMem" inputmode="tel" placeholder="09xx xxx xxx"><button class="btn1" data-p="bizadd">Thêm</button></div><div class="err" id="bMErr"></div></div>
+   <div class="card"><h2>Bảng kê theo tháng</h2>${M.map(m=>`<div class="opt"><span>Tháng ${esc(m.k.slice(5))}/${esc(m.k.slice(0,4))}<small>${m.n} đơn · ${fmt(m.v)} · ${m.paid?'<b class="ok">Đã thanh toán</b>':m.due?'<b style="color:var(--bad)">Chưa thanh toán</b>':'Đang cộng dồn'}</small></span><button class="btn2" data-bizcsv="${esc(m.k)}">⬇️ CSV</button></div>`).join('')||'<p class="mute" style="margin:0">Chưa có đơn trả sau.</p>'}</div>`:''}
    ${b.st!=='ok'?`<div class="card"><h2>Sửa thông tin</h2>${form(b)}</div>`:''}
    <button class="btnx" data-p="bizdel">Huỷ tài khoản doanh nghiệp</button>`]}
+// --- An toàn khi đi xe: người thân nhận hành trình (tối đa 3 người)
+function dlFile(name,txt,type){const u=URL.createObjectURL(new Blob([txt],{type})),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+function pgSafe(){const u=me(),T=u.trust||[];return ['An toàn khi đi xe',`<div class="card"><h2>Người thân nhận hành trình</h2><p class="mute" style="margin:0 0 8px">Mỗi khi tài xế nhận chuyến đi xe của bạn, app nhắc và soạn sẵn tin nhắn có link theo dõi để bạn gửi cho những người này bằng một lần chạm.</p>
+   ${T.map((x,i)=>`<div class="opt"><span>${esc(x.n)}<small>${esc(showPh(x.ph))}</small></span><button class="btn2" data-trm="${i}">Xoá</button></div>`).join('')}
+   ${T.length<3?`<div class="g2" style="margin-top:8px"><div><label for="tN">Tên</label><input id="tN" placeholder="Ví dụ: Mẹ"></div><div><label for="tP">Số điện thoại</label><input id="tP" inputmode="tel"></div></div><div class="err" id="tErr"></div><button class="btn1" data-p="trustadd" style="margin-top:8px;width:100%">Thêm người thân</button>`:''}</div>
+   <div class="card"><h2>Khi đang đi xe</h2><ul class="mute" style="padding-left:20px;margin:0"><li>Nút <b>🚨 SOS</b> trong màn theo dõi chuyến báo ngay cho NVC, kèm tài xế và biển số xe.</li><li>Chuyến đi lâu bất thường so với dự kiến, NVC được cảnh báo và gọi hỏi thăm bạn.</li><li>Nguy hiểm khẩn cấp: gọi <a href="tel:113">113</a> (công an) hoặc <a href="tel:115">115</a> (cấp cứu).</li></ul></div>`]}
 // --- Giới thiệu
 function pgRef(){const u=me();return ['Giới thiệu bạn bè',`<div class="card" style="text-align:center"><p class="mute" style="margin:0">Mã giới thiệu của bạn</p>
    <div class="big" style="letter-spacing:2px;margin:6px 0;color:var(--acc)">${esc(u.ref)}</div>
-   <p class="mute">Bạn bè nhập mã này khi đăng ký: <b>cả hai</b> nhận mã giảm 20.000 đ.</p>
-   <button class="btn1" data-p="share">Chia sẻ mã</button><p style="margin:12px 0 0">Đã mời thành công <b>${u.refN||0}</b> bạn</p></div>`]}
+   <p class="mute">Bạn bè nhập mã này khi đăng ký: bạn bè nhận ngay mã giảm 20.000 đ. Khi bạn bè <b>hoàn thành đơn đầu tiên</b>, bạn nhận <b>${fmt(VC.EX.gioiThieu.thuong)}</b> vào Ví NVC.</p>
+   <button class="btn1" data-p="share">Chia sẻ mã</button></div>
+   <div class="card">${(()=>{const F=Object.values(users()).filter(x=>x.refBy===u.ref);return `<h2>Bạn bè đã mời (${F.length})</h2>${F.map(x=>`<div class="row"><span>${esc(x.n)}<small class="mute" style="display:block">${esc(showPh(x.ph).replace(/^(\d{4}) \d{3}/,'$1 ***'))}</small></span><span>${x.refPaid?'<b class="ok">Đã thưởng</b>':x.refNo?`<span class="mute">${esc(x.refNo)}</span>`:'<span class="mute">Chờ đơn đầu tiên</span>'}</span></div>`).join('')||'<p class="mute" style="margin:0">Chưa có ai dùng mã của bạn.</p>'}
+    ${u.refEarn?`<p style="margin:10px 0 0">Đã nhận <b>${fmt(u.refEarn)}</b> thưởng giới thiệu.</p>`:''}<p class="mute" style="margin:8px 0 0;font-size:13px">Không tính thưởng khi hai tài khoản đăng ký trên cùng một máy.</p>`})()}</div>`]}
 // --- Cài đặt
 function pgSettings(){const S=settings(),u=me(),np=('Notification' in window)?Notification.permission:'unsupported';
   const swr=(k,t,s)=>`<label class="opt" style="margin:0;color:inherit"><span>${t}${s?`<small>${s}</small>`:''}</span><input type="checkbox" class="sw" data-set="${k}"${S[k]?' checked':''}></label>`;
@@ -1465,6 +1497,9 @@ $('vSub').addEventListener('click',async e=>{
     if(on){updUser(u.ph,x=>{x.pays.links=x.pays.links.filter(y=>y!==w);if(x.pays.def===w)x.pays.def='Tiền mặt'});payOpts();rePg();toast('Đã huỷ liên kết '+w);return}
     confirmBox('Liên kết '+w+'?',`Bản thật sẽ mở app ${esc(w)} để bạn xác nhận. Bản chạy thử liên kết ngay.`,'Liên kết',()=>{updUser(u.ph,x=>{x.pays.links=[...(x.pays.links||[]),w]});payOpts();rePg();toast('Đã liên kết '+w)});return}
   if(d.rmcard!=null){updUser(u.ph,x=>{const c=x.pays.cards.splice(+d.rmcard,1)[0];if(c&&x.pays.def===c.n)x.pays.def='Tiền mặt'});payOpts();rePg();return}
+  if(d.bizrm){updUser(u.ph,x=>x.biz.mem=(x.biz.mem||[]).filter(y=>y!==d.bizrm));rePg();toast('Đã xoá nhân viên');return}
+  if(d.bizcsv){const m=VC.bizMonths(u.ph).find(x=>x.k===d.bizcsv);if(m)dlFile(`bang-ke-${d.bizcsv}.csv`,VC.bizCsv(u,m),'text/csv;charset=utf-8');return}
+  if(d.trm!=null){updUser(u.ph,x=>x.trust.splice(+d.trm,1));rePg();return}
   if(d.sn){$('sName').value=d.sn;return}
   if(d.use!=null){$('from').value=u.saved[+d.use].a;show('vBook');render();return}
   if(d.del!=null){updUser(u.ph,x=>x.saved.splice(+d.del,1));chips();rePg();return}
@@ -1482,8 +1517,13 @@ $('vSub').addEventListener('click',async e=>{
   else if(p==='bizsend'){const v={name:$('bN').value.trim(),mst:$('bM').value.trim(),addr:$('bA').value.trim(),email:$('bE').value.trim(),contact:$('bC').value.trim()};
     if(!v.name||!/^\d{10}(-?\d{3})?$/.test(v.mst)||!v.addr||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)||!v.contact){$('bErr').textContent='Điền đủ thông tin. Mã số thuế gồm 10 hoặc 13 số.';return}
     updUser(u.ph,x=>x.biz={...v,st:'pending',t:Date.now()});rePg();toast('Đã gửi đăng ký doanh nghiệp')}
+  else if(p==='bizadd'){const ph=normPh($('bMem').value);if(!validPh(ph)){$('bMErr').textContent='Số điện thoại chưa đúng.';return}if(ph===u.ph||(u.biz.mem||[]).includes(ph)){$('bMErr').textContent='Số này đã có trong tài khoản.';return}
+    const o2=Object.values(users()).find(x=>x.ph!==u.ph&&x.biz&&x.biz.st==='ok'&&(x.biz.mem||[]).includes(ph));if(o2){$('bMErr').textContent='Số này đang là nhân viên của doanh nghiệp khác.';return}
+    updUser(u.ph,x=>x.biz.mem=[...(x.biz.mem||[]),ph]);if(users()[ph])updUser(ph,x=>x.inbox=[{t:Date.now(),ti:`Bạn được thêm vào tài khoản doanh nghiệp ${u.biz.name}`,b:'Chọn "Công nợ doanh nghiệp" khi thanh toán để công ty trả cuối tháng.',rd:false},...(x.inbox||[])]);rePg();toast('Đã thêm nhân viên')}
+  else if(p==='trustadd'){const n=$('tN').value.trim(),ph=normPh($('tP').value);if(!n||!validPh(ph)){$('tErr').textContent='Nhập tên và số điện thoại đúng.';return}if(ph===u.ph){$('tErr').textContent='Nhập số của người thân, không phải số của bạn.';return}
+    updUser(u.ph,x=>x.trust=[...(x.trust||[]),{n,ph}].slice(0,3));rePg();toast('Đã thêm '+n)}
   else if(p==='bizdel')confirmBox('Huỷ tài khoản doanh nghiệp?','Đơn trả sau trong tháng vẫn phải thanh toán đúng hạn.','Huỷ',()=>{updUser(u.ph,x=>x.biz=null);payOpts();rePg()},1);
-  else if(p==='share'){const txt=`Dùng mã ${u.ref} khi đăng ký app NVC giao hàng để nhận mã giảm 20.000 đ.`;
+  else if(p==='share'){const txt=`Dùng mã ${u.ref} khi đăng ký app NVC giao hàng để nhận mã giảm 20.000 đ cho đơn đầu tiên.`;
     try{if(navigator.share){await navigator.share({title:'NVC giao hàng',text:txt,url:location.href.split('#')[0]});return}}catch(er){if(er.name==='AbortError')return}
     try{await navigator.clipboard.writeText(txt);toast('Đã sao chép lời mời')}catch(er){toast(txt,5000)}}
   else if(p==='notiperm'){const r=await Notification.requestPermission();rePg();if(r==='granted')toast('Đã bật thông báo')}
@@ -1573,7 +1613,7 @@ function notify(u,ti,b,kind){
     navigator.serviceWorker?.getRegistration().then(r=>r?r.showNotification(ti,{body:b,icon:'icon-192.png'}):new Notification(ti,{body:b,icon:'icon-192.png'})).catch(()=>{})}
 }
 function watch(){
-  const u=me();badges();if(!u)return;orders=VC.orders();if(cur)cur=orders.find(x=>x.id===cur.id)||cur;const sn=load(K.seen,{});let ch=false;
+  const u=me();badges();if(!u)return;if(VC.refSweep())orders=VC.orders();orders=VC.orders();if(cur)cur=orders.find(x=>x.id===cur.id)||cur;const sn=load(K.seen,{});let ch=false;
   // Tin về tài xế được chọn: chỉ báo việc mới xảy ra (30 phút), việc cũ chỉ đánh dấu đã thấy
   const ev=(k,t,f)=>{if(sn[k])return;sn[k]=1;ch=true;if(t&&Date.now()-t<30*60e3)f()};
   for(const o of orders.filter(o=>o.uid===u.ph)){
@@ -1588,6 +1628,8 @@ function watch(){
       if(o.dId&&m<=VC.AT_SOON&&m>-60&&!sn['h'+o.id]){sn['h'+o.id]=1;ch=true;notify(u,VC.isRide(o)?`Tài xế ${o.drv?o.drv[0]:''} sắp đến đón`:`Tài xế ${o.drv?o.drv[0]:''} sắp đến lấy hàng`,VC.isRide(o)?`Chuyến ${o.id} hẹn đón lúc ${VC.dueTxt(o.at)}. Mã lên xe: ${o.otp?.[0]||''}.`:`Đơn ${o.id} hẹn lấy lúc ${VC.dueTxt(o.at)}. Bạn chuẩn bị sẵn hàng nhé.`,'order')}
       if(!o.dId&&m<=0&&!sn['u'+o.id]){sn['u'+o.id]=1;ch=true;notify(u,`${VC.isRide(o)?'Chuyến':'Đơn'} ${o.id} chưa có tài xế`,`Đã tới giờ hẹn ${VC.isRide(o)?'đón':'lấy'} ${VC.dueTxt(o.at)} mà chưa có tài xế nhận. NVC đang tìm tài xế gấp. Bạn có thể huỷ miễn phí.`,'order')}}
     if(o.arr&&!o.cancel)ev('ar'+o.id,o.arr,()=>notify(u,`Tài xế ${o.drv?o.drv[0]:''} đã đến ${VC.isRide(o)?'điểm đón':'điểm lấy hàng'}`,`Miễn phí chờ ${VC.EX.phiCho.mienPhut} phút đầu, sau đó tính ${fmt(VC.waitRate(o))} mỗi ${VC.EX.phiCho.moiPhut} phút.`,'order'));
+    if(VC.isRide(o)&&o.dId&&!o.cancel&&!o.shared&&(u.trust||[]).length&&stage(o)>=1&&stage(o)<4)ev('sh'+o.id,o.ts?.[1]||Date.now(),()=>notify(u,`Gửi hành trình ${o.id} cho người thân?`,`Tài xế ${o.drv?o.drv[0]+' · '+o.drv[1]:''} đã nhận chuyến. Mở chuyến, bấm "📤 Chia sẻ" để nhắn cho ${(u.trust||[]).map(x=>x.n).join(', ')}.`,'order'));
+    (o.sos||[]).forEach((x,i)=>{if(x.st==='Đã xử lý')ev('so'+o.id+'_'+i,x.done,()=>notify(u,`NVC đã xử lý báo khẩn cấp · ${o.id}`,x.note||'Cảm ơn bạn đã báo. NVC luôn sẵn sàng hỗ trợ.','order'))});
     if(o.wait&&o.wait.fee)ev('wf'+o.id,o.wait.t,()=>notify(u,`Phí chờ ${fmt(o.wait.fee)} · ${VC.isRide(o)?'chuyến':'đơn'} ${o.id}`,`Tài xế chờ ${o.wait.used} phút, miễn ${o.wait.free} phút đầu. ${o.wait.cash?'Bạn trả tiền mặt cho tài xế.':'Đã trừ Ví NVC.'}`,'order'));
     if(o.want){const W=VC.isRide(o)?'chuyến':'đơn',wn=o.wantN||'bạn chọn';
       if(o.at&&!o.cancel&&o.dId===o.want)ev('pc'+o.id,o.ts?.[1],()=>notify(u,`Tài xế ${wn} đã xác nhận lịch ${W} ${o.id}`,`Hẹn ${VC.isRide(o)?'đón':'lấy hàng'} lúc ${VC.dueTxt(o.at)}. NVC nhắc tài xế trước giờ hẹn.`,'order'));

@@ -157,6 +157,14 @@
     "moc2": 50,
     "thuong2": 600000
   },
+  "gioVang": {
+    "phanTram": 10,
+    "toiDa": 20000,
+    "khung": "13-16, 20-22"
+  },
+  "gioiThieu": {
+    "thuong": 30000
+  },
   "chonTaiXe": {
     "phi": 500000,
     "tuKm": 50,
