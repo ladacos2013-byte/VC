@@ -37,6 +37,17 @@ main{flex:1;padding:0 16px 150px;margin-top:-44px;position:relative}
 .card{background:var(--card);border-radius:18px;padding:16px;box-shadow:0 6px 24px rgb(11 16 36/.08);margin-bottom:14px}
 .card h2{font-size:18px;margin:0 0 10px}
 .card h3{font-size:15px;margin:14px 0 4px;color:var(--mute);font-weight:600}
+/* Màn đặt xe: đánh số từng bước, tiêu đề to và đậm để dễ dò */
+#vBook{counter-reset:st}
+#vBook .card{margin-bottom:18px}
+#vBook h2.st{counter-increment:st;font-size:21px;font-weight:800;line-height:1.25;display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:0 0 14px}
+#vBook h2.st::before{content:counter(st);flex:none;width:30px;height:30px;border-radius:50%;background:var(--brand);color:#fff;font-size:16px;font-weight:800;display:grid;place-items:center}
+#vBook h2.sub{font-size:18px;font-weight:800;margin:22px 0 4px;padding-top:16px;border-top:1px solid var(--line)}
+#vBook label{color:var(--ink);font-size:15px;font-weight:600}
+#vBook .g3 label{font-size:14px}
+#vBook .rbox label{font-size:13px}
+#vBook .opt>span{font-size:16px;font-weight:600}
+#vBook .opt>span small{font-weight:400}
 label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px;font-weight:500}
 input,select,textarea{width:100%;font-size:16px;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);min-height:48px}
 textarea{min-height:90px;resize:vertical}
@@ -229,6 +240,7 @@ details p{margin:0 0 8px;color:var(--mute)}
 <!-- ĐẶT ĐƠN -->
 <section id="vBook">
   <div class="card" id="addrCard">
+    <h2 class="st">Lấy hàng và giao đến</h2>
     <div class="addr">
       <span class="dot a"></span><div>
         <div class="lrow"><label for="from">Lấy hàng tại</label><button class="link" id="myLoc"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg> Vị trí của tôi</button></div>
@@ -249,7 +261,7 @@ details p{margin:0 0 8px;color:var(--mute)}
   </div>
 
   <div class="card">
-    <h2>Bạn gửi gì?</h2>
+    <h2 class="st">Bạn gửi gì?</h2>
     <input id="what" placeholder="Ví dụ: hồ sơ, đồ ăn, tủ lạnh, chuyển nhà…" aria-label="Loại hàng">
     <div class="chips" id="quick"></div>
     <label for="kg">Khối lượng ước tính (kg)</label>
@@ -260,7 +272,7 @@ details p{margin:0 0 8px;color:var(--mute)}
     <label for="pics" class="addBtn" style="margin-top:0">Chụp hoặc chọn ảnh hàng</label>
     <div class="mute" style="font-size:13px;margin-top:4px">Giúp tài xế chuẩn bị đúng xe và làm bằng chứng tình trạng hàng khi có tranh chấp.</div>
     <div class="thumbs" id="thumbs"></div>
-    <h2 style="margin-top:16px">Cần bác tài hỗ trợ bê vác cùng</h2>
+    <h2 class="sub">Cần bác tài hỗ trợ bê vác cùng</h2>
     <div class="g3">
       <div><label for="pcs">Số kiện hàng</label><input id="pcs" type="number" inputmode="numeric" min="1" placeholder="1"></div>
       <div><label for="bv">Khối lượng cần bê vác</label><select id="bv"></select></div>
@@ -268,7 +280,7 @@ details p{margin:0 0 8px;color:var(--mute)}
   </div>
 
   <div class="card">
-    <h2>Chọn xe <span class="mute" id="dist"></span></h2>
+    <h2 class="st">Chọn xe <span class="mute" id="dist" style="font-weight:600"></span></h2>
     <div class="chips" id="mode" style="margin:0 0 10px"><button class="chip on" data-m="now">Giao ngay</button><button class="chip" data-m="pool">Ghép đơn · rẻ hơn 30%</button><button class="chip hide" data-m="hour" id="hourChip">Thuê xe theo giờ</button></div>
     <div class="hide" id="hourBox" style="margin:0 0 10px"><label for="hrs" style="margin-top:0">Thời gian thuê</label><select id="hrs"></select></div>
     <div class="smart hide" id="poolNote" style="margin:0 0 10px"></div>
@@ -277,7 +289,7 @@ details p{margin:0 0 8px;color:var(--mute)}
   </div>
 
   <div class="card">
-    <h2>Tuỳ chọn thêm</h2>
+    <h2 class="st">Tuỳ chọn thêm</h2>
     <div class="opts" id="opts"></div>
     <label for="val">Giá trị hàng hoá</label>
     <input id="val" type="number" inputmode="numeric" min="0" placeholder="Ví dụ: 5000000">
@@ -292,7 +304,7 @@ details p{margin:0 0 8px;color:var(--mute)}
   </div>
 
   <div class="card">
-    <h2>Chi phí</h2>
+    <h2 class="st">Chi phí</h2>
     <label for="promo" style="margin-top:0">Mã khuyến mãi</label>
     <div class="inrow"><input id="promo" placeholder="Nhập mã, ví dụ VCMOI" autocomplete="off" style="text-transform:uppercase"><button class="btn2" id="promoGo">Áp dụng</button></div>
     <div class="err" id="promoErr"></div>
@@ -1394,7 +1406,7 @@ const EN={'Gửi gì hôm nay?':'What are you sending?','Theo dõi đơn':'Track
  'Lấy hàng tại':'Pick up at','Giao đến':'Deliver to','Vị trí của tôi':'My location','Nhập địa chỉ lấy hàng':'Enter pickup address','Nhập địa chỉ giao':'Enter drop-off address','Tên người nhận':'Recipient name','SĐT người nhận':'Recipient phone','Người nhận':'Recipient','Họ tên':'Full name','Tôi nhận':'Me','Danh bạ':'Contacts',
  '+ Thêm điểm giao (giao nhiều nơi trong 1 đơn)':'+ Add stop (multiple drop-offs)','Thời gian lấy hàng':'Pickup time','Ngay bây giờ':'Now','Hẹn giờ':'Schedule','Bạn gửi gì?':'What are you sending?','Khối lượng ước tính (kg)':'Estimated weight (kg)',
  'Ảnh hàng hoá (tối đa 3 ảnh)':'Item photos (up to 3)','Chụp hoặc chọn ảnh hàng':'Take or choose photos','Cần bác tài hỗ trợ bê vác cùng':'Need the driver to help carry','Số kiện hàng':'Number of parcels','Khối lượng cần bê vác':'Weight to carry',
- 'Chọn xe':'Choose vehicle','Giao ngay':'Deliver now','Thuê xe theo giờ':'Hourly rental','Tuỳ chọn thêm':'Add-ons','Giá trị hàng hoá':'Declared value','Bảo hiểm hàng hoá':'Goods insurance','Thu hộ tiền hàng (COD)':'Cash on delivery (COD)',
+ 'Chọn xe':'Choose vehicle','Lấy hàng và giao đến':'Pickup and drop-off','Giao ngay':'Deliver now','Thuê xe theo giờ':'Hourly rental','Tuỳ chọn thêm':'Add-ons','Giá trị hàng hoá':'Declared value','Bảo hiểm hàng hoá':'Goods insurance','Thu hộ tiền hàng (COD)':'Cash on delivery (COD)',
  'Ghi chú cho tài xế':'Note for driver','Thanh toán phí giao':'Payment method','Chi phí':'Cost','Mã khuyến mãi':'Promo code','Áp dụng':'Apply','Bỏ mã':'Remove','Tổng phí giao':'Total','Nhập điểm lấy và điểm giao để xem giá.':'Enter pickup and drop-off to see the price.',
  'Đang giao':'Active','Lịch sử':'History','Hoá đơn':'Receipt','Khiếu nại':'Complaint','Đặt lại':'Rebook','Huỷ đơn':'Cancel order','Chia sẻ hành trình':'Share trip','Báo sự cố':'Report issue','Chi tiết':'Details','Mã nhận hàng':'Delivery code',
  'Đang tìm tài xế':'Finding a driver','Tài xế đang đến lấy hàng':'Driver heading to pickup','Đã lấy hàng':'Picked up','Giao thành công':'Delivered','Đã huỷ':'Cancelled','Gửi đánh giá':'Submit rating',
