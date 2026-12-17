@@ -629,7 +629,7 @@ let last='';
 // ====== Thông báo cho tài xế ======
 // Lưu trên máy: vc_drv_inbox_<id> (danh sách), vc_drv_ev_<id> (những gì đã báo)
 const ibK=id=>'vc_drv_inbox_'+id,evK=id=>'vc_drv_ev_'+id;
-function nkind(ti){return /huỷ|sao\.|từ chối|giữ nguyên|nhắc/i.test(ti)?['⚠️','#d9480f']:/tin nhắn/i.test(ti)?['💬','#7048e8']:/khen|gỡ|★/i.test(ti)?['⭐','#e8a400']:/tiền|xác nhận|nộp|trả bạn/i.test(ti)?['💰','#2f9e44']:/đơn mới|chuyến chở khách mới/i.test(ti)?['🆕','#0078d4']:['🚚','#0078d4']}
+function nkind(ti){return /huỷ|sao\.|chấm [1-3] sao|từ chối|giữ nguyên|nhắc/i.test(ti)?['⚠️','#d9480f']:/tin nhắn/i.test(ti)?['💬','#7048e8']:/khen|gỡ|★/i.test(ti)?['⭐','#e8a400']:/tiền|xác nhận|nộp|trả bạn/i.test(ti)?['💰','#2f9e44']:/đơn mới|chuyến chở khách mới/i.test(ti)?['🆕','#0078d4']:['🚚','#0078d4']}
 let actx=null;
 function beep(){if(settings().sound===false)return;try{actx=actx||new AudioContext();const g=actx.createGain(),o=actx.createOscillator();o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.15)}catch(e){}}
 function goTo(go){if(!go)return;if(go.startsWith('chat:')){tab='run';app();chat(go.slice(5));return}tab=go;app();scrollTo(0,0)}
