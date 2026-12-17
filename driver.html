@@ -121,6 +121,7 @@ details.how summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;
 .etab.sm{padding:8px 12px;gap:10px}.etab.sm .ei{width:36px;height:36px;font-size:18px}.etab.sm .big{font-size:24px}.etab.sm .lb,.etab.sm .sub{font-size:13px}
 .etag{display:inline-block;font-size:12px;font-weight:800;padding:2px 9px;border-radius:99px;margin-left:4px}
 .etag.ok{background:light-dark(#e3f6ea,#123d27);color:var(--ok)}.etag.late{background:light-dark(#fde8e6,#45201c);color:var(--bad)}
+.pill.ride{background:light-dark(#ede7fe,#2a2350);color:light-dark(#6d28d9,#c4b5fd)}
 .cash{display:flex;gap:12px;align-items:center;border-radius:16px;padding:12px 14px;margin-top:10px;border:2px solid var(--cc);background:color-mix(in srgb,var(--cc) 10%,var(--card))}
 .cash.in{--cc:light-dark(#d9480f,#ff8a4c)}.cash.out{--cc:light-dark(#7048e8,#a58cff)}.cash.none{--cc:light-dark(#2f9e44,#4fd36b)}
 .cash .ci{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:24px;background:color-mix(in srgb,var(--cc) 18%,transparent)}
@@ -180,7 +181,7 @@ applyTheme();
 let tab='new',chatId=null,per='today';
 const skip=new Set(JSON.parse(sessionStorage.getItem('vc_skip')||'[]'));
 const meD=()=>{const id=load(K.dsess,null);return id?drivers().find(d=>d.id===id&&!d.lock)||null:null};
-const VN={bike:'Xe máy',van:'Xe van',t1:'Xe tải 1 tấn',t2:'Xe tải 2 tấn'};
+const VN=VC.VEHN;
 const perKm=o=>o.hour?fmt(earn(o)/o.hour)+'/giờ':fmt(earn(o)/Math.max(1,o.km))+'/km'; // thuê giờ: tính theo giờ, không theo km
 const t0=()=>new Date().setHours(0,0,0,0);
 const todayEarn=id=>VC.orders().filter(o=>o.dId===id&&stage(o)===4&&(VC.doneAt(o)||o.t)>=t0()).reduce((s,o)=>s+earn(o),0);
@@ -222,7 +223,7 @@ function app(){
   const ds=drvStats(d.id);$('who').textContent=`${d.n} · ${VN[d.veh]||d.veh} · ${d.plate} · ★ ${String(ds.rate).replace('.',',')}`;
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   const all=VC.orders(),mine=all.filter(o=>o.dId===d.id),act=mine.filter(o=>{const s=stage(o);return s>=1&&s<4});
-  const pool=all.filter(o=>o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0&&o.vid===d.veh&&!skip.has(o.id));
+  const pool=all.filter(o=>o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0&&VC.canTake(d,o)&&!skip.has(o.id));
   {const urg=o=>{const m=VC.dueLeft(o),a=VC.atLeft(o);return Math.min(m!=null&&m<=SOON?m:Infinity,a!=null&&a<=VC.AT_SOON?a:Infinity)};pool.sort((a,b)=>urg(a)-urg(b)); // sort giữ nguyên thứ tự các đơn còn lại
    const L=[];for(const o of pool)if(!L.includes(o)){L.push(o);if(o.pool)L.push(...pool.filter(x=>x.pool&&!L.includes(x)&&VC.sameWay(o,x)))} // đơn ghép cùng hướng đứng liền nhau
    pool.splice(0,pool.length,...L)}
@@ -234,12 +235,12 @@ function app(){
     const sim=settings().sim;
     m.innerHTML=goalCard(d)+(act.length?`<div class="note" style="margin:0 0 12px">Bạn đang có ${act.length} chuyến chạy. <button class="btn2" data-t2="run">Xem</button></div>`:'')+
      (pool.length?pool.map(o=>`<div class="job"><div class="row"><span class="fee">+${fmt(earn(o))}</span><span class="mute">${String(o.km).replace('.',',')} km · ${esc(o.veh)}</span></div><span class="perkm">${perKm(o)}</span> 
-       ${o.at?atBadge(o):''}${o.pool?' <span class="pill">Ghép đơn</span>':''}${o.hour?` <span class="pill">Thuê ${o.hour} giờ</span>`:''}
+       ${VC.isRide(o)?'<span class="pill ride">🚗 Chở khách</span> ':''}${o.at?atBadge(o):''}${o.pool?' <span class="pill">Ghép đơn</span>':''}${o.hour?` <span class="pill">Thuê ${o.hour} giờ</span>`:''}
        ${o.eta?etaHtml(drvEta(o),1):''}${o.pool?wayNote(o,pool,act):''}
-       <div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">Lấy hàng</small>${esc(o.from)}</span><i style="background:#d9480f"></i><span><small class="cap">Giao đến</small>${esc(o.to)}</span></div>
-       <div class="what">📦 ${esc(o.what)}${o.bv?' · bê vác '+esc(o.bv):''}${o.note?` <span class="mute">· ${esc(o.note)}</span>`:''}</div>
+       <div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">${VC.isRide(o)?'Đón khách':'Lấy hàng'}</small>${esc(o.from)}</span><i style="background:#d9480f"></i><span><small class="cap">${VC.isRide(o)?'Đến':'Giao đến'}</small>${esc(o.to)}</span></div>
+       <div class="what">${VC.isRide(o)?'👤':'📦'} ${esc(o.what)}${o.bv?' · bê vác '+esc(o.bv):''}${o.note?` <span class="mute">· ${esc(o.note)}</span>`:''}</div>${VC.isRide(o)?rideExtras(o):''}
        ${o.cod?`<div class="note">💵 <b>Thu hộ ${fmt(o.cod)}</b>: bạn ứng trước tiền mặt cho người gửi lúc lấy hàng, rồi thu lại của người nhận. Phí thu hộ <b>+${fmt(money(o).cd)}</b> cho bạn.</div>`:''}
-       <span class="tag ${isCash(o)?'cash':'online'}">${isCash(o)?`💵 Thu tiền mặt ${fmt(o.total)}${o.pay==='Người nhận trả'?' của người nhận':''}`:'✅ Khách trả qua app'}</span>
+       <span class="tag ${isCash(o)?'cash':'online'}">${isCash(o)?`💵 Thu tiền mặt ${fmt(o.total)}${VC.isRide(o)?' khi khách xuống xe':o.pay==='Người nhận trả'?' của người nhận':''}`:'✅ Khách trả qua app'}</span>
        <div class="g2" style="margin-top:10px"><button class="btn2" data-skip="${esc(o.id)}">Bỏ qua</button><button class="btn1" data-take="${esc(o.id)}" style="min-height:44px;font-size:16px">Nhận đơn</button></div></div>`).join('')
      :`<div class="card" style="text-align:center"><h2>Chưa có đơn mới</h2><p class="mute">Đơn ${esc(VN[d.veh]||d.veh)} sẽ hiện ở đây ngay khi khách đặt.</p>
        ${sim?'<div class="note">App khách đang bật <b>Tài xế mô phỏng</b> nên đơn tự chạy, không về đây. Tắt ở app khách: Tài khoản › Cài đặt › Chạy thử.</div>':''}</div>`);
@@ -453,17 +454,40 @@ function wayNote(o,list,act){const n=list.filter(x=>x!==o&&x.pool&&VC.sameWay(o,
 // Giờ giao cho khách: khối to. Xanh: còn thời gian; vàng: sắp tới hạn; đỏ: đang trễ
 const etaHtml=(e,sm)=>e?`<div class="etab ${e.kind}${sm?' sm':''}"><span class="ei" aria-hidden="true">${e.ic||'⏱'}</span><div><span class="lb">${esc(e.lb)}</span><b class="big">${esc(e.big)}</b>${e.day?`<span class="day">${esc(e.day)}</span>`:''}${e.sub?`<span class="sub">${esc(e.sub)}</span>`:''}</div></div>`:'';
 function drvEta(o){if(!o.eta||o.cancel)return null;const m=Math.round((o.eta-Date.now())/60000),soon=o.pool?SOON:15,dy=VC.dueTxt(o.eta).slice(5).trim();
-  if(m>=0)return {kind:m<=soon?'soon':'wait',lb:o.pool?'Hạn giao ghép đơn':'Giao cho khách trước',big:when(o.eta).slice(0,5),day:dy,sub:m<1?'Sắp đến giờ hẹn giao':`Còn ${VC.dur(m)}${m<=soon?'. Ưu tiên giao đơn này':''}`};
-  return {kind:'late',ic:'⚠️',lb:o.pool?'Đơn ghép đã quá hạn':'Đang trễ so với hẹn',big:'+'+VC.dur(-m),day:'',sub:`Hẹn giao trước ${VC.dueTxt(o.eta)}. Gọi báo khách và giao sớm nhất có thể.`}}
+  if(m>=0)return {kind:m<=soon?'soon':'wait',lb:o.pool?'Hạn giao ghép đơn':VC.isRide(o)?'Đưa khách đến nơi trước':'Giao cho khách trước',big:when(o.eta).slice(0,5),day:dy,sub:m<1?'Sắp đến giờ hẹn':`Còn ${VC.dur(m)}${m<=soon&&!VC.isRide(o)?'. Ưu tiên giao đơn này':''}`};
+  return {kind:'late',ic:'⚠️',lb:o.pool?'Đơn ghép đã quá hạn':'Đang trễ so với hẹn',big:'+'+VC.dur(-m),day:'',sub:`Hẹn ${VC.isRide(o)?'đến nơi':'giao'} trước ${VC.dueTxt(o.eta)}. ${VC.isRide(o)?'Báo khách nếu kẹt xe, lái xe an toàn.':'Gọi báo khách và giao sớm nhất có thể.'}`}}
 // Chuyến đã xong: đúng hẹn hay trễ
 function etaTag(o){const d=VC.doneAt(o);if(!o.eta||!d||o.ret)return '';const m=Math.round((d-o.eta)/60000);return m>=15?`<span class="etag late">Trễ ${VC.dur(m)}</span>`:`<span class="etag ok">Đúng hẹn</span>`}
 // Đơn hẹn giờ: vàng khi còn ≤ 30 phút tới giờ hẹn lấy, đỏ khi đã quá giờ hẹn
 const mins=m=>`${Math.floor(m/60)?Math.floor(m/60)+' giờ ':''}${m%60} phút`;
 function atBadge(o){const m=VC.atLeft(o);return `<span class="pill${m<0?' bad':m<=VC.AT_SOON?' warn':''}">${m<0?`Quá giờ hẹn lấy ${mins(-m)}`:`Hẹn lấy ${esc(when(o.at))}`}</span>`}
 function atNote(o){const m=VC.atLeft(o);
-  return etaHtml({kind:m<0?'late':m<=VC.AT_SOON?'soon':'wait',ic:'⏰',lb:'Hẹn lấy hàng lúc',big:when(o.at).slice(0,5),day:VC.dueTxt(o.at).slice(5).trim(),sub:m>VC.AT_SOON?`Còn ${mins(m)}. Đến điểm lấy đúng giờ hẹn.`:m>0?`Còn ${mins(m)}, chuẩn bị đi lấy hàng.`:m===0?'Đã tới giờ hẹn.':`Đã quá giờ hẹn ${mins(-m)}. Gọi báo khách nếu bạn đến trễ.`})}
+  return etaHtml({kind:m<0?'late':m<=VC.AT_SOON?'soon':'wait',ic:'⏰',lb:VC.isRide(o)?'Hẹn đón khách lúc':'Hẹn lấy hàng lúc',big:when(o.at).slice(0,5),day:VC.dueTxt(o.at).slice(5).trim(),sub:m>VC.AT_SOON?`Còn ${mins(m)}. Đến ${VC.isRide(o)?'điểm đón':'điểm lấy'} đúng giờ hẹn.`:m>0?`Còn ${mins(m)}, chuẩn bị đi ${VC.isRide(o)?'đón khách':'lấy hàng'}.`:m===0?'Đã tới giờ hẹn.':`Đã quá giờ hẹn ${mins(-m)}. Gọi báo khách nếu bạn đến trễ.`})}
+// Chở khách: yêu cầu thêm của khách (ghế trẻ em, bảng tên, khứ hồi…)
+function rideExtras(o){const L=(o.lines||[]).slice(1).filter(l=>l[1]>0&&!/^Mã |điểm đến/i.test(l[0])).map(l=>l[0]);
+  return L.length?`<div class="note">⭐ <b>Khách yêu cầu:</b> ${L.map(esc).join(' · ')}</div>`:''}
+// Thẻ chuyến chở khách: đón (hỏi mã lên xe) → bắt đầu đi → kết thúc chuyến
+function rideTrip(o){
+  const s=stage(o),ph=o.rp||o.sp||'',last=o.drops[o.drops.length-1];
+  const act=s===1?`${cashNote(o,s)}<div class="box" style="margin-top:10px"><h3><i style="background:var(--blue)"></i>Hỏi khách mã lên xe</h3><p class="mute" style="margin:0 0 8px">Khách thấy mã 4 số trong app. Đúng mã mới bắt đầu chuyến, tránh đón nhầm người.</p>
+      <div class="inrow"><input class="otpin" style="min-height:46px" maxlength="4" inputmode="numeric" placeholder="Mã" id="bd_${o.id}" aria-label="Mã lên xe"><button class="btn1" data-board="${esc(o.id)}" style="width:auto;min-height:46px">Đón khách</button></div></div>
+      ${o.hour&&!o.hs?`<button class="btn2" data-hs="${esc(o.id)}" style="width:100%;margin-top:8px">⏱ Đã đến điểm đón, bắt đầu tính giờ</button>`:''}`
+   :s===2?`<button class="btn1" data-step="${esc(o.id)}">Bắt đầu chuyến đi</button>`
+   :`${o.drops.map((a,k)=>`<div class="note"><b>${o.drops.length>1?'Điểm đến '+(k+1):'Điểm đến'}:</b> ${esc(a)}<div style="margin-top:6px"><a class="btn2" href="${navLink(a)}" target="_blank" rel="noopener">Chỉ đường</a></div></div>`).join('')}
+      ${cashNote(o,s)}<button class="btn1" data-step="${esc(o.id)}" style="margin-top:10px">Kết thúc chuyến, khách đã xuống xe</button>`;
+  return `<div class="card"><div class="row"><h2 style="margin:0">${esc(o.id)} <span class="pill ride">🚗 Chở khách</span></h2><b class="ok">+${fmt(earn(o))}</b></div>
+   <div class="steps">${[1,2,3,4].map(k=>`<span class="${s>=k?'on':''}"></span>`).join('')}</div><b class="stt">${esc(label(o))}</b>
+   <div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">Đón khách</small>${esc(o.from)}<br><span class="mute">${esc(o.rn||o.sn||'')} · ${esc(showPh(ph))}</span></span><i style="background:#d9480f"></i><span><small class="cap">Đến</small>${esc(last)}${o.drops.length>1?`<br><span class="mute">${o.drops.length} điểm đến</span>`:''}</span></div>
+   <div class="what">👤 ${esc(o.what)}${o.note?` <span class="mute">· Ghi chú: ${esc(o.note)}</span>`:''}</div>${rideExtras(o)}
+   ${o.at&&s===1?atNote(o):''}${o.hour?hourNote(o):''}${s<4?etaHtml(drvEta(o)):''}
+   <div class="g3" style="margin:10px 0">${s===1?`<a class="btn2" href="${navLink(o.from)}" target="_blank" rel="noopener">Chỉ đường</a>`:''}<a class="btn2" href="tel:${esc(ph)}">Gọi khách</a><button class="btn2" data-chat="${esc(o.id)}">Nhắn${(o.chat||[]).length?' ('+o.chat.length+')':''}</button></div>
+   ${act}${s===1?`<button class="btnx" data-drop="${esc(o.id)}" style="width:100%;margin-top:10px">Trả chuyến</button>`:''}</div>`}
+// Ô tiền chuyến chở khách: khách trả tiền mặt khi xuống xe
+function cashNote(o,s){if(!isCash(o))return cashBox('none','✅','Khách đã trả qua app','Không thu tiền',esc(o.pay));
+  return cashBox('in','💵',s>=3?'Thu của khách khi xuống xe':'Khách trả tiền mặt khi xuống xe',o.total,'Tiền mặt, tiền chuyến đi')}
 // Thẻ một chuyến đang chạy
 function trip(o){
+  if(VC.isRide(o))return rideTrip(o);
   const s=stage(o),i=o.drops.length,ok=o.okd||[],nok=o.nok||[],multi=i>1;
   const nN=nok.filter(Boolean).length,left=o.drops.filter((_,k)=>!ok[k]&&!nok[k]).length;
   const act=s===1?`<input id="pp_${o.id}" class="sr" type="file" accept="image/*" capture="environment" data-pp="${esc(o.id)}"><label for="pp_${o.id}" class="btn2" style="width:100%;cursor:pointer">Chụp ảnh hàng lúc lấy</label>
@@ -508,6 +532,9 @@ $('main').addEventListener('click',e=>{
     updOrder(x.take,o=>{o.dId=d.id;o.drv=[d.n,d.plate,d.ph,d.id];o.s=1;o.ts=[o.ts?.[0]||o.t,Date.now()]});tab='run';toast('Đã nhận đơn '+x.take);app();return}
   if(x.hs){updOrder(x.hs,o=>{o.hs=Date.now()});toast('Bắt đầu tính giờ thuê');app();return}
   if(x.step){stepOrder(x.step,{});return}
+  if(x.board){const o=VC.orders().find(z=>z.id===x.board),v=$('bd_'+o.id).value.trim();
+    if(v!==(o.otp||[])[0]){toast('Mã chưa đúng, hỏi lại khách');return}
+    stepOrder(o.id,{});return}
   if(x.refuse){refuseSheet(x.refuse);return}
   if(x.nok){nokSheet(x.nok,+x.k);return}
   if(x.nokx){updOrder(x.nokx,z=>{if(z.nok)z.nok[+x.k]=null});toast('Đã hoàn tác');app();return}
@@ -552,7 +579,7 @@ let last='';
 // ====== Thông báo cho tài xế ======
 // Lưu trên máy: vc_drv_inbox_<id> (danh sách), vc_drv_ev_<id> (những gì đã báo)
 const ibK=id=>'vc_drv_inbox_'+id,evK=id=>'vc_drv_ev_'+id;
-function nkind(ti){return /huỷ|sao\.|từ chối|giữ nguyên/i.test(ti)?['⚠️','#d9480f']:/tin nhắn/i.test(ti)?['💬','#7048e8']:/khen|gỡ|★/i.test(ti)?['⭐','#e8a400']:/tiền|xác nhận|nộp|trả bạn/i.test(ti)?['💰','#2f9e44']:/đơn mới/i.test(ti)?['🆕','#0078d4']:['🚚','#0078d4']}
+function nkind(ti){return /huỷ|sao\.|từ chối|giữ nguyên/i.test(ti)?['⚠️','#d9480f']:/tin nhắn/i.test(ti)?['💬','#7048e8']:/khen|gỡ|★/i.test(ti)?['⭐','#e8a400']:/tiền|xác nhận|nộp|trả bạn/i.test(ti)?['💰','#2f9e44']:/đơn mới|chuyến chở khách mới/i.test(ti)?['🆕','#0078d4']:['🚚','#0078d4']}
 let actx=null;
 function beep(){if(settings().sound===false)return;try{actx=actx||new AudioContext();const g=actx.createGain(),o=actx.createOscillator();o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.15)}catch(e){}}
 function goTo(go){if(!go)return;if(go.startsWith('chat:')){tab='run';app();chat(go.slice(5));return}tab=go;app();scrollTo(0,0)}
@@ -582,8 +609,8 @@ $('bell').onclick=inbox;
 function dwatch(){const d=meD();if(!d)return;const all=VC.orders(),first=!localStorage.getItem(evK(d.id)),ev=load(evK(d.id),{});let ch=false;
   const once=(k,v,f)=>{if(ev[k]===v)return;const had=k in ev;ev[k]=v;ch=true;if(!first&&f)f(had)};
   // Đơn mới đúng loại xe, khi đang nhận đơn
-  if(d.on)for(const o of all.filter(o=>o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0&&o.vid===d.veh&&!skip.has(o.id)))
-    once('p'+o.id,1,()=>dnotify(d,`Có đơn mới +${fmt(earn(o))}`,`${o.from} → ${o.to} · ${String(o.km).replace('.',',')} km`,'new'));
+  if(d.on)for(const o of all.filter(o=>o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0&&VC.canTake(d,o)&&!skip.has(o.id)))
+    once('p'+o.id,1,()=>dnotify(d,VC.isRide(o)?`Có chuyến chở khách mới +${fmt(earn(o))}`:`Có đơn mới +${fmt(earn(o))}`,`${o.from} → ${o.to} · ${String(o.km).replace('.',',')} km`,'new'));
   for(const o of all.filter(o=>o.dId===d.id)){
     // Khách nhắn tin
     const cm=(o.chat||[]).filter(m=>m.f==='c').length;
