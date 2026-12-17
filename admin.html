@@ -137,6 +137,11 @@ details summary{cursor:pointer;color:var(--brand);font-weight:600;margin-top:8px
 .linkb{background:none;border:0;color:var(--brand);font-weight:700;font-size:15px;padding:10px 0;cursor:pointer}
 .anote{background:var(--brand2);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px}
 .anote.warn{background:light-dark(#fff4e5,#3a2a12);color:light-dark(#8a4b00,#ffd8a8)}
+.fst{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:6px}
+.fst li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;border:1.5px solid var(--line);color:var(--mute)}
+.fst li span{flex:none;width:26px;height:26px;border-radius:99px;display:grid;place-items:center;font-size:13px;font-weight:800;background:var(--line);color:var(--ink)}
+.fst li b{font-size:15px}.fst li.on{border-color:var(--brand);background:var(--brand2);color:var(--ink)}.fst li.on span{background:var(--brand);color:#fff}
+.fst li.ok{color:var(--ink)}.fst li.ok span{background:#2f9e44;color:#fff}
 .mth{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 .mth button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:12px 10px;text-align:left;font:inherit;cursor:pointer}
 .mth button b{display:block;font-size:15px}.mth button small{display:block;font-size:12px;color:var(--mute);margin-top:2px}
@@ -383,36 +388,43 @@ function gate(){
     sessionStorage.setItem('vc_adm_ok','1');open()};
   $('pgo').onclick=go;$('gate').onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')go()};
 }
-// ===== Quên mật khẩu: 4 cách lấy lại =====
+// ===== Quên mật khẩu: phải qua đủ 4 bước theo thứ tự; sai 1 bước là làm lại từ bước 1 =====
 function forgot(){
-  const A=load('vc_admin',null),R=A?.rec;$('hT').textContent='Quên mật khẩu';$('hP').textContent='Chọn một cách để lấy lại quyền vào trang quản lý.';
+  const A=load('vc_admin',null),R=A?.rec;$('hT').textContent='Quên mật khẩu';$('hP').textContent='Qua đủ 4 bước xác minh để đặt mật khẩu mới.';
   if(!R){$('gate').innerHTML=`<div class="card"><h2>Chưa cài cách lấy lại</h2><p>Máy này tạo mật khẩu quản trị trước khi có chức năng lấy lại, nên chưa lưu câu hỏi bí mật, số bí mật, số điện thoại hay email.</p>
     <div class="anote warn">Cách duy nhất là xoá dữ liệu trang web trong cài đặt trình duyệt rồi tạo tài khoản quản trị mới. Việc này xoá luôn đơn, tài khoản và cài đặt đang lưu trên máy này.</div>
     <button class="btn b2" id="fbk" style="width:100%;margin-top:12px">← Quay lại đăng nhập</button></div>`;$('fbk').onclick=gate;return}
-  const M=[['q','❓ Câu hỏi bí mật','Trả lời câu hỏi đã đặt'],['pin','🔢 Số bí mật','6 chữ số đã đặt'],['ph','📱 Mã qua điện thoại',maskPh(R.phone)],['em','✉️ Mã qua email',maskEm(R.email)]];
-  $('gate').innerHTML=`<div class="card"><h2>Lấy lại mật khẩu</h2><div class="mth" id="fm">${M.map(m=>`<button data-m="${m[0]}"><b>${m[1]}</b><small>${esc(m[2])}</small></button>`).join('')}</div>
-   <div id="fb"></div><div class="err" id="fe"></div>
-   <button class="btn b2" id="fbk" style="width:100%;margin-top:12px">← Quay lại đăng nhập</button></div>`;
-  $('fbk').onclick=gate;
-  let code=null,exp=0;
-  const lockedMsg=()=>{const m=lockMin();if(m){$('fe').textContent=`Nhập sai quá nhiều lần. Thử lại sau ${m} phút.`;return true}return false};
-  const wrong=t=>{$('fe').textContent=fail()?'Nhập sai quá nhiều lần. Thử lại sau 5 phút.':t};
-  const pick=m=>{document.querySelectorAll('#fm button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));$('fe').textContent='';code=null;const fb=$('fb');
-    if(m==='q'){fb.innerHTML=`<div class="fs"><label>Câu hỏi</label><div style="font-weight:700">${esc(R.q)}</div>${pwf('fa','Câu trả lời','off')}<button class="btn b1" id="fgo" style="width:100%;margin-top:12px">Kiểm tra</button></div>`;
-      $('fgo').onclick=async()=>{if(lockedMsg())return;if(await hash(nrm($('fa').value),R.as+'a')===R.ah){passOk();newPw()}else wrong('Câu trả lời chưa đúng.')}}
-    else if(m==='pin'){fb.innerHTML=`<div class="fs">${pwf('fp','Số bí mật 6 chữ số','off',' inputmode="numeric" maxlength="6"')}<button class="btn b1" id="fgo" style="width:100%;margin-top:12px">Kiểm tra</button></div>`;
-      $('fgo').onclick=async()=>{if(lockedMsg())return;if(await hash($('fp').value.trim(),R.ps+'p')===R.ph){passOk();newPw()}else wrong('Số bí mật chưa đúng.')}}
-    else{const ph=m==='ph';fb.innerHTML=`<div class="fs"><label for="fw">${ph?`Nhập đầy đủ số điện thoại đã lưu (${esc(maskPh(R.phone))})`:`Nhập đầy đủ email đã lưu (${esc(maskEm(R.email))})`}</label>
+  const ST=[['❓','Câu hỏi bí mật'],['🔢','Số bí mật'],['📱','Mã qua điện thoại'],['✉️','Mã qua email']];
+  let step=0,code=null,exp=0,msg='';
+  const draw=()=>{const lm=lockMin();code=null;
+    $('gate').innerHTML=`<div class="card"><h2>Lấy lại mật khẩu</h2>
+     <p class="small" style="margin:0">Phải qua đủ 4 bước theo thứ tự. Sai bất kỳ bước nào sẽ phải làm lại từ bước 1.</p>
+     <ol class="fst">${ST.map((x,i)=>`<li class="${i<step?'ok':i===step?'on':''}"><span>${i<step?'✓':i+1}</span><b>${x[0]} ${x[1]}</b></li>`).join('')}</ol>
+     <div class="err" id="fe">${lm?`Nhập sai quá nhiều lần. Thử lại sau ${lm} phút.`:esc(msg)}</div>
+     <div id="fb"></div>
+     <button class="btn b2" id="fbk" style="width:100%;margin-top:12px">← Quay lại đăng nhập</button></div>`;
+    $('fbk').onclick=gate;msg='';if(lm)return;body()};
+  // Sai: tính vào lượt khoá, quay về bước 1
+  const wrong=t=>{const L=fail();step=0;msg=L?'':t+' Làm lại từ bước 1.';draw()};
+  const next=()=>{step++;if(step>=4){passOk();newPw();return}draw()};
+  const H=t=>`<h3 style="margin:14px 0 0">Bước ${step+1}/4: ${t}</h3>`;
+  const body=()=>{const fb=$('fb');
+    if(step===0){fb.innerHTML=`${H('Câu hỏi bí mật')}<div class="fs"><div style="font-weight:700">${esc(R.q)}</div>${pwf('fa','Câu trả lời','off')}<button class="btn b1" id="fgo" style="width:100%;margin-top:12px">Tiếp tục</button></div>`;
+      $('fgo').onclick=async()=>{if(await hash(nrm($('fa').value),R.as+'a')===R.ah)next();else wrong('Câu trả lời chưa đúng.')}}
+    else if(step===1){fb.innerHTML=`${H('Số bí mật')}<div class="fs">${pwf('fp','Số bí mật 6 chữ số','off',' inputmode="numeric" maxlength="6"')}<button class="btn b1" id="fgo" style="width:100%;margin-top:12px">Tiếp tục</button></div>`;
+      $('fgo').onclick=async()=>{if(await hash($('fp').value.trim(),R.ps+'p')===R.ph)next();else wrong('Số bí mật chưa đúng.')}}
+    else{const ph=step===2;
+      fb.innerHTML=`${H(ph?'Mã qua điện thoại':'Mã qua email')}<div class="fs"><label for="fw">${ph?`Nhập đầy đủ số điện thoại đã lưu (${esc(maskPh(R.phone))})`:`Nhập đầy đủ email đã lưu (${esc(maskEm(R.email))})`}</label>
         <input id="fw" ${ph?'type="tel" inputmode="tel" placeholder="09xx xxx xxx"':'type="email" inputmode="email" placeholder="ten@vidu.com"'}><button class="btn b1" id="fsend" style="width:100%;margin-top:12px">Gửi mã xác nhận</button><div id="fc"></div></div>`;
-      $('fsend').onclick=()=>{if(lockedMsg())return;const v=$('fw').value;const ok=ph?normPh(v)===R.phone:v.trim().toLowerCase()===R.email;
+      $('fsend').onclick=()=>{const v=$('fw').value;const ok=ph?normPh(v)===R.phone:v.trim().toLowerCase()===R.email;
         if(!ok){wrong(ph?'Số điện thoại không khớp với số đã lưu.':'Email không khớp với email đã lưu.');return}
-        code=String(Math.floor(100000+Math.random()*900000));exp=Date.now()+5*60000;$('fe').textContent='';
+        code=String(Math.floor(100000+Math.random()*900000));exp=Date.now()+5*60000;$('fe').textContent='';$('fw').disabled=true;$('fsend').classList.add('hide');
         $('fc').innerHTML=`<div class="anote">Bản chạy thử chưa gửi ${ph?'SMS':'email'} thật. Mã của bạn là <b id="fdemo">${code}</b> (hết hạn sau 5 phút).</div>
-          <label for="fcode" style="margin-top:10px">Mã 6 số</label><input id="fcode" inputmode="numeric" maxlength="6" autocomplete="one-time-code"><button class="btn b1" id="fgo" style="width:100%;margin-top:12px">Xác nhận</button>`;
-        $('fgo').onclick=()=>{if(lockedMsg())return;if(!code||Date.now()>exp){$('fe').textContent='Mã đã hết hạn. Bấm gửi lại mã.';return}
-          if($('fcode').value.trim()===code){passOk();newPw()}else wrong('Mã chưa đúng.')}}}};
-  $('fm').onclick=e=>{const b=e.target.closest('[data-m]');if(b)pick(b.dataset.m)};
+          <label for="fcode" style="margin-top:10px">Mã 6 số</label><input id="fcode" inputmode="numeric" maxlength="6" autocomplete="one-time-code"><button class="btn b1" id="fgo" style="width:100%;margin-top:12px">${step===3?'Xác nhận':'Tiếp tục'}</button>`;
+        $('fgo').onclick=()=>{if(!code||Date.now()>exp){wrong('Mã đã hết hạn.');return}if($('fcode').value.trim()===code)next();else wrong('Mã chưa đúng.')}}}
+    const f=fb.querySelector('input');f&&f.focus()};
   $('gate').onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){const b=$('fgo')||$('fsend');b?.click()}};
+  draw();
 }
 function newPw(){
   $('hT').textContent='Đặt mật khẩu mới';$('hP').textContent='Xác minh thành công.';
