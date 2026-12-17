@@ -120,7 +120,7 @@ function etaNote(o){ // {txt, kind:'ok'|'late'|'wait'}
 function b64e(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function b64d(s){try{return JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){return null}}
 function trackLink(o,i){
-  const snap={id:o.id,t:o.t,from:o.from,a:(o.drops||[o.to])[i],rn:o.rcv?.[i]?.n||'',sn:o.sn||'',veh:o.veh,eta:o.eta||0,otp:o.otp?.[i]||'',cod:i===0?o.cod||0:0,drv:o.drv?[o.drv[0],o.drv[1],o.drv[2]]:null};
+  const snap={id:o.id,t:o.t,from:o.from,a:(o.drops||[o.to])[i],rn:o.rcv?.[i]?.n||'',sn:o.sn||'',veh:o.veh,eta:o.eta||0,otp:o.otp?.[i]||'',cod:i===0?o.cod||0:0,fee:i===0&&o.pay==='Người nhận trả'?o.total:0,drv:o.drv?[o.drv[0],o.drv[1],o.drv[2]]:null};
   return new URL(`track.html?id=${encodeURIComponent(o.id)}&d=${i}#${b64e(snap)}`,location.href).href;
 }
 
