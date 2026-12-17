@@ -170,7 +170,8 @@
     "hoaHongPhanTram": 20,
     "quenSoChuyen": 3,
     "quenGiam": 200000,
-    "giuTruocGio": 2
+    "giuTruocGio": 2,
+    "huyHoanPhanTram": 50
   },
   "diXe": {
     "xe": {
