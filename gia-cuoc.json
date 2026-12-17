@@ -165,6 +165,22 @@
   "gioiThieu": {
     "thuong": 30000
   },
+  "chatLuong": {
+    "huyNhac": 2,
+    "huyKhoa": 4,
+    "khoaGio": 24,
+    "baoKhach": 2
+  },
+  "boiThuong": {
+    "toiDa": 1000000,
+    "ngay": 7,
+    "taiXePhanTram": 30
+  },
+  "hoiVien": {
+    "gia": 99000,
+    "giamPhanTram": 10,
+    "giamToiDa": 20000
+  },
   "chonTaiXe": {
     "phi": 500000,
     "tuKm": 50,
