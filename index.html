@@ -1591,6 +1591,8 @@ function pgSettings(){const S=settings(),u=me(),np=('Notification' in window)?No
   ${u?`<div class="card"><h2>Bảo mật</h2><div class="opt"><span>Số điện thoại<small>${esc(showPh(u.ph))}</small></span><button class="btn2" data-p="chgph">Đổi số</button></div>
    <h3>Thiết bị đang đăng nhập</h3>${(u.devices||[]).map(d=>`<div class="opt"><span>${esc(d.n)}${d.id===DEV?' <span class="pill ok">Máy này</span>':''}<small>Lần cuối ${when(d.t)}</small></span>${d.id!==DEV?`<button class="btn2" data-rmdev="${esc(d.id)}">Đăng xuất</button>`:''}</div>`).join('')}
    ${(u.devices||[]).length>1?'<button class="btn2" data-p="rmdevs" style="width:100%;margin-top:8px">Đăng xuất khỏi mọi thiết bị khác</button>':''}</div>`:''}
+  ${u?`<div class="card"><h2>Dữ liệu của bạn</h2><p class="mute" style="font-size:13px;margin:0 0 8px">Tải về hồ sơ, đơn hàng và yêu cầu hỗ trợ ở dạng tệp JSON. Xoá tài khoản thì đơn cũ chỉ còn quận, thành phố và số tiền để đối soát.</p>
+   <div class="g3"><button class="btn2" data-p="myexport">Tải dữ liệu của tôi</button><button class="btnx" data-p="delacc">Xoá tài khoản</button></div></div>`:''}
   <div class="card"><h2>Chạy thử</h2>${swr('sim','Tài xế mô phỏng','Đơn tự chuyển bước sau vài giây. Tắt để nhận đơn bằng app tài xế trên cùng trình duyệt.')}
    <div class="g3" style="margin-top:8px"><a class="btn2" href="driver.html" style="display:grid;place-items:center;text-decoration:none">Mở app tài xế</a></div></div>
   <div class="card"><h2>Ứng dụng</h2><div class="row"><span class="mute">Phiên bản</span><span>${VC.VERSION}</span></div>
@@ -1696,6 +1698,8 @@ $('vSub').addEventListener('click',async e=>{
   else if(p==='share'){const txt=`Dùng mã ${u.ref} khi đăng ký app NVC giao hàng để nhận mã giảm 20.000 đ cho đơn đầu tiên.`;
     try{if(navigator.share){await navigator.share({title:'NVC giao hàng',text:txt,url:location.href.split('#')[0]});return}}catch(er){if(er.name==='AbortError')return}
     try{await navigator.clipboard.writeText(txt);toast('Đã sao chép lời mời')}catch(er){toast(txt,5000)}}
+  else if(p==='delacc')delAccount();
+  else if(p==='myexport'){const d=VC.userExport(u.ph);dlFile(`nvc-du-lieu-${VC.dKey(Date.now())}.json`,JSON.stringify(d,null,2),'application/json');toast('Đã tải dữ liệu của bạn')}
   else if(p==='notitest'){VC.sysNotify('NVC: thử thông báo','Thông báo trên máy đã hoạt động.','index.html',true);toast('Đã gửi thông báo thử')}
   else if(p==='notiperm'){const r=await Notification.requestPermission();rePg();if(r==='granted')toast('Đã bật thông báo')}
   else if(p==='locperm')locate(true);
@@ -1744,14 +1748,17 @@ function changePhone(){
         closeSheet(true);refreshAll();rePg();toast('Đã đổi sang số '+showPh(n))},()=>changePhone())}});
 }
 function delAccount(){
-  orders=VC.orders();const u=me();
-  sheet(`<h2 id="shT">Xoá tài khoản?</h2><p class="mute">Hồ sơ, địa chỉ, Ví NVC (còn ${fmt(u.pays.wallet||0)}), mã ưu đãi và điểm thưởng bị xoá vĩnh viễn, không khôi phục được. Hoá đơn của các đơn đã giao vẫn được lưu theo quy định kế toán, không gắn với tên bạn.</p>
-   ${myOrders().some(o=>{const s=stage(o);return s>=-1&&s<4})?'<div class="note" style="color:var(--bad)">Bạn còn đơn đang giao. Chờ đơn xong hoặc huỷ đơn trước khi xoá.</div>':`
-   <label for="daT">Gõ chữ XOA để xác nhận</label><input id="daT" autocomplete="off"><div class="g3" style="margin-top:12px"><button class="btn2" id="daN">Giữ tài khoản</button><button class="btnx" id="daY">Xoá vĩnh viễn</button></div>`}`,r=>{
-    if(!r.querySelector('#daY'))return;r.querySelector('#daN').onclick=()=>closeSheet();
-    r.querySelector('#daY').onclick=()=>{if(r.querySelector('#daT').value.trim().toUpperCase().replace('Á','A')!=='XOA'){toast('Gõ XOA để xác nhận');return}
-      const os=VC.orders();os.forEach(o=>{if(o.uid===u.ph){o.uid='deleted';o.sn='(đã xoá)';o.sp='';o.pics=[]}});saveOrders(os);orders=os;
-      delUser(u.ph);localStorage.removeItem(K.sess);closeSheet(true);refreshAll();show('vMe');toast('Đã xoá tài khoản')}});
+  const u=me();if(!u)return;const why=VC.userDelBlock(u.ph);
+  sheet(`<h2 id="shT">Xoá tài khoản?</h2><p class="mute">Hồ sơ, địa chỉ, mã ưu đãi và điểm thưởng bị xoá vĩnh viễn, không khôi phục được. Đơn cũ chỉ còn quận, thành phố và số tiền để đối soát kế toán, không gắn với tên hay số điện thoại của bạn.</p>
+   ${why?`<div class="note" id="daWhy" role="alert" style="color:var(--bad)">${esc(why)}</div><button class="btn2" id="daN" style="width:100%;margin-top:12px">Đóng</button>`:`
+   <button class="link" id="daX" style="margin:0 0 6px">Tải dữ liệu của tôi trước khi xoá</button>
+   <label for="daT">Gõ chữ XOÁ để xác nhận</label><input id="daT" autocomplete="off"><div class="g3" style="margin-top:12px"><button class="btn2" id="daN">Giữ tài khoản</button><button class="btnx" id="daY">Xoá vĩnh viễn</button></div>`}`,r=>{
+    r.querySelector('#daN').onclick=()=>closeSheet();const x=r.querySelector('#daX');
+    if(x)x.onclick=()=>{dlFile(`nvc-du-lieu-${VC.dKey(Date.now())}.json`,JSON.stringify(VC.userExport(u.ph),null,2),'application/json');toast('Đã tải dữ liệu của bạn')};
+    if(!r.querySelector('#daY'))return;
+    r.querySelector('#daY').onclick=()=>{if(r.querySelector('#daT').value.trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')!=='XOA'){toast('Gõ XOÁ để xác nhận');return}
+      const e=VC.userDelete(u.ph);if(e){toast(e,4000);return}
+      orders=VC.orders();localStorage.removeItem(K.sess);closeSheet(true);refreshAll();show('vMe');toast('Đã xoá tài khoản')}});
 }
 // Vị trí: chọn địa điểm mẫu gần nhất (bản thật dùng bản đồ và tìm địa chỉ)
 function locate(onlyCheck){
@@ -1891,9 +1898,9 @@ $('myLoc').addEventListener('click',()=>locate(false));
 function mpSheet(){const F=[['from','Điểm đi (lấy hàng, đón)'],['to',st.stops.length?'Điểm đến 1':'Điểm đến'],...st.stops.map((_,i)=>['s'+i,'Điểm đến '+(i+2)])];let f='from',pt=null;
   const val=id=>(($(id)||{}).value||'').trim(),start=id=>{const p=place(val(id))||place(val('from'))||place(val('to'));return p?[p.lat,p.lng]:[10.7769,106.7009]};
   sheet(`<h2>Chọn điểm trên bản đồ</h2><label for="mpF">Ghim cho</label><select id="mpF">${F.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select><div id="mpM" style="margin-top:8px"></div>
-   <p class="mute" id="mpT" style="font-size:13px;margin:6px 0 0">Chạm vào bản đồ để ghim. Kéo để di chuyển, nút + / − để phóng to.</p><button class="btn1" id="mpOk" style="margin-top:10px" disabled>Dùng vị trí này</button>`,r=>{
+   <p class="mute" id="mpT" role="status" style="font-size:13px;margin:6px 0 0">Chạm vào bản đồ để ghim. Kéo để di chuyển, nút + / − để phóng to.</p><button class="btn1" id="mpOk" style="margin-top:10px" disabled>Dùng vị trí này</button>`,r=>{
     const ok=r.querySelector('#mpOk'),show=()=>{pt=null;ok.disabled=true;r.querySelector('#mpT').textContent='Chạm vào bản đồ để ghim. Kéo để di chuyển, nút + / − để phóng to.';
-      VC.mapPick(r.querySelector('#mpM'),start(f),p=>{pt=p;ok.disabled=false;r.querySelector('#mpT').textContent=`Đã ghim ${p[0].toFixed(5)}, ${p[1].toFixed(5)}`})};
+      VC.need('vc-map.js').then(()=>VC.mapPick(r.querySelector('#mpM'),start(f),p=>{pt=p;ok.disabled=false;r.querySelector('#mpT').textContent=`Đã ghim ${p[0].toFixed(5)}, ${p[1].toFixed(5)}`})).catch(()=>{r.querySelector('#mpT').textContent='Không tải được bản đồ. Kiểm tra mạng rồi thử lại.'})};
     r.querySelector('#mpF').onchange=e=>{f=e.target.value;show()};show();
     ok.onclick=()=>{const el=$(f);if(!pt||!el)return;const cur=val(f),txt=!cur||/^📍 /.test(cur)?`📍 ${pt[0].toFixed(5)}, ${pt[1].toFixed(5)}`:cur;
       PINS[txt.toLowerCase()]={lat:pt[0],lng:pt[1]};el.value=txt;if(f[0]==='s')st.stops[+f.slice(1)]=txt;el.dispatchEvent(new Event('input',{bubbles:true}));closeSheet();toast('Đã ghim vị trí')}})}
@@ -1927,7 +1934,7 @@ $('rate').addEventListener('input',e=>{if(e.target.id==='rateMsg')rs.msg=e.targe
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
 
 // ====== Ngôn ngữ: tiếng Anh dùng chung en.js ======
-VC.loadEn();
+VC.loadEn('en-c.js');
 
 // ====== Khởi động ======
 $('from').value='Chợ Bến Thành, Quận 1';$('to').value='Landmark 81, Bình Thạnh';$('what').value='Tài liệu';

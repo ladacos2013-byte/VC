@@ -581,7 +581,9 @@ function mapSvg(P,o){o=o||{};const W=o.w||640,H=o.h||300,pts=(P||[]).filter(x=>x
   for(let tx=Math.floor(ox/256);tx*256<ox+W;tx++)for(let ty=Math.floor(oy/256);ty*256<oy+H;ty++)if(ty>=0&&ty<n)t+=`<image href="https://tile.openstreetmap.org/${z}/${((tx%n)+n)%n}/${ty}.png" x="${Math.round(tx*256-ox)}" y="${Math.round(ty*256-oy)}" width="256" height="256"/>`;
   const ln=L.length>1?`<polyline points="${L.map(p=>px(p).join(',')).join(' ')}" fill="none" stroke="#0b5cad" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="${o.dash?'8 6':'none'}" opacity=".85"/>`:'';
   const mk=pts.map(x=>{const [c,s]=MK[x.k]||MK.f,[a,b]=px(x.p),r=x.k==='d'?14:11;return `<g class="mk mk-${x.k||'f'}" transform="translate(${a} ${b})"><title>${esc(x.title||'')}</title><circle r="${r}" fill="${c}" stroke="#fff" stroke-width="3"/><text y="${x.k==='d'?5:4}" text-anchor="middle" font-size="${x.k==='d'?14:12}" font-weight="700" fill="#fff">${esc(x.t||s)}</text></g>`}).join('');
-  return `<svg class="map" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label||'Bản đồ')}" style="width:100%;height:auto;display:block;border-radius:12px"><rect width="${W}" height="${H}" fill="#e6edf2"/>${t}${ln}${mk}<text x="${W-6}" y="${H-6}" text-anchor="end" font-size="11" fill="#222" stroke="#fff" stroke-width="3" paint-order="stroke">© OpenStreetMap</text></svg>`}
+  // Danh sách điểm bằng chữ ngay sau bản đồ cho trình đọc màn hình (ẩn trên màn hình)
+  const li=pts.filter(x=>x.title).map(x=>`<li>${esc(x.title)}</li>`).join('');
+  return `<svg class="map" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label||'Bản đồ')}" style="width:100%;height:auto;display:block;border-radius:12px"><rect width="${W}" height="${H}" fill="#e6edf2"/>${t}${ln}${mk}<text x="${W-6}" y="${H-6}" text-anchor="end" font-size="11" fill="#222" stroke="#fff" stroke-width="3" paint-order="stroke">© OpenStreetMap</text></svg>${li?`<ul class="mapL" aria-label="${esc((o.label||'Bản đồ')+': các điểm')}" style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">${li}</ul>`:''}`}
 // Vị trí ước tính của tài xế (bản chạy thử chưa có GPS thật): đang tới điểm lấy thì đi dần từ chỗ cách khoảng 2 km; đang giao thì đi dần theo tuyến tới giờ dự kiến
 function along(P,f){let k=pathKm(P)*Math.max(0,Math.min(1,f));for(let i=1;i<P.length;i++){const d=hav(P[i-1],P[i]);if(k<=d||i===P.length-1){const r=d?Math.min(1,k/d):1;return [P[i-1][0]+(P[i][0]-P[i-1][0])*r,P[i-1][1]+(P[i][1]-P[i-1][1])*r]}k-=d}return P[0]}
 function livePos(o,now){if(!geoOk(o))return null;now=now||Date.now();const s=stage(o),G=o.gp,T=o.ts||[];if(s===4)return G[G.length-1];if(s<1)return null;
@@ -618,6 +620,34 @@ function claimSweep(now){now=now||Date.now();const N=EX.boiThuong.tuDong;if(!(N>
   ids.forEach(id=>{if(!claimUpd(id,c=>{if(c.st!=='Cần bổ sung')return false;c.st='Đã đóng';c.done=now;c.reply=`Khách chưa bổ sung thông tin sau ${N} ngày`}))return;
     const o=orders().find(x=>x.id===id);if(o&&o.uid)updUser(o.uid,u=>{u.inbox=[{t:now,ti:`Đã đóng yêu cầu bồi thường đơn ${id}`,b:`NVC chưa nhận được thông tin bổ sung sau ${N} ngày nên đã đóng yêu cầu. Cần xem lại, bạn nhắn Hỗ trợ trong app.`,rd:false},...(u.inbox||[])]})});
   return ids}
+// ---- Quyền riêng tư: tải dữ liệu của tôi; xoá tài khoản = xoá hồ sơ, ẩn thông tin cá nhân trong đơn cũ (tên, SĐT, địa chỉ chi tiết,
+// tin nhắn, ảnh), chỉ giữ quận/thành phố và số tiền để báo cáo, đối soát, thuế. Ghi nhật ký quản trị (SĐT che bớt).
+const areaOf=a=>{const p=String(a||'').split(',').map(s=>s.trim()).filter(Boolean);return p.length>1?p[p.length-1]:'(đã ẩn)'};
+const maskPh=p=>{const s=String(p||'').replace(/\D/g,'');return s.length>6?s.slice(0,3)+'****'+s.slice(-3):s?'***':''};
+function userExport(ph){const u=load(K.users,{})[ph];if(!u)return null;return {app:'NVC',xuatLuc:new Date().toISOString(),taiKhoan:u,donHang:orders().filter(o=>o.uid===ph),hoTro:tickets().filter(t=>t.uid===ph)}}
+function userDelBlock(ph){const u=load(K.users,{})[ph],O=orders().filter(o=>o.uid===ph);if(!u)return 'Không tìm thấy tài khoản.';
+  if(O.some(o=>!o.cancel&&stage(o)>=-1&&stage(o)<4))return 'Còn đơn chưa xong. Đợi giao xong hoặc huỷ đơn rồi xoá tài khoản.';
+  if((u.pays&&u.pays.wallet||0)>0)return `Ví NVC còn ${fmt(u.pays.wallet)}. Dùng hết hoặc nhắn Hỗ trợ để rút trước khi xoá.`;
+  if(u.biz&&u.biz.st==='ok'&&bizDue(ph).amt>0)return 'Doanh nghiệp còn công nợ chưa thanh toán.';
+  if(O.some(o=>o.claim&&CLAIM_OPEN.includes(o.claim.st)))return 'Còn yêu cầu bồi thường đang xử lý.';return ''}
+const HID='(đã ẩn)';
+function userDelete(ph){const why=userDelBlock(ph);if(why)return why;const U=load(K.users,{}),tag='del_'+Date.now().toString(36),now=Date.now();let n=0;
+  saveOrders(orders().map(o=>{if(o.uid!==ph)return o;n++;return {...o,uid:tag,sn:'Khách đã xoá tài khoản',sp:'',rn:'',rp:'',from:areaOf(o.from),to:areaOf(o.to),drops:(o.drops||[]).map(areaOf),
+    rcv:(o.rcv||[]).map(()=>({n:HID,p:''})),chat:[],pics:[],pp:null,dp:null,note:'',gp:null,geo:null,biz:o.biz?tag:o.biz,
+    vat:o.vat?{...o.vat,name:HID,mst:'',email:'',addr:''}:o.vat,rate:o.rate?{...o.rate,msg:''}:o.rate,
+    claim:o.claim?{...o.claim,why:HID,pic:null,add:(o.claim.add||[]).map(a=>({...a,x:HID,pic:null})),ap:o.claim.ap?{...o.claim.ap,x:HID}:o.claim.ap}:o.claim,delT:now}}));
+  saveTickets(tickets().map(t=>t.uid!==ph?t:{...t,uid:tag,text:HID,pic:null}));delete U[ph];save(K.users,U);if(load(K.sess,null)===ph)save(K.sess,null);
+  audit('Khách xoá tài khoản',maskPh(ph),'',`${n} đơn đã ẩn thông tin cá nhân`);return ''}
+// Tài xế: tải dữ liệu; yêu cầu xoá (d.delReq) để NVC xử lý vì còn đối soát và thuế; NVC xoá thì ẩn tên, SĐT, biển số, giấy tờ
+function drvExport(id){const d=drivers().find(x=>x.id===id);if(!d)return null;return {app:'NVC',xuatLuc:new Date().toISOString(),taiXe:d,
+  chuyen:orders().filter(o=>o.drv&&o.drv[3]===id).map(o=>({id:o.id,t:o.t,trangThai:stage(o),tu:o.from,den:o.drops||[o.to],km:o.km,thuNhap:money(o).inc}))}}
+function drvDelBlock(id){const d=drivers().find(x=>x.id===id);if(!d)return 'Không tìm thấy tài xế.';
+  if(orders().some(o=>o.dId===id&&!o.cancel&&stage(o)>=0&&stage(o)<4))return 'Tài xế còn chuyến đang chạy.';
+  const L=ledger(id);if(L&&Math.round(L.bal||0)!==0)return `Còn ${fmt(Math.abs(L.bal))} chưa đối soát với tài xế.`;return ''}
+function drvDelete(id,who){const why=drvDelBlock(id);if(why)return why;const A=drivers(),d=A.find(x=>x.id===id),ph=d.ph,now=Date.now();
+  Object.assign(d,{n:'Tài xế đã xoá',ph:'',plate:'',docs:{},docReq:{},mst:'',mstSt:'',avatar:null,pic:null,on:false,lock:true,del:now,delReq:null});saveDrivers(A);
+  saveOrders(orders().map(o=>o.drv&&o.drv[3]===id?{...o,drv:['Tài xế đã xoá','','',id],chat:[]}:o));
+  audit('Xoá tài khoản tài xế',`${id} · ${maskPh(ph)}`,'',who||'Theo yêu cầu của tài xế');return ''}
 // ---- Thu nhập tháng của tài xế và thuế tạm tính (› thue). Thưởng tuần tính vào tháng có ngày đầu tuần.
 // Doanh thu năm (tính đến hết tháng) vượt nguongNam: tạm tính GTGT gtgtPhanTram% + TNCN tncnPhanTram%; tháng đầu vượt ngưỡng tính trên cả phần từ đầu năm.
 const monthKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
@@ -667,28 +697,7 @@ function printDoc(fn,...a){const w=open('','_blank');if(!w){toast('Trình duyệ
   return Promise.all([need('vc-print.js'),en?need('en-p.js'):0]).then(()=>{let h=window.VC[fn](...a);if(en)h=h.replace('<html lang="vi">','<html lang="en">');
     w.location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));if(en)enDoc(w);return w}).catch(()=>{try{w.close()}catch(e){}toast('Không tải được trang in. Kiểm tra mạng rồi thử lại.');return null})}
 function enDoc(w,n){n=n||0;try{const D=w.document;if(w.location.protocol==='blob:'&&D.readyState==='complete'&&D.body){VCEN.tr(D.body);const t=VCEN.t(D.title);if(t)D.title=t;D.body.dataset.en='1';return}}catch(e){}if(n<200)setTimeout(()=>enDoc(w,n+1),50)}
-// Bản đồ chọn điểm: kéo để di chuyển, nút +/− (hoặc phím +/−, mũi tên) để phóng to/thu nhỏ, chạm (hoặc Enter) để ghim. el: thẻ chứa; c: [lat,lng]; cb([lat,lng]) mỗi lần ghim
-function mapPick(el,c,cb,z0){let z=z0||15,C=[c[0],c[1]],pin=[c[0],c[1]];const W=640,H=360,R=p=>Math.round(p*1e5)/1e5;
-  const X=lng=>(lng+180)/360*256*2**z,Y=lat=>{const s=Math.sin(lat*Math.PI/180);return (0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*256*2**z};
-  const LNG=x=>x/(256*2**z)*360-180,LAT=y=>{const n=Math.PI-2*Math.PI*y/(256*2**z);return 180/Math.PI*Math.atan(Math.sinh(n))};
-  el.innerHTML=`<div style="position:relative"><svg class="map mpk" viewBox="0 0 ${W} ${H}" role="application" tabindex="0" aria-label="Bản đồ chọn điểm. Chạm để ghim; mũi tên để di chuyển, Enter để ghim giữa bản đồ" style="width:100%;height:auto;display:block;border-radius:12px;touch-action:none;cursor:crosshair"><rect width="${W}" height="${H}" fill="#e6edf2"/><g class="tl"></g><g class="pn"><path d="M0 0 L-10 -20 A12 12 0 1 1 10 -20 Z" fill="#c2410c" stroke="#fff" stroke-width="2.5"/><circle cy="-26" r="4.5" fill="#fff"/></g><path d="M${W/2-8} ${H/2}h16M${W/2} ${H/2-8}v16" stroke="#0b5cad" stroke-width="2" opacity=".6"/><text x="${W-6}" y="${H-6}" text-anchor="end" font-size="11" fill="#222" stroke="#fff" stroke-width="3" paint-order="stroke">© OpenStreetMap</text></svg>
-    <div style="position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px"><button type="button" class="mpz" data-z="1" aria-label="Phóng to" style="width:40px;height:40px;font-size:22px;border-radius:10px;border:1px solid #ccd;background:#fff">+</button><button type="button" class="mpz" data-z="-1" aria-label="Thu nhỏ" style="width:40px;height:40px;font-size:22px;border-radius:10px;border:1px solid #ccd;background:#fff">−</button></div></div>`;
-  const sv=el.querySelector('svg'),tl=sv.querySelector('.tl'),pn=sv.querySelector('.pn');
-  const paint=()=>{const n=2**z,ox=X(C[1])-W/2,oy=Y(C[0])-H/2;let t='';
-    for(let tx=Math.floor(ox/256);tx*256<ox+W;tx++)for(let ty=Math.floor(oy/256);ty*256<oy+H;ty++)if(ty>=0&&ty<n)t+=`<image href="https://tile.openstreetmap.org/${z}/${((tx%n)+n)%n}/${ty}.png" x="${Math.round(tx*256-ox)}" y="${Math.round(ty*256-oy)}" width="256" height="256"/>`;
-    tl.innerHTML=t;pn.setAttribute('transform',`translate(${Math.round((X(pin[1])-ox)*10)/10} ${Math.round((Y(pin[0])-oy)*10)/10})`)};
-  const setPin=p=>{pin=[R(p[0]),R(p[1])];paint();cb&&cb(pin.slice())};
-  const at=(cx,cy)=>{const r=sv.getBoundingClientRect(),k=W/r.width;return [LAT(Y(C[0])-H/2+(cy-r.top)*k),LNG(X(C[1])-W/2+(cx-r.left)*k)]};
-  const pan=(dx,dy)=>{C=[LAT(Y(C[0])+dy),LNG(X(C[1])+dx)];paint()},zoom=d=>{z=Math.max(5,Math.min(18,z+d));paint()};
-  let d0=null;
-  sv.addEventListener('pointerdown',e=>{d0={x:e.clientX,y:e.clientY,C:C.slice(),m:false};try{sv.setPointerCapture(e.pointerId)}catch(_){}});
-  sv.addEventListener('pointermove',e=>{if(!d0)return;const k=W/sv.getBoundingClientRect().width,dx=(e.clientX-d0.x)*k,dy=(e.clientY-d0.y)*k;if(Math.abs(dx)+Math.abs(dy)>8)d0.m=true;
-    if(d0.m){C=d0.C.slice();pan(-dx,-dy)}});
-  sv.addEventListener('pointerup',e=>{if(d0&&!d0.m)setPin(at(e.clientX,e.clientY));d0=null});
-  sv.addEventListener('keydown',e=>{const s=60,K={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,-s],ArrowDown:[0,s]}[e.key];
-    if(K){e.preventDefault();pan(...K)}else if(e.key==='+'||e.key==='='){e.preventDefault();zoom(1)}else if(e.key==='-'){e.preventDefault();zoom(-1)}else if(e.key==='Enter'||e.key===' '){e.preventDefault();setPin(C)}});
-  el.querySelectorAll('.mpz').forEach(b=>b.onclick=()=>zoom(+b.dataset.z));
-  paint();return {get:()=>pin.slice(),center:()=>C.slice(),set:p=>{C=[p[0],p[1]];setPin(p)}}}
+// Bản đồ chọn điểm (VC.mapPick) nằm ở vc-map.js, chỉ tải khi khách mở "Chọn điểm trên bản đồ"
 
 // Khiếu nại, hỗ trợ
 const tickets=()=>load(K.tickets,[]);
@@ -736,6 +745,6 @@ function devName(){const u=navigator.userAgent;
   const br=/Edg\//.test(u)?'Edge':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'Trình duyệt';
   return os+' · '+br}
 
-return {SH_DAYS,shBlocks,shPeak,dKey,shT,shTrips,shState,shBonus,shReg,demand,blockDemand,coverage,CR_TAGS,custScore,custRate,custRateOpen,AUD,audit,auditLog,auditCsv,tour,RET_CODES,retainSweep,retainStats,hav,geoOk,seqOf,stopDone,routeKm,routeOpt,setSeq,stopEta,routeLink,enOn,loadEn,pathKm,newId,bizDueAt,bizDue,bizLock,bizRemind,LOT_ST,lotSt,lotStats,lotCsv,RECUR_F,DOW_VI,recurTxt,recurNext,recurTpl,recurSweep,recurUpcoming,drvPos,freeNear,dispatchBoard,assignDrv,drvActive,drvStops,stopsLink,alongOffers,qrOrderId,need,printDoc,mapPick,periodMonths,periodName,drvPeriod,taxNear,mstOk,workDays,claimAge,claimLate,claimSweep,mapSvg,along,livePos,orderMap,claimAsk,claimAdd,claimExplain,claimCanAppeal,claimAppeal,claimStats,CLAIM_OPEN,monthKey,monthRange,monthPrev,drvMonth,drvTax,MONTH_ROWS,taxCsv,quietNow,sysNotify,openHtml,drvLog,qLocked,qScore,blkOf,repCust,repN,claimCap,claimOpen,claimDone,memOn,memDisc,memBuy,memSweep,offRanges,offOf,offDisc,refSweep,DOCS,DOC_WARN,docState,docBlocked,docTxt,docReq,docOk,sosAdd,sosDone,rideNeed,rideLate,bizOf,mKey,bizOrders,bizMonths,bizCsv,STORE_MAX,ARCH,storeUse,archive,archiveOld,EX,setEx,exCfg,holidays,surOf,waitFee,waitClose,waitRate,bonusFor,bonusNext,pickCancel,pkKeepShare,areasOf,areaHit,weekOf,weekTxt,weekStmt,stmtCsv,pickRfd,tripsWith,pickDiscFor,pickHoldMin,drvReviews,pickRefund,pickClash,setPick,pickCfg,pickRv,pickHiTxt,pickCut,pickPaid,pickShare,repeatN,PICK_WHY,pickAgain,PICK_FEE0,PICK_LINE,pickMiss,pickSweep,get PICK_KM(){return PK.tuKm},get PICK_MIN(){return PK.giuPhut},PICK_SORT,drvProfile,pickList,wantLeft,canSee,RSTEPS,isRide,RIDE_VEH,VEHN,canTake,LATE_MIN,LATE_GIFT,doneAt,etaNote,etaBig,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
+return {SH_DAYS,shBlocks,shPeak,dKey,shT,shTrips,shState,shBonus,shReg,demand,blockDemand,coverage,CR_TAGS,custScore,custRate,custRateOpen,AUD,audit,auditLog,auditCsv,tour,RET_CODES,retainSweep,retainStats,hav,geoOk,seqOf,stopDone,routeKm,routeOpt,setSeq,stopEta,routeLink,enOn,loadEn,pathKm,newId,bizDueAt,bizDue,bizLock,bizRemind,LOT_ST,lotSt,lotStats,lotCsv,RECUR_F,DOW_VI,recurTxt,recurNext,recurTpl,recurSweep,recurUpcoming,drvPos,freeNear,dispatchBoard,assignDrv,drvActive,drvStops,stopsLink,alongOffers,qrOrderId,need,printDoc,userExport,userDelBlock,userDelete,drvExport,drvDelBlock,drvDelete,maskPh,periodMonths,periodName,drvPeriod,taxNear,mstOk,workDays,claimAge,claimLate,claimSweep,mapSvg,along,livePos,orderMap,claimAsk,claimAdd,claimExplain,claimCanAppeal,claimAppeal,claimStats,CLAIM_OPEN,monthKey,monthRange,monthPrev,drvMonth,drvTax,MONTH_ROWS,taxCsv,quietNow,sysNotify,openHtml,drvLog,qLocked,qScore,blkOf,repCust,repN,claimCap,claimOpen,claimDone,memOn,memDisc,memBuy,memSweep,offRanges,offOf,offDisc,refSweep,DOCS,DOC_WARN,docState,docBlocked,docTxt,docReq,docOk,sosAdd,sosDone,rideNeed,rideLate,bizOf,mKey,bizOrders,bizMonths,bizCsv,STORE_MAX,ARCH,storeUse,archive,archiveOld,EX,setEx,exCfg,holidays,surOf,waitFee,waitClose,waitRate,bonusFor,bonusNext,pickCancel,pkKeepShare,areasOf,areaHit,weekOf,weekTxt,weekStmt,stmtCsv,pickRfd,tripsWith,pickDiscFor,pickHoldMin,drvReviews,pickRefund,pickClash,setPick,pickCfg,pickRv,pickHiTxt,pickCut,pickPaid,pickShare,repeatN,PICK_WHY,pickAgain,PICK_FEE0,PICK_LINE,pickMiss,pickSweep,get PICK_KM(){return PK.tuKm},get PICK_MIN(){return PK.giuPhut},PICK_SORT,drvProfile,pickList,wantLeft,canSee,RSTEPS,isRide,RIDE_VEH,VEHN,canTake,LATE_MIN,LATE_GIFT,doneAt,etaNote,etaBig,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
   drivers,saveDrivers,drvStats,earn,retFeeOf,delivered,codBack,CASH_PAY,isCash,money,drvDone,ledger,addSettle,setSettle,CTY0,qrPay,promos,savePromos,findPromo,promoDisc,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
 })();
