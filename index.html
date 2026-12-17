@@ -29,7 +29,7 @@ header .top{display:flex;justify-content:space-between;align-items:center;gap:10
 header .tl{display:flex;align-items:center;gap:8px}
 .logo{font-weight:800;font-size:26px;letter-spacing:-.5px;display:flex;align-items:center;gap:8px}
 .logo b{background:#fff;color:#0078d4;border-radius:10px;padding:0 8px}
-.logo b{flex:none}.logo .tag{font-size:16px;font-weight:700;letter-spacing:0;line-height:1.25;max-width:230px}
+.logo b{flex:none;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}.logo .tag{font-size:16px;font-weight:700;letter-spacing:0;line-height:1.25;max-width:230px}
 header h1{font-size:30px;line-height:1.1;margin:18px 0 0;font-weight:700;max-width:11ch;position:relative;z-index:1}
 header svg.road{position:absolute;right:-10px;bottom:40px;width:170px;opacity:.95}
 .hbtn{background:rgb(255 255 255/.16);border:0;color:#fff;border-radius:12px;width:44px;height:44px;display:grid;place-items:center;position:relative;flex:none}
@@ -1649,6 +1649,8 @@ if(settings().lang==='en'){
 // ====== Khởi động ======
 $('from').value='Chợ Bến Thành, Quận 1';$('to').value='Landmark 81, Bình Thạnh';$('what').value='Tài liệu';
 applyCfg();rqRender();setSvc(st.svc);refreshAll();watch();
+// Lối vào kín cho quản trị viên: chạm 5 lần liên tiếp vào chữ VC ở đầu trang (mỗi lần cách nhau dưới 1,5 giây)
+{let n=0,t=0;document.querySelector('header .logo b')?.addEventListener('click',()=>{const now=Date.now();n=now-t<1500?n+1:1;t=now;if(n>=5){n=0;location.href='admin.html'}})}
 $('rqv').addEventListener('click',e=>{const b=e.target.closest('[data-rv]');if(!b)return;setSvc('ride');const id=b.dataset.rv,v=VEHR.find(x=>x.id===id);
   if(v&&!rideFit(v))st.pax=Math.min(st.pax,v.cap);st.veh=id;st.auto=false;render();$('addrCard').scrollIntoView({block:'start',behavior:'smooth'})});
 fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.xe){CFG=j;const v=$('bv').value;applyCfg();rqRender();$('bv').value=v;stopsRender();render()}}).catch(()=>{});
