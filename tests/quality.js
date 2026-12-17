@@ -17,7 +17,8 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
   for(const [f,kb] of Object.entries(BUDGET.kb)){const n=fs.statSync(path.join(ROOT,f)).size/1024;ok(n<=kb,`${f}: ${Math.round(n)} KB (ngân sách ${kb} KB)`)}
 
   const b=await chromium.launch(),ERR=[];
-  const open=async(f,setup)=>{const ctx=await b.newContext({viewport:{width:390,height:844}}),p=await ctx.newPage();p.on('pageerror',e=>ERR.push(f+': '+e.message));
+  const open=async(f,setup,tour)=>{const ctx=await b.newContext({viewport:{width:390,height:844}});
+    if(!tour)await ctx.addInitScript(()=>{try{localStorage.vc_tour_c=localStorage.vc_tour_c||'1';localStorage.vc_tour_d=localStorage.vc_tour_d||'1'}catch(e){}});const p=await ctx.newPage();p.on('pageerror',e=>ERR.push(f+': '+e.message));
     const t0=Date.now();await p.goto(U+f,{waitUntil:'load'});const load=Date.now()-t0;
     const dom=await p.evaluate(()=>{const n=performance.getEntriesByType('navigation')[0];return n?Math.round(n.domContentLoadedEventEnd):0});
     await p.waitForTimeout(1200);if(setup){await setup(p);await p.waitForTimeout(800)}return {p,load,dom}};
@@ -39,8 +40,14 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
       if(await p.locator('#pw2').count()){await p.fill('#pw','matkhau1');await p.fill('#pw2','matkhau1');await p.fill('#ra','abc');await p.fill('#rpin','123456');await p.fill('#rph','0912345678');await p.fill('#rem','a@b.vn');await p.click('#pgo')}
       await p.waitForTimeout(1500)}],
     ['trang theo dõi đơn','track.html?id=VC1&d=0'],
+    ['app khách: hướng dẫn lần đầu','index.html',async p=>{await p.waitForSelector('#tour [role=dialog]')},1],
+    ['app tài xế: hướng dẫn lần đầu','driver.html',async p=>{for(let i=0;i<3&&!(await p.locator('#demoOtp').count());i++){await p.fill('#ph','0901000001');await p.click('#go');await p.waitForTimeout(600)}await p.fill('#otp',await p.textContent('#demoOtp'));await p.waitForSelector('#tour [role=dialog]')},1],
+    ['app tài xế: tab Tiền (ca trực)','driver.html',async p=>{for(let i=0;i<3&&!(await p.locator('#demoOtp').count());i++){await p.fill('#ph','0901000001');await p.click('#go');await p.waitForTimeout(600)}await p.fill('#otp',await p.textContent('#demoOtp'));await p.waitForSelector('nav:not(.hide)');await p.click('[data-t="earn"]');await p.waitForSelector('#shift')}],
+    ['quản trị: nhật ký','admin.html',async p=>{await p.setViewportSize({width:1280,height:900});
+      if(await p.locator('#pw2').count()){await p.fill('#pw','matkhau1');await p.fill('#pw2','matkhau1');await p.fill('#ra','abc');await p.fill('#rpin','123456');await p.fill('#rph','0912345678');await p.fill('#rem','a@b.vn');await p.click('#pgo')}
+      await p.waitForSelector('#tabs:not(.hide)');await p.evaluate(()=>{VC.audit('Khoá tài xế','Khoa (D10)','Đang hoạt động','Đã khoá')});await p.click('[data-tab="log"]');await p.waitForSelector('#lgT')}],
   ];
-  for(const [name,f,setup] of pages){const {p,load,dom}=await open(f,setup);
+  for(const [name,f,setup,tour] of pages){const {p,load,dom}=await open(f,setup,tour);
     ok(dom<=BUDGET.domMs,`${name}: sẵn sàng sau ${dom} ms (ngân sách ${BUDGET.domMs} ms)`);
     ok(load<=BUDGET.loadMs,`${name}: tải xong sau ${load} ms (ngân sách ${BUDGET.loadMs} ms)`);
     await axe(p,name);await p.context().close()}
