@@ -27,8 +27,8 @@ header{background:var(--brand);color:#fff;padding:14px 16px 18px}
 header .who{margin-top:10px;color:#cfe0f0;font-size:14px}
 main{padding:14px 16px 100px}
 .card{background:var(--card);border-radius:18px;padding:16px;box-shadow:0 6px 24px rgb(11 16 36/.08);margin-bottom:14px}
-.card h2{font-size:18px;margin:0 0 8px}
-label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px;font-weight:500}
+.card h2{font-size:20px;font-weight:800;margin:0 0 10px}
+label{display:block;font-size:15px;color:var(--ink);margin:10px 0 4px;font-weight:600}
 input,textarea{width:100%;font-size:16px;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);min-height:48px}
 input:focus{border-color:var(--blue);outline:none}
 .btn1{background:var(--blue);color:#fff;border:0;border-radius:14px;min-height:54px;padding:0 16px;font-weight:800;width:100%;font-size:17px}
@@ -42,23 +42,30 @@ input:focus{border-color:var(--blue);outline:none}
 .pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--brand2);color:var(--acc)}
 .pill.warn{background:light-dark(#fff1e0,#3d2a12);color:light-dark(#a14d00,#ffb870)}.pill.bad{background:light-dark(#fde8e6,#45201c);color:var(--bad)}
 .err{color:var(--bad);font-size:14px;margin-top:6px}.err:empty{display:none}
-.note{background:var(--brand2);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px}
+.note{background:var(--brand2);border-radius:12px;padding:10px 12px;font-size:15px;margin-top:10px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.g3 .btn2{font-size:14px;padding:0 6px;white-space:nowrap}
 .sw{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:99px;background:rgb(255 255 255/.3);position:relative;border:0;cursor:pointer;flex:none}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
 .sw:checked{background:#3ccf7a}.sw:checked::after{left:23px}
 .job{border:1.5px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
-.job .fee{font-size:22px;font-weight:800;color:var(--ok)}
-.pt{display:grid;grid-template-columns:16px 1fr;gap:4px 8px;margin:8px 0}
-.pt i{width:12px;height:12px;border-radius:50%;margin-top:6px;display:block}
+.job .fee{font-size:26px;font-weight:800;color:var(--ok)}
+/* Điểm lấy / giao: chữ to, đậm để tài xế liếc là đọc được */
+.pt{display:grid;grid-template-columns:16px 1fr;gap:10px 8px;margin:10px 0}
+.pt i{width:13px;height:13px;border-radius:50%;margin-top:24px;display:block}
+.pt>span{font-size:17px;font-weight:700;line-height:1.35}
+.pt>span .mute{font-weight:400;font-size:14px}
+.pt .cap{display:block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);margin-bottom:2px}
+.what{font-size:15px;font-weight:600;margin-top:2px}.what .mute{font-weight:400}
+.stt{display:block;font-size:19px;font-weight:800;color:var(--acc);margin:2px 0 4px}
+.card .row>b.ok{font-size:20px}
 .steps{display:flex;gap:4px;margin:6px 0 12px}.steps span{flex:1;height:6px;border-radius:9px;background:var(--line)}.steps span.on{background:var(--blue)}
 .otpin{letter-spacing:8px;font-size:22px;text-align:center;font-weight:700}
 .ok{color:var(--ok);font-weight:700}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.thumbs img{width:76px;height:76px;object-fit:cover;border-radius:10px}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}
 nav .in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
-nav button{background:none;border:0;min-height:62px;font-size:13px;color:var(--mute);position:relative}
+nav button{background:none;border:0;min-height:62px;font-size:14px;color:var(--mute);position:relative}
 nav button.on{color:var(--acc);font-weight:700}
 .badge{position:absolute;top:6px;right:calc(50% - 26px);background:#d9480f;color:#fff;font-size:11px;font-weight:800;border-radius:99px;min-width:18px;height:18px;padding:0 5px;display:grid;place-items:center}
 .hide{display:none!important}
@@ -186,8 +193,8 @@ function app(){
      (pool.length?pool.map(o=>`<div class="job"><div class="row"><span class="fee">+${fmt(earn(o))}</span><span class="mute">${String(o.km).replace('.',',')} km · ${esc(o.veh)}</span></div><span class="perkm">${perKm(o)}</span> 
        ${o.at?atBadge(o):''}${o.pool?' '+dueBadge(o):''}${o.hour?` <span class="pill">Thuê ${o.hour} giờ</span>`:''}
        ${o.pool?wayNote(o,pool,act):''}
-       <div class="pt"><i style="background:var(--blue)"></i><span>${esc(o.from)}</span><i style="background:#d9480f"></i><span>${esc(o.to)}</span></div>
-       <div class="mute">${esc(o.what)}${o.bv?' · bê vác '+esc(o.bv):''}${o.note?' · '+esc(o.note):''}</div>
+       <div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">Lấy hàng</small>${esc(o.from)}</span><i style="background:#d9480f"></i><span><small class="cap">Giao đến</small>${esc(o.to)}</span></div>
+       <div class="what">📦 ${esc(o.what)}${o.bv?' · bê vác '+esc(o.bv):''}${o.note?` <span class="mute">· ${esc(o.note)}</span>`:''}</div>
        ${o.cod?`<div class="note">💵 <b>Thu hộ ${fmt(o.cod)}</b>: bạn ứng trước tiền mặt cho người gửi lúc lấy hàng, rồi thu lại của người nhận. Phí thu hộ <b>+${fmt(money(o).cd)}</b> cho bạn.</div>`:''}
        <span class="tag ${isCash(o)?'cash':'online'}" style="margin-top:6px">${isCash(o)?'Thu tiền mặt '+fmt(o.total):'Khách trả qua app'}</span>
        <div class="g2" style="margin-top:10px"><button class="btn2" data-skip="${esc(o.id)}">Bỏ qua</button><button class="btn1" data-take="${esc(o.id)}" style="min-height:44px;font-size:16px">Nhận đơn</button></div></div>`).join('')
@@ -425,9 +432,9 @@ function trip(o){
       ${multi?'':`<button class="btnx" data-refuse="${esc(o.id)}" style="width:100%;margin-top:10px">Người nhận không nhận hàng</button>`}`;
   const ret=o.ret&&s===3?retAct(o):null;
   return `<div class="card"><div class="row"><h2 style="margin:0">${esc(o.id)}</h2><b class="ok">+${fmt(earn(o))}</b></div>
-   <div class="steps">${[1,2,3,4].map(k=>`<span class="${s>=k?'on':''}"></span>`).join('')}</div><b>${esc(label(o))}</b>
-   <div class="pt"><i style="background:var(--blue)"></i><span>${esc(o.from)}<br><span class="mute">${esc(o.sn||'')} · ${esc(showPh(o.sp||''))}</span></span><i style="background:#d9480f"></i><span>${esc(o.to)}</span></div>
-   <div class="mute">${esc(o.what)}${o.bv?' · bê vác '+esc(o.bv):''}${o.note?' · Ghi chú: '+esc(o.note):''}</div>
+   <div class="steps">${[1,2,3,4].map(k=>`<span class="${s>=k?'on':''}"></span>`).join('')}</div><b class="stt">${esc(label(o))}</b>
+   <div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">Lấy hàng</small>${esc(o.from)}<br><span class="mute">${esc(o.sn||'')} · ${esc(showPh(o.sp||''))}</span></span><i style="background:#d9480f"></i><span><small class="cap">Giao đến</small>${esc(o.to)}</span></div>
+   <div class="what">📦 ${esc(o.what)}${o.bv?' · bê vác '+esc(o.bv):''}${o.note?` <span class="mute">· Ghi chú: ${esc(o.note)}</span>`:''}</div>
    ${o.at&&s===1?atNote(o):''}${o.hour?hourNote(o):''}${o.pool&&o.eta&&s<4?`<div style="margin-top:6px">${dueBadge(o)}</div>`:''}
    ${o.ret?'':fareNote(o,s)}
    ${o.pics&&o.pics.length?`<div class="thumbs">${o.pics.map((p,k)=>`<img src="${esc(p)}" alt="Ảnh hàng ${k+1}">`).join('')}</div>`:''}
