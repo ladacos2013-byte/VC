@@ -6,8 +6,15 @@
 const {chromium}=require('playwright');
 const U=process.env.VC_URL||'http://localhost:8765/';
 let fail=0,pass=0;
-const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;console.log('  ✗ '+msg+(extra!==undefined?' → '+JSON.stringify(extra):''))}};
+// Mục lỗi: chụp màn hình mọi trang đang mở vào FAIL_SHOTS (GitHub lưu thành artifact) để xem lỗi ngay
+const FS=process.env.FAIL_SHOTS||process.env.SHOTS,PEND=[];let BR=null;
+if(process.env.FAIL_SHOTS)require('fs').mkdirSync(process.env.FAIL_SHOTS,{recursive:true});
+const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;console.log('  ✗ '+msg+(extra!==undefined?' → '+JSON.stringify(extra):''));
+  if(FS&&BR){const n=fail,slug=msg.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-zA-Z0-9]+/g,'-').slice(0,50);BR.contexts().flatMap(c=>c.pages()).forEach((p,i)=>PEND.push(p.screenshot({path:`${FS}/LOI-${n}-${slug}-${i}.png`}).catch(()=>{})))}}};
 const SH=process.env.SHOTS,shot=async(p,n)=>{if(SH)await p.screenshot({path:SH+'/'+n+'.png'})};
+// Chờ theo điều kiện thay vì chờ cố định: máy GitHub chậm hơn vẫn không báo lỗi oan. Trả về true/false, hết giờ thì false.
+const until=(p,fn,arg,ms=6000)=>p.waitForFunction(fn,arg,{timeout:ms,polling:100}).then(()=>true,()=>false);
+const see=async(loc,re,ms=6000)=>{const t=Date.now();do{const x=await loc.innerText().catch(()=>'');if(re.test(x))return true;await new Promise(r=>setTimeout(r,100))}while(Date.now()-t<ms);return false};
 const T=s=>String(s).replace(/\s+/g,' ');
 
 // Dữ liệu mẫu: khách A (ví 2.000.000 đ, lưu Khoa D10 là tài xế yêu thích), các chuyến xa Chợ Bến Thành → Vũng Tàu
@@ -28,12 +35,14 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
     done('VC400009',0.7,'D10')]);
   const DR=VC.drivers();DR.find(d=>d.id==='D5').areas='Vũng Tàu, Long Hải';VC.saveDrivers(DR)}
 
-(async()=>{const b=await chromium.launch();const ERR=[];
+(async()=>{const b=await chromium.launch();BR=b;const ERR=[];
+  // Đã xem hướng dẫn lần đầu (trừ mục kiểm thử riêng phần hướng dẫn) để hộp hướng dẫn không che các nút
+  const nc=async o=>{const c=await b.newContext(o);await c.addInitScript(()=>{try{for(const k of ['vc_tour_c','vc_tour_d'])if(!localStorage.getItem(k))localStorage.setItem(k,'1')}catch(e){}});return c};
   const page=async(ctx,f)=>{const p=await ctx.newPage();p.on('pageerror',e=>ERR.push(f+': '+e.message));await p.goto(U+f);await p.waitForTimeout(1800);return p};
   const phone={viewport:{width:390,height:844}};
 
   console.log('1. Lõi dùng chung');
-  {const ctx=await b.newContext(phone),p=await page(ctx,'index.html');await p.evaluate(seed);
+  {const ctx=await nc(phone),p=await page(ctx,'index.html');await p.evaluate(seed);
    const r=await p.evaluate(()=>{const o=VC.orders(),c=VC.pickCfg();return {cfg:c,rv:VC.pickRv('D10',o),share3:VC.pickShare(o.find(x=>x.id==='VC400003')),share6:VC.pickShare(o.find(x=>x.id==='VC400006')),disc:VC.pickDiscFor('0909123456','D10',o),hold:VC.pickHoldMin(Date.now()+10*3600e3),clash:VC.pickClash(o).length}});
    ok(r.cfg.phi===500000&&r.cfg.giuPhut===15&&r.cfg.mocSao===4.8&&r.cfg.quenSoChuyen===3,'cấu hình chonTaiXe tải từ gia-cuoc.json',r.cfg);
    ok(r.rv.n===2&&r.rv.txt==='3,5'&&!r.rv.hi,'điểm khách chọn riêng: 2 đánh giá ★ 3,5, chưa có huy hiệu',r.rv);
@@ -48,7 +57,7 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
    await ctx.close()}
 
   console.log('2. App khách');
-  {const ctx=await b.newContext(phone),c=await page(ctx,'index.html');await c.evaluate(seed);await c.reload();await c.waitForTimeout(1500);
+  {const ctx=await nc(phone),c=await page(ctx,'index.html');await c.evaluate(seed);await c.reload();await c.waitForTimeout(1500);
    await c.locator('[data-svc="ride"]').first().click();await c.waitForTimeout(300);
    await c.fill('#from','Chợ Bến Thành, Quận 1');await c.fill('#to','Bãi Sau, Vũng Tàu');await c.locator('#to').blur();await c.waitForTimeout(300);await c.click('#veh .v[data-id="c4"]');await c.waitForTimeout(300);
    ok(await c.locator('[data-m="hour"],#hourBox,#hrs').count()===0&&!/theo giờ/i.test(await c.locator('body').innerText()),'không còn mục đặt xe theo giờ');
@@ -99,7 +108,7 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
    await ctx.close()}
 
   console.log('3. App tài xế');
-  {const ctx=await b.newContext(phone),a=await page(ctx,'index.html');await a.evaluate(seed);
+  {const ctx=await nc(phone),a=await page(ctx,'index.html');await a.evaluate(seed);
    const d=await page(ctx,'driver.html');await d.fill('#ph','0901000010');await d.click('#go');await d.waitForTimeout(300);await d.fill('#otp',await d.textContent('#demoOtp'));await d.waitForTimeout(1500);
    await d.click('[data-t="new"]');await d.waitForTimeout(300);
    const job=T(await d.locator('.job',{has:d.locator('[data-take="VC400007"]')}).first().innerText().catch(()=>''));
@@ -136,7 +145,7 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
    await ctx.close()}
 
   console.log('4. Trang quản trị');
-  {const ctx=await b.newContext({viewport:{width:1280,height:900}}),a=await page(ctx,'admin.html');
+  {const ctx=await nc({viewport:{width:1280,height:900}}),a=await page(ctx,'admin.html');
    await a.evaluate(seed);await a.evaluate(()=>{VC.updOrder('VC400006',o=>{o.pkRf={why:'Trễ 40 phút',t:Date.now(),st:'Chờ duyệt'};o.rate.reply={x:'Em xin lỗi',t:Date.now(),st:'Hiện'}});const D=VC.drivers();D.find(x=>x.id==='D5').pkOff=true;VC.saveDrivers(D)});await a.reload();await a.waitForTimeout(1500);
    await a.fill('#pw','matkhau1');await a.fill('#pw2','matkhau1');await a.fill('#ra','abc');await a.fill('#rpin','123456');await a.fill('#rph','0912345678');await a.fill('#rem','a@b.vn');await a.click('#pgo');await a.waitForTimeout(2500);
    const dash=T(await a.locator('#pDash .card',{hasText:'Khách chọn tài xế'}).first().innerText());
@@ -169,7 +178,7 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
    await ctx.close()}
 
   console.log('5. Trang theo dõi đơn');
-  {const ctx=await b.newContext(phone),c=await page(ctx,'index.html');await c.evaluate(seed);
+  {const ctx=await nc(phone),c=await page(ctx,'index.html');await c.evaluate(seed);
    await c.evaluate(()=>VC.updOrder('VC400007',o=>{o.dId='D10';o.drv=['Khoa','51K-450.27','0901000010','D10'];o.s=1;o.ts=[o.t,Date.now()]}));
    const go=async id=>{const l=await c.evaluate(id=>VC.trackLink(VC.orders().find(x=>x.id===id),0),id);await c.goto(l.startsWith('http')?l:U+l.replace(/^\//,''));await c.waitForTimeout(1200);return T(await c.locator('#m').innerText())};
    const t7=await go('VC400007');await shot(c,'7-theo-doi');ok(/đã xác nhận lịch/.test(t7),'chuyến đặt trước: tài xế đã xác nhận lịch');
@@ -180,7 +189,7 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
    await ctx.close()}
 
   console.log('6. Đặt giao hàng từ đầu đến cuối');
-  {const ctx=await b.newContext(phone),c=await page(ctx,'index.html');
+  {const ctx=await nc(phone),c=await page(ctx,'index.html');
    await c.evaluate(()=>{localStorage.vc_settings=JSON.stringify({sim:false})});await c.reload();await c.waitForTimeout(1500);
    await c.fill('#rn0','Trần B');await c.fill('#rp0','0912345678');await c.click('#go');await c.waitForTimeout(400);
    await c.fill('#lgPh','0909123456');await c.click('#lgGo');await c.waitForTimeout(300);await c.fill('#otpIn',await c.locator('#demoOtp').textContent());await c.waitForTimeout(300);
@@ -204,7 +213,7 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
    await ctx.close()}
 
   console.log('7. Phụ phí, phí chờ, thưởng tuần, báo cáo, sao lưu');
-  {const ctx=await b.newContext({...phone,acceptDownloads:true}),c=await page(ctx,'index.html');await c.evaluate(seed);
+  {const ctx=await nc({...phone,acceptDownloads:true}),c=await page(ctx,'index.html');await c.evaluate(seed);
    const r=await c.evaluate(()=>{const p=n=>String(n).padStart(2,'0'),d=new Date(),md=p(d.getMonth()+1)+'-'+p(d.getDate());
      VC.setEx({phuPhi:{ngayLe:'01-01, '+md,lePhanTram:30,demPhanTram:20,demTu:22,demDen:5}});
      const at=h=>{const x=new Date(2026,6,15,h,30);return VC.surOf(+x)};const now=Date.now();
@@ -241,7 +250,7 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
    const ws=await d.evaluate(()=>{VC.setEx({thuongTuan:{moc1:1,thuong1:100000,moc2:50,thuong2:600000}});const W=[0,1].map(i=>VC.weekStmt('D10',VC.weekOf(Date.now())-i*7*864e5)).find(r=>r.trips);return W&&{b:W.bonus,inc:W.inc,trips:W.trips,csv:VC.stmtCsv([W]).split('\n')[0]}});
    ok(ws&&ws.b===100000&&/Thưởng tuần/.test(ws.csv),'bảng kê tuần cộng thưởng, CSV có cột Thưởng tuần',ws);
    await ctx.close()}
-  {const ctx=await b.newContext({viewport:{width:1280,height:900},acceptDownloads:true}),a=await page(ctx,'admin.html');await a.evaluate(seed);
+  {const ctx=await nc({viewport:{width:1280,height:900},acceptDownloads:true}),a=await page(ctx,'admin.html');await a.evaluate(seed);
    await a.evaluate(()=>{const O=VC.orders();for(let i=0;i<6;i++)O.push({...O[0],id:'VC40100'+i,t:Date.now()-i*864e5-3*3600e3,ts:[0,1,2,3,4].map(k=>Date.now()-i*864e5-3*3600e3+k*6e5),total:200000+i*50000});
      O.push({...O[0],id:'VC401099',s:-2,cancel:{t:Date.now(),why:'Đổi ý: đi sau',by:'Khách'}});localStorage.vc_orders=JSON.stringify(O)});await a.reload();await a.waitForTimeout(1500);
    await a.fill('#pw','matkhau1');await a.fill('#pw2','matkhau1');await a.fill('#ra','abc');await a.fill('#rpin','123456');await a.fill('#rph','0912345678');await a.fill('#rem','a@b.vn');await a.click('#pgo');await a.waitForTimeout(2500);
@@ -274,7 +283,7 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
    await ctx.close()}
 
   console.log('8. Giấy tờ tài xế, an toàn, doanh nghiệp, giờ vắng, giới thiệu, dung lượng');
-  {const ctx=await b.newContext({...phone,acceptDownloads:true}),c=await page(ctx,'index.html');await c.evaluate(seed);
+  {const ctx=await nc({...phone,acceptDownloads:true}),c=await page(ctx,'index.html');await c.evaluate(seed);
    const A='0909123456',E='0912345678';
    await c.evaluate(([A,E])=>{const now=Date.now(),ymd=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')},D=VC.drivers();
      D.find(d=>d.id==='D5').docs={bl:{no:'B2-111',exp:ymd(now-2*864e5)},dk:{no:'DK-1',exp:ymd(now+200*864e5)},bh:{no:'BH-1',exp:ymd(now+5*864e5)}};
@@ -335,9 +344,9 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
    ok(await c.locator('#sosBtn').count()===1&&await c.locator('#shareBtn').count()===1,'màn theo dõi chuyến có nút SOS và chia sẻ hành trình');
    await c.click('#shareBtn');await c.waitForTimeout(300);ok(/Nhắn cho Mẹ/.test(await c.locator('#sh,.sheet').last().innerText().catch(()=>'')),'chia sẻ hành trình soạn sẵn tin cho người thân');
    await c.evaluate(()=>closeSheet());await c.waitForTimeout(300);
-   await c.click('#sosBtn');await c.click('#cfY');await c.waitForTimeout(700);
-   ok(await c.evaluate(()=>(VC.orders().find(x=>x.id==='VC400008').sos||[]).map(x=>x.by).join())==='Khách','khách bấm SOS gửi báo khẩn cấp');
-   ok(/Đã báo khẩn cấp/.test(await c.locator('#etaBox').innerText()),'khách thấy đã báo khẩn cấp');await shot(c,'20-sos-khach');
+   await c.click('#sosBtn');await c.click('#cfY');
+   ok(await until(c,()=>(VC.orders().find(x=>x.id==='VC400008').sos||[]).map(x=>x.by).join()==='Khách'),'khách bấm SOS gửi báo khẩn cấp');
+   ok(await see(c.locator('#etaBox'),/Đã báo khẩn cấp/,1500),'khách thấy ngay dòng đã báo khẩn cấp (không chờ lần cập nhật sau)');await shot(c,'20-sos-khach');
    await c.evaluate(()=>VC.updOrder('VC400008',o=>{o.sos=[{t:Date.now()-6e4,by:'Tài xế',x:'Tai nạn, va chạm',st:'Mới'},...o.sos]}));
    // Quản trị
    const a=await ctx.newPage();await a.setViewportSize({width:1280,height:900});a.on('pageerror',e=>ERR.push('admin.html: '+e.message));a.on('dialog',x=>x.accept(x.defaultValue()));
@@ -375,7 +384,7 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
    await ctx.close()}
 
   console.log('9. Điểm chất lượng, chặn và báo cáo, bồi thường, hội viên');
-  {const ctx=await b.newContext(phone),c=await page(ctx,'index.html');await c.evaluate(seed);const A='0909123456';
+  {const ctx=await nc(phone),c=await page(ctx,'index.html');await c.evaluate(seed);const A='0909123456';
    await c.evaluate(()=>{const O=VC.orders(),o0=O.find(o=>o.id==='VC400001'),t=Date.now()-3600e3;
      O.push({...o0,id:'VC403001',kind:'',what:'Hộp gốm sứ',pax:0,vid:'van',veh:'Xe van',ins:true,val:500000,t,ts:[0,1,2,3,4].map(k=>t+k*6e5),rate:null,eta:t+20*6e5});VC.saveOrders(O)});
    const r=await c.evaluate(A=>{const o=VC.orders(),q=VC.qScore(VC.drivers().find(d=>d.id==='D10'),o),L=[1,2,3,4].map(i=>VC.drvLog('D5','drops',{id:'X'+i})),d5=VC.drivers().find(d=>d.id==='D5');
@@ -445,7 +454,7 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
    await ctx.close()}
 
   console.log('10. Giao diện điện thoại không tràn ngang');
-  {const ctx=await b.newContext(phone),c=await page(ctx,'index.html');await c.evaluate(seed);
+  {const ctx=await nc(phone),c=await page(ctx,'index.html');await c.evaluate(seed);
    const wide=async(p,n)=>{const w=await p.evaluate(()=>{const r=[],t=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let x;while((x=t.nextNode())){const g=document.createRange();g.selectNodeContents(x);if(g.getBoundingClientRect().right>innerWidth+1)r.push(x.textContent.trim().slice(0,40))}
      return {px:document.documentElement.scrollWidth-innerWidth,chữ:r.slice(0,3)}});ok(w.px<=1,n+' vừa màn hình 390 px',w)};
    await c.reload();await c.waitForTimeout(1500);await wide(c,'app khách: trang đặt');
@@ -453,10 +462,101 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
    const d=await page(ctx,'driver.html');await d.fill('#ph','0901000010');await d.click('#go');await d.waitForTimeout(300);await d.fill('#otp',await d.textContent('#demoOtp'));await d.waitForTimeout(1500);
    for(const t of ['new','run','earn','me']){await d.click(`[data-t="${t}"]`);await d.waitForTimeout(400);await wide(d,'app tài xế: tab '+t)}
    const a=await page(ctx,'admin.html');await a.fill('#pw','matkhau1');await a.fill('#pw2','matkhau1');await a.fill('#ra','abc');await a.fill('#rpin','123456');await a.fill('#rph','0912345678');await a.fill('#rem','a@b.vn');await a.click('#pgo');await a.waitForTimeout(2000);
-   for(const t of ['dash','ord','drv','cus','tk','price','rep','bak']){if(await a.locator(`[data-tab="${t}"]`).count()){await a.click(`[data-tab="${t}"]`);await a.waitForTimeout(700);await wide(a,'quản trị: tab '+t)}}
+   for(const t of ['dash','ord','drv','cus','tk','price','rep','bak','log']){if(await a.locator(`[data-tab="${t}"]`).count()){await a.click(`[data-tab="${t}"]`);await a.waitForTimeout(700);await wide(a,'quản trị: tab '+t)}}
    const l=await c.evaluate(()=>VC.trackLink(VC.orders().find(x=>x.id==='VC400008'),0));const t=await page(ctx,l.startsWith('http')?l.replace(U,''):l.replace(/^\//,''));await wide(t,'trang theo dõi');
    await ctx.close()}
 
+  console.log('11. Ca trực, tài xế chấm khách, nhật ký quản trị, hướng dẫn lần đầu');
+  {const ctx=await nc(phone),c=await page(ctx,'index.html');await c.evaluate(seed);const A='0909123456';
+   // Dữ liệu 4 tuần: nhiều đơn thứ Sáu 18–22h để có giờ cao điểm
+   const r=await c.evaluate(A=>{const O=VC.orders(),o0=O.find(o=>o.id==='VC400001'),now=Date.now(),z=new Date(now);z.setHours(0,0,0,0);
+     const fri=z.getTime()-((z.getDay()+2)%7||7)*864e5; // thứ Sáu gần nhất trước hôm nay
+     for(let w=0;w<4;w++)for(let k=0;k<6;k++){const t=fri-w*7*864e5+19*3600e3+k*60e3;O.push({...o0,id:'VD'+w+k,t,ts:[0,1,2,3,4].map(i=>t+i*6e5),dId:'D5',drv:['Quang','51K-205.18','0901000005','D5'],rate:null})}
+     VC.saveOrders(O);const D=VC.demand(O),fw=(new Date(fri).getDay()+6)%7;
+     const tmr=VC.dKey(now+864e5),e1=VC.shReg('D10',tmr,'18-22',true),e2=VC.shReg('D10',VC.dKey(now-864e5),'18-22',true),e3=VC.shReg('D10',tmr,'7-9',true),e4=VC.shReg('D10',VC.dKey(now+9*864e5),'6-10',true);
+     // Ca hôm qua 18–22h đã chạy 2 chuyến (ghi thẳng vào dữ liệu vì không đăng ký được ca đã qua)
+     const y=VC.dKey(now-864e5),[ya]=VC.shT(y,'18-22'),DR=VC.drivers(),d10=DR.find(d=>d.id==='D10');d10.shifts=[...(d10.shifts||[]),{dt:y,b:'18-22',t:now-3*864e5}];VC.saveDrivers(DR);
+     const O2=VC.orders();[1,2].forEach(i=>{const t=ya+i*3600e3;O2.push({...o0,id:'VS'+i,t,ts:[0,1,2,3,4].map(k=>t+k*6e5),rate:null})});VC.saveOrders(O2);
+     const st=VC.shState('D10',{dt:y,b:'18-22'}),wk=VC.weekOf(ya),W=VC.weekStmt('D10',wk),L=VC.ledger('D10'),cov=VC.coverage(7).find(x=>x.dt===tmr&&x.k==='18-22');
+     return {fri19:Math.round(D.M[fw][19]*10)/10,max:D.max,e1,e2,e3,e4,st,shift:W.shift,inc:W.inc,csv:VC.stmtCsv([W]).split('\n')[0],lsh:L.shift,cov,peak:VC.shPeak('18-22'),blocks:VC.shBlocks()}},A);
+   ok(r.fri19===6&&r.max>=6,'bản đồ nhu cầu: mỗi thứ Sáu 19h có 6 đơn trong 4 tuần → trung bình 6 đơn/tuần',{f:r.fri19,max:r.max});
+   ok(r.e1===''&&/đã bắt đầu/.test(r.e2)&&/không có trong lịch/.test(r.e3)&&/tối đa 7 ngày/.test(r.e4),'đăng ký ca: được ca ngày mai, chặn ca đã qua, ca lạ, quá 7 ngày',r);
+   ok(r.st.ok&&r.st.pk&&r.st.bonus===40000&&r.shift===40000&&/Thưởng ca trực/.test(r.csv)&&r.lsh>=40000,'chạy đủ 2 chuyến ca cao điểm: thưởng 40.000 đ vào bảng kê tuần',{st:r.st,shift:r.shift,lsh:r.lsh});
+   ok(r.cov&&r.cov.reg.includes('D10')&&r.cov.pk,'độ phủ ca: ngày mai 18–22h có Khoa đăng ký',r.cov);
+   // Tài xế chấm khách
+   const cr=await c.evaluate(A=>{const a=VC.custRate('VC400009',2,['Bắt chờ lâu','Lạ']),b2=VC.custRate('VC400009',5,[]),old=VC.custRate('VC400001',5,[]);
+     ['VC400002','VC400003'].forEach(id=>VC.updOrder(id,o=>{o.cRate={star:3,tags:['Bắt chờ lâu'],t:Date.now()}}));
+     const s=VC.custScore(A),o=VC.orders().find(x=>x.id==='VC400009');return {a,b2,old,tags:o.cRate.tags,s}},A);
+   ok(cr.a&&!cr.b2&&!cr.old&&JSON.stringify(cr.tags)==='["Bắt chờ lâu"]','tài xế chấm khách một lần trong 2 ngày sau chuyến; bỏ nhãn lạ',cr);
+   ok(cr.s.n===3&&cr.s.txt==='2,7'&&cr.s.low&&cr.s.top[0][0]==='Bắt chờ lâu','điểm khách ★ 2,7 từ 3 lượt: dưới 3,5 nên bị đánh dấu thấp',cr.s);
+   await c.evaluate(()=>{show('vMe');meRender()});await c.waitForTimeout(300);ok(/Điểm của bạn từ tài xế/.test(await c.locator('#vMe').innerText())&&/★ 2,7 · 3 lượt chấm/.test(T(await c.locator('#vMe').innerText())),'khách thấy điểm của mình ở Tài khoản');
+   await c.evaluate(()=>pg(pgCScore));ok(await see(c.locator('#vSub'),/Điểm khách hàng của bạn/),'trang Điểm của bạn từ tài xế');ok(/Bắt chờ lâu/.test(await c.locator('#vSub').innerText())&&/dưới 3,5/.test(await c.locator('#vSub').innerText()),'khách thấy tài xế hay nhắc gì và cảnh báo điểm thấp');await shot(c,'30-diem-khach');
+   // Tài xế: thấy điểm khách trước khi nhận, chấm khách, ca trực
+   await c.evaluate(A=>{const O=VC.orders(),o0=O.find(o=>o.id==='VC400001');O.push({...o0,id:'VC411001',t:Date.now(),s:0,ts:[Date.now()],dId:null,drv:null,want:null,rate:null,cRate:null});VC.saveOrders(O)},A);
+   const d=await page(ctx,'driver.html');for(let i=0;i<3&&!(await d.locator('#demoOtp').count());i++){await d.fill('#ph','0901000010');await d.click('#go');await d.waitForTimeout(500)}await d.fill('#otp',await d.textContent('#demoOtp'));
+   await until(d,()=>!!document.querySelector('nav:not(.hide)'));await d.evaluate(()=>{const a=VC.drivers();a.find(x=>x.id==='D10').on=true;VC.saveDrivers(a)});await d.reload();await until(d,()=>!!document.querySelector('[data-take]'));
+   ok(await see(d.locator('#main'),/Khách ★ 2,7 · 3 lượt chấm/),'tài xế thấy điểm khách (★ 2,7) trước khi bấm nhận đơn');
+   if(SH)await d.locator('.job').first().screenshot({path:SH+'/31-diem-khach-truoc-khi-nhan.png'});
+   await d.evaluate(()=>{const O=VC.orders();O.forEach(o=>{if(o.id==='VC400009')delete o.cRate});VC.saveOrders(O)});
+   await d.click('[data-t="run"]');ok(await see(d.locator('#crCard'),/Chấm điểm khách/),'tab Chuyến có thẻ chấm điểm khách vừa chạy xong');if(SH)await d.locator('#crCard').screenshot({path:SH+'/32-cham-khach.png'});
+   await d.click('[data-crs="VC400009"][data-v="4"]');await d.locator('#crT [data-t="Lịch sự"]').click();await d.click('#crGo');
+   ok(await until(d,()=>{const o=VC.orders().find(x=>x.id==='VC400009');return o.cRate&&o.cRate.star===4&&o.cRate.tags[0]==='Lịch sự'}),'tài xế chấm khách 4 sao kèm nhãn Lịch sự');
+   await d.click('[data-t="earn"]');ok(await see(d.locator('#shift'),/Ca trực/),'tab Tiền có thẻ ca trực');
+   const sc=T(await d.locator('#shift').innerText());ok(/Giờ đông khách nhất: T\d 19–20h/.test(sc)&&/Đạt \+40\.000 đ/.test(sc),'thẻ ca trực có giờ đông khách và ca đã đạt thưởng',sc.slice(0,300));
+   const tm=await d.evaluate(()=>VC.dKey(Date.now()+2*864e5));await d.click(`[data-sh="${tm}|10-14"]`);
+   ok(await until(d,tm=>(VC.drivers().find(x=>x.id==='D10').shifts||[]).some(s=>s.dt===tm&&s.b==='10-14'),tm),'tài xế bấm đăng ký ca 10–14h ngày kia');
+   ok(await d.locator(`[data-sh="${tm}|10-14"][aria-pressed="true"]`).count()===1,'nút ca đã đăng ký đổi trạng thái (aria-pressed)');
+   if(SH)await d.locator('#shift').screenshot({path:SH+'/33-ca-truc.png'});
+   await d.click(`[data-sh="${tm}|10-14"]`);ok(await until(d,tm=>!(VC.drivers().find(x=>x.id==='D10').shifts||[]).some(s=>s.dt===tm&&s.b==='10-14'),tm),'huỷ ca trước giờ ca hơn 2 tiếng');
+   // Quản trị: độ phủ ca, khách điểm thấp, nhật ký
+   const a=await ctx.newPage();await a.setViewportSize({width:1280,height:900});a.on('pageerror',e=>ERR.push('admin.html: '+e.message));a.on('dialog',x=>x.accept(x.defaultValue()));
+   await a.goto(U+'admin.html');await a.waitForSelector('#pw');
+   await a.fill('#pw','matkhau1');await a.fill('#pw2','matkhau1');await a.fill('#ra','abc');await a.fill('#rpin','123456');await a.fill('#rph','0912345678');await a.fill('#rem','a@b.vn');await a.click('#pgo');await a.waitForSelector('#tabs:not(.hide)');
+   await a.click('[data-tab="drv"]');ok(await see(a.locator('#cov'),/Độ phủ ca trực 7 ngày tới/),'quản trị thấy độ phủ ca trực');
+   ok(/Khoa/.test(await a.locator('#cov').innerText())&&await a.locator('#cov .pill.bad').count()>0,'bảng độ phủ có tên tài xế đã đăng ký và ca thiếu tài xế');if(SH)await a.locator('#cov').screenshot({path:SH+'/34-do-phu-ca.png'});
+   await a.click('[data-tab="rep"]');ok(await see(a.locator('#heat'),/Nhu cầu theo giờ trong tuần/),'báo cáo có bản đồ nhu cầu theo giờ');if(SH)await a.locator('#heat').screenshot({path:SH+'/35-ban-do-nhu-cau.png'});
+   await a.click('[data-tab="cus"]');ok(await see(a.locator('#lowc'),/Khách bị tài xế chấm thấp \(1\)/),'quản trị thấy khách bị tài xế chấm thấp');ok(/★ 3,3 · 3 lượt/.test(await a.locator('#lowc').innerText()),'điểm khách sau khi tài xế chấm lại: (3+3+4)/3 = ★ 3,3');
+   ok(/Nguyễn Văn A/.test(await a.locator('#lowc').innerText()),'danh sách có tên khách điểm thấp');
+   await a.evaluate(()=>VC.updOrder('VC400006',o=>{o.cRate={star:1,tags:['Thái độ chưa tốt'],t:Date.now()}}));
+   ok(await until(a,()=>(JSON.parse(localStorage.vc_adm_inbox||'[]')).some(x=>/chấm thấp/.test(x.ti))),'có lượt chấm thấp mới: quản trị nhận thông báo',await a.evaluate(()=>({ib:JSON.parse(localStorage.vc_adm_inbox||'[]').slice(0,4).map(x=>x.ti),ev:JSON.parse(localStorage.vc_adm_ev||'{}')['cs0909123456'],s:VC.custScore('0909123456'),ok:sessionStorage.vc_adm_ok})));
+   await a.locator('#lowc [data-ul="0909123456"]').click();await until(a,()=>VC.users()['0909123456'].lock);
+   await a.click('[data-tab="drv"]');await a.locator('[data-lock="D5"]').first().click();await until(a,()=>VC.drivers().find(d=>d.id==='D5').lock);
+   await a.click('[data-tab="price"]');await a.waitForSelector('[data-p="caTruc.thuong"]');const pf=T(await a.locator('#form').innerText());
+   ok(/Ca trực tài xế/.test(pf)&&/Đánh giá khách hàng/.test(pf),'Bảng giá có ca trực và đánh giá khách');
+   await a.fill('[data-p="caTruc.thuong"]','50000');await a.fill('[data-p="danhGiaKhach.thap"]','3.8');await a.click('#saveBtn');await a.click('#saveBtn');
+   const J=JSON.parse(await a.inputValue('#json'));ok(J.caTruc.thuong===50000&&J.danhGiaKhach.thap===3.8&&J.caTruc.caoDiem==='10-14, 18-22','sửa Bảng giá lưu thưởng ca và mức điểm thấp',{c:J.caTruc,g:J.danhGiaKhach});
+   await a.click('[data-tab="log"]');ok(await see(a.locator('#pLog'),/Nhật ký thao tác quản trị/),'có tab Nhật ký');
+   const lg=await a.evaluate(()=>VC.auditLog());const has=k=>lg.some(r=>r.k===k);
+   ok(has('Khoá khách')&&has('Khoá tài xế')&&lg.filter(r=>r.k==='Sửa bảng giá').length===2&&lg.filter(r=>r.k==='Xuất bảng giá mới').length===1,'nhật ký ghi khoá khách, khoá tài xế, 2 mục sửa bảng giá (bấm lưu 2 lần chỉ ghi 1 lần)',lg.map(r=>r.k));
+   const pr=lg.find(r=>r.obj.includes('caTruc.thuong'));ok(pr&&pr.b==='40000'&&pr.a==='50000'&&pr.who==='a@b.vn','mỗi dòng ghi người làm, giá trị trước và sau',pr);
+   await a.selectOption('#lgK','Khoá tài xế');ok(await see(a.locator('#lgT'),/^1 dòng/),'lọc nhật ký theo việc');
+   await a.selectOption('#lgK','');await a.fill('#lgQ','0909123456');ok(await see(a.locator('#lgT'),/^1 dòng/),'tìm trong nhật ký theo số điện thoại');await a.fill('#lgQ','');
+   if(SH)await a.locator('#pLog').screenshot({path:SH+'/36-nhat-ky.png'});
+   const [dl]=await Promise.all([a.waitForEvent('download'),a.click('#lgCsv')]);const csv=require('fs').readFileSync(await dl.path(),'utf8');
+   ok(/^\ufeff?Thời gian,Người làm,Việc,Đối tượng,Trước,Sau,Ghi chú/.test(csv)&&/Khoá tài xế/.test(csv),'tải nhật ký CSV',csv.slice(0,120));
+   // Khôi phục bản sao lưu không xoá nhật ký
+   await a.click('[data-tab="bak"]');const [bk]=await Promise.all([a.waitForEvent('download'),a.click('#bkDl')]);const bp=await bk.path();
+   await a.setInputFiles('#bkIn',bp);await a.waitForSelector('#bkGo');await a.click('#bkGo');
+   ok(await until(a,()=>VC.auditLog().some(r=>r.k==='Khôi phục dữ liệu')&&VC.auditLog().some(r=>r.k==='Khoá tài xế')),'khôi phục dữ liệu vẫn giữ nhật ký và ghi thêm dòng khôi phục');
+   await ctx.close()}
+  // Hướng dẫn lần đầu (trình duyệt mới, chưa xem hướng dẫn)
+  {const ctx=await b.newContext(phone),c=await ctx.newPage();c.on('pageerror',e=>ERR.push('index.html: '+e.message));await c.goto(U+'index.html');
+   ok(await until(c,()=>!!document.querySelector('#tour [role=dialog]')),'lần đầu mở app khách hiện hướng dẫn');
+   ok(await c.evaluate(()=>document.activeElement&&document.activeElement.classList.contains('tourG')),'tiêu điểm bàn phím nằm trong hộp hướng dẫn');
+   ok(/Bước 1\/4/.test(await c.locator('#tour').innerText()),'hướng dẫn 4 bước, có số bước');await shot(c,'37-huong-dan-khach');
+   for(let i=0;i<3;i++)await c.click('#tour .tourG');ok(/Bắt đầu dùng/.test(await c.locator('#tour .tourG').innerText())&&/Bước 4\/4/.test(await c.locator('#tour').innerText()),'bước cuối có nút Bắt đầu dùng');
+   await c.click('#tour .tourG');ok(await until(c,()=>!document.getElementById('tour')&&!!localStorage.vc_tour_c),'xong hướng dẫn thì đóng và nhớ đã xem');
+   await c.reload();await c.waitForTimeout(800);ok(await c.locator('#tour').count()===0,'mở lại app không hiện hướng dẫn nữa');
+   await c.click('#help');ok(await until(c,()=>!!document.getElementById('tour')),'nút ? mở lại hướng dẫn');await c.keyboard.press('Escape');ok(await until(c,()=>!document.getElementById('tour')),'phím Esc đóng hướng dẫn');
+   const d=await ctx.newPage();d.on('pageerror',e=>ERR.push('driver.html: '+e.message));await d.goto(U+'driver.html');await d.waitForSelector('#ph');
+   ok(await d.locator('#tour').count()===0,'app tài xế chưa hiện hướng dẫn khi chưa đăng nhập');
+   for(let i=0;i<3&&!(await d.locator('#demoOtp').count());i++){await d.fill('#ph','0901000010');await d.click('#go');await d.waitForTimeout(500)}await d.fill('#otp',await d.textContent('#demoOtp'));
+   ok(await until(d,()=>!!document.querySelector('#tour [role=dialog]')),'tài xế đăng nhập lần đầu thấy hướng dẫn');
+   ok(/Chào mừng tài xế NVC/.test(await d.locator('#tour').innerText()),'hướng dẫn tài xế: nhận đơn, cách tính tiền, ca trực');await shot(d,'38-huong-dan-tai-xe');
+   await d.click('#tour .tourS');ok(await until(d,()=>!document.getElementById('tour')&&!!localStorage.vc_tour_d),'Bỏ qua đóng hướng dẫn tài xế');
+   await ctx.close()}
+
+  await Promise.all(PEND);
   await b.close();
   ok(ERR.length===0,'không có lỗi JavaScript trên trang',ERR);
   console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});

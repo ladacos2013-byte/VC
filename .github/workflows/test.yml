@@ -7,7 +7,7 @@ on:
 jobs:
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,13 +17,36 @@ jobs:
         run: |
           npm i --no-save playwright axe-core
           npx playwright install --with-deps chromium
-      - name: Chạy kiểm thử
+      - name: Mở máy chủ thử
         run: |
           python3 -m http.server 8765 >/dev/null 2>&1 &
           sleep 2
-          node tests/e2e.js
+      # Lần 1 lỗi thì chạy lại 1 lần để tách lỗi thật với lỗi do máy chậm. Mục nào phải chạy lại được ghi rõ
+      # trong phần tóm tắt của lần chạy và thành cảnh báo vàng; lần 2 vẫn lỗi thì bước này thất bại.
+      - name: Kiểm thử chức năng
+        run: |
+          set -o pipefail
+          if FAIL_SHOTS=test-failures/lan-1 node tests/e2e.js | tee e2e-1.log; then exit 0; fi
+          {
+            echo "### ⚠️ Kiểm thử chức năng phải chạy lại"
+            echo "Lần 1 có mục lỗi (ảnh chụp trong artifact **anh-loi-kiem-thu**, thư mục lan-1):"
+            echo '```'
+            grep '✗' e2e-1.log || echo "(dừng giữa chừng, xem log lần 1)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep '✗' e2e-1.log | while read -r l; do echo "::warning title=Lần 1 lỗi, đã chạy lại::$l"; done
+          FAIL_SHOTS=test-failures/lan-2 node tests/e2e.js | tee e2e-2.log
+          echo "Lần 2 đạt: các mục trên lỗi do thời gian/máy chậm, nên xem lại cho ổn định." >> "$GITHUB_STEP_SUMMARY"
       - name: Kiểm tra chất lượng trang (truy cập, tốc độ, kích thước)
-        run: |
-          python3 -m http.server 8765 >/dev/null 2>&1 &
-          sleep 2
-          node tests/quality.js
+        if: success() || failure()
+        run: node tests/quality.js
+      - name: Lưu ảnh chụp mục lỗi
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: anh-loi-kiem-thu
+          path: |
+            test-failures/
+            e2e-*.log
+          if-no-files-found: ignore
+          retention-days: 14

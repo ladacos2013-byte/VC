@@ -32,6 +32,7 @@ header .tl{display:flex;align-items:center;gap:8px}
 .logo b{flex:none;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}.logo .tag{font-size:16px;font-weight:700;letter-spacing:0;line-height:1.25;max-width:230px}
 header h1{font-size:30px;line-height:1.1;margin:18px 0 0;font-weight:700;max-width:11ch;position:relative;z-index:1}
 header svg.road{position:absolute;right:-10px;bottom:40px;width:170px;opacity:.95}
+header:has(#hBack:not(.hide)) #help{display:none} /* trang con: chỉ giữ nút quay lại và chuông */
 .hbtn{background:rgb(255 255 255/.16);border:0;color:#fff;border-radius:12px;width:44px;height:44px;display:grid;place-items:center;position:relative;flex:none}
 .badge{position:absolute;top:3px;right:3px;background:var(--warn);color:#fff;font-size:11px;font-weight:800;border-radius:99px;min-width:18px;height:18px;padding:0 5px;display:grid;place-items:center;line-height:1}
 /* Chuông thông báo: chấm đỏ to, nhấp nháy khi có tin chưa đọc; chuông rung khi có tin mới */
@@ -301,7 +302,7 @@ details p{margin:0 0 8px;color:var(--mute)}
 <header>
   <div class="top">
     <div class="tl"><button class="hbtn hide" id="hBack" aria-label="Quay lại"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="logo"><b title="NVC · Người vận chuyển">NVC</b><span class="tag">Cảm ơn bạn đã sử dụng dịch vụ của NGƯỜI VẬN CHUYỂN</span></div></div>
-    <button class="hbtn" id="bell" aria-label="Thông báo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg><span class="badge hide" id="bellN"></span></button>
+    <div style="display:flex;gap:8px"><button class="hbtn" id="help" aria-label="Xem hướng dẫn dùng app" style="font-size:20px;font-weight:800">?</button><button class="hbtn" id="bell" aria-label="Thông báo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg><span class="badge hide" id="bellN"></span></button></div>
   </div>
   <h1 id="hTitle">Gửi gì hôm nay?</h1>
   <svg class="road" viewBox="0 0 230 110" aria-hidden="true">
@@ -985,7 +986,7 @@ function safeBox(o,s){if(!VC.isRide(o)||s<1||s>3)return '';const u=me(),T=(u&&u.
     :lt?`<div class="sosOn">Chuyến đang lâu hơn dự kiến ${lt.m-lt.need} phút. Bạn vẫn ổn chứ? Cần giúp, bấm SOS.</div>`:''}
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btnsos" id="sosBtn">🚨 SOS</button><button class="btn2" id="shareBtn">📤 Chia sẻ</button></div>
    ${T.length?`<p class="mute" style="margin:6px 0 0;font-size:13px">Người thân nhận hành trình: ${T.map(x=>esc(x.n)).join(', ')}${o.shared?' · đã gửi':''}</p>`:''}</div>`}
-function safeBind(o){const sb=$('sosBtn');if(sb)sb.onclick=()=>confirmBox('Gửi báo khẩn cấp?',`NVC gọi ngay cho bạn và tài xế ${o.drv?o.drv[0]+' ('+o.drv[1]+')':''}, theo dõi chuyến tới khi bạn an toàn. Nguy hiểm, hãy gọi 113.`,'Gửi SOS',()=>{VC.sosAdd(o.id,'Khách','');orders=VC.orders();paint();toast('Đã báo NVC. Giữ máy, NVC gọi bạn ngay.',4000)},1);
+function safeBind(o){const sb=$('sosBtn');if(sb)sb.onclick=()=>confirmBox('Gửi báo khẩn cấp?',`NVC gọi ngay cho bạn và tài xế ${o.drv?o.drv[0]+' ('+o.drv[1]+')':''}, theo dõi chuyến tới khi bạn an toàn. Nguy hiểm, hãy gọi 113.`,'Gửi SOS',()=>{VC.sosAdd(o.id,'Khách','');orders=VC.orders();cur=orders.find(x=>x.id===o.id)||cur;paintKey='';paint();toast('Đã báo NVC. Giữ máy, NVC gọi bạn ngay.',4000)},1);
   const sh=$('shareBtn');if(sh)sh.onclick=()=>safeShare(o)}
 function safeShare(o){const u=me(),T=(u&&u.trust)||[],url=VC.trackLink(o,0),txt=`Mình đang đi xe NVC ${o.veh||''}${o.drv?`, tài xế ${o.drv[0]}, biển số ${o.drv[1]}`:''}. Theo dõi hành trình: ${url}`;
   const mark=()=>{orders=updOrder(o.id,x=>x.shared=Date.now())};
@@ -1321,7 +1322,7 @@ function meRender(){
    <button class="promo" data-act="ref"><span class="ti">${ic('gift',26)}</span><span style="flex:1"><b>Mời bạn bè, nhận ${fmt(VC.EX.gioiThieu.thuong)} vào ví</b><small>Bạn bè nhận mã giảm 20.000 đ cho đơn đầu tiên</small></span><span class="chev">›</span></button>
    <h3 class="sec">Hợp tác & Thông tin</h3><div class="card" style="padding:4px 16px"><ul class="menu">
      ${li('','truck','Trở thành tài xế NVC','Mở app tài xế: nhận đơn, xem thu nhập','driver.html')}
-     ${li('mem','star','Hội viên NVC',u?(VC.memOn(u)?`Đang dùng tới ${day(u.mem.to)}`:`Giảm ${VC.EX.hoiVien.giamPhanTram}% mỗi đơn, ${fmt(VC.EX.hoiVien.gia)}/tháng`):'Giảm giá mỗi đơn')}${li('safe','shield','An toàn khi đi xe',u?`${(u.trust||[]).length} người thân nhận hành trình`:'Người thân, nút SOS')}${li('docs','doc','Điều khoản & Chính sách')}${li('company','biz','Thông tin công ty')}${li('privacy','shield','Kiểm soát quyền riêng tư','Dữ liệu NVC lưu và cách xoá')}
+     ${li('mem','star','Hội viên NVC',u?(VC.memOn(u)?`Đang dùng tới ${day(u.mem.to)}`:`Giảm ${VC.EX.hoiVien.giamPhanTram}% mỗi đơn, ${fmt(VC.EX.hoiVien.gia)}/tháng`):'Giảm giá mỗi đơn')}${li('cscore','star','Điểm của bạn từ tài xế',u?(c=>c.n?`★ ${c.txt} · ${c.n} lượt chấm`:'Chưa có tài xế chấm')(VC.custScore(u.ph)):'Tài xế chấm sau mỗi chuyến')}${li('safe','shield','An toàn khi đi xe',u?`${(u.trust||[]).length} người thân nhận hành trình`:'Người thân, nút SOS')}${li('docs','doc','Điều khoản & Chính sách')}${li('company','biz','Thông tin công ty')}${li('privacy','shield','Kiểm soát quyền riêng tư','Dữ liệu NVC lưu và cách xoá')}
    </ul></div>
    <h3 class="sec">Cài đặt chung</h3><div class="card" style="padding:4px 16px"><ul class="menu">
      ${li('settings','globe','Ngôn ngữ',S.lang==='en'?'English':'Tiếng Việt')}${li('settings','moon','Giao diện',{auto:'Theo máy',light:'Sáng',dark:'Tối'}[S.theme])}
@@ -1352,7 +1353,7 @@ const rePg=()=>{if(view==='vSub'&&curPg)pg(null,true)};
 const needLogin=fn=>()=>auth(()=>pg(fn));
 const ACT={
   login:()=>auth(()=>meRender()),
-  profile:needLogin(pgProfile),pay:needLogin(pgPay),addr:needLogin(pgAddr),offers:needLogin(pgOffers),biz:needLogin(pgBiz),mem:needLogin(pgMem),safe:needLogin(pgSafe),ref:needLogin(pgRef),
+  profile:needLogin(pgProfile),pay:needLogin(pgPay),addr:needLogin(pgAddr),offers:needLogin(pgOffers),biz:needLogin(pgBiz),mem:needLogin(pgMem),cscore:needLogin(pgCScore),safe:needLogin(pgSafe),ref:needLogin(pgRef),
   settings:()=>pg(pgSettings),help:()=>pg(pgHelp),docs:()=>docs('terms'),company:()=>docs('company'),privacy:()=>docs('privacy'),
   tier:needLogin(pgTier),safety:()=>pg(pgSafety),history:()=>show('vOrders'),
   logout:()=>confirmBox('Đăng xuất?','Bạn có thể đăng nhập lại bất cứ lúc nào bằng số điện thoại.','Đăng xuất',logout),
@@ -1428,6 +1429,19 @@ function pgMem(){const u=me(),H=VC.EX.hoiVien,on=VC.memOn(u),m=u.mem,M=VC.orders
      <button class="btn2" data-mbuy style="width:100%;margin-top:8px">Mua thêm 30 ngày</button>`
     :`<button class="btn1" data-mbuy style="width:100%">Mua gói bằng Ví NVC (số dư ${fmt(u.pays.wallet||0)})</button>${m?`<p class="mute" style="margin:8px 0 0">Gói trước đã hết hạn ngày ${esc(day(m.to))}.</p>`:''}`}</div>
    ${M.length?`<div class="card"><h2>Bạn đã tiết kiệm</h2><div class="big ok">${fmt(sv)}</div><p class="mute" style="margin:4px 0 0">${M.length} đơn được giảm giá hội viên${m&&m.pays?` · đã trả ${fmt(m.pays.reduce((s,x)=>s+x.a,0))} phí gói`:''}</p></div>`:''}`]}
+function pgCScore(){const u=me();if(!u)return ['Điểm của bạn từ tài xế','<div class="card"><p class="mute" style="margin:0">Đăng nhập để xem điểm của bạn.</p></div>'];const c=VC.custScore(u.ph),G=VC.EX.danhGiaKhach,L=VC.orders().filter(o=>o.uid===u.ph&&o.cRate).sort((a,b)=>b.cRate.t-a.cRate.t).slice(0,10);
+  return ['Điểm của bạn từ tài xế',`<div class="card" style="text-align:center"><h2 style="margin:0">Điểm khách hàng của bạn</h2>
+   ${c.n?`<div class="big" style="font-size:40px;margin:6px 0 0">★ ${c.txt}</div><p class="mute" style="margin:0">${c.n} lượt tài xế chấm sau chuyến</p>`:'<p class="mute">Chưa có tài xế nào chấm. Sau mỗi chuyến hoàn tất, tài xế có thể chấm bạn 1–5 sao.</p>'}
+   ${c.low?`<div class="note" style="text-align:left;color:var(--bad);margin-top:10px">Điểm của bạn đang dưới ${String(G.thap).replace('.',',')}. Tài xế thấy điểm này trước khi nhận đơn nên đơn có thể lâu có người nhận hơn.</div>`:''}</div>
+   ${c.top.length?`<div class="card"><h2>Tài xế hay nhắc tới</h2>${c.top.map(([t,n])=>`<div class="row"><span>${esc(t)}</span><b>${n} lần</b></div>`).join('')}</div>`:''}
+   <div class="card"><h2>Giữ điểm cao</h2><ul style="padding-left:20px;margin:0"><li>Có mặt đúng giờ ở điểm đón hoặc điểm lấy hàng</li><li>Ghi địa chỉ, số điện thoại người nhận chính xác</li><li>Đóng gói hàng chắc chắn, khai đúng loại hàng</li><li>Lịch sự với tài xế; tài xế không biết ai chấm ai</li></ul></div>
+   ${L.length?`<div class="card"><h2>Lượt chấm gần đây</h2>${L.map(o=>`<div class="row"><span>${esc(o.id)}<small class="mute" style="display:block">${esc(day(o.cRate.t))}</small></span><b>${'★'.repeat(o.cRate.star)}<span class="mute">${'★'.repeat(5-o.cRate.star)}</span></b></div>`).join('')}</div>`:''}`]}
+const CTOUR=[['📦','Chào mừng bạn đến NVC','Đặt giao hàng hoặc đặt xe chỉ vài bước: chọn dịch vụ, nhập điểm đi và điểm đến, chọn loại xe rồi bấm đặt.'],
+  ['💵','Biết giá trước khi đặt','Cước tính theo km và loại xe, hiện đầy đủ trước khi bạn đặt. Phụ phí đêm, ngày lễ, giảm giờ vắng, hội viên và mã khuyến mãi đều ghi rõ từng dòng.'],
+  ['📍','Theo dõi đơn','Sau khi đặt, bạn xem tài xế đang ở bước nào, giờ dự kiến, nhắn tin hoặc gọi tài xế. Đi xe có nút SOS và chia sẻ hành trình cho người thân.'],
+  ['⭐','Đánh giá hai chiều','Bạn chấm tài xế, tài xế cũng chấm bạn sau mỗi chuyến. Xem điểm của bạn ở Tài khoản. Bấm nút ? trên cùng để xem lại hướng dẫn này.']];
+$('help').onclick=()=>VC.tour('vc_tour_c',CTOUR,true);
+setTimeout(()=>{if(!$('tour'))VC.tour('vc_tour_c',CTOUR)},300);
 function pgSafe(){const u=me(),T=u.trust||[];return ['An toàn khi đi xe',`<div class="card"><h2>Người thân nhận hành trình</h2><p class="mute" style="margin:0 0 8px">Mỗi khi tài xế nhận chuyến đi xe của bạn, app nhắc và soạn sẵn tin nhắn có link theo dõi để bạn gửi cho những người này bằng một lần chạm.</p>
    ${T.map((x,i)=>`<div class="opt"><span>${esc(x.n)}<small>${esc(showPh(x.ph))}</small></span><button class="btn2" data-trm="${i}">Xoá</button></div>`).join('')}
    ${T.length<3?`<div class="g2" style="margin-top:8px"><div><label for="tN">Tên</label><input id="tN" placeholder="Ví dụ: Mẹ"></div><div><label for="tP">Số điện thoại</label><input id="tP" inputmode="tel"></div></div><div class="err" id="tErr"></div><button class="btn1" data-p="trustadd" style="margin-top:8px;width:100%">Thêm người thân</button>`:''}</div>

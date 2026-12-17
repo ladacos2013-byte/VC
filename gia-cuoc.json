@@ -181,6 +181,17 @@
     "giamPhanTram": 10,
     "giamToiDa": 20000
   },
+  "caTruc": {
+    "khung": "6-10, 10-14, 14-18, 18-22",
+    "caoDiem": "10-14, 18-22",
+    "thuong": 40000,
+    "soChuyen": 2,
+    "donMoiTaiXe": 3
+  },
+  "danhGiaKhach": {
+    "thap": 3.5,
+    "toiThieu": 3
+  },
   "chonTaiXe": {
     "phi": 500000,
     "tuKm": 50,
