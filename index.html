@@ -35,7 +35,10 @@ header svg.road{position:absolute;right:-10px;bottom:40px;width:170px;opacity:.9
 .badge{position:absolute;top:3px;right:3px;background:var(--warn);color:#fff;font-size:11px;font-weight:800;border-radius:99px;min-width:18px;height:18px;padding:0 5px;display:grid;place-items:center;line-height:1}
 main{flex:1;padding:0 16px 150px;margin-top:-44px;position:relative}
 .card{background:var(--card);border-radius:18px;padding:16px;box-shadow:0 6px 24px rgb(11 16 36/.08);margin-bottom:14px}
-.card h2{font-size:18px;margin:0 0 10px}
+/* Tiêu đề thẻ: to, đậm, vạch xanh bên trái (màn đặt xe dùng vòng số thay vạch) */
+.card h2{font-size:20px;font-weight:800;line-height:1.25;margin:0 0 12px}
+.card h2:not(.st):not(.sub){padding-left:12px;border-left:4px solid var(--brand)}
+.sheet h2{border:0!important;padding-left:0!important}
 .card h3{font-size:15px;margin:14px 0 4px;color:var(--mute);font-weight:600}
 /* Màn đặt xe: đánh số từng bước, tiêu đề to và đậm để dễ dò */
 #vBook{counter-reset:st}
@@ -43,12 +46,11 @@ main{flex:1;padding:0 16px 150px;margin-top:-44px;position:relative}
 #vBook h2.st{counter-increment:st;font-size:21px;font-weight:800;line-height:1.25;display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:0 0 14px}
 #vBook h2.st::before{content:counter(st);flex:none;width:30px;height:30px;border-radius:50%;background:var(--brand);color:#fff;font-size:16px;font-weight:800;display:grid;place-items:center}
 #vBook h2.sub{font-size:18px;font-weight:800;margin:22px 0 4px;padding-top:16px;border-top:1px solid var(--line)}
-#vBook label{color:var(--ink);font-size:15px;font-weight:600}
 #vBook .g3 label{font-size:14px}
 #vBook .rbox label{font-size:13px}
-#vBook .opt>span{font-size:16px;font-weight:600}
-#vBook .opt>span small{font-weight:400}
-label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px;font-weight:500}
+.opt>span{font-size:16px;font-weight:600}
+.opt>span small{font-weight:400}
+label{display:block;font-size:15px;color:var(--ink);margin:10px 0 4px;font-weight:600}
 input,select,textarea{width:100%;font-size:16px;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);min-height:48px}
 textarea{min-height:90px;resize:vertical}
 input:focus,select:focus,textarea:focus{border-color:var(--brand);outline:none}
@@ -108,11 +110,12 @@ label.addBtn{display:grid;place-items:center;cursor:pointer}
 .stars button.on{color:#f5a623}
 .row{display:flex;justify-content:space-between;gap:10px;padding:4px 0}
 .row>span:last-child{text-align:right}
+#tInfo .row>span:last-child,#vOrders .row>span:last-child{font-weight:600}
 .row.t{font-weight:800;font-size:18px;border-top:1px dashed var(--line);margin-top:6px;padding-top:10px}
 .row.disc span:last-child{color:var(--ok);font-weight:700}
 .mute{color:var(--mute);font-size:14px}
 .steps{list-style:none;margin:8px 0 0;padding:0}
-.steps li{position:relative;padding:0 0 18px 30px;color:var(--mute)}
+.steps li{position:relative;padding:0 0 18px 30px;color:var(--mute);font-size:16px}
 .steps li::before{content:"";position:absolute;left:6px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--line)}
 .steps li::after{content:"";position:absolute;left:11px;top:20px;bottom:0;width:2px;background:var(--line)}
 .steps li:last-child::after{display:none}
@@ -146,9 +149,9 @@ label.addBtn{display:grid;place-items:center;cursor:pointer}
 .menu>li>button,.menu>li>a{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 2px;min-height:58px;text-align:left;color:inherit;text-decoration:none}
 .menu>li:last-child>button,.menu>li:last-child>a{border:0}
 .mi{width:38px;height:38px;border-radius:11px;background:var(--brand2);display:grid;place-items:center;flex:none;color:var(--acc)}
-.ml{flex:1}.ml small{display:block;color:var(--mute);font-size:13px}
+.ml{flex:1;font-size:16px;font-weight:600}.ml small{display:block;color:var(--mute);font-size:13px;font-weight:400}
 .chev{color:var(--mute);font-size:20px}
-.sec{font-size:17px;margin:18px 2px 8px}
+.sec{font-size:19px;font-weight:800;margin:20px 2px 10px}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:4px}
 .tile{display:flex;gap:10px;align-items:center;background:var(--card);border:0;border-radius:16px;padding:14px 12px;min-height:66px;text-align:left;box-shadow:0 4px 16px rgb(11 16 36/.06);color:inherit;text-decoration:none;font-size:15px;font-weight:500;line-height:1.3}
 .tile small{display:block;color:var(--mute);font-size:12px;font-weight:400;margin-top:2px}
