@@ -1,0 +1,53 @@
+// Kiểm tra chất lượng 4 trang: khả năng truy cập (axe-core, chuẩn WCAG 2 A/AA), tốc độ tải, kích thước file, lỗi JavaScript.
+// Chạy: python3 -m http.server 8765 (ở thư mục gốc repo) rồi: node tests/quality.js
+// Cần gói playwright và axe-core (npm i playwright axe-core). Lỗi mức "critical" hoặc "serious" làm kiểm tra thất bại;
+// lỗi nhẹ hơn chỉ in ra để sửa dần. Sửa ngưỡng ở BUDGET nếu trang lớn lên có chủ ý.
+const {chromium}=require('playwright');
+const fs=require('fs'),path=require('path');
+const AXE=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');
+const U=process.env.VC_URL||'http://localhost:8765/';
+const ROOT=path.join(__dirname,'..');
+// Ngân sách: kích thước file (KB) và thời gian tải trên máy chạy kiểm thử (ms)
+const BUDGET={kb:{'index.html':300,'driver.html':160,'admin.html':220,'track.html':40,'vc-core.js':90,'sw.js':5},domMs:2500,loadMs:4000};
+let pass=0,fail=0;const warn=[];
+const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;console.log('  ✗ '+msg+(extra!==undefined?' → '+JSON.stringify(extra):''))}};
+
+(async()=>{
+  console.log('1. Kích thước file');
+  for(const [f,kb] of Object.entries(BUDGET.kb)){const n=fs.statSync(path.join(ROOT,f)).size/1024;ok(n<=kb,`${f}: ${Math.round(n)} KB (ngân sách ${kb} KB)`)}
+
+  const b=await chromium.launch(),ERR=[];
+  const open=async(f,setup)=>{const ctx=await b.newContext({viewport:{width:390,height:844}}),p=await ctx.newPage();p.on('pageerror',e=>ERR.push(f+': '+e.message));
+    const t0=Date.now();await p.goto(U+f,{waitUntil:'load'});const load=Date.now()-t0;
+    const dom=await p.evaluate(()=>{const n=performance.getEntriesByType('navigation')[0];return n?Math.round(n.domContentLoadedEventEnd):0});
+    await p.waitForTimeout(1200);if(setup){await setup(p);await p.waitForTimeout(800)}return {p,load,dom}};
+  const axe=async(p,name)=>{await p.addScriptTag({content:AXE});
+    const r=await p.evaluate(async()=>{const x=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']},resultTypes:['violations']});
+      return x.violations.map(v=>({id:v.id,impact:v.impact,help:v.help,n:v.nodes.length,at:v.nodes.slice(0,3).map(n=>n.target.join(' '))}))});
+    const bad=r.filter(v=>v.impact==='critical'||v.impact==='serious');
+    r.filter(v=>!bad.includes(v)).forEach(v=>warn.push(`${name}: [${v.impact}] ${v.id} (${v.n}) ${v.help}`));
+    ok(!bad.length,`${name}: không có lỗi truy cập nghiêm trọng`,bad);return r};
+
+  console.log('2. Khả năng truy cập và tốc độ tải');
+  const pages=[
+    ['app khách: trang đặt','index.html'],
+    ['app khách: tài khoản','index.html',async p=>{await p.evaluate(()=>{if(typeof show==='function')show('vMe')})}],
+    ['app tài xế: đăng nhập','driver.html'],
+    ['app tài xế: đơn mới','driver.html',async p=>{for(let i=0;i<3&&!(await p.locator('#demoOtp').count());i++){await p.fill('#ph','0901000001');await p.click('#go');await p.waitForTimeout(600)}await p.fill('#otp',await p.textContent('#demoOtp'));await p.waitForTimeout(1200)}],
+    ['quản trị: tạo mật khẩu','admin.html'],
+    ['quản trị: tổng quan','admin.html',async p=>{await p.setViewportSize({width:1280,height:900});
+      if(await p.locator('#pw2').count()){await p.fill('#pw','matkhau1');await p.fill('#pw2','matkhau1');await p.fill('#ra','abc');await p.fill('#rpin','123456');await p.fill('#rph','0912345678');await p.fill('#rem','a@b.vn');await p.click('#pgo')}
+      await p.waitForTimeout(1500)}],
+    ['trang theo dõi đơn','track.html?id=VC1&d=0'],
+  ];
+  for(const [name,f,setup] of pages){const {p,load,dom}=await open(f,setup);
+    ok(dom<=BUDGET.domMs,`${name}: sẵn sàng sau ${dom} ms (ngân sách ${BUDGET.domMs} ms)`);
+    ok(load<=BUDGET.loadMs,`${name}: tải xong sau ${load} ms (ngân sách ${BUDGET.loadMs} ms)`);
+    await axe(p,name);await p.context().close()}
+  // Chế độ tối: độ tương phản chữ
+  {const c2=await b.newContext({viewport:{width:390,height:844},colorScheme:'dark'}),p=await c2.newPage();p.on('pageerror',e=>ERR.push('dark: '+e.message));
+   await p.goto(U+'index.html');await p.waitForTimeout(1200);await axe(p,'app khách: chế độ tối');await c2.close()}
+  await b.close();
+  ok(!ERR.length,'không có lỗi JavaScript',ERR);
+  if(warn.length){console.log('\nLỗi nhẹ (chưa làm thất bại, nên sửa dần):');warn.forEach(w=>console.log('  • '+w))}
+  console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});

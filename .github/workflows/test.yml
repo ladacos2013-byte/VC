@@ -15,10 +15,15 @@ jobs:
           node-version: 20
       - name: Cài Playwright và Chromium
         run: |
-          npm i --no-save playwright
+          npm i --no-save playwright axe-core
           npx playwright install --with-deps chromium
       - name: Chạy kiểm thử
         run: |
           python3 -m http.server 8765 >/dev/null 2>&1 &
           sleep 2
           node tests/e2e.js
+      - name: Kiểm tra chất lượng trang (truy cập, tốc độ, kích thước)
+        run: |
+          python3 -m http.server 8765 >/dev/null 2>&1 &
+          sleep 2
+          node tests/quality.js
