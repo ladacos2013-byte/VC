@@ -629,7 +629,7 @@ const pickFee=k=>k&&st.want&&pickOn(k.d)&&VC.drivers().some(x=>x.id===st.want&&!
 const pkRv=id=>VC.pickRv(id),favs=()=>(me()||{}).fav||[],tripsWith=id=>{const u=me();return u?orders.filter(o=>o.uid===u.ph&&o.drv&&o.drv[3]===id&&stage(o)===4).length:0},pkHi='<span class="pill" style="background:#f5a623;color:#1b1300">🏅 Đánh giá cao</span>';
 function pickRender(d){
   const el=$('pickCard'),on=pickOn(d);el.classList.toggle('hide',!on);if(!on){st.want='';return}
-  const F=favs(),L=VC.pickList(st.veh,st.psort).sort((a,b)=>F.includes(b.d.id)-F.includes(a.d.id)),vn=(VEH.find(v=>v.id===st.veh)||{}).n||'';
+  const F=favs(),TO=($('to')?.value||''),L=VC.pickList(st.veh,st.psort).sort((a,b)=>F.includes(b.d.id)-F.includes(a.d.id)||!!VC.areaHit(b.d,TO)-!!VC.areaHit(a.d,TO)),vn=(VEH.find(v=>v.id===st.veh)||{}).n||'';
   if(st.want&&!L.some(p=>p.d.id===st.want))st.want='';
   const n1=x=>String(x).replace('.',','),w=L.find(p=>p.d.id===st.want);
   el.innerHTML=`<h2 class="st">👤 Chọn tài xế <span class="pill">Chuyến xa từ ${PKM()} km</span></h2>
@@ -641,6 +641,7 @@ function pickRender(d){
      <b>${esc(x.n)}</b> ${F.includes(x.id)?'<span class="pill" style="background:color-mix(in srgb,#e64980 14%,var(--card));color:#c2255c">❤️ Yêu thích</span> ':''}${sel?'<span class="pill" style="background:var(--brand);color:#fff">✓ Đã chọn</span> ':''}${x.on?'<span class="pill" style="background:color-mix(in srgb,var(--ok) 15%,var(--card));color:var(--ok)">Đang nhận chuyến</span>':'<span class="pill">Đang nghỉ</span>'}
      <span class="l">${p.nrev?`<span class="st5">★ ${n1(p.rate)}</span> · ${p.nrev} đánh giá · <b style="color:var(--ink)">${p.five} lần 5★</b>`:'Chưa có đánh giá'}</span>
      ${(n=>n?`<span class="l">🔁 Đã đi ${n} chuyến cùng bạn</span>`:'')(tripsWith(x.id))}
+     ${(h=>h?`<span class="l" style="color:var(--ok);font-weight:700">📍 Hay chạy tuyến này (${esc(h)})</span>`:VC.areasOf(x).length?`<span class="l">📍 Hay chạy: ${esc(VC.areasOf(x).slice(0,3).join(', '))}</span>`:'')(VC.areaHit(x,TO))}
      ${(v=>v.n?`<span class="l">⭐ Khách chọn riêng chấm <span class="st5">★ ${v.txt}</span> · ${v.n} đánh giá${v.hi?' '+pkHi:''}</span>`:'')(pkRv(x.id))}
      <span class="l">🚗 ${p.exp?`<b style="color:var(--ink)">${p.exp} năm</b> lái xe · `:''}${p.trips} chuyến với NVC${p.far?` · ${p.far} chuyến xa`:''}</span>
      ${(g=>`<span class="l" style="color:var(--warn);font-weight:700">+${fmt(PFEE()-g)} phí chọn tài xế${g?` <span style="color:var(--ok)">🎁 khách quen −${fmt(g)}</span>`:''}</span>`)(pkDisc(x.id))}
@@ -996,7 +997,7 @@ function paint(){
   const key=[o.id,s,o.ret?(o.ret.done?2:1):0,o.hs||0,o.ot?1:0,o.cancel?1:0,o.rate?1:0,dmsg-seen,o.drv&&o.drv[0],(o.ts||[]).length,o.lateGift||'',o.wantNo?1:0,o.pickRef?1:0,Math.floor(Date.now()/60000)].join('|');
   if(key===paintKey)return;paintKey=key;
   $('etaBox').innerHTML=etaHtml(VC.etaBig(o));
-  $('steps').innerHTML=s===-2?`<li class="cx">Đã huỷ${o.cancel.by?' bởi '+esc(o.cancel.by):''}: ${esc(o.cancel.why||'')}</li>`:
+  $('steps').innerHTML=s===-2?`<li class="cx">Đã huỷ${o.cancel.by?' bởi '+esc(o.cancel.by):''}: ${esc(o.cancel.why||'')}${o.pkKeep?`<div class="mute" style="font-weight:400">NVC giữ ${fmt(o.pkKeep)} phí chọn tài xế để bù cho tài xế ${esc(o.wantN||'')} đã ${o.at?'xác nhận lịch':'nhận đơn'}, phần còn lại đã hoàn.</div>`:''}</li>`:
     SS.map((x,i)=>`<li class="${i<s||s===STEPS.length-1?'done':i===s?'now':''}">${stepName(o,i)}${o.ts&&o.ts[i]&&i<=s?` <span class="mute">· ${when(o.ts[i]).slice(0,5)}</span>`:''}</li>`).join('');
   const d=$('drv');
   if(s>0&&o.drv){const ds=drvStats(o.drv[3],orders);d.classList.remove('hide');
@@ -1107,16 +1108,17 @@ function cancelSheet(o){
   sheet(`<h2 id="shT">Huỷ ${VC.isRide(o)?'chuyến':'đơn'} ${esc(o.id)}?</h2><p class="mute" style="margin:0 0 6px">Cho NVC biết lý do để phục vụ tốt hơn.</p>
    ${R.map((x,i)=>`<label class="radio"><input type="radio" name="cr" value="${esc(x)}"${i===0?' checked':''}>${esc(x)}</label>`).join('')}
    <textarea id="crT" placeholder="Ghi thêm (không bắt buộc)" aria-label="Ghi thêm lý do"></textarea>
-   ${o.pay==='Ví NVC'?`<div class="note">${fmt(o.total)} sẽ được hoàn vào Ví NVC.</div>`:''}
+   ${(pc=>pc.keep?`<div class="note" style="background:color-mix(in srgb,#f08c00 16%,transparent)">⭐ Tài xế ${esc(o.wantN||'bạn chọn')} đã ${o.at?'xác nhận lịch':'nhận'} ${VC.isRide(o)?'chuyến':'đơn'} này. Huỷ bây giờ NVC hoàn ${VC.pickCfg().huyHoanPhanTram}% phí chọn tài xế (${fmt(pc.back)}), giữ lại ${fmt(pc.keep)} để bù cho tài xế đã giữ lịch cho bạn.</div>`:o.want&&o.pickFee&&!o.pickRef?`<div class="note">Tài xế ${esc(o.wantN||'bạn chọn')} chưa nhận nên phí chọn tài xế được hoàn đủ.</div>`:'')(VC.pickCancel(o))}
+   ${o.pay==='Ví NVC'?`<div class="note">${fmt(o.total-VC.pickCancel(o).keep)} sẽ được hoàn vào Ví NVC.</div>`:''}
    <div class="g3" style="margin-top:12px"><button class="btn2" id="crN">Giữ đơn</button><button class="btnx" id="crY">Huỷ đơn</button></div>`,r=>{
     r.querySelector('#crN').onclick=()=>closeSheet();
     r.querySelector('#crY').onclick=()=>{const why=r.querySelector('input[name=cr]:checked').value+(r.querySelector('#crT').value.trim()?': '+r.querySelector('#crT').value.trim():'');
       if(stage(VC.orders().find(x=>x.id===o.id))>=2){toast('Tài xế đã lấy hàng, không huỷ được nữa. Dùng Báo sự cố.');closeSheet(true);return}
-      orders=updOrder(o.id,x=>{x.cancel={t:Date.now(),why,by:'Khách'}});refund(o);closeSheet(true);cur=orders.find(x=>x.id===o.id);paintKey='';paint();toast('Đã huỷ đơn '+o.id)}});
+      const pk=VC.pickCancel(VC.orders().find(x=>x.id===o.id)).keep;orders=updOrder(o.id,x=>{x.cancel={t:Date.now(),why,by:'Khách'};if(pk)x.pkKeep=pk});refund(o,pk);closeSheet(true);cur=orders.find(x=>x.id===o.id);paintKey='';paint();toast('Đã huỷ đơn '+o.id)}});
 }
 // Hoàn tiền ví và trả lại mã riêng khi đơn bị huỷ
-function refund(o){
-  updUser(o.uid,u=>{if(o.pay==='Ví NVC'){u.pays.wallet+=o.total;u.pays.tx=[{t:Date.now(),x:'Hoàn tiền đơn huỷ '+o.id,a:o.total},...(u.pays.tx||[])]}
+function refund(o,keep=0){
+  updUser(o.uid,u=>{if(o.pay==='Ví NVC'){u.pays.wallet+=o.total-keep;u.pays.tx=[{t:Date.now(),x:'Hoàn tiền đơn huỷ '+o.id+(keep?` (giữ ${fmt(keep)} bù tài xế được chọn)`:''),a:o.total-keep},...(u.pays.tx||[])]}
     (u.vouchers||[]).forEach(v=>{if(v.used===o.id)v.used=false})});
 }
 // Gửi cho người nhận link theo dõi (có mã nhận hàng), để họ khỏi phải gọi hỏi hàng tới đâu
@@ -1557,7 +1559,7 @@ const MSG={1:o=>[`Tài xế ${o.drv?o.drv[0]:''} đã nhận đơn ${o.id}`,VC.a
 let actx=null;
 function beep(){if(!settings().sound)return;try{actx=actx||new AudioContext();const g=actx.createGain(),o=actx.createOscillator();o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.15)}catch(e){}}
 // Loại thông báo theo nội dung: biểu tượng và màu viền
-function nkind(ti){return /huỷ|không nhận|chưa có tài xế|quá|trễ/i.test(ti)?['⚠️','#d9480f']:/tin nhắn/i.test(ti)?['💬','#7048e8']:/ưu đãi|quà|tặng/i.test(ti)?['🎁','#e64980']:/thành công|đã giao|đã đến nơi|trả lời/i.test(ti)?['✅','#2f9e44']:/chuyến|đón/i.test(ti)?['🚗','#0078d4']:['🚚','#0078d4']}
+function nkind(ti){return /huỷ|không nhận|không hoàn|chưa có tài xế|quá|trễ/i.test(ti)?['⚠️','#d9480f']:/tin nhắn/i.test(ti)?['💬','#7048e8']:/ưu đãi|quà|tặng/i.test(ti)?['🎁','#e64980']:/thành công|đã giao|đã đến nơi|trả lời|xác nhận lịch|đã hoàn/i.test(ti)?['✅','#2f9e44']:/chuyến|đón|đổi sang/i.test(ti)?['🚗','#0078d4']:['🚚','#0078d4']}
 let bnT=0;
 function banner(ti,b){
   document.querySelectorAll('.nbn').forEach(x=>x.remove());clearTimeout(bnT);
@@ -1577,6 +1579,8 @@ function notify(u,ti,b,kind){
 }
 function watch(){
   const u=me();badges();if(!u)return;orders=VC.orders();if(cur)cur=orders.find(x=>x.id===cur.id)||cur;const sn=load(K.seen,{});let ch=false;
+  // Tin về tài xế được chọn: chỉ báo việc mới xảy ra (30 phút), việc cũ chỉ đánh dấu đã thấy
+  const ev=(k,t,f)=>{if(sn[k])return;sn[k]=1;ch=true;if(t&&Date.now()-t<30*60e3)f()};
   for(const o of orders.filter(o=>o.uid===u.ph)){
     const s=stage(o),k='s'+o.id;
     if(sn[k]!==s){if(sn[k]!==undefined&&s!==-1&&s!==0&&!(s===-2&&o.cancel?.by==='Khách')){const m=(VC.isRide(o)?RMSG:MSG)[s]?.(o);if(m)notify(u,m[0],m[1],'order')}sn[k]=s;ch=true}
@@ -1589,6 +1593,12 @@ function watch(){
     if(o.at&&o.manual&&!o.cancel&&(o.s||0)<=1){const m=VC.atLeft(o);
       if(o.dId&&m<=VC.AT_SOON&&m>-60&&!sn['h'+o.id]){sn['h'+o.id]=1;ch=true;notify(u,VC.isRide(o)?`Tài xế ${o.drv?o.drv[0]:''} sắp đến đón`:`Tài xế ${o.drv?o.drv[0]:''} sắp đến lấy hàng`,VC.isRide(o)?`Chuyến ${o.id} hẹn đón lúc ${VC.dueTxt(o.at)}. Mã lên xe: ${o.otp?.[0]||''}.`:`Đơn ${o.id} hẹn lấy lúc ${VC.dueTxt(o.at)}. Bạn chuẩn bị sẵn hàng nhé.`,'order')}
       if(!o.dId&&m<=0&&!sn['u'+o.id]){sn['u'+o.id]=1;ch=true;notify(u,`${VC.isRide(o)?'Chuyến':'Đơn'} ${o.id} chưa có tài xế`,`Đã tới giờ hẹn ${VC.isRide(o)?'đón':'lấy'} ${VC.dueTxt(o.at)} mà chưa có tài xế nhận. NVC đang tìm tài xế gấp. Bạn có thể huỷ miễn phí.`,'order')}}
+    if(o.want){const W=VC.isRide(o)?'chuyến':'đơn',wn=o.wantN||'bạn chọn';
+      if(o.at&&!o.cancel&&o.dId===o.want)ev('pc'+o.id,o.ts?.[1],()=>notify(u,`Tài xế ${wn} đã xác nhận lịch ${W} ${o.id}`,`Hẹn ${VC.isRide(o)?'đón':'lấy hàng'} lúc ${VC.dueTxt(o.at)}. NVC nhắc tài xế trước giờ hẹn.`,'order'));
+      if(o.wantNo&&!o.dId&&!o.cancel)ev('pn'+o.id+o.want,o.pickRef||Date.now(),()=>notify(u,`Tài xế ${wn} không nhận ${W} ${o.id}`,`${o.wantWhy?o.wantWhy+'. ':''}Phí chọn tài xế đã được hoàn. Bạn có thể chọn tài xế khác hoặc để NVC tự tìm.`,'order'));
+      if(o.dId&&o.dId!==o.want&&!o.cancel)ev('pw'+o.id,o.ts?.[1],()=>notify(u,`Đã đổi sang tài xế ${o.drv?o.drv[0]:''} · ${W} ${o.id}`,`Tài xế ${wn} bạn chọn bận nên NVC đã sắp xếp tài xế ${o.drv?o.drv[0]:'khác'}. Bạn không mất phí chọn tài xế.`,'order'));
+      if(o.pkRf&&o.pkRf.st!=='Chờ duyệt')ev('pr'+o.id,o.pkRf.done,()=>notify(u,o.pkRf.st==='Đã hoàn'?`NVC đã hoàn ${fmt(o.pkRf.a||o.pickFee)} phí chọn tài xế · ${o.id}`:`NVC không hoàn phí chọn tài xế · ${o.id}`,o.pkRf.reply||(o.pkRf.st==='Đã hoàn'?'Tiền đã vào Ví NVC của bạn.':''),'order'))}
+    if(o.rate?.reply&&o.rate.reply.st!=='Đã ẩn')ev('rp'+o.id,o.rate.reply.t,()=>notify(u,`Tài xế ${o.drv?o.drv[0]:''} đã trả lời đánh giá của bạn`,o.rate.reply.x,'order'));
     const dm=(o.chat||[]).filter(m=>m.f==='d').length,kc='n'+o.id;
     if((sn[kc]??dm)<dm&&chatOpen!==o.id){const last=o.chat.filter(m=>m.f==='d').pop();notify(u,`Tin nhắn từ tài xế ${o.drv?o.drv[0]:''}`,last.x,'order')}
     if(sn[kc]!==dm){sn[kc]=dm;ch=true}
