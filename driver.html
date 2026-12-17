@@ -205,7 +205,7 @@ function login(){
   $('main').innerHTML=`<div class="card"><h2>Đăng nhập tài xế</h2><p class="mute" style="margin:0">Dùng số điện thoại đã đăng ký với VC.</p>
    <label for="ph">Số điện thoại</label><input id="ph" type="tel" inputmode="tel" placeholder="0901 000 001"><div class="err" id="er"></div>
    <button class="btn1" id="go" style="margin-top:12px">Gửi mã xác nhận</button>
-   <div class="note">Tài xế mẫu: ${drivers().filter(d=>!d.lock).map(d=>`<b>${esc(showPh(d.ph))}</b> (${esc(d.n)}, ${VN[d.veh]||d.veh})`).join(', ')}. Thêm tài xế ở trang quản lý.</div></div>`;
+   <div class="note">Tài xế mẫu: ${drivers().filter(d=>!d.lock).map(d=>`<b>${esc(showPh(d.ph))}</b> (${esc(d.n)}, ${VN[d.veh]||d.veh})`).join(', ')}.<br>Chưa có tài khoản? Liên hệ VC để đăng ký làm tài xế.</div></div>`;
   $('go').onclick=()=>{const p=normPh($('ph').value),d=drivers().find(x=>x.ph===p);
     if(!validPh(p)){$('er').textContent='Số điện thoại chưa đúng.';return}
     if(!d){$('er').textContent='Số này chưa đăng ký làm tài xế VC.';return}
