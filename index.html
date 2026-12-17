@@ -152,6 +152,7 @@ label.addBtn{display:grid;place-items:center;cursor:pointer}
 .steps li.cx{color:var(--bad);font-weight:700}.steps li.cx::before{background:var(--bad)}
 .track{position:relative;height:120px;border-radius:14px;background:var(--brand2);margin:6px 0 12px;overflow:hidden}
 .track svg{position:absolute;inset:0;width:100%;height:100%}
+.rmap{margin:6px 0 12px}
 .driver{display:flex;gap:12px;align-items:center}
 .av{width:48px;height:48px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px;flex:none;overflow:hidden}
 .av img{width:100%;height:100%;object-fit:cover}
@@ -422,6 +423,7 @@ details p{margin:0 0 8px;color:var(--mute)}
     <h2 id="tCode"></h2>
     <div id="etaBox"></div>
     <div class="track"><svg id="map" viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+    <div id="rmap" class="rmap hide"></div>
     <div class="driver hide" id="drv"></div>
     <ol class="steps" id="steps"></ol>
   </div>
@@ -1010,8 +1012,10 @@ function paint(){
    <circle cx="20" cy="95" r="8" fill="#0078d4"/><circle cx="280" cy="25" r="8" fill="#d9480f"/>
    ${s===-2?'':`<g transform="translate(${20+vp*260} ${95-vp*70})"><circle r="11" fill="#fff" stroke="#0078d4" stroke-width="2.5"/><text y="3" font-size="7.5" font-weight="800" text-anchor="middle" fill="#0078d4">NVC</text></g>`}`;
   const dmsg=(o.chat||[]).filter(m=>m.f==='d').length,seen=load(K.seen,{})['c'+o.id]||0;
-  const key=[o.id,s,o.ret?(o.ret.done?2:1):0,o.hs||0,o.cancel?1:0,o.rate?1:0,dmsg-seen,o.drv&&o.drv[0],(o.ts||[]).length,o.lateGift||'',o.wantNo?1:0,o.pickRef?1:0,o.arr||0,o.wait?1:0,o.claim?o.claim.st:'',(me()?.blk||[]).length,(o.sos||[]).map(x=>x.st).join(),o.shared||0,Math.floor(Date.now()/60000)].join('|');
+  const key=[o.id,s,o.ret?(o.ret.done?2:1):0,o.hs||0,o.cancel?1:0,o.rate?1:0,dmsg-seen,o.drv&&o.drv[0],(o.ts||[]).length,o.lateGift||'',o.wantNo?1:0,o.pickRef?1:0,o.arr||0,o.wait?1:0,o.claim?o.claim.st+(o.claim.ap?'a':'')+((o.claim.add||[]).length):'',(me()?.blk||[]).length,(o.sos||[]).map(x=>x.st).join(),o.shared||0,Math.floor(Date.now()/60000)].join('|');
   if(key===paintKey)return;paintKey=key;
+  {const rm=$('rmap'),real=VC.geoOk(o)&&s!==-2;rm.classList.toggle('hide',!real);document.querySelector('#vTrack .track').classList.toggle('hide',real);
+   if(real)rm.innerHTML=VC.orderMap(o)+(s>=1&&s<4?`<p class="mute" style="font-size:12px;margin:4px 0 0">Vị trí tài xế là ước tính, cập nhật mỗi phút.</p>`:'')}
   {const h=etaHtml(VC.etaBig(o))+waitNote(o,s)+safeBox(o,s)+claimNote(o),eb=$('etaBox');if(eb._h!==h||eb._id!==o.id){eb.innerHTML=h;eb._h=h;eb._id=o.id;safeBind(o)}}
   $('steps').innerHTML=s===-2?`<li class="cx">Đã huỷ${o.cancel.by?' bởi '+esc(o.cancel.by):''}: ${esc(o.cancel.why||'')}${o.pkKeep?`<div class="mute" style="font-weight:400">NVC giữ ${fmt(o.pkKeep)} phí chọn tài xế để bù cho tài xế ${esc(o.wantN||'')} đã ${o.at?'xác nhận lịch':'nhận đơn'}, phần còn lại đã hoàn.</div>`:''}</li>`:
     SS.map((x,i)=>`<li class="${i<s||s===STEPS.length-1?'done':i===s?'now':''}">${stepName(o,i)}${o.ts&&o.ts[i]&&i<=s?` <span class="mute">· ${when(o.ts[i]).slice(0,5)}</span>`:''}</li>`).join('');
@@ -1028,6 +1032,7 @@ function paint(){
   const A=[];
   if(s>=-1&&s<2)A.push(['cancel',R?'Huỷ chuyến':'Huỷ đơn','<path d="M6 6l12 12M18 6L6 18"/>','cx']);
   if(s>=-1&&s<4&&!o.ret)A.push(['share',R?'Chia sẻ hành trình':'Gửi link người nhận','<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>']);
+  if(!R&&s>=-1&&s<4)A.push(['label','In nhãn','<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>']);
   if(s===4)A.push(['invoice','Hoá đơn','<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>']);
   if(s!==-2)A.push(['issue',s===4?'Khiếu nại':'Báo sự cố','<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>']);
   if(VC.claimOpen(o))A.push(['claim','Bồi thường','<path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/>']);
@@ -1177,8 +1182,21 @@ function issueSheet(o){
       if(!saveTickets(a)){a[0].pic=null;saveTickets(a)}closeSheet(true);toast('Đã gửi. NVC sẽ liên hệ bạn sớm.')}});
 }
 // ---- Bồi thường hàng hư hỏng / mất: trong vài ngày sau khi giao, kèm ảnh và giá trị hàng
-function claimNote(o){const c=o.claim;if(!c)return '';const C={'Chờ duyệt':['⏳','NVC đang xem yêu cầu bồi thường, phản hồi trong 3 ngày làm việc.'],'Đã bồi thường':['✅',`NVC đã bồi thường ${fmt(c.a)} vào Ví NVC.`],'Từ chối':['ℹ️','NVC chưa chấp nhận yêu cầu bồi thường.']}[c.st]||['',''];
-  return `<div class="note" style="margin-top:10px">${C[0]} <b>Bồi thường: ${esc(c.kind)}</b>, khai giá trị ${fmt(c.val)}. ${C[1]}${c.reply?' '+esc(c.reply):''}</div>`}
+function claimNote(o){const c=o.claim;if(!c)return '';const C={'Chờ duyệt':['⏳',c.ap?'NVC đang xem lại yêu cầu bồi thường theo khiếu nại của bạn, phản hồi trong 3 ngày làm việc.':'NVC đang xem yêu cầu bồi thường, phản hồi trong 3 ngày làm việc.'],'Cần bổ sung':['📝','NVC cần thêm thông tin để xử lý.'],'Đã bồi thường':['✅',`NVC đã bồi thường ${fmt(c.a)} vào Ví NVC.`],'Từ chối':['ℹ️',c.ap?'NVC giữ nguyên quyết định sau khi xem lại.':'NVC chưa chấp nhận yêu cầu bồi thường.']}[c.st]||['',''];
+  return `<div class="note" id="clNote" style="margin-top:10px">${C[0]} <b>Bồi thường: ${esc(c.kind)}</b>, khai giá trị ${fmt(c.val)}. ${C[1]}${c.reply?' '+esc(c.reply):''}
+   ${c.st==='Cần bổ sung'&&c.ask?`<div style="margin-top:6px"><b>NVC hỏi:</b> ${esc(c.ask.x)}</div><button class="btn1" data-act="clAdd" style="margin-top:8px;width:100%">Gửi thêm thông tin</button>`:''}
+   ${(c.add||[]).length?`<div class="mute" style="margin-top:6px;font-size:13px">Bạn đã gửi thêm ${c.add.length} lần.</div>`:''}
+   ${VC.claimCanAppeal(o)?`<button class="btn2" data-act="clAp" style="margin-top:8px;width:100%">Khiếu nại lại</button><div class="mute" style="font-size:13px;margin-top:4px">Được khiếu nại lại một lần trong ${VC.EX.boiThuong.ngay} ngày.</div>`:''}</div>`}
+function clAddSheet(o){let pic=null;
+  sheet(`<h2>Bổ sung thông tin bồi thường</h2><p class="mute" style="margin:0">NVC hỏi: ${esc(o.claim?.ask?.x||'')}</p><label for="caX">Trả lời</label><textarea id="caX" placeholder="Ví dụ: hoá đơn mua hàng, ảnh bao bì lúc nhận"></textarea>
+   <input id="caP" class="sr" type="file" accept="image/*"><label for="caP" class="addBtn" style="margin-top:8px">Thêm ảnh</label><div class="thumbs" id="caTh"></div><div class="err" id="caE"></div><button class="btn1" id="caGo" style="margin-top:12px">Gửi</button>`,r=>{
+   r.querySelector('#caP').onchange=async e=>{const f=e.target.files[0];if(f){pic=await shrink(f,640);r.querySelector('#caTh').innerHTML=pic?`<div><img src="${pic}" alt="Ảnh bổ sung"></div>`:''}};
+   r.querySelector('#caGo').onclick=()=>{const x=r.querySelector('#caX').value.trim();if(x.length<3&&!pic){r.querySelector('#caE').textContent='Nhập câu trả lời hoặc thêm ảnh.';return}
+     VC.claimAdd(o.id,x,pic);orders=VC.orders();cur=orders.find(z=>z.id===o.id)||cur;closeSheet(true);paintKey='';paint();toast('Đã gửi thêm thông tin')}})}
+function clApSheet(o){sheet(`<h2>Khiếu nại lại yêu cầu bồi thường</h2><p class="mute" style="margin:0">Lý do NVC đưa ra: ${esc(o.claim?.reply||'')}. Bạn được khiếu nại lại một lần, NVC sẽ xem lại toàn bộ hồ sơ.</p>
+   <label for="apX">Vì sao bạn chưa đồng ý</label><textarea id="apX" placeholder="Ví dụ: ảnh thứ hai cho thấy thùng hàng bị móp từ lúc giao"></textarea><div class="err" id="apE"></div><button class="btn1" id="apGo" style="margin-top:12px">Gửi khiếu nại</button>`,r=>{
+   r.querySelector('#apGo').onclick=()=>{const x=r.querySelector('#apX').value.trim();if(x.length<5){r.querySelector('#apE').textContent='Ghi rõ lý do để NVC xem lại.';return}
+     VC.claimAppeal(o.id,x);orders=VC.orders();cur=orders.find(z=>z.id===o.id)||cur;closeSheet(true);paintKey='';paint();toast('Đã gửi khiếu nại lại')}})}
 function claimSheet(o){const cap=VC.claimCap(o,CFG.baoHiem?.denToiDa),K=['Hàng bị hư hỏng','Mất hàng, thiếu hàng'];let pic=null,k=K[0];
   sheet(`<h2 id="shT">Yêu cầu bồi thường đơn ${esc(o.id)}</h2><p class="mute" style="margin:0">${o.ins?`Đơn có mua bảo hiểm hàng: bồi thường tối đa <b>${fmt(cap)}</b>.`:`Đơn không mua bảo hiểm hàng: bồi thường tối đa <b>${fmt(cap)}</b>.`} Gửi trong ${VC.EX.boiThuong.ngay} ngày sau khi giao.</p>
    <label>Sự cố</label><div class="chips" id="clK">${K.map((x,i)=>`<button class="chip${i?'':' on'}" data-k="${esc(x)}">${esc(x)}</button>`).join('')}</div>
@@ -1236,6 +1254,7 @@ function again(o){
 }
 $('vTrack').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!cur)return;const o=cur,a=b.dataset.act;
   if(a==='claim'){claimSheet(o);return}if(a==='blk'){blkToggle(o);return}
+  if(a==='label'){VC.openHtml(VC.labelHtml([o]));return}if(a==='clAdd'){clAddSheet(o);return}if(a==='clAp'){clApSheet(o);return}
   if(a==='recur'){RC={tpl:VC.recurTpl(o),src:o.id};show('vMe');pg(pgRecur);scrollTo(0,0);return}
   if(a==='chat')chatSheet(o.id);else if(a==='cancel')cancelSheet(o);else if(a==='share')shareTrip(o);else if(a==='issue')issueSheet(o);else if(a==='invoice')invoiceSheet(o);else if(a==='again')again(o);else if(a==='fav')favToggle(o.drv[3],o.drv[0]);else if(a==='repick')repickSheet(o)});
 function rvSheet(id){const d=VC.drivers().find(z=>z.id===id);if(!d)return;const L=VC.drvReviews(id,20,orders),v=VC.pickRv(id,orders);
@@ -1473,8 +1492,9 @@ function lotsCard(){const u=me(),L=(u&&u.lots)||[];if(!L.length)return '';
      <div class="mute" style="font-size:13px">${S.n} đơn${l.f?' · '+esc(l.f):''}</div>
      <div role="progressbar" aria-label="Tiến độ lô ${esc(l.id)}" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100" style="height:8px;border-radius:4px;background:var(--line);margin:6px 0;overflow:hidden"><i style="display:block;height:100%;width:${pc}%;background:var(--ok)"></i></div>
      <div style="font-size:13px">✅ Đã giao ${S.done} · 🚚 Đang giao ${S.run} · ⏳ Chờ tài xế ${S.wait}${S.fail?` · <b style="color:var(--bad)">✗ Không nhận ${S.fail}</b>`:''}${S.cx?` · Đã huỷ ${S.cx}`:''}</div>
-     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button class="btn2" style="margin:0" data-lotcsv="${esc(l.id)}">⬇️ File kết quả</button><button class="btn2" style="margin:0" data-lotshare="${esc(l.id)}">🔗 Link người nhận</button></div></div>`}).join('')}</div>`}
-$('vSub').addEventListener('click',e=>{const t=e.target.closest('[data-lotcsv],[data-lotshare]');if(!t)return;const id=t.dataset.lotcsv||t.dataset.lotshare;
+     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button class="btn2" style="margin:0" data-lotcsv="${esc(l.id)}">⬇️ File kết quả</button><button class="btn2" style="margin:0" data-lotshare="${esc(l.id)}">🔗 Link người nhận</button></div><button class="btn2" style="margin:8px 0 0;width:100%" data-lotlbl="${esc(l.id)}">🏷️ In nhãn cả lô</button></div>`}).join('')}</div>`}
+$('vSub').addEventListener('click',e=>{const t=e.target.closest('[data-lotcsv],[data-lotshare],[data-lotlbl]');if(!t)return;const id=t.dataset.lotcsv||t.dataset.lotshare||t.dataset.lotlbl;
+  if(t.dataset.lotlbl){const L=VC.lotStats(id,VC.orders()).O.filter(o=>!o.cancel&&VC.stage(o)<4);if(!L.length){toast('Lô không còn đơn nào cần in nhãn');return}VC.openHtml(VC.labelHtml(L));return}
   if(t.dataset.lotcsv){dlFile(`lo-${id}.csv`,VC.lotCsv(id,VC.orders()),'text/csv;charset=utf-8');toast('Đã tải file kết quả lô '+id);return}
   const S=VC.lotStats(id,VC.orders()),txt=S.O.filter(o=>!o.cancel).map(o=>`${o.rcv?.[0]?.n||''} (${showPh(o.rcv?.[0]?.p||'')}): ${VC.trackLink(o,0)} · mã nhận hàng ${o.otp?.[0]||''}`).join('\n');
   sheet(`<h2>Link theo dõi lô ${esc(id)}</h2><p class="mute">Mỗi dòng là một người nhận: link theo dõi đơn và mã nhận hàng. Sao chép rồi gửi qua Zalo, SMS hoặc email.</p><textarea id="lotTxt" readonly rows="8" style="width:100%;font-size:13px">${esc(txt)}</textarea><button class="btn1" id="lotCp" style="width:100%;margin-top:8px">Sao chép tất cả</button>`,r=>{
@@ -1551,7 +1571,10 @@ function pgSettings(){const S=settings(),u=me(),np=('Notification' in window)?No
   const swr=(k,t,s)=>`<label class="opt" style="margin:0;color:inherit"><span>${t}${s?`<small>${s}</small>`:''}</span><input type="checkbox" class="sw" data-set="${k}"${S[k]?' checked':''}></label>`;
   return ['Cài đặt',`<div class="card"><h2>Thông báo</h2>
    ${swr('notiOrder','Trạng thái đơn hàng','Tài xế nhận đơn, lấy hàng, giao xong, tin nhắn')}${swr('notiPromo','Khuyến mãi','Mã giảm giá và chương trình mới')}${swr('sound','Âm thanh')}
-   <div class="opt"><span>Thông báo trên máy<small>${{granted:'Đã cho phép',denied:'Đã chặn, mở lại trong cài đặt trình duyệt',default:'Chưa cho phép',unsupported:'Trình duyệt này không hỗ trợ'}[np]}</small></span>${np==='default'?'<button class="btn2" data-p="notiperm">Cho phép</button>':''}</div></div>
+   <div class="opt"><span>Thông báo trên máy<small>${{granted:'Đã cho phép',denied:'Đã chặn, mở lại trong cài đặt trình duyệt',default:'Chưa cho phép',unsupported:'Trình duyệt này không hỗ trợ'}[np]}</small></span>${np==='default'?'<button class="btn2" data-p="notiperm">Cho phép</button>':''}</div>
+   <label for="sQuiet">Giờ yên lặng</label><select id="sQuiet" data-set="quiet">${[['','Tắt'],['22-6','22:00 – 6:00'],['22-7','22:00 – 7:00'],['23-6','23:00 – 6:00'],['21-7','21:00 – 7:00']].map(([v,t])=>`<option value="${v}"${(S.quiet||'')===v?' selected':''}>${t}</option>`).join('')}</select>
+   <p class="mute" style="font-size:13px;margin:4px 0 0">Trong giờ yên lặng app không kêu và không hiện thông báo trên máy. Tin vẫn vào hộp thư.</p>
+   ${np==='granted'?'<button class="btn2" data-p="notitest" style="width:100%;margin-top:8px">Gửi thử thông báo</button>':''}</div>
   <div class="card"><h2>Quyền truy cập</h2>
    <div class="opt"><span>Vị trí<small id="permLoc">Dùng để điền nhanh điểm lấy hàng</small></span><button class="btn2" data-p="locperm">Kiểm tra</button></div>
    <div class="opt"><span>Máy ảnh<small>Máy hỏi quyền khi bạn chụp ảnh hàng</small></span></div></div>
@@ -1669,6 +1692,7 @@ $('vSub').addEventListener('click',async e=>{
   else if(p==='share'){const txt=`Dùng mã ${u.ref} khi đăng ký app NVC giao hàng để nhận mã giảm 20.000 đ cho đơn đầu tiên.`;
     try{if(navigator.share){await navigator.share({title:'NVC giao hàng',text:txt,url:location.href.split('#')[0]});return}}catch(er){if(er.name==='AbortError')return}
     try{await navigator.clipboard.writeText(txt);toast('Đã sao chép lời mời')}catch(er){toast(txt,5000)}}
+  else if(p==='notitest'){VC.sysNotify('NVC: thử thông báo','Thông báo trên máy đã hoạt động.','index.html',true);toast('Đã gửi thông báo thử')}
   else if(p==='notiperm'){const r=await Notification.requestPermission();rePg();if(r==='granted')toast('Đã bật thông báo')}
   else if(p==='locperm')locate(true);
   else if(p==='chgph')changePhone();
@@ -1691,7 +1715,7 @@ $('vSub').addEventListener('change',async e=>{const t=e.target,k=t.dataset.set;
   setSetting(k,t.type==='checkbox'?t.checked:t.value);
   if(k==='lang')location.reload();
   if(k==='defVeh'&&t.value!=='auto'){st.veh=t.value;st.auto=false;render()}else if(k==='defVeh'){st.auto=true;render()}
-  if(k==='notiOrder'||k==='notiPromo'||k==='sound'||k==='sim')toast('Đã lưu');
+  if(k==='notiOrder'||k==='notiPromo'||k==='sound'||k==='sim'||k==='quiet')toast('Đã lưu');
 });
 function cardSheet(){
   sheet(`<h2 id="shT">Thêm thẻ</h2><div class="note" style="margin-top:0">Bản thật sẽ mở trang của cổng thanh toán (VNPay, OnePay…) để bạn nhập thẻ. NVC không lưu số thẻ. Bản chạy thử chỉ ghi loại thẻ và 4 số cuối.</div>
@@ -1757,9 +1781,8 @@ function ringBell(){const e=$('bell');e.classList.remove('ring');void e.offsetWi
 function notify(u,ti,b,kind){
   updUser(u.ph,x=>{x.inbox=[{t:Date.now(),ti,b,rd:false},...(x.inbox||[])].slice(0,50)});
   const S=settings();if(kind==='order'&&!S.notiOrder)return;if(kind==='promo'&&!S.notiPromo)return;
-  beep();if(document.visibilityState==='visible')banner(ti,b);ringBell();
-  if('Notification' in window&&Notification.permission==='granted'&&document.visibilityState!=='visible'){
-    navigator.serviceWorker?.getRegistration().then(r=>r?r.showNotification(ti,{body:b,icon:'icon-192.png'}):new Notification(ti,{body:b,icon:'icon-192.png'})).catch(()=>{})}
+  if(!VC.quietNow())beep();if(document.visibilityState==='visible')banner(ti,b);ringBell();
+  const oid=(String(ti).match(/\b(VC\d{4,})\b/)||[])[1];VC.sysNotify(ti,b,oid?'index.html?o='+oid:'index.html')
 }
 function watch(){
   const u=me();badges();if(!u)return;VC.refSweep();VC.memSweep();VC.retainSweep();VC.bizRemind();VC.recurSweep();orders=VC.orders();if(cur)cur=orders.find(x=>x.id===cur.id)||cur;const sn=load(K.seen,{});let ch=false;
@@ -1894,6 +1917,7 @@ VC.loadEn();
 // ====== Khởi động ======
 $('from').value='Chợ Bến Thành, Quận 1';$('to').value='Landmark 81, Bình Thạnh';$('what').value='Tài liệu';
 applyCfg();rqRender();setSvc(st.svc);refreshAll();watch();
+{const q=new URLSearchParams(location.search).get('o');if(q&&VC.orders().some(x=>x.id===q&&x.uid===me()?.ph))track(q)}
 // Lối vào kín cho quản trị viên: chạm 5 lần liên tiếp vào chữ NVC ở đầu trang (mỗi lần cách nhau dưới 1,5 giây)
 {let n=0,t=0;document.querySelector('header .logo b')?.addEventListener('click',()=>{const now=Date.now();n=now-t<1500?n+1:1;t=now;if(n>=5){n=0;location.href='admin.html'}})}
 $('rqv').addEventListener('click',e=>{const b=e.target.closest('[data-rv]');if(!b)return;setSvc('ride');const id=b.dataset.rv,v=VEHR.find(x=>x.id===id);

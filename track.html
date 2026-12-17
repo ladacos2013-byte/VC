@@ -58,7 +58,7 @@ main{padding:0 16px 40px;margin-top:-40px}
 <body>
 <div class="app">
 <header><div class="logo"><b title="NVC · Người vận chuyển">NVC</b><span class="tag">Cảm ơn bạn đã sử dụng dịch vụ của NGƯỜI VẬN CHUYỂN</span></div><h1 id="h">Hàng đang đến với bạn</h1></header>
-<main id="m"></main>
+<main><div id="mapC"></div><div id="m"></div></main>
 </div>
 <script src="vc-core.js"></script>
 <script>
@@ -119,7 +119,14 @@ function draw(){
    ${live?'':'<p class="note">Bạn đang xem thông tin lúc người gửi chia sẻ link. Bản chạy thử chưa có máy chủ nên trạng thái chỉ tự cập nhật khi mở trên cùng máy với người gửi.</p>'}
    <div class="card" style="text-align:center"><b>${R?'Bạn cũng cần đi xe?':'Bạn cũng cần gửi hàng?'}</b><p class="mute" style="margin:4px 0 0">Báo giá ngay, giá đã chốt, không phát sinh.</p><a class="btn" href="index.html${R?'?svc=ride':''}">Đặt xe với NVC</a></div>`;
 }
-draw();setInterval(draw,2000);addEventListener('storage',draw);
+// Bản đồ: điểm lấy, điểm giao của bạn và vị trí ước tính của tài xế (vẽ lại mỗi phút hoặc khi đổi trạng thái)
+let mapK='';function drawMap(){const o=VC.orders().find(x=>x.id===id),el=$('mapC');let P=null,L=null,s=o?stage(o):0;
+  if(o&&VC.geoOk(o)&&s!==-2){const g=o.gp[d+1]||o.gp[o.gp.length-1];P=[{p:o.gp[0],k:'a',t:'L',title:'Điểm lấy hàng'},{p:g,k:'b',t:'G',title:'Điểm giao của bạn'}];L=[o.gp[0],g];
+    const v=s>=1&&s<4&&!(o.okd||[])[d]?VC.livePos(o):null;if(v)P.push({p:v,k:'d',t:VC.isRide(o)?'🚗':'🛵',title:'Tài xế (vị trí ước tính)'})}
+  else if(!o&&snap.g)P=[{p:snap.g[0],k:'a',t:'L',title:'Điểm lấy hàng'},{p:snap.g[1],k:'b',t:'G',title:'Điểm giao của bạn'}],L=snap.g;
+  const k=P?JSON.stringify([s,Math.floor(Date.now()/60000),P.length]):'';if(k===mapK)return;mapK=k;
+  el.innerHTML=P?`<div class="card" id="tMap" style="padding:10px">${VC.mapSvg(P,{line:L,label:'Bản đồ đơn hàng'})}${P.length>2?'<p class="mute" style="margin:6px 4px 0;font-size:12px">🛵 Vị trí tài xế là ước tính, cập nhật mỗi phút.</p>':''}</div>`:''}
+draw();drawMap();setInterval(()=>{draw();drawMap()},2000);addEventListener('storage',()=>{draw();drawMap()});
 }
 VC.loadEn();
 </script>
