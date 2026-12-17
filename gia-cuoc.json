@@ -138,6 +138,25 @@
   "hoanHang": {
     "phanTramCuocChinh": 100
   },
+  "phuPhi": {
+    "demPhanTram": 20,
+    "demTu": 22,
+    "demDen": 5,
+    "lePhanTram": 30,
+    "ngayLe": "01-01, 04-30, 05-01, 09-02, 2027-02-05, 2027-02-06, 2027-02-07, 2027-02-08, 2027-02-09"
+  },
+  "phiCho": {
+    "mienPhut": 10,
+    "moiPhut": 5,
+    "xeMay": 3000,
+    "xeKhac": 5000
+  },
+  "thuongTuan": {
+    "moc1": 30,
+    "thuong1": 300000,
+    "moc2": 50,
+    "thuong2": 600000
+  },
   "chonTaiXe": {
     "phi": 500000,
     "tuKm": 50,
