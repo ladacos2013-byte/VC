@@ -467,6 +467,7 @@ let CFG={"xe": {"bike": {"ten": "Xe máy", "moTa": "Tối đa 30 kg · 50×40×5
 const DIXE0={"xe":{"xm":{"ten":"Xe máy","moTa":"1 khách · có mũ bảo hiểm cho khách","khach":1,"giaMoCua":13000,"kmMoCua":2,"giaMoiKm":4300,"bacKm":[],"goiGio":{"gio":0,"gia":0},"phutDen":4},
  "c4":{"ten":"Ô tô 4 chỗ","moTa":"Tối đa 3 khách · cốp nhỏ, vừa 2 vali xách tay","khach":3,"giaMoCua":29000,"kmMoCua":2,"giaMoiKm":10500,"bacKm":[{"denKm":25,"gia":10500},{"denKm":0,"gia":9000}],"goiGio":{"gio":4,"gia":600000,"giaMoiGioThem":130000},"phutDen":6},
  "c5":{"ten":"Ô tô 5 chỗ","moTa":"Tối đa 4 khách · cốp rộng, vừa 3 vali lớn","khach":4,"giaMoCua":32000,"kmMoCua":2,"giaMoiKm":12000,"bacKm":[{"denKm":25,"gia":12000},{"denKm":0,"gia":10000}],"goiGio":{"gio":4,"gia":700000,"giaMoiGioThem":150000},"phutDen":7},
+ "c7":{"ten":"Ô tô 7 chỗ","moTa":"Tối đa 6 khách · gia đình, nhiều hành lý","khach":6,"giaMoCua":38000,"kmMoCua":2,"giaMoiKm":14000,"bacKm":[{"denKm":25,"gia":14000},{"denKm":0,"gia":12000}],"goiGio":{"gio":4,"gia":850000,"giaMoiGioThem":180000},"phutDen":8},
  "c16":{"ten":"Xe 16 chỗ","moTa":"Tối đa 15 khách · đi nhóm, đưa đón sân bay","khach":15,"giaMoCua":250000,"kmMoCua":5,"giaMoiKm":16000,"bacKm":[],"goiGio":{"gio":4,"gia":1300000,"giaMoiGioThem":250000},"phutDen":25},
  "c29":{"ten":"Xe 29 chỗ","moTa":"Tối đa 28 khách · đoàn công ty, du lịch","khach":28,"giaMoCua":450000,"kmMoCua":5,"giaMoiKm":22000,"bacKm":[],"goiGio":{"gio":4,"gia":2000000,"giaMoiGioThem":350000},"phutDen":40}},
  "tuyChon":{"khuHoiPhanTram":70,"phutChoKhuHoi":30,"gheTreEm":30000,"thuCung":20000,"hanhLyLon":25000,"bienTen":30000},"themDiemDung":{"xeMay":5000,"xeKhac":15000}};
@@ -609,6 +610,7 @@ function render(){
 function icon(id){
   if(id==='xm')id='bike';
   if(id==='c4'||id==='c5')return `<path d="M6 26v-6l6-8h${id==='c5'?26:22}l8 8h6a3 3 0 0 1 3 3v3z" fill="#0078d4"/><path d="M14 13h8v7H9zM25 13h${id==='c5'?10:7}l6 7H25z" fill="#cfe6f8"/><circle cx="14" cy="29" r="5" fill="currentColor"/><circle cx="${id==='c5'?42:39}" cy="29" r="5" fill="currentColor"/>`;
+  if(id==='c7')return '<path d="M3 26v-8l6-8h34l7 8h3a3 3 0 0 1 3 3v5z" fill="#0078d4"/><path d="M11 12h9v7H7zM22 12h9v7h-9zM33 12h9l5 7H33z" fill="#cfe6f8"/><circle cx="13" cy="29" r="5" fill="currentColor"/><circle cx="43" cy="29" r="5" fill="currentColor"/>';
   if(id==='c16'||id==='c29')return `<rect x="2" y="${id==='c29'?6:9}" width="52" height="${id==='c29'?22:19}" rx="4" fill="#0078d4"/>${[0,1,2,3,4].slice(0,id==='c29'?5:4).map(i=>`<rect x="${6+i*9}" y="${id==='c29'?10:13}" width="7" height="7" rx="1.5" fill="#cfe6f8"/>`).join('')}<rect x="47" y="${id==='c29'?10:13}" width="5" height="12" rx="1" fill="#cfe6f8"/><circle cx="12" cy="31" r="5" fill="currentColor"/><circle cx="44" cy="31" r="5" fill="currentColor"/>`;
   if(id==='bike') return '<circle cx="13" cy="30" r="7" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="43" cy="30" r="7" fill="none" stroke="currentColor" stroke-width="3"/><path d="M13 30l10-12h12l8 12M30 10h8" stroke="currentColor" stroke-width="3" fill="none"/><rect x="18" y="8" width="14" height="10" rx="2" fill="#0078d4"/>';
   const L=id==='van'?30:id==='t1'?34:38;
@@ -1550,7 +1552,7 @@ addEventListener('storage',e=>{
 // ====== Chọn dịch vụ: Giao hàng / Đi xe ======
 function setMode(m){st.mode=m;document.querySelectorAll('#mode .chip').forEach(c=>c.classList.toggle('on',c.dataset.m===m))}
 // Dải xe chở khách ở trang chủ (chế độ giao hàng): bấm là chuyển sang Đi xe với xe đó
-const RQI={xm:'🛵',c4:'🚗',c5:'🚙',c16:'🚐',c29:'🚌'},RQN={xm:'Xe máy',c4:'4 chỗ',c5:'5 chỗ',c16:'16 chỗ',c29:'29 chỗ'};
+const RQI={xm:'🛵',c4:'🚗',c5:'🚙',c7:'🚐',c16:'🚌',c29:'🚍'},RQN={xm:'Xe máy',c4:'4 chỗ',c5:'5 chỗ',c7:'7 chỗ',c16:'16 chỗ',c29:'29 chỗ'};
 function rqRender(){$('rqv').innerHTML=Object.entries(DX().xe).map(([id,x])=>`<button data-rv="${id}"><i aria-hidden="true">${RQI[id]||'🚗'}</i><b>${RQN[id]||esc(x.ten)}</b><small>từ ${fmt(x.giaMoCua)}</small></button>`).join('')}
 function setSvc(s){
   if(st.svc!==s){st.vk[st.svc]=st.veh;st.svc=s;st.opt={};st.veh=st.vk[s]||(s==='ride'?'c4':st.veh);st.auto=s==='ride'?!st.vk.ride:st.auto}
