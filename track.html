@@ -37,6 +37,13 @@ main{padding:0 16px 40px;margin-top:-40px}
 .note{background:var(--brand2);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--ink)}
 .row{display:flex;justify-content:space-between;gap:10px;padding:5px 0}.row>span:last-child{text-align:right;font-weight:700}
 .cx{color:var(--bad);font-weight:700}
+.nbn{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);width:min(500px,calc(100vw - 20px));z-index:40;display:flex;gap:12px;align-items:flex-start;background:var(--card);color:var(--ink);border-radius:16px;padding:14px 12px 14px 14px;border-left:6px solid var(--nc,var(--brand));box-shadow:0 12px 36px rgb(11 16 36/.28);cursor:pointer;animation:nbIn .35s cubic-bezier(.2,.9,.3,1.2)}
+.nbn.out{animation:nbOut .25s ease forwards}
+@keyframes nbIn{from{transform:translate(-50%,-130%)}to{transform:translate(-50%,0)}}@keyframes nbOut{to{transform:translate(-50%,-130%);opacity:0}}
+.nbn .ni{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:color-mix(in srgb,var(--nc,var(--brand)) 16%,transparent)}
+.nbn b{display:block;font-size:16px;font-weight:800;line-height:1.3}.nbn span{display:block;font-size:14px;color:var(--mute);margin-top:2px;line-height:1.4}
+.nbn .nx{flex:none;background:none;border:0;color:var(--mute);font-size:22px;width:32px;height:32px;margin:-6px -4px 0 0;cursor:pointer}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
@@ -49,12 +56,27 @@ main{padding:0 16px 40px;margin-top:-40px}
 {
 const {$,esc,fmt,load,K,stage,stepName,STEPS,when,showPh,etaNote,b64d}=VC;
 const q=new URLSearchParams(location.search),id=q.get('id')||'',d=+q.get('d')||0,snap=b64d(location.hash.slice(1))||{};
+// Báo nổi khi trạng thái hàng thay đổi (lần đầu mở trang thì không báo)
+let lastK=null,bnT=0;
+function banner(ic,c,ti,b){document.querySelectorAll('.nbn').forEach(x=>x.remove());clearTimeout(bnT);
+  const el=document.createElement('div');el.className='nbn';el.style.setProperty('--nc',c);el.setAttribute('role','alert');
+  el.innerHTML=`<span class="ni" aria-hidden="true">${ic}</span><div style="flex:1"><b>${esc(ti)}</b>${b?`<span>${esc(b)}</span>`:''}</div><button class="nx" aria-label="Đóng">×</button>`;
+  const close=()=>{el.classList.add('out');setTimeout(()=>el.remove(),250)};el.onclick=close;document.body.append(el);bnT=setTimeout(close,8000);
+  try{navigator.vibrate?.([120,60,120])}catch(e){}}
 function draw(){
   // Có đơn trên máy này (cùng trình duyệt) thì dùng dữ liệu trực tiếp, không thì dùng thông tin gói trong link
   const o=VC.orders().find(x=>x.id===id),live=!!o;
   if(!o&&!snap.id){$('h').textContent='Không tìm thấy đơn';$('m').innerHTML=`<div class="card"><p class="mute" style="margin:0">Link chưa đúng hoặc đã hết hạn. Hỏi lại người gửi hàng nhé.</p></div>`;return}
   const x=o?{id:o.id,from:o.from,a:(o.drops||[o.to])[d],rn:o.rcv?.[d]?.n||'',sn:o.sn||'',veh:o.veh,eta:o.eta,otp:o.otp?.[d]||'',cod:d===0?o.cod||0:0,drv:o.drv}:snap;
   const s=o?stage(o):0,okd=o?.okd?.[d],nok=o?.nok?.[d]||(o?.ret&&!o.ret.drops&&!okd?{why:o.ret.why}:null),en=o?etaNote(o):(x.eta?{txt:'Dự kiến giao trước '+when(x.eta).slice(0,5),kind:'wait'}:null);
+  {const k=`${s}|${!!okd}|${!!nok}`;if(lastK!==null&&k!==lastK){const dn=x.drv?.[0]||'';
+    s===-2?banner('⚠️','#d9480f','Đơn hàng đã bị huỷ',o?.cancel?.why||'Liên hệ người gửi nếu cần.')
+    :nok?banner('↩️','#d9480f','Hàng được trả về người gửi',nok.why||'')
+    :okd||s===4?banner('✅','#2f9e44','Bạn đã nhận hàng','Cảm ơn bạn đã dùng VC.')
+    :s===3?banner('🚚','#0078d4','Hàng đang trên đường tới bạn','Chuẩn bị sẵn mã nhận hàng để đọc cho tài xế.')
+    :s===2?banner('📦','#0078d4','Tài xế đã lấy hàng',dn?`Tài xế ${dn} sắp giao tới bạn.`:'')
+    :s===1?banner('🛵','#0078d4',`Đã có tài xế${dn?' '+dn:''}`,'Tài xế đang đến lấy hàng.'):0}
+   lastK=k}
   $('h').textContent=s===-2?'Đơn đã bị huỷ':okd||(s===4&&!nok)?'Bạn đã nhận hàng':nok?'Hàng được trả về người gửi':s===3?'Hàng đang trên đường tới bạn':'Hàng đang được chuẩn bị';
   $('m').innerHTML=`<div class="card"><p class="mute" style="margin:0">${x.rn?'Chào '+esc(x.rn)+', ':''}${esc(x.sn||'Người gửi')} gửi hàng cho bạn</p>
     <div class="big" style="margin-top:4px">Đơn ${esc(x.id)}</div>
