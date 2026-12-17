@@ -502,6 +502,23 @@ function payCard(O,D,w){
     ${cashBox('💸','Công ty còn phải trả tài xế',pay,'Thu nhập từ đơn trả qua app','--po','<button class="btn b2 sm" data-go="drv">Đối soát</button>')}</div>
    <h3 style="margin:6px 0 2px">Khách trả bằng gì · 7 ngày</h3><p class="small" style="margin:0">Tổng ${fmt(tot)} · ${ok.length} đơn không huỷ</p>
    ${R.length?`<div class="pbar">${R.map(r=>{const [ic,c]=PAYC[r.k]||['💳','--pb'];return `<div class="prow"><span class="lb">${ic} ${esc(r.k)}</span><span class="v">${fmt(r.v)}<small>${r.a.length} đơn · ${tot?Math.round(r.v/tot*100):0}%</small></span><span class="tr" style="--pc:var(${c})"><span style="width:${Math.max(2,r.v/mx*100)}%"></span></span></div>`}).join('')}</div>`:'<p class="small">Chưa có đơn nào trong 7 ngày.</p>'}</div>`}
+// ===== Khách chọn tài xế (chuyến xa) =====
+// Đơn có o.want. Được nhận: tài xế được chọn nhận đơn. Hoàn phí: o.pickRef (tài xế không nhận, hết giờ giữ, trả đơn, gán người khác).
+let PCFG={};fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{PCFG=j.chonTaiXe||{};if(tab==='dash')dash()}).catch(()=>{});
+function pickStat(L){const P=L.filter(o=>o.want&&!o.cancel),got=P.filter(o=>o.dId===o.want&&!o.pickRef),ref=P.filter(o=>o.pickRef),wait=P.filter(o=>!o.dId&&VC.wantLeft(o)>0);
+  const paid=got.filter(o=>stage(o)===4),fee=paid.reduce((s,o)=>s+(o.pickFee||0),0);
+  return {P,got,ref,wait,fee,nvc:paid.reduce((s,o)=>s+(o.pickFee||0)-VC.vnd((o.pickFee||0)*(1-FEE)),0),refA:ref.reduce((s,o)=>s+(o.pickFee||0),0),rate:P.length-wait.length?Math.round(got.length/(P.length-wait.length)*100):0}}
+function pickCard(O){const S=pickStat(O),t7=new Date().setHours(0,0,0,0)-6*864e5,W=pickStat(O.filter(o=>o.t>=t7));
+  const byD=drivers().map(d=>{const L=S.P.filter(o=>o.want===d.id),g=L.filter(o=>o.dId===d.id&&!o.pickRef);return {d,n:L.length,g:g.length,miss:L.filter(o=>o.pickRef).length,fee:g.filter(o=>stage(o)===4).reduce((s,o)=>s+(o.pickFee||0),0)}}).filter(x=>x.n).sort((a,b)=>b.n-a.n);
+  return `<div class="card"><h2>⭐ Khách chọn tài xế (chuyến xa)</h2>
+   <p class="hint">Chuyến từ ${PCFG.tuKm??VC.PICK_KM} km, khách trả thêm ${fmt(PCFG.phi??VC.PICK_FEE0)} để chọn tài xế. Đơn giữ riêng cho tài xế được chọn ${VC.PICK_MIN} phút; tài xế không nhận thì khách được hoàn phí. Sửa phí ở tab Bảng giá.</p>
+   <div class="kpis" style="margin-top:8px"><div class="kpi"><p>Đơn khách chọn · 7 ngày</p><b>${W.P.length}</b><span class="small">Tất cả: ${S.P.length} đơn${S.wait.length?` · <span style="color:#b45309;font-weight:700">${S.wait.length} đang giữ cho tài xế</span>`:''}</span></div>
+    <div class="kpi"><p>Tài xế được chọn nhận</p><b>${S.rate}%</b><span class="small">${S.got.length} nhận · ${S.ref.length} không nhận</span></div>
+    <div class="kpi"><p>Phí chọn tài xế đã thu</p><b>${fmt(S.fee)}</b><span class="small">NVC hưởng ${fmt(S.nvc)} · đơn đã xong</span></div>
+    <div class="kpi"><p>Đã hoàn cho khách</p><b>${fmt(S.refA)}</b><span class="small">${S.ref.length} đơn</span></div></div>
+   ${byD.length?`<div class="scroll" style="margin-top:10px"><table class="tbl"><thead><tr><th>Tài xế</th><th class="r">Được chọn</th><th class="r">Đã nhận</th><th class="r">Không nhận</th><th class="r">Phí thu được</th></tr></thead><tbody>
+    ${byD.slice(0,8).map(x=>`<tr><td><b>${esc(x.d.n)}</b><div class="small">${esc(VN[x.d.veh]||x.d.veh)}</div></td><td class="r">${x.n}</td><td class="r">${x.g}</td><td class="r">${x.miss?`<b style="color:#c42b1c">${x.miss}</b>`:0}</td><td class="r">${fmt(x.fee)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small" style="margin:10px 0 0">Chưa có khách nào chọn tài xế.</p>'}
+   <div style="margin-top:8px"><button class="btn b2 sm" data-go="pick">Xem các đơn khách chọn tài xế</button></div></div>`}
 function dash(){
   const O=VC.orders(),t0=new Date().setHours(0,0,0,0),U=Object.values(users()),D=drivers();
   const ok=O.filter(o=>stage(o)===4),today=O.filter(o=>o.t>=t0),w=O.filter(o=>o.t>=t0-6*864e5);
@@ -519,6 +536,7 @@ function dash(){
     <div class="kpi"><p>Tài xế đang nhận đơn</p><b>${D.filter(d=>d.on&&!d.lock).length} / ${D.length}</b></div>
     <div class="kpi"><p>Khiếu nại chưa xong</p><b>${tickets().filter(t=>t.st!=='Đã giải quyết').length}</b></div></div>
    ${payCard(O,D,w)}
+   ${pickCard(O)}
    <div class="card"><h2>Phí giao theo ngày</h2><p class="hint">Tổng phí giao của các đơn đã giao thành công, 7 ngày gần nhất. Rê chuột hoặc chạm vào cột để xem chi tiết.</p>
     <div class="chart" id="chart"></div>
     <details><summary>Xem dạng bảng</summary><div class="scroll"><table class="tbl"><thead><tr><th>Ngày</th><th class="r">Số đơn</th><th class="r">Phí giao</th></tr></thead><tbody>${days.map(d=>`<tr><td>${d.k}</td><td class="r">${d.n}</td><td class="r">${fmt(d.v)}</td></tr>`).join('')}</tbody></table></div></details></div>
@@ -551,11 +569,11 @@ addEventListener('resize',()=>{if(tab==='dash')dash()});
 let of='all',oq='';
 function ord(){
   VC.pickSweep();const O=VC.orders(),D=drivers(),U=users();
-  const F={ride:o=>VC.isRide(o),ck:ckWait,all:()=>true,wait:o=>o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0,run:o=>{const s=stage(o);return s>=-1&&s<4},done:o=>stage(o)===4,cx:o=>!!o.cancel};
+  const F={ride:o=>VC.isRide(o),pick:o=>!!o.want,ck:ckWait,all:()=>true,wait:o=>o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0,run:o=>{const s=stage(o);return s>=-1&&s<4},done:o=>stage(o)===4,cx:o=>!!o.cancel};
   const q=oq.toLowerCase(),L=O.filter(F[of]).filter(o=>!q||[o.id,o.from,o.to,o.uid,o.sn].join(' ').toLowerCase().includes(q));
   const keep=document.activeElement?.id==='oq';
   $('pOrd').innerHTML=`<div class="card"><div class="ofl"><div><label for="oq">Tìm mã đơn, địa chỉ, SĐT khách</label><input id="oq" value="${esc(oq)}"></div>
-    <div class="chips">${[['all','Tất cả'],['wait','Chờ tài xế'],['run','Đang chạy'],['done','Đã giao'],['cx','Đã huỷ'],['ride','🚗 Đi xe'],['ck','🏦 Chờ chuyển khoản']].map(([k,t])=>`<button class="chip${of===k?' on':''}" data-of="${k}">${t} (${O.filter(F[k]).length})</button>`).join('')}</div></div></div>
+    <div class="chips">${[['all','Tất cả'],['wait','Chờ tài xế'],['run','Đang chạy'],['done','Đã giao'],['cx','Đã huỷ'],['ride','🚗 Đi xe'],['pick','⭐ Khách chọn tài xế'],['ck','🏦 Chờ chuyển khoản']].map(([k,t])=>`<button class="chip${of===k?' on':''}" data-of="${k}">${t} (${O.filter(F[k]).length})</button>`).join('')}</div></div></div>
    <div class="card"><div class="scroll"><table class="tbl"><thead><tr><th>Đơn</th><th>Khách</th><th>Tuyến</th><th>Xe, tài xế</th><th class="r">Phí</th><th>Trạng thái</th><th></th></tr></thead><tbody>
    ${L.map(o=>{const s=stage(o),u=U[o.uid];const canAssign=o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0;const dv=D.filter(d=>VC.canTake(d,o)&&!d.lock).sort((a,b)=>(b.id===o.want)-(a.id===o.want));
      return `<tr><td><b>${esc(o.id)}</b>${VC.isRide(o)?'<div><span class="pill ride">🚗 Chở khách</span></div>':''}<div class="small">${when(o.t)}</div>${o.at?`<div class="small">Hẹn ${when(o.at)}</div>${o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0&&VC.atLeft(o)<0?'<div class="small" style="color:#c42b1c;font-weight:700">Quá giờ hẹn, chưa có tài xế</div>':''}`:''}</td>
@@ -568,7 +586,7 @@ function ord(){
    </tbody></table></div></div>`;
   if(keep){const i=$('oq');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
 }
-$('pDash').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;if(b.dataset.go==='ck'){of='ck';show('ord')}else show(b.dataset.go)});
+$('pDash').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;if(b.dataset.go==='ck'){of='ck';show('ord')}else if(b.dataset.go==='pick'){of='pick';show('ord')}else show(b.dataset.go)});
 $('pOrd').addEventListener('input',e=>{if(e.target.id==='oq'){oq=e.target.value;ord()}});
 $('pOrd').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.of){of=b.dataset.of;ord()}
@@ -610,11 +628,12 @@ function drv(){
     <div><label for="dn">Tên</label><input id="dn"></div><div><label for="dp">Số điện thoại</label><input id="dp" type="tel"></div>
     <div><label for="dv">Loại xe</label><select id="dv">${Object.entries(VN).filter(([k])=>k!=='xm').map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div>
     <div><label for="dpl">Biển số</label><input id="dpl" placeholder="59-X1 123.45"></div><div><label for="dyr">Lái xe từ năm</label><input id="dyr" type="number" inputmode="numeric" placeholder="2015" min="1970" max="${new Date().getFullYear()}"></div><button class="btn b1" id="dadd">Thêm</button></div><div class="err" id="de"></div></div>
-   <div class="card"><div class="scroll"><table class="tbl"><thead><tr><th>Tài xế</th><th>Xe</th><th>Trạng thái</th><th class="r">Chuyến</th><th class="r">Đánh giá</th><th class="r">Kinh nghiệm</th><th class="r">Thu nhập</th><th></th></tr></thead><tbody>
+   <div class="card"><div class="scroll"><table class="tbl"><thead><tr><th>Tài xế</th><th>Xe</th><th>Trạng thái</th><th class="r">Chuyến</th><th class="r">Đánh giá</th><th class="r">Kinh nghiệm</th><th class="r">Khách chọn</th><th class="r">Thu nhập</th><th></th></tr></thead><tbody>
    ${D.map(d=>{const s=drvStats(d.id,O),act=O.filter(o=>o.dId===d.id&&(x=>x>=1&&x<4)(stage(o))).length;return `<tr><td><b>${esc(d.n)}</b><div class="small">${esc(showPh(d.ph))} · ${esc(d.id)}</div></td><td>${esc(VN[d.veh]||d.veh)}<div class="small">${esc(d.plate)}</div></td>
      <td>${d.lock?'<span class="pill bad">Đã khoá</span>':d.on?'<span class="pill ok">Đang nhận đơn</span>':'<span class="pill">Nghỉ</span>'}${act?`<div class="small">${act} chuyến đang chạy</div>`:''}</td>
      <td class="r">${s.trips}</td><td class="r">★ ${String(s.rate).replace('.',',')}${(p=>p.nrev?`<div class="small">${p.five} lần 5★ · ${p.warm} khen nhiệt tình</div>`:'')(VC.drvProfile(d,O))}</td>
-     <td class="r">${d.yr?`${new Date().getFullYear()-d.yr} năm<div class="small">từ ${d.yr}</div>`:'<span class="small">Chưa nhập</span>'}<div><button class="btn b2 sm" data-yr="${d.id}" style="margin-top:4px">Sửa</button></div></td><td class="r">${fmt(s.earn)}</td>
+     <td class="r">${d.yr?`${new Date().getFullYear()-d.yr} năm<div class="small">từ ${d.yr}</div>`:'<span class="small">Chưa nhập</span>'}<div><button class="btn b2 sm" data-yr="${d.id}" style="margin-top:4px">Sửa</button></div></td>
+     <td class="r">${(L=>{const g=L.filter(o=>o.dId===d.id&&!o.pickRef).length,m=L.filter(o=>o.pickRef).length;return L.length?`${L.length} lần<div class="small">${g} nhận${m?` · <b style="color:#c42b1c">${m} không nhận</b>`:''}</div>`:'<span class="small">–</span>'})(O.filter(o=>o.want===d.id&&!o.cancel))}</td><td class="r">${fmt(s.earn)}</td>
      <td><button class="btn ${d.lock?'b2':'b3'} sm" data-lock="${d.id}">${d.lock?'Mở khoá':'Khoá'}</button></td></tr>`}).join('')}</tbody></table></div></div>`;
 }
 $('pDrv').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
