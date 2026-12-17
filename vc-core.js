@@ -111,6 +111,16 @@ const PICK_SORT={fit:['Phù hợp nhất',(a,b)=>b.score-a.score],five:['Nhiều
 function pickList(vid,sort,list){const L=list||orders();return drivers().filter(d=>!d.lock&&canTake(d,{vid})).map(d=>drvProfile(d,L)).sort((a,b)=>(b.d.on-a.d.on)||(PICK_SORT[sort]||PICK_SORT.fit)[1](a,b))}
 const wantLeft=o=>o.want&&!o.wantNo&&!o.dId?Math.ceil((o.t+PICK_MIN*60000-Date.now())/60000):0; // phút còn giữ đơn cho tài xế được chọn
 const canSee=(d,o)=>canTake(d,o)&&(wantLeft(o)<=0||o.want===d.id);
+// Phí chọn tài xế (gia-cuoc.json › chonTaiXe.phi, mặc định 500.000 đ) cộng vào cước, lưu ở o.pickFee.
+// Tài xế khác nhận đơn (tài xế được chọn bận hoặc hết giờ giữ đơn) → bỏ khoản phí này: trừ khỏi cước, khách trả qua app thì hoàn vào Ví NVC.
+const PICK_FEE0=500000,PICK_LINE='Phí chọn tài xế';
+function pickMiss(o,d){if(!o.want||!o.pickFee||o.pickRef||o.cancel||(d&&d.id===o.want))return false;const f=o.pickFee;
+  o.total-=f;o.sub=(o.sub||0)-f;o.lines=(o.lines||[]).filter(l=>!String(l[0]).startsWith(PICK_LINE));o.pickRef=Date.now();
+  const back=!isCash(o);
+  if(back&&o.uid)updUser(o.uid,u=>{u.pays=u.pays||{};u.pays.wallet=(u.pays.wallet||0)+f;u.pays.tx=[{t:Date.now(),x:'Hoàn phí chọn tài xế đơn '+o.id,a:f},...(u.pays.tx||[])]});
+  o.chat=[...(o.chat||[]),{f:'d',x:`Tài xế ${o.wantN||''} bạn chọn không nhận được. NVC ${back?'đã hoàn '+fmt(f)+' phí chọn tài xế vào Ví NVC':'đã bỏ '+fmt(f)+' phí chọn tài xế, bạn trả ít hơn'}.${d?` Tài xế ${d.n} sẽ phục vụ bạn.`:' NVC đang tìm tài xế khác cho bạn.'}`,t:Date.now()}];return true}
+// Gọi khi mở trang/vẽ lại: đơn đã hết giờ giữ cho tài xế được chọn (hoặc tài xế đó bấm không nhận, trả đơn) mà chưa hoàn phí → hoàn
+function pickSweep(){const a=orders();let ch=false;for(const o of a)if(o.want&&o.pickFee&&!o.pickRef&&!o.cancel&&o.dId!==o.want&&wantLeft(o)<=0&&pickMiss(o,o.dId?{id:o.dId,n:o.drv?o.drv[0]:''}:null))ch=true;if(ch)saveOrders(a);return ch}
 const earn=o=>money(o).inc; // tài xế nhận theo giá trước khuyến mãi, VC chịu phần giảm giá
 
 // ---- Đối soát tiền giữa tài xế và công ty
@@ -229,6 +239,6 @@ function devName(){const u=navigator.userAgent;
   const br=/Edg\//.test(u)?'Edge':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'Trình duyệt';
   return os+' · '+br}
 
-return {PICK_KM,PICK_MIN,PICK_SORT,drvProfile,pickList,wantLeft,canSee,RSTEPS,isRide,RIDE_VEH,VEHN,canTake,LATE_MIN,LATE_GIFT,doneAt,etaNote,etaBig,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
+return {PICK_FEE0,PICK_LINE,pickMiss,pickSweep,PICK_KM,PICK_MIN,PICK_SORT,drvProfile,pickList,wantLeft,canSee,RSTEPS,isRide,RIDE_VEH,VEHN,canTake,LATE_MIN,LATE_GIFT,doneAt,etaNote,etaBig,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
   drivers,saveDrivers,drvStats,earn,retFeeOf,delivered,codBack,HIRE_GRACE,graceOf,hireStart,hireUsed,hireOver,CASH_PAY,isCash,money,drvDone,ledger,addSettle,setSettle,CTY0,qrPay,promos,savePromos,findPromo,promoDisc,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
 })();

@@ -228,6 +228,7 @@ const groups=()=>[
   {t:'Ghép đơn',h:'Đặt trước giờ chốt thì giao trong ngày, sau giờ chốt giao sáng hôm sau.',f:[['ghepDon.giamPhanTram','Giảm cước (%)'],['ghepDon.gioChot','Giờ chốt nhận đơn trong ngày']]},
   {t:'Tuỳ chọn thêm',h:'Phần trăm tính trên cước chuyến.',f:[['tuyChon.hoaTocPhanTram','Giao hoả tốc (% cước)'],['tuyChon.hangDeVo','Hàng dễ vỡ (đ)'],['tuyChon.quayVePhanTram','Quay về điểm lấy (% cước)'],['tuyChon.nguoiDiCung','Người đi cùng xe (đ)']]},
   {bv:1},
+  {t:'Chọn tài xế (chuyến xa)',h:'Khách tự chọn tài xế khi chuyến dài từ số km này, cả giao hàng và đi xe. Phí cộng vào cước, không áp dụng mã giảm giá. Tài xế được chọn không nhận chuyến thì khách được hoàn khoản này.',f:[['chonTaiXe.phi','Phí chọn tài xế (đ)'],['chonTaiXe.tuKm','Áp dụng từ (km)']]},
   {t:'Thêm điểm giao',h:'Cộng cho mỗi điểm giao từ điểm thứ 2.',f:[['themDiemGiao.xeMay','Xe máy (đ / điểm)'],['themDiemGiao.xeKhac','Xe van, xe tải (đ / điểm)']]},
   {t:'Bảo hiểm hàng',h:'Phí tính theo giá trị hàng khách khai.',f:[['baoHiem.phanTram','Phí (% giá trị)'],['baoHiem.toiThieu','Phí tối thiểu (đ)'],['baoHiem.denToiDa','Đền tối đa (đ)']]},
   ...(cfg.diXe?[{sec:'🚗 Đi xe (chở người)'},...RX.filter(id=>X(cfg,id)).map(vg),
@@ -549,7 +550,7 @@ addEventListener('resize',()=>{if(tab==='dash')dash()});
 // ===== Đơn hàng =====
 let of='all',oq='';
 function ord(){
-  const O=VC.orders(),D=drivers(),U=users();
+  VC.pickSweep();const O=VC.orders(),D=drivers(),U=users();
   const F={ride:o=>VC.isRide(o),ck:ckWait,all:()=>true,wait:o=>o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0,run:o=>{const s=stage(o);return s>=-1&&s<4},done:o=>stage(o)===4,cx:o=>!!o.cancel};
   const q=oq.toLowerCase(),L=O.filter(F[of]).filter(o=>!q||[o.id,o.from,o.to,o.uid,o.sn].join(' ').toLowerCase().includes(q));
   const keep=document.activeElement?.id==='oq';
@@ -560,7 +561,7 @@ function ord(){
      return `<tr><td><b>${esc(o.id)}</b>${VC.isRide(o)?'<div><span class="pill ride">🚗 Chở khách</span></div>':''}<div class="small">${when(o.t)}</div>${o.at?`<div class="small">Hẹn ${when(o.at)}</div>${o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0&&VC.atLeft(o)<0?'<div class="small" style="color:#c42b1c;font-weight:700">Quá giờ hẹn, chưa có tài xế</div>':''}`:''}</td>
       <td>${esc(o.sn||u?.n||'')}<div class="small">${esc(showPh(o.uid||''))}</div>${VC.isRide(o)&&o.rn&&o.rp!==o.uid?`<div class="small">Người đi: ${esc(o.rn)} · ${esc(showPh(o.rp||''))}</div>`:''}</td>
       <td>${esc(o.from)}<div class="small">→ ${esc(o.to)}</div><div class="small">${esc(o.what)}${o.cod?' · COD '+fmt(o.cod):''}${o.hour?` · thuê ${o.hour} giờ`:''}${o.pool?(o.eta?` · ghép đơn, hạn ${VC.dueTxt(o.eta)}${stage(o)>=0&&stage(o)<4&&VC.dueLeft(o)<0?' <b style="color:#c42b1c">QUÁ HẠN</b>':''}`:' · ghép đơn'):''}${o.hsManual?` · <b style="color:#b45309">giờ bắt đầu do tài xế nhập (${VC.when(o.hs).slice(0,5)}, nhận đơn ${VC.when((o.ts&&o.ts[1])||o.t).slice(0,5)})</b>`:''}${o.ot?` · quá ${o.ot.h} giờ, thu ${fmt(o.ot.fee)}`:''}${o.otw?` · <b style="color:#b45309">tài xế miễn ${o.otw.h}/${o.otw.clock} giờ quá (${fmt(o.otw.fee)})</b>`:''}</div></td>
-      <td>${esc(o.veh)}<div class="small">${o.drv?esc(o.drv[0]+' · '+o.drv[1]):o.manual?'Chưa có':'Mô phỏng'}</div>${o.want?`<div class="small" style="color:#b45309;font-weight:700">⭐ Khách chọn ${esc(o.wantN||o.want)}${o.dId?(o.dId===o.want?'':' · tài xế khác nhận'):VC.wantLeft(o)>0?` · giữ còn ${VC.wantLeft(o)} phút`:' · bận, mở cho tài xế khác'}</div>`:''}${canAssign?`<select data-asg="${esc(o.id)}" aria-label="Gán tài xế cho ${esc(o.id)}" style="min-height:36px;padding:4px 8px;font-size:14px;margin-top:4px"><option value="">Gán tài xế…</option>${dv.map(d=>`<option value="${d.id}">${esc(d.n)}${d.id===o.want?' ⭐ khách chọn':''}${d.on?'':' (nghỉ)'}</option>`).join('')}</select>`:''}</td>
+      <td>${esc(o.veh)}<div class="small">${o.drv?esc(o.drv[0]+' · '+o.drv[1]):o.manual?'Chưa có':'Mô phỏng'}</div>${o.want?`<div class="small" style="color:#b45309;font-weight:700">⭐ Khách chọn ${esc(o.wantN||o.want)}${o.pickFee?(o.pickRef?` · đã hoàn phí ${fmt(o.pickFee)}`:` · phí ${fmt(o.pickFee)}`):''}${o.dId?(o.dId===o.want?'':' · tài xế khác nhận'):VC.wantLeft(o)>0?` · giữ còn ${VC.wantLeft(o)} phút`:' · bận, mở cho tài xế khác'}</div>`:''}${canAssign?`<select data-asg="${esc(o.id)}" aria-label="Gán tài xế cho ${esc(o.id)}" style="min-height:36px;padding:4px 8px;font-size:14px;margin-top:4px"><option value="">Gán tài xế…</option>${dv.map(d=>`<option value="${d.id}">${esc(d.n)}${d.id===o.want?' ⭐ khách chọn':''}${d.on?'':' (nghỉ)'}</option>`).join('')}</select>`:''}</td>
       <td class="r"><span class="amt">${fmt(o.total)}</span>${o.disc?`<div class="small">mã ${esc(o.promo)} −${fmt(o.disc)}</div>`:''}<div>${payTag(o)}</div>${o.cod?`<div><span class="pp" style="--pc:var(--po)">📦 Thu hộ ${fmt(o.cod)}</span></div>`:''}${ckWait(o)?`<div><button class="btn b1 sm" style="margin-top:6px" data-opd="${esc(o.id)}">Đã nhận tiền</button></div>`:''}</td>
       <td>${stPill(o)}${o.cancel?`<div class="small">${esc(o.cancel.by)}: ${esc(o.cancel.why)}</div>`:''}${o.rate?`<div class="small">★${o.rate.star}${o.rate.tip?' · bo '+fmt(o.rate.tip):''}</div>`:''}</td>
       <td>${s>=-1&&s<2?`<button class="btn b3 sm" data-ocx="${esc(o.id)}">Huỷ</button>`:''}</td></tr>`}).join('')||'<tr><td colspan="7" class="small">Không có đơn nào.</td></tr>'}
@@ -577,7 +578,7 @@ $('pOrd').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
     if(o)updUser(o.uid,u=>{if(o.pay==='Ví NVC'){u.pays.wallet+=o.total;u.pays.tx=[{t:Date.now(),x:'Hoàn tiền đơn huỷ '+o.id,a:o.total},...(u.pays.tx||[])]}(u.vouchers||[]).forEach(v=>{if(v.used===o.id)v.used=false})});
     toast('Đã huỷ đơn');ord()}});
 $('pOrd').addEventListener('change',e=>{const id=e.target.dataset.asg;if(!id||!e.target.value)return;const d=drivers().find(x=>x.id===e.target.value);
-  updOrder(id,o=>{if(o.dId||o.cancel)return;o.dId=d.id;o.drv=[d.n,d.plate,d.ph,d.id];o.s=1;o.ts=[o.ts?.[0]||o.t,Date.now()]});toast('Đã gán '+d.n);ord()});
+  updOrder(id,o=>{if(o.dId||o.cancel)return;VC.pickMiss(o,d);o.dId=d.id;o.drv=[d.n,d.plate,d.ph,d.id];o.s=1;o.ts=[o.ts?.[0]||o.t,Date.now()]});toast('Đã gán '+d.n);ord()});
 
 // ===== Tài xế =====
 // Đối soát tiền: tài xế cầm cước tiền mặt, công ty giữ tiền khách trả qua app. Thu hộ do tài xế tự ứng và thu lại, không qua công ty. Xem VC.money / VC.ledger.

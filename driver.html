@@ -240,6 +240,7 @@ function otpStep(p,d){
 // ---- Khung chính
 function app(){
   const d=meD();if(!d){login();return}
+  VC.pickSweep();
   $('nav').classList.remove('hide');$('onWrap').classList.remove('hide');$('bell').classList.remove('hide');bellBadge();
   $('onSw').checked=!!d.on;$('onTxt').textContent=d.on?'Đang nhận đơn':'Đang nghỉ';
   const ds=drvStats(d.id);$('who').textContent=`${d.n} · ${VN[d.veh]||d.veh} · ${d.plate} · ★ ${String(ds.rate).replace('.',',')}`;
@@ -257,7 +258,7 @@ function app(){
     if(!d.on){m.innerHTML=`<div class="card" style="text-align:center"><h2>Bạn đang nghỉ</h2><p class="mute">Bật công tắc ở góc trên để bắt đầu nhận đơn.</p><button class="btn1" id="turnOn">Bật nhận đơn</button></div>`;$('turnOn').onclick=()=>setOn(true);return}
     const sim=settings().sim;
     m.innerHTML=goalCard(d)+(act.length?`<div class="note" style="margin:0 0 12px">Bạn đang có ${act.length} chuyến chạy. <button class="btn2" data-t2="run">Xem</button></div>`:'')+
-     (pool.length?pool.map(o=>`<div class="job${forMe(o)?' pick':''}">${forMe(o)?`<div class="pickb">⭐ <b>Khách chọn bạn</b> cho ${VC.isRide(o)?'chuyến':'đơn'} xa ${String(o.km).replace('.',',')} km<small>Đơn giữ riêng cho bạn thêm ${VC.wantLeft(o)} phút. Không nhận được thì bấm “Không nhận được” để NVC tìm tài xế khác ngay.</small></div>`:''}<div class="row"><span class="fee">+${fmt(earn(o))}</span><span class="mute">${String(o.km).replace('.',',')} km · ${esc(o.veh)}</span></div><span class="perkm">${perKm(o)}</span> 
+     (pool.length?pool.map(o=>`<div class="job${forMe(o)?' pick':''}">${forMe(o)?`<div class="pickb">⭐ <b>Khách chọn bạn</b> cho ${VC.isRide(o)?'chuyến':'đơn'} xa ${String(o.km).replace('.',',')} km<small>${o.pickFee?`Khách trả thêm ${fmt(o.pickFee)} để chọn bạn (đã gồm trong cước). `:''}Đơn giữ riêng cho bạn thêm ${VC.wantLeft(o)} phút. Không nhận được thì bấm “Không nhận được” để NVC tìm tài xế khác ngay.</small></div>`:''}<div class="row"><span class="fee">+${fmt(earn(o))}</span><span class="mute">${String(o.km).replace('.',',')} km · ${esc(o.veh)}</span></div><span class="perkm">${perKm(o)}</span> 
        ${VC.isRide(o)?'<span class="pill ride">🚗 Chở khách</span> ':''}${o.at?atBadge(o):''}${o.pool?' <span class="pill">Ghép đơn</span>':''}${o.hour?` <span class="pill">Thuê ${o.hour} giờ</span>`:''}
        ${o.eta?etaHtml(drvEta(o),1):''}${o.pool?wayNote(o,pool,act):''}
        <div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">${VC.isRide(o)?'Đón khách':'Lấy hàng'}</small>${esc(o.from)}</span><i style="background:#d9480f"></i><span><small class="cap">${VC.isRide(o)?'Đến':'Giao đến'}</small>${esc(o.to)}</span></div>
@@ -549,7 +550,7 @@ $('main').addEventListener('click',e=>{
   if(x.per){per=x.per;app();return}
   if(x.how){howSheet();return}
   if(x.pay){paySheet(d);return}
-  if(x.nowant){updOrder(x.nowant,o=>{if(!o.dId){o.wantNo=true;o.chat=[...(o.chat||[]),{f:'d',x:`Tài xế ${d.n} bận, NVC đang tìm tài xế khác cho bạn.`,t:Date.now()}]}});skip.add(x.nowant);sessionStorage.setItem('vc_skip',JSON.stringify([...skip]));toast('Đã báo khách, đơn chuyển cho tài xế khác');app();return}
+  if(x.nowant){updOrder(x.nowant,o=>{if(!o.dId){o.wantNo=true;if(!o.pickFee)o.chat=[...(o.chat||[]),{f:'d',x:`Tài xế ${d.n} bận, NVC đang tìm tài xế khác cho bạn.`,t:Date.now()}]}});skip.add(x.nowant);sessionStorage.setItem('vc_skip',JSON.stringify([...skip]));toast('Đã báo khách, đơn chuyển cho tài xế khác');app();return}
   if(x.skip){skip.add(x.skip);sessionStorage.setItem('vc_skip',JSON.stringify([...skip]));app();return}
   if(x.take){const cur=VC.orders().find(o=>o.id===x.take);
     if(!cur||cur.dId||cur.cancel){toast('Đơn đã có tài xế khác nhận hoặc đã huỷ');app();return}
