@@ -625,6 +625,7 @@ function render(){
 const PKM=()=>CFG.chonTaiXe?.tuKm??VC.PICK_KM,PFEE=()=>CFG.chonTaiXe?.phi??VC.PICK_FEE0;
 const pickOn=d=>d>=PKM()&&st.mode!=='pool';
 const pickFee=k=>k&&st.want&&pickOn(k.d)&&VC.drivers().some(x=>x.id===st.want&&!x.lock&&VC.canTake(x,{vid:st.veh}))?PFEE():0;
+const pkRv=id=>{const R=VC.orders().filter(o=>o.want===id&&o.dId===id&&o.rate&&!VC.rateRemoved(o));return {n:R.length,r:R.length?(R.reduce((a,o)=>a+o.rate.star,0)/R.length).toFixed(1).replace('.',','):''}};
 function pickRender(d){
   const el=$('pickCard'),on=pickOn(d);el.classList.toggle('hide',!on);if(!on){st.want='';return}
   const L=VC.pickList(st.veh,st.psort),vn=(VEH.find(v=>v.id===st.veh)||{}).n||'';
@@ -638,6 +639,7 @@ function pickRender(d){
    ${L.map(p=>{const x=p.d,sel=st.want===x.id;return `<button class="pk${sel?' on':''}${x.on?'':' off'}" data-want="${esc(x.id)}" aria-pressed="${sel}"><span class="av" aria-hidden="true">${esc(x.n[0])}</span><span style="flex:1;min-width:0">
      <b>${esc(x.n)}</b> ${sel?'<span class="pill" style="background:var(--brand);color:#fff">✓ Đã chọn</span> ':''}${x.on?'<span class="pill" style="background:color-mix(in srgb,var(--ok) 15%,var(--card));color:var(--ok)">Đang nhận chuyến</span>':'<span class="pill">Đang nghỉ</span>'}
      <span class="l">${p.nrev?`<span class="st5">★ ${n1(p.rate)}</span> · ${p.nrev} đánh giá · <b style="color:var(--ink)">${p.five} lần 5★</b>`:'Chưa có đánh giá'}</span>
+     ${(v=>v.n?`<span class="l">⭐ Khách chọn riêng chấm <span class="st5">★ ${v.r}</span> · ${v.n} đánh giá</span>`:'')(pkRv(x.id))}
      <span class="l">🚗 ${p.exp?`<b style="color:var(--ink)">${p.exp} năm</b> lái xe · `:''}${p.trips} chuyến với NVC${p.far?` · ${p.far} chuyến xa`:''}</span>
      <span class="l" style="color:var(--warn);font-weight:700">+${fmt(PFEE())} phí chọn tài xế</span>
      ${p.warm?`<span class="l">💛 Được khen nhiệt tình ${p.warm} lần</span>`:''}
@@ -974,7 +976,7 @@ function track(id,from){
 // Hồ sơ tài xế được chọn (sao, 5★, năm lái xe, chuyến xa, khen nhiệt tình), dùng ở thẻ tài xế khi theo dõi
 const isCashO=o=>VC.isCash(o);
 function pickProf(id){const d=VC.drivers().find(z=>z.id===id);if(!d)return '';const p=VC.drvProfile(d,orders),n1=v=>String(v).replace('.',',');
-  return `<div class="mute pkpro">${[p.nrev?`<b style="color:#f5a623">★ ${n1(p.rate)}</b> · ${p.five} lần 5★`:'Tài xế mới, chưa có đánh giá',p.exp?`🚗 ${p.exp} năm lái xe`:'',p.far?`${p.far} chuyến xa`:'',p.warm?`💛 ${p.warm} lần được khen nhiệt tình`:''].filter(Boolean).join(' · ')}</div>`}
+  return `<div class="mute pkpro">${[p.nrev?`<b style="color:#f5a623">★ ${n1(p.rate)}</b> · ${p.five} lần 5★`:'Tài xế mới, chưa có đánh giá',p.exp?`🚗 ${p.exp} năm lái xe`:'',p.far?`${p.far} chuyến xa`:'',p.warm?`💛 ${p.warm} lần được khen nhiệt tình`:''].filter(Boolean).join(' · ')}</div>${(v=>v.n?`<div class="mute pkpro">⭐ Khách chọn riêng chấm <b style="color:#f5a623">★ ${v.r}</b> · ${v.n} đánh giá</div>`:'')(pkRv(id))}`}
 function paint(){
   if(cur&&cur.want&&cur.pickFee&&!cur.pickRef&&VC.pickSweep()){orders=VC.orders();cur=orders.find(x=>x.id===cur.id)||cur;paintKey=''}
   const o=cur;if(!o)return;const s=stage(o);
