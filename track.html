@@ -31,6 +31,7 @@ main{padding:0 16px 40px;margin-top:-40px}
 .eta{border-radius:12px;padding:12px 14px;margin-top:10px;font-weight:700;font-size:17px;background:var(--brand2)}
 .eta.ok{background:light-dark(#e3f6ea,#123d27);color:var(--ok)}.eta.late{background:light-dark(#fff1e0,#3d2a12);color:light-dark(#a14d00,#ffb870)}
 .drv{display:flex;gap:12px;align-items:center}
+.pkpro{margin-top:4px;font-size:14px;color:var(--mute)}.pkpro .st5{color:#f5a623}.pkchg{margin-top:4px;font-size:14px;color:#b45309;font-weight:600}
 .pkp{display:inline-block;font-size:12px;font-weight:800;padding:2px 9px;border-radius:99px;background:#f5a623;color:#1b1300;vertical-align:2px}.pkw{border:2px solid #f5a623}
 .av{width:48px;height:48px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px;flex:none}
 .btn{display:grid;place-items:center;background:var(--brand);color:#fff;border-radius:14px;min-height:50px;font-weight:700;text-decoration:none;margin-top:10px}
@@ -75,14 +76,18 @@ function banner(ic,c,ti,b){document.querySelectorAll('.nbn').forEach(x=>x.remove
 function payCard(x,done){const cod=x.cod||0,fee=x.fee||0,sum=cod+fee;
   if(!sum)return `<div class="card payc ok"><h2><i aria-hidden="true">✅</i>Bạn không phải trả tiền</h2><p class="mute" style="margin:0">${esc(x.sn||'Người gửi')} đã trả phí giao hàng. Chỉ cần nhận hàng và đọc mã cho tài xế.</p></div>`;
   return `<div class="card payc${done?' ok':''}"><h2><i aria-hidden="true">${done?'✅':'💵'}</i>${done?'Bạn đã thanh toán':'Tiền cần trả khi nhận hàng'}</h2>
-    ${cod?`<div class="row"><span>📦 Tiền hàng (thu hộ)</span><span>${fmt(cod)}</span></div>`:''}${fee?`<div class="row"><span>🚚 Phí giao hàng</span><span>${fmt(fee)}</span></div>`:''}
+    ${cod?`<div class="row"><span>📦 Tiền hàng (thu hộ)</span><span>${fmt(cod)}</span></div>`:''}${fee?(x.pf&&fee>x.pf?`<div class="row"><span>🚚 Phí giao hàng</span><span>${fmt(fee-x.pf)}</span></div><div class="row"><span>⭐ Phí chọn tài xế ${esc(x.wantN||'')}</span><span>${fmt(x.pf)}</span></div>`:`<div class="row"><span>🚚 Phí giao hàng</span><span>${fmt(fee)}</span></div>`):''}
     <div class="row tot"><span>${done?'Đã trả':'Tổng cần trả'}</span><b>${fmt(sum)}</b></div>
     ${done?'':`<p class="tip">Trả cho tài xế khi đã nhận đủ hàng. Kiểm tra hàng trước khi trả tiền và đọc mã.</p>`}</div>`}
+// Hồ sơ tài xế được chọn (giống thẻ chọn tài xế trong app khách): sao, số lần 5★, năm lái xe, chuyến xa, khen nhiệt tình
+function pickProf(id){const d=VC.drivers().find(z=>z.id===id);if(!d)return '';const p=VC.drvProfile(d),n1=v=>String(v).replace('.',',');
+  const L=[p.nrev?`<b class="st5">★ ${n1(p.rate)}</b> · ${p.five} lần 5★`:'Tài xế mới, chưa có đánh giá',p.exp?`🚗 ${p.exp} năm lái xe`:'',p.far?`${p.far} chuyến xa`:'',p.warm?`💛 ${p.warm} lần được khen nhiệt tình`:''].filter(Boolean);
+  return `<div class="pkpro">${L.join(' · ')}</div>`}
 function draw(){
   // Có đơn trên máy này (cùng trình duyệt) thì dùng dữ liệu trực tiếp, không thì dùng thông tin gói trong link
   const o=VC.orders().find(x=>x.id===id),live=!!o;
   if(!o&&!snap.id){$('h').textContent='Không tìm thấy đơn';$('m').innerHTML=`<div class="card"><p class="mute" style="margin:0">Link chưa đúng hoặc đã hết hạn. Hỏi lại người gửi hàng nhé.</p></div>`;return}
-  const x=o?{id:o.id,kind:o.kind||'',pax:o.pax||0,from:o.from,a:(o.drops||[o.to])[d],rn:VC.isRide(o)?o.rn||'':o.rcv?.[d]?.n||'',sn:o.sn||'',veh:o.veh,eta:o.eta,otp:o.otp?.[d]||'',cod:d===0?o.cod||0:0,fee:d===0&&o.pay==='Người nhận trả'?o.total:0,drv:o.drv,want:o.want||'',wantN:o.wantN||'',wl:VC.wantLeft(o)}:snap;
+  const x=o?{id:o.id,kind:o.kind||'',pax:o.pax||0,from:o.from,a:(o.drops||[o.to])[d],rn:VC.isRide(o)?o.rn||'':o.rcv?.[d]?.n||'',sn:o.sn||'',veh:o.veh,eta:o.eta,otp:o.otp?.[d]||'',cod:d===0?o.cod||0:0,fee:d===0&&o.pay==='Người nhận trả'?o.total:0,drv:o.drv,want:o.want||'',wantN:o.wantN||'',wl:VC.wantLeft(o),pf:o.pickRef?0:o.pickFee||0,pref:!!o.pickRef}:snap;
   const s=o?stage(o):0,okd=o?.okd?.[d],nok=o?.nok?.[d]||(o?.ret&&!o.ret.drops&&!okd?{why:o.ret.why}:null),R=x.kind==='ride',en=o?etaNote(o):(x.eta?{txt:(R?'Dự kiến đến nơi trước ':'Dự kiến giao trước ')+when(x.eta).slice(0,5),kind:'wait'}:null);
   {const k=`${s}|${!!okd}|${!!nok}`;if(lastK!==null&&k!==lastK){const dn=x.drv?.[0]||'';
     R?(s===-2?banner('⚠️','#d9480f','Chuyến đi đã bị huỷ',o?.cancel?.why||''):s===4?banner('✅','#2f9e44','Đã đến nơi an toàn',`${x.rn||'Người thân của bạn'} đã đến ${x.a}.`)
@@ -103,8 +108,8 @@ function draw(){
    ${nok?`<div class="card"><p style="margin:0">Tài xế ghi nhận bạn <b>không nhận hàng</b>: ${esc(nok.why||'')}. Gói hàng được mang về trả ${esc(x.sn||'người gửi')}. Cần nhận lại hàng, bạn hãy liên hệ người gửi.</p></div>`:''}
    ${!R&&s!==-2&&!(s===4||okd)&&!nok&&x.otp?`<div class="card" style="text-align:center"><h2>Mã nhận hàng của bạn</h2><div class="otp">${esc(x.otp)}</div><p class="mute" style="margin:0">Đọc mã này cho tài xế <b>khi đã nhận đủ hàng</b>. Không đọc mã qua điện thoại cho người lạ.</p></div>`:''}
    ${!R&&s!==-2&&!nok?payCard(x,okd||s===4):''}
-   ${x.want&&!x.drv&&s>=0&&s<1?`<div class="card pkw"><div class="drv"><div class="av" aria-hidden="true">⭐</div><div style="flex:1"><b>${R?esc(x.rn||x.sn||'Khách'):esc(x.sn||'Người gửi')} đã chọn tài xế ${esc(x.wantN)}</b><div class="mute">${x.wl>0?`Chuyến xa nên được chọn tài xế riêng. Đang chờ ${esc(x.wantN)} nhận, còn ${x.wl} phút.`:`${esc(x.wantN)} đang bận, NVC đang tìm tài xế khác.`}</div></div></div></div>`:''}
-   ${x.drv&&s>0&&s<4?`<div class="card"><div class="drv"><div class="av">${esc(x.drv[0][0])}</div><div style="flex:1"><b>Tài xế ${esc(x.drv[0])}</b>${x.want&&x.drv[3]===x.want?' <span class="pkp">⭐ Tài xế được chọn riêng</span>':''}<div class="mute">${esc(x.veh)} · ${esc(x.drv[1])}</div></div>${x.drv[2]?`<a class="btn2" href="tel:${esc(x.drv[2])}">Gọi</a>`:''}</div></div>`:''}
+   ${x.want&&!x.drv&&s>=0&&s<1?`<div class="card pkw"><div class="drv"><div class="av" aria-hidden="true">⭐</div><div style="flex:1"><b>${R?esc(x.rn||x.sn||'Khách'):esc(x.sn||'Người gửi')} đã chọn tài xế ${esc(x.wantN)}</b><div class="mute">${x.wl>0?`Chuyến xa nên được chọn tài xế riêng. Đang chờ ${esc(x.wantN)} nhận, còn ${x.wl} phút.`:`${esc(x.wantN)} đang bận, NVC đang tìm tài xế khác.`}</div>${x.wl>0&&live?pickProf(x.want):''}</div></div></div>`:''}
+   ${x.drv&&s>0&&s<4?`<div class="card"><div class="drv"><div class="av">${esc(x.drv[0][0])}</div><div style="flex:1"><b>Tài xế ${esc(x.drv[0])}</b>${x.want&&x.drv[3]===x.want?' <span class="pkp">⭐ Tài xế được chọn riêng</span>':''}${x.want&&x.drv[3]===x.want&&live?pickProf(x.want):''}${x.want&&x.drv[3]!==x.want&&x.pref?`<div class="pkchg">Tài xế ${esc(x.wantN)} được chọn ban đầu bận, NVC đã sắp xếp tài xế ${esc(x.drv[0])} thay${R?'':''}.</div>`:''}<div class="mute">${esc(x.veh)} · ${esc(x.drv[1])}</div></div>${x.drv[2]?`<a class="btn2" href="tel:${esc(x.drv[2])}">Gọi</a>`:''}</div></div>`:''}
    <div class="card"><div class="row"><span class="mute">${R?'Đón tại':'Lấy tại'}</span><span>${esc(x.from)}</span></div>${o?.at&&s<2&&s!==-2?`<div class="row"><span class="mute">${R?'Hẹn đón lúc':'Hẹn lấy lúc'}</span><span>${esc(when(o.at))}</span></div>`:''}<div class="row"><span class="mute">${R?'Đến':'Giao đến'}</span><span>${esc(x.a)}</span></div><div class="row"><span class="mute">Xe</span><span>${esc(x.veh)}</span></div>${R&&x.pax?`<div class="row"><span class="mute">Số người</span><span>${x.pax} người</span></div>`:''}</div>
    ${live?'':'<p class="note">Bạn đang xem thông tin lúc người gửi chia sẻ link. Bản chạy thử chưa có máy chủ nên trạng thái chỉ tự cập nhật khi mở trên cùng máy với người gửi.</p>'}
    <div class="card" style="text-align:center"><b>${R?'Bạn cũng cần đi xe?':'Bạn cũng cần gửi hàng?'}</b><p class="mute" style="margin:4px 0 0">Báo giá ngay, giá đã chốt, không phát sinh.</p><a class="btn" href="index.html${R?'?svc=ride':''}">Đặt xe với NVC</a></div>`;
