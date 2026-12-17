@@ -54,6 +54,8 @@ const delivered=o=>stage(o)===4&&(!o.ret||!!o.ret.part); // giao thành công (�
 const codBack=o=>!!(o.cod&&o.ret&&(!o.ret.part||(o.nok&&o.nok[0])));
 const label=o=>{const s=stage(o);return s===-2?'Đã huỷ':s<0?(isRide(o)?'Đã đặt lịch đón lúc ':'Đã hẹn lấy lúc ')+when(o.at):stepName(o,s)};
 
+// Đổi tên thương hiệu VC → NVC: dữ liệu cũ lưu "Ví VC" được đổi một lần sang "Ví NVC"
+try{for(const k of [K.orders,K.users]){const v=localStorage.getItem(k);if(v&&v.includes('Ví VC'))localStorage.setItem(k,v.split('Ví VC').join('Ví NVC'))}}catch(e){}
 // Đơn hàng: luôn đọc lại trước khi ghi để không đè thay đổi của trang khác (app tài xế, admin)
 const orders=()=>load(K.orders,[]);
 function saveOrders(a){if(save(K.orders,a))return true;a.slice(5).forEach(o=>{delete o.pics;delete o.pp;delete o.dp});return save(K.orders,a)}
@@ -128,9 +130,9 @@ function sameWay(x,y){if(!x.geo||!y.geo)return false;const r=v=>v*Math.PI/180;
   const dif=Math.abs(((brg(x.geo)-brg(y.geo))%360+540)%360-180);return km(x.geo.a,y.geo.a)<=5&&dif<=45}
 function etaNote(o){ // {txt, kind:'ok'|'late'|'wait'}
   if(!o.eta||o.cancel||o.ret)return null;const d=doneAt(o),hm=dueTxt,G=isRide(o)?'Đến nơi':'Giao',g=G.toLowerCase();
-  if(d){const m=Math.round((o.eta-d)/60000);return m>=1?{txt:o.pool?`${G} lúc ${hm(d)}, trước hạn ghép đơn`:`${G} lúc ${hm(d)}, sớm hơn dự kiến ${m} phút`,kind:'ok'}:m>-ONTIME_MIN?{txt:`${G} lúc ${hm(d)}, đúng hẹn`,kind:'ok'}:{txt:`${G} lúc ${hm(d)}, trễ ${-m} phút so với hẹn${o.lateGift?'. VC đã tặng bạn mã '+o.lateGift+' để xin lỗi':''}`,kind:'late'}}
+  if(d){const m=Math.round((o.eta-d)/60000);return m>=1?{txt:o.pool?`${G} lúc ${hm(d)}, trước hạn ghép đơn`:`${G} lúc ${hm(d)}, sớm hơn dự kiến ${m} phút`,kind:'ok'}:m>-ONTIME_MIN?{txt:`${G} lúc ${hm(d)}, đúng hẹn`,kind:'ok'}:{txt:`${G} lúc ${hm(d)}, trễ ${-m} phút so với hẹn${o.lateGift?'. NVC đã tặng bạn mã '+o.lateGift+' để xin lỗi':''}`,kind:'late'}}
   const now=Date.now();if(now<=o.eta)return {txt:o.pool?`Ghép đơn: giao trước ${hm(o.eta)}`:`Dự kiến ${g} trước ${hm(o.eta)}`,kind:'wait'};
-  return {txt:`${isRide(o)?'Chuyến':'Đơn'} ${o.pool?'ghép đã quá hạn':'đang chậm hơn dự kiến'} ${Math.round((now-o.eta)/60000)} phút. Trễ từ ${LATE_MIN} phút, VC tự tặng bạn mã giảm giá 20.000 đ`,kind:'late'};
+  return {txt:`${isRide(o)?'Chuyến':'Đơn'} ${o.pool?'ghép đã quá hạn':'đang chậm hơn dự kiến'} ${Math.round((now-o.eta)/60000)} phút. Trễ từ ${LATE_MIN} phút, NVC tự tặng bạn mã giảm giá 20.000 đ`,kind:'late'};
 }
 // Thời lượng dễ đọc: '25 phút', '1 giờ 5 phút', '2 giờ'
 const dur=m=>m>=60?`${Math.floor(m/60)} giờ${m%60?' '+m%60+' phút':''}`:`${m} phút`;
@@ -140,7 +142,7 @@ function etaBig(o){const n=etaNote(o);if(!n)return null;const d=doneAt(o),hm=t=>
   if(d)return {kind:n.kind,lb:isRide(o)?'Đã đến nơi lúc':'Đã giao lúc',big:hm(d),day:dy(d),sub:cap(n.txt.replace(/^(Giao|Đến nơi) lúc [^,]+, /,''))};
   const m=Math.round((o.eta-Date.now())/60000);
   if(n.kind==='wait')return {kind:'wait',lb:o.pool?'Hạn giao ghép đơn':`Dự kiến ${g} trước`,big:hm(o.eta),day:dy(o.eta),sub:m<1?`Sắp đến giờ hẹn ${g}`:`Còn khoảng ${dur(m)}`};
-  return {kind:'late',lb:o.pool?'Đơn ghép đã quá hạn':'Đang chậm so với hẹn',big:'+'+dur(-m),day:'',sub:`Hẹn ${g} trước ${dueTxt(o.eta)}. Trễ từ ${LATE_MIN} phút, VC tự tặng bạn mã giảm giá 20.000 đ`}}
+  return {kind:'late',lb:o.pool?'Đơn ghép đã quá hạn':'Đang chậm so với hẹn',big:'+'+dur(-m),day:'',sub:`Hẹn ${g} trước ${dueTxt(o.eta)}. Trễ từ ${LATE_MIN} phút, NVC tự tặng bạn mã giảm giá 20.000 đ`}}
 // Link theo dõi cho người nhận: thông tin chính gói trong link để mở được trên máy khác
 function b64e(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function b64d(s){try{return JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){return null}}

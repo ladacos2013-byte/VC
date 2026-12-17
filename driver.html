@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VC tài xế</title>
-<meta name="claude:search" content="App tài xế của VC giao hàng. Tài xế đăng nhập bằng số điện thoại, bật nhận đơn, xem đơn mới cùng loại xe, nhận đơn, chỉ đường, gọi và nhắn khách, chụp ảnh lấy hàng, nhập mã nhận hàng để hoàn tất, xem thu nhập. Giao diện xanh đậm, thanh điều hướng dưới cùng.">
+<title>NVC tài xế</title>
+<meta name="claude:search" content="App tài xế của NVC giao hàng. Tài xế đăng nhập bằng số điện thoại, bật nhận đơn, xem đơn mới cùng loại xe, nhận đơn, chỉ đường, gọi và nhắn khách, chụp ảnh lấy hàng, nhập mã nhận hàng để hoàn tất, xem thu nhập. Giao diện xanh đậm, thanh điều hướng dưới cùng.">
 <meta name="theme-color" content="#0b3a63">
 <meta name="robots" content="noindex">
 <link rel="icon" href="icon-192.png">
@@ -203,14 +203,14 @@ $('shBg').onclick=closeSheet;$('shX').onclick=closeSheet;
 // ---- Đăng nhập tài xế
 function login(){
   $('nav').classList.add('hide');$('onWrap').classList.add('hide');$('who').textContent='Ứng dụng dành cho tài xế đối tác';
-  $('main').innerHTML=`<div class="card"><h2>Đăng nhập tài xế</h2><p class="mute" style="margin:0">Dùng số điện thoại đã đăng ký với VC.</p>
+  $('main').innerHTML=`<div class="card"><h2>Đăng nhập tài xế</h2><p class="mute" style="margin:0">Dùng số điện thoại đã đăng ký với NVC.</p>
    <label for="ph">Số điện thoại</label><input id="ph" type="tel" inputmode="tel" placeholder="09xx xxx xxx"><div class="err" id="er"></div>
    <button class="btn1" id="go" style="margin-top:12px">Gửi mã xác nhận</button>
-   <p class="mute" style="margin:14px 0 0;text-align:center">Chưa có tài khoản? Liên hệ VC để đăng ký làm tài xế.</p></div>`;
+   <p class="mute" style="margin:14px 0 0;text-align:center">Chưa có tài khoản? Liên hệ NVC để đăng ký làm tài xế.</p></div>`;
   $('go').onclick=()=>{const p=normPh($('ph').value),d=drivers().find(x=>x.ph===p);
     if(!validPh(p)){$('er').textContent='Số điện thoại chưa đúng.';return}
-    if(!d){$('er').textContent='Số này chưa đăng ký làm tài xế VC.';return}
-    if(d.lock){$('er').textContent='Tài khoản tài xế đang bị khoá. Liên hệ VC.';return}
+    if(!d){$('er').textContent='Số này chưa đăng ký làm tài xế NVC.';return}
+    if(d.lock){$('er').textContent='Tài khoản tài xế đang bị khoá. Liên hệ NVC.';return}
     otpStep(p,d)};
   $('ph').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
 }
@@ -223,7 +223,7 @@ function otpStep(p,d){
    <label for="otp">Mã 6 số</label><input id="otp" class="otpin" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="······"><div class="err" id="er"></div>
    <button class="btn1" id="ok" style="margin-top:12px">Xác nhận</button>
    <div style="text-align:center;margin-top:8px"><button class="link" id="re" disabled></button></div>
-   <p class="mute" style="margin:12px 0 0;text-align:center;font-size:14px">Mất số điện thoại hoặc không nhận được mã? Liên hệ VC để đổi số đăng ký.</p></div>`;
+   <p class="mute" style="margin:12px 0 0;text-align:center;font-size:14px">Mất số điện thoại hoặc không nhận được mã? Liên hệ NVC để đổi số đăng ký.</p></div>`;
   const re=$('re'),er=$('er'),inp=$('otp');clearInterval(otpT);
   const tick=()=>{if(!document.body.contains(re)){clearInterval(otpT);return}const t=30-Math.floor((Date.now()-o.sent)/1000);re.disabled=t>0;re.textContent=t>0?`Gửi lại mã sau ${t} giây`:'Gửi lại mã'};tick();otpT=setInterval(tick,1000);
   re.onclick=()=>{o.code=otp6();o.sent=Date.now();o.exp=Date.now()+5*60000;o.tries=0;$('demoOtp').textContent=o.code;er.textContent='';inp.value='';toast('Đã gửi mã mới');tick()};
@@ -331,7 +331,7 @@ function moneyTab(d){
 }
 function howSheet(){sheet(`<h2>Tiền được tính thế nào?</h2>
   <div class="box"><h3><i style="background:var(--ok)"></i>Bạn được hưởng</h3><p style="margin:0">${Math.round((1-FEE)*100)}% phí giao của mỗi đơn (tính trên giá gốc, kể cả khi khách dùng mã giảm giá), 100% tiền bo và 100% phí thu hộ.</p></div>
-  <div class="box"><h3><i style="background:#d9480f"></i>Tiền bạn cầm</h3><p style="margin:0">Khi khách hoặc người nhận trả <b>tiền mặt</b>, bạn giữ tiền cước.<br>Khi khách trả qua <b>Ví VC, chuyển khoản, thẻ</b>, tiền về tài khoản công ty, bạn không cầm gì.</p></div>
+  <div class="box"><h3><i style="background:#d9480f"></i>Tiền bạn cầm</h3><p style="margin:0">Khi khách hoặc người nhận trả <b>tiền mặt</b>, bạn giữ tiền cước.<br>Khi khách trả qua <b>Ví NVC, chuyển khoản, thẻ</b>, tiền về tài khoản công ty, bạn không cầm gì.</p></div>
   <div class="box"><h3><i style="background:var(--mute)"></i>Thu hộ (COD)</h3><p style="margin:0">Công ty không giữ tiền hàng. Bạn <b>ứng trước</b> tiền hàng cho người gửi lúc lấy hàng, rồi <b>thu lại</b> của người nhận. Bạn được hưởng phí thu hộ: đến 1.000.000 đ là 30.000 đ, đến 2.000.000 đ là 50.000 đ.<br></p></div>
   <div class="box"><h3><i style="background:#b45309"></i>Người nhận không nhận hàng</h3><p style="margin:0">Bấm <b>Người nhận không nhận hàng</b>, mang hàng về người gửi. Người gửi trả bạn <b>cước chiều về</b> (bằng cước chính của đơn) bằng tiền mặt, cộng cước chiều đi nếu đơn là Người nhận trả, và trả lại tiền thu hộ bạn đã ứng. Cước chiều về tính như cước thường: bạn hưởng ${Math.round((1-FEE)*100)}%.</p></div>
   <div class="box"><h3><i style="background:var(--blue)"></i>Thuê xe theo giờ</h3><p style="margin:0">Bấm <b>bắt đầu tính giờ</b> khi đến điểm lấy hàng. Khi xong, nếu khách dùng quá giờ đã đặt hơn ${GRACE} phút, app tính thêm theo từng giờ; bạn thu tiền mặt của khách và hưởng ${Math.round((1-FEE)*100)}%. Đơn thuê giờ bị hoàn không tính cước chiều về.</p></div>
@@ -362,7 +362,7 @@ function paySheet(d){const L=ledger(d.id),left=Math.max(0,L.bal-L.wait),b=CTY.ng
 function reviews(d,mine){
   const R=mine.filter(o=>o.rate&&stage(o)===4).sort((a,b)=>b.t-a.t),cnt={};
   R.filter(o=>!VC.rateRemoved(o)).forEach(o=>(o.rate.tags||[]).forEach(t=>cnt[t]=(cnt[t]||0)+1));
-  const AP={'Chờ duyệt':'Đang chờ VC xem xét','Đã gỡ':'Đã gỡ, không tính vào điểm','Từ chối':'VC giữ nguyên đánh giá'};
+  const AP={'Chờ duyệt':'Đang chờ NVC xem xét','Đã gỡ':'Đã gỡ, không tính vào điểm','Từ chối':'NVC giữ nguyên đánh giá'};
   return `<div class="card"><h2>Khách nói gì về bạn</h2>
    ${Object.keys(cnt).length?`<div class="chips" style="margin-bottom:6px">${Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`<span class="praise">${esc(t)} × ${n}</span>`).join('')}</div>`:''}
    ${R.map(o=>`<div class="rv"><div class="row"><span class="st">${'★'.repeat(o.rate.star)}<span style="color:var(--line)">${'★'.repeat(5-o.rate.star)}</span></span><span class="mute">${esc(o.id)} · ${when(o.t)}</span></div>
@@ -566,19 +566,19 @@ $('main').addEventListener('click',e=>{
     updOrder(o.id,z=>{z.okd=z.okd||[];z.okd[k]=true});toast('Mã đúng');app();return}
   if(x.drop){sheet(`<h2>Trả đơn ${esc(x.drop)}?</h2><p class="mute">Đơn quay lại hàng chờ cho tài xế khác. Trả đơn nhiều lần ảnh hưởng điểm đánh giá.</p>
     <div class="g2"><button class="btn2" id="n">Không</button><button class="btnx" id="y">Trả đơn</button></div>`,r=>{
-     r.querySelector('#n').onclick=closeSheet;r.querySelector('#y').onclick=()=>{updOrder(x.drop,o=>{o.s=0;o.dId=null;o.drv=null;o.ts=[o.ts?.[0]||o.t];o.chat=[...(o.chat||[]),{f:'d',x:'Tài xế đã trả đơn, VC đang tìm tài xế khác.',t:Date.now()}]});
+     r.querySelector('#n').onclick=closeSheet;r.querySelector('#y').onclick=()=>{updOrder(x.drop,o=>{o.s=0;o.dId=null;o.drv=null;o.ts=[o.ts?.[0]||o.t];o.chat=[...(o.chat||[]),{f:'d',x:'Tài xế đã trả đơn, NVC đang tìm tài xế khác.',t:Date.now()}]});
        skip.add(x.drop);sessionStorage.setItem('vc_skip',JSON.stringify([...skip]));closeSheet();tab='new';app()}});return}
   if(x.chat)chat(x.chat);
   if(x.goal){const g=d.goal||500000;sheet(`<h2>Mục tiêu thu nhập hôm nay</h2><p class="mute">Đặt mục tiêu vừa sức để theo dõi tiến độ mỗi chuyến.</p>
     <div class="chips">${[300000,500000,800000,1000000,1500000].map(v=>`<button class="chip${v===g?' on':''}" data-g="${v}">${fmt(v)}</button>`).join('')}</div>`,r=>{
      r.onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;const a=drivers(),z=a.find(y=>y.id===d.id);z.goal=+b.dataset.g;saveDrivers(a);closeSheet();toast('Đã đặt mục tiêu '+fmt(z.goal));app()}});return}
   if(x.appeal){const R=['Khách đánh giá nhầm tài xế','Đã giao đúng, có ảnh lúc giao','Trễ do khách bắt chờ lâu','Hàng đã hỏng từ trước khi lấy','Khác'];let why=R[0];
-    sheet(`<h2>Kháng cáo đánh giá đơn ${esc(x.appeal)}</h2><p class="mute">VC xem xét trong 48 giờ. Đánh giá được gỡ sẽ không tính vào điểm của bạn.</p>
+    sheet(`<h2>Kháng cáo đánh giá đơn ${esc(x.appeal)}</h2><p class="mute">NVC xem xét trong 48 giờ. Đánh giá được gỡ sẽ không tính vào điểm của bạn.</p>
      <div class="chips" id="apR">${R.map((t,i)=>`<button class="chip${i===0?' on':''}" data-r="${esc(t)}">${esc(t)}</button>`).join('')}</div>
      <label for="apT">Giải thích thêm</label><textarea id="apT" style="min-height:80px" placeholder="Ví dụ: khách nhận hàng đủ, có ảnh lúc giao"></textarea>
      <div class="err" id="apE"></div><button class="btn1" id="apGo" style="margin-top:10px">Gửi kháng cáo</button>`,r=>{
       r.querySelector('#apR').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;why=b.dataset.r;r.querySelectorAll('#apR .chip').forEach(c=>c.classList.toggle('on',c===b))};
-      r.querySelector('#apGo').onclick=()=>{const t=r.querySelector('#apT').value.trim();if(t.length<5){r.querySelector('#apE').textContent='Giải thích ngắn gọn để VC xử lý nhanh hơn.';return}
+      r.querySelector('#apGo').onclick=()=>{const t=r.querySelector('#apT').value.trim();if(t.length<5){r.querySelector('#apE').textContent='Giải thích ngắn gọn để NVC xử lý nhanh hơn.';return}
         updOrder(x.appeal,o=>{o.appeal={t:Date.now(),why:why+': '+t,st:'Chờ duyệt'}});closeSheet();toast('Đã gửi kháng cáo');app()}});return}
 });
 $('main').addEventListener('change',async e=>{const t=e.target,id=t.dataset.pp||t.dataset.dp;if(!id||!t.files[0])return;
@@ -653,7 +653,7 @@ setInterval(dwatch,1500);
 setInterval(()=>{const k=localStorage.getItem(K.orders)+localStorage.getItem(K.drivers);if(k!==last){last=k;if(document.activeElement?.tagName!=='INPUT')app();if(chatId){const id=chatId;const box=$('shBody').querySelector('.chat');const o=VC.orders().find(z=>z.id===id);if(box&&o){box.innerHTML=(o.chat||[]).map(m=>`<div class="msg${m.f==='d'?' me':''}">${esc(m.x)}</div>`).join('');box.scrollTop=box.scrollHeight}}}},1500);
 last=localStorage.getItem(K.orders)+localStorage.getItem(K.drivers);
 app();
-// Lối vào kín cho quản trị viên: chạm 5 lần liên tiếp vào chữ VC ở đầu trang (mỗi lần cách nhau dưới 1,5 giây)
+// Lối vào kín cho quản trị viên: chạm 5 lần liên tiếp vào chữ NVC ở đầu trang (mỗi lần cách nhau dưới 1,5 giây)
 {let n=0,t=0;document.querySelector('header .logo b')?.addEventListener('click',()=>{const now=Date.now();n=now-t<1500?n+1:1;t=now;if(n>=5){n=0;location.href='admin.html'}})}
 }
 </script>
