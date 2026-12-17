@@ -247,6 +247,8 @@ label.addBtn{display:grid;place-items:center;cursor:pointer}
 .pk.on{border-color:var(--brand);background:var(--brand2);box-shadow:0 0 0 1px var(--brand) inset}.pk .av{width:44px;height:44px;font-size:17px}.pk.auto .av{background:var(--ok)}
 .pk b{font-size:16px}.pk .l{display:block;font-size:14px;color:var(--mute);margin-top:2px}.pk .st5{color:#f5a623;font-weight:800}.pk .ck{margin-left:auto;font-weight:800;color:var(--acc);flex:none}
 .pk .tg{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:99px;padding:1px 8px;margin:4px 4px 0 0;color:var(--ink)}.pk.off{opacity:.75}
+.pkfee{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;margin:10px 0 0;padding:10px 12px;border-radius:12px;border:1.5px dashed color-mix(in srgb,var(--warn) 55%,transparent);background:color-mix(in srgb,var(--warn) 8%,var(--card))}
+.pkfee b{font-size:19px;color:var(--warn)}.pkfee small{grid-column:1/-1;color:var(--mute);font-size:13px}
 #pickCard .chips .chip{min-height:34px;padding:4px 12px;font-size:13px}
 .pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--brand2);color:var(--acc)}
 .pill.ok{background:light-dark(#e3f6ea,#123d27);color:var(--ok)}.pill.bad{background:light-dark(#fde8e6,#45201c);color:var(--bad)}.pill.wait{background:light-dark(#fff1e0,#3d2a12);color:light-dark(#a14d00,#ffb870)}
@@ -619,23 +621,27 @@ function render(){
   bill();
 }
 // Chọn tài xế: chỉ hiện cho chuyến từ VC.PICK_KM km (không áp dụng ghép đơn)
-const pickOn=d=>d>=VC.PICK_KM&&st.mode!=='pool';
+const PKM=()=>CFG.chonTaiXe?.tuKm??VC.PICK_KM,PFEE=()=>CFG.chonTaiXe?.phi??VC.PICK_FEE0;
+const pickOn=d=>d>=PKM()&&st.mode!=='pool';
+const pickFee=k=>k&&st.want&&pickOn(k.d)&&VC.drivers().some(x=>x.id===st.want&&!x.lock&&VC.canTake(x,{vid:st.veh}))?PFEE():0;
 function pickRender(d){
   const el=$('pickCard'),on=pickOn(d);el.classList.toggle('hide',!on);if(!on){st.want='';return}
   const L=VC.pickList(st.veh,st.psort),vn=(VEH.find(v=>v.id===st.veh)||{}).n||'';
   if(st.want&&!L.some(p=>p.d.id===st.want))st.want='';
   const n1=x=>String(x).replace('.',','),w=L.find(p=>p.d.id===st.want);
-  el.innerHTML=`<h2 class="st">👤 Chọn tài xế <span class="pill">Chuyến xa từ ${VC.PICK_KM} km</span></h2>
-   <p class="mute" style="margin:0">Chuyến ${n1(d)} km. Bạn có thể tự chọn tài xế ${esc(vn.toLowerCase())} nhiều kinh nghiệm, nhiều đánh giá 5★, được khách khen nhiệt tình. <b>Không mất thêm phí.</b></p>
-   <button class="pk auto${st.want?'':' on'}" data-want=""><span class="av" aria-hidden="true">⚡</span><span><b>NVC tự chọn tài xế phù hợp</b><span class="l">Nhanh nhất · tài xế đang rảnh gần bạn nhận chuyến</span></span>${st.want?'':'<span class="ck">✓</span>'}</button>
+  el.innerHTML=`<h2 class="st">👤 Chọn tài xế <span class="pill">Chuyến xa từ ${PKM()} km</span></h2>
+   <p class="mute" style="margin:0">Chuyến ${n1(d)} km. Bạn có thể tự chọn tài xế ${esc(vn.toLowerCase())} nhiều kinh nghiệm, nhiều đánh giá 5★, được khách khen nhiệt tình.</p>
+   <div class="pkfee"><span>Phí chọn tài xế</span><b>+${fmt(PFEE())}</b><small>Cao hơn ${fmt(PFEE())} so với để NVC tự chọn. Tài xế bạn chọn không nhận được thì NVC hoàn lại khoản này.</small></div>
+   <button class="pk auto${st.want?'':' on'}" data-want=""><span class="av" aria-hidden="true">⚡</span><span><b>NVC tự chọn tài xế phù hợp</b><span class="l">Nhanh nhất · tài xế đang rảnh gần bạn nhận chuyến · <b style="color:var(--ok)">không thêm phí</b></span></span>${st.want?'':'<span class="ck">✓</span>'}</button>
    ${L.length?`<div class="chips" style="margin:12px 0 0" role="group" aria-label="Sắp xếp tài xế">${Object.entries(VC.PICK_SORT).map(([k,[t]])=>`<button class="chip${st.psort===k?' on':''}" data-psort="${k}">${t}</button>`).join('')}</div>`:''}
    ${L.map(p=>{const x=p.d,sel=st.want===x.id;return `<button class="pk${sel?' on':''}${x.on?'':' off'}" data-want="${esc(x.id)}" aria-pressed="${sel}"><span class="av" aria-hidden="true">${esc(x.n[0])}</span><span style="flex:1;min-width:0">
      <b>${esc(x.n)}</b> ${sel?'<span class="pill" style="background:var(--brand);color:#fff">✓ Đã chọn</span> ':''}${x.on?'<span class="pill" style="background:color-mix(in srgb,var(--ok) 15%,var(--card));color:var(--ok)">Đang nhận chuyến</span>':'<span class="pill">Đang nghỉ</span>'}
      <span class="l">${p.nrev?`<span class="st5">★ ${n1(p.rate)}</span> · ${p.nrev} đánh giá · <b style="color:var(--ink)">${p.five} lần 5★</b>`:'Chưa có đánh giá'}</span>
      <span class="l">🚗 ${p.exp?`<b style="color:var(--ink)">${p.exp} năm</b> lái xe · `:''}${p.trips} chuyến với NVC${p.far?` · ${p.far} chuyến xa`:''}</span>
+     <span class="l" style="color:var(--warn);font-weight:700">+${fmt(PFEE())} phí chọn tài xế</span>
      ${p.warm?`<span class="l">💛 Được khen nhiệt tình ${p.warm} lần</span>`:''}
      ${p.top.length?`<span style="display:block">${p.top.map(([t,c])=>`<span class="tg">${esc(t)} · ${c}</span>`).join('')}</span>`:''}</span></button>`}).join('')||`<p class="mute">Chưa có tài xế ${esc(vn.toLowerCase())} nào để chọn. NVC sẽ tự tìm tài xế cho bạn.</p>`}
-   ${w?`<div class="smart" style="margin:12px 0 0"><span>Tài xế <b>${esc(w.d.n)}</b> có ${VC.PICK_MIN} phút để nhận chuyến. Nếu ${esc(w.d.n)} bận, NVC báo bạn và tìm tài xế ${esc(vn.toLowerCase())} khác ngay.</span></div>`:''}`}
+   ${w?`<div class="smart" style="margin:12px 0 0"><span>Đã cộng <b>${fmt(PFEE())}</b> phí chọn tài xế vào chi phí. Tài xế <b>${esc(w.d.n)}</b> có ${VC.PICK_MIN} phút để nhận chuyến. Nếu ${esc(w.d.n)} bận, NVC tìm tài xế ${esc(vn.toLowerCase())} khác ngay và hoàn ${fmt(PFEE())} cho bạn.</span></div>`:''}`}
 function icon(id){
   if(id==='xm')id='bike';
   if(id==='c4'||id==='c5')return `<path d="M6 26v-6l6-8h${id==='c5'?26:22}l8 8h6a3 3 0 0 1 3 3v3z" fill="#0078d4"/><path d="M14 13h8v7H9zM25 13h${id==='c5'?10:7}l6 7H25z" fill="#cfe6f8"/><circle cx="14" cy="29" r="5" fill="currentColor"/><circle cx="${id==='c5'?42:39}" cy="29" r="5" fill="currentColor"/>`;
@@ -658,10 +664,12 @@ function calc(){
   if(k.n>1&&st.mode!=='hour') lines.push([`Thêm ${k.n-1} điểm giao`,(k.n-1)*(v.id==='bike'?CFG.themDiemGiao.xeMay:CFG.themDiemGiao.xeKhac)]);
   const val=+$('val').value||0,B=CFG.baoHiem,cv=Math.min(val,B.denToiDa);if($('ins').checked&&val) lines.push([`Bảo hiểm hàng (giá trị ${fmt(cv)})`,Math.max(B.toiThieu,cv*B.phanTram/100)]);
   cod=codVal();cf=cod&&codOk().ok&&cod<=TH().toiDa?codFee(cod):0;if(cf)lines.push([`Phí thu hộ (${fmt(cod)})`,cf]);}
-  const sub=lines.reduce((s,l)=>s+vnd(l[1]),0);
+  const sub0=lines.reduce((s,l)=>s+vnd(l[1]),0),pf=pickFee(k);
+  if(pf){const w=VC.drivers().find(x=>x.id===st.want);lines.push([`${VC.PICK_LINE} ${w.n}`,pf])}
+  const sub=sub0+pf;
   let disc=0,pr=null,perr='';
-  if(st.promo){const r=promoDisc(findPromo(st.promo,me()),sub,v.id,myOrders());if(r.d){disc=r.d;pr=r.p;lines.push([`Mã ${st.promo}`,-disc])}else perr=r.msg}
-  return {k,v,lines,sub,disc,pr,perr,total:sub-disc,cod,cf};
+  if(st.promo){const r=promoDisc(findPromo(st.promo,me()),sub0,v.id,myOrders());if(r.d){disc=r.d;pr=r.p;lines.push([`Mã ${st.promo}`,-disc])}else perr=r.msg} // mã giảm giá không tính trên phí chọn tài xế
+  return {k,v,lines,sub,disc,pr,perr,total:sub-disc,cod,cf,pf};
 }
 // ---- Thu hộ (COD): công ty không giữ tiền hàng. Tài xế ứng trước cho người gửi lúc lấy hàng, rồi thu lại của người nhận.
 const TH0={toiDa:2000000,bac:[{den:1000000,phi:30000},{den:2000000,phi:50000}],soDonToiThieu:20,taiXeHuongPhanTram:100};
@@ -944,7 +952,7 @@ function confirmBook(u){
     vid:c.v.id,veh:c.v.n,km:c.k.d,lines:c.lines.map(l=>[l[0],vnd(l[1])]),sub:c.sub,disc:c.disc,promo:c.disc?st.promo:'',total:c.total,retFee:retCalc(c).fee,hx:st.mode==='hour'?(VEH.find(v=>v.id===st.veh).pkg.giaMoiGioThem||0):0,hg:st.mode==='hour'?GRACE():undefined,cod:c.cf?c.cod:0,codFee:c.cf,codDrv:vnd(c.cf*TH().taiXeHuongPhanTram/100),note:$('note').value.trim(),pay,
     pool:st.mode==='pool'?poolDay():'',hour:st.mode==='hour'?hrsOf(VEH.find(v=>v.id===st.veh)):0,bv:(BV()[+$('bv').value]||[''])[0],
     geo:(a=>a&&{a:[a.lat,a.lng],b:(z=>[z.lat,z.lng])(place(dl[dl.length-1].a))})(place($('from').value)),
-    eta:etaPromise(c),manual,want:want?want.id:'',wantN:want?want.n:'',s:0,ts:[Date.now()],drv:manual?null:[pick.n,pick.plate,pick.ph,pick.id],chat:[]};
+    eta:etaPromise(c),manual,want:want?want.id:'',wantN:want?want.n:'',pickFee:want?c.pf:0,s:0,ts:[Date.now()],drv:manual?null:[pick.n,pick.plate,pick.ph,pick.id],chat:[]};
   if(ride()){const R=st.rOv?{n:st.rOv.n.trim(),p:normPh(st.rOv.p)}:{n:u.n,p:u.ph};
     Object.assign(o,{kind:'ride',pax:st.pax,lug:st.lug,rn:R.n,rp:R.p,rcv:[],otp:[String(1000+Math.floor(Math.random()*9000))],pics:[],val:0,ins:false,
       what:`${st.pax} người${st.lug?' · '+LUG[st.lug].toLowerCase():''}`,cod:0,codFee:0,codDrv:0,bv:'',pool:'',retFee:0,sn:u.n,sp:u.ph})}
@@ -963,6 +971,7 @@ function track(id,from){
   show('vTrack',null,()=>{show(from||'vOrders')});clearInterval(timer);paintKey='';paint();timer=setInterval(paint,500);
 }
 function paint(){
+  if(cur&&cur.want&&cur.pickFee&&!cur.pickRef&&VC.pickSweep()){orders=VC.orders();cur=orders.find(x=>x.id===cur.id)||cur;paintKey=''}
   const o=cur;if(!o)return;const s=stage(o);
   const R=VC.isRide(o),SS=R?VC.RSTEPS:STEPS;
   $('tCode').textContent=`${R?'Chuyến':'Đơn'} ${o.id} · ${label(o)}`;
