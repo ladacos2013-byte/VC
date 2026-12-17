@@ -51,6 +51,7 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
   {const ctx=await b.newContext(phone),c=await page(ctx,'index.html');await c.evaluate(seed);await c.reload();await c.waitForTimeout(1500);
    await c.locator('[data-svc="ride"]').first().click();await c.waitForTimeout(300);
    await c.fill('#from','Chợ Bến Thành, Quận 1');await c.fill('#to','Bãi Sau, Vũng Tàu');await c.locator('#to').blur();await c.waitForTimeout(300);await c.click('#veh .v[data-id="c4"]');await c.waitForTimeout(300);
+   ok(await c.locator('[data-m="hour"],#hourBox,#hrs').count()===0&&!/theo giờ/i.test(await c.locator('body').innerText()),'không còn mục đặt xe theo giờ');
    const t0=await c.evaluate(()=>calc().total);await c.click('#pickCard [data-want="D5"]');await c.waitForTimeout(300);const t1=await c.evaluate(()=>calc().total);
    ok(t1-t0===500000,'chọn tài xế Quang cộng 500.000 đ',t1-t0);
    await c.click('#pickCard [data-want="D10"]');await c.waitForTimeout(300);const t2=await c.evaluate(()=>calc().total);
@@ -162,8 +163,9 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
    const pr=T(await a.locator('#form .card',{hasText:'Chọn tài xế (chuyến xa)'}).first().innerText());
    ok(/Ưu đãi khách quen/.test(pr)&&/Chuyến đặt trước/.test(pr)&&/Huy hiệu/.test(pr),'Bảng giá có ô cấu hình mới');
    ok(/Khách huỷ sau khi tài xế được chọn đã nhận/.test(pr),'Bảng giá có ô % hoàn khi khách huỷ');
+   ok(!/theo giờ/i.test(await a.locator('#pPrice, main').first().innerText())&&await a.locator('[data-p*="goiGio"],[data-p*="thueGio"]').count()===0,'Bảng giá không còn ô thuê theo giờ');
    await a.fill('[data-p="chonTaiXe.phi"]','600000');await a.click('#saveBtn');await a.waitForTimeout(400);
-   const J=JSON.parse(await a.inputValue('#json'));ok(J.chonTaiXe.phi===600000&&J.chonTaiXe.huyHoanPhanTram===50&&J.xe,'sửa Bảng giá tạo đúng nội dung gia-cuoc.json',J.chonTaiXe);
+   const J=JSON.parse(await a.inputValue('#json'));ok(J.chonTaiXe.phi===600000&&J.chonTaiXe.huyHoanPhanTram===50&&J.xe&&!J.thueGio&&!JSON.stringify(J).includes('goiGio'),'sửa Bảng giá tạo đúng nội dung gia-cuoc.json',J.chonTaiXe);
    await ctx.close()}
 
   console.log('5. Trang theo dõi đơn');

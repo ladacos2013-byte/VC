@@ -183,15 +183,14 @@ details.how summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;
 <script src="vc-core.js"></script>
 <script>
 {
-const {hireStart,hireUsed,hireOver,HIRE_GRACE,graceOf}=VC;
 const {$,esc,fmt,load,save,K,FEE,stage,when,day,label,showPh,normPh,validPh,updOrder,drivers,saveDrivers,drvStats,earn,shrink,toast,otp6,applyTheme,settings,money,isCash,ledger,addSettle,qrPay,doneAt}=VC;
-let CTY=VC.CTY0,XE={van:{phutDen:12}},GRACE=HIRE_GRACE;fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j)VC.setPick(j.chonTaiXe);if(j&&j.congTy)CTY=j.congTy;if(j&&j.xe)XE=j.xe;if(j&&j.thueGio&&j.thueGio.phutChoPhepTre!=null)GRACE=j.thueGio.phutChoPhepTre}).catch(()=>{});
+let CTY=VC.CTY0;fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j)VC.setPick(j.chonTaiXe);if(j&&j.congTy)CTY=j.congTy}).catch(()=>{});
 applyTheme();
 let tab='new',chatId=null,per='today';
 const skip=new Set(JSON.parse(sessionStorage.getItem('vc_skip')||'[]'));
 const meD=()=>{const id=load(K.dsess,null);return id?drivers().find(d=>d.id===id&&!d.lock)||null:null};
 const VN=VC.VEHN;
-const perKm=o=>o.hour?fmt(earn(o)/o.hour)+'/giờ':fmt(earn(o)/Math.max(1,o.km))+'/km'; // thuê giờ: tính theo giờ, không theo km
+const perKm=o=>fmt(earn(o)/Math.max(1,o.km))+'/km';
 const t0=()=>new Date().setHours(0,0,0,0);
 const todayEarn=id=>VC.orders().filter(o=>o.dId===id&&stage(o)===4&&(VC.doneAt(o)||o.t)>=t0()).reduce((s,o)=>s+earn(o),0);
 // Mục tiêu thu nhập trong ngày, tài xế tự đặt
@@ -264,7 +263,7 @@ function app(){
     const sim=settings().sim;
     m.innerHTML=goalCard(d)+(act.length?`<div class="note" style="margin:0 0 12px">Bạn đang có ${act.length} chuyến chạy. <button class="btn2" data-t2="run">Xem</button></div>`:'')+
      (pool.length?pool.map(o=>`<div class="job${forMe(o)?' pick':''}">${o.want&&o.want!==d.id?`<div class="note" style="margin:0 0 8px">🔄 Khách từng chọn tài xế ${esc(o.wantN||'khác')} nhưng tài xế đó bận. ${isCash(o)?'Khách không phải trả phí chọn tài xế':'Phí chọn tài xế đã hoàn cho khách'}, cước như thường. Nhận ngay để khách không phải chờ.</div>`:''}${forMe(o)?`<div class="pickb">⭐ <b>Khách chọn bạn</b> cho ${VC.isRide(o)?'chuyến':'đơn'} xa ${String(o.km).replace('.',',')} km<small>${o.pickFee?`Khách trả thêm ${fmt(o.pickFee)} để chọn bạn (đã gồm trong cước). `:''}${o.pickDisc?`🎁 Khách quen được NVC giảm ${fmt(o.pickDisc)}, bạn vẫn hưởng đủ ${fmt(VC.vnd((o.pickFee+o.pickDisc)*(1-VC.pickCut(o))))}. `:''}${o.at?`Khách đặt lịch ${VC.isRide(o)?'đón':'lấy hàng'} lúc <b>${esc(when(o.at))}</b>. Giữ riêng cho bạn tới ${esc(when((o.wantT||o.t)+(o.wantMin||0)*60000))}, bấm “Xác nhận lịch” để khách yên tâm.`:`Đơn giữ riêng cho bạn thêm ${VC.wantLeft(o)} phút.`} Không nhận được thì bấm “Không nhận được” để NVC tìm tài xế khác ngay.</small></div>`:''}<div class="row"><span class="fee">+${fmt(earn(o))}</span><span class="mute">${String(o.km).replace('.',',')} km · ${esc(o.veh)}</span></div><span class="perkm">${perKm(o)}</span> 
-       ${quen(o)}${VC.isRide(o)?'<span class="pill ride">🚗 Chở khách</span> ':''}${o.at?atBadge(o):''}${o.pool?' <span class="pill">Ghép đơn</span>':''}${o.hour?` <span class="pill">Thuê ${o.hour} giờ</span>`:''}
+       ${quen(o)}${VC.isRide(o)?'<span class="pill ride">🚗 Chở khách</span> ':''}${o.at?atBadge(o):''}${o.pool?' <span class="pill">Ghép đơn</span>':''}
        ${o.eta?etaHtml(drvEta(o),1):''}${o.pool?wayNote(o,pool,act):''}
        <div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">${VC.isRide(o)?'Đón khách':'Lấy hàng'}</small>${esc(o.from)}</span><i style="background:#d9480f"></i><span><small class="cap">${VC.isRide(o)?'Đến':'Giao đến'}</small>${esc(o.to)}</span></div>
        <div class="what">${VC.isRide(o)?'👤':'📦'} ${esc(o.what)}${o.bv?' · bê vác '+esc(o.bv):''}${o.note?` <span class="mute">· ${esc(o.note)}</span>`:''}</div>${VC.isRide(o)?rideExtras(o):''}
@@ -300,7 +299,7 @@ const plus=n=>(n>0?'+':'')+fmt(n);
 function moneyTab(d){
   const L=ledger(d.id),[a,b]=range(per),P=L.done.filter(o=>{const t=tDone(o);return t>=a&&t<b}).sort((x,y)=>tDone(y)-tDone(x));
   const M=P.map(money),S=k=>M.reduce((s,x)=>s+x[k],0);
-  const rf=S('rf'),ot=S('ot'),nOt=P.filter(o=>o.ot).length,nRet=P.filter(o=>o.ret).length,fee=S('fee'),pks=P.reduce((a,o)=>a+VC.pickShare(o),0),tip=S('tip'),cd=S('cd'),KC=(L.kc||[]).filter(o=>o.cancel.t>=a&&o.cancel.t<b),kcs=KC.reduce((s,o)=>s+VC.pkKeepShare(o),0),inc=fee+tip+cd+kcs,cash=S('cash'),cod=S('cod'),hold=cash,net=hold-inc;
+  const rf=S('rf'),nRet=P.filter(o=>o.ret).length,fee=S('fee'),pks=P.reduce((a,o)=>a+VC.pickShare(o),0),tip=S('tip'),cd=S('cd'),KC=(L.kc||[]).filter(o=>o.cancel.t>=a&&o.cancel.t<b),kcs=KC.reduce((s,o)=>s+VC.pkKeepShare(o),0),inc=fee+tip+cd+kcs,cash=S('cash'),cod=S('cod'),hold=cash,net=hold-inc;
   const nCash=P.filter(isCash).length,nCod=P.filter(o=>o.cod).length,km=P.reduce((s,o)=>s+(o.km||0),0);
   const bal=L.bal,left=bal-L.wait; // số còn lại sau khi trừ khoản đang chờ xác nhận
   const hero=bal>0?`<div class="hero owe"><div class="lb">Bạn cần nộp cho công ty</div><div class="amt">${fmt(bal)}</div>
@@ -322,8 +321,8 @@ function moneyTab(d){
      <div class="row"><span>Phí thu hộ <span class="mute">(${nCod} đơn)</span></span><span>${fmt(cd)}</span></div>
      <div class="row tot"><span>Tổng thu nhập</span><span class="c-in">${fmt(inc)}</span></div></div>
     <div class="box"><h3><i style="background:#d9480f"></i>② Tiền cước bạn đã thu của khách</h3>
-     <div class="row"><span>Cước khách trả tiền mặt <span class="mute">(${nCash} đơn)</span></span><span>${fmt(cash-rf-ot)}</span></div>
-     ${ot?`<div class="row"><span>Tiền quá giờ thuê <span class="mute">(${nOt} đơn)</span></span><span>${fmt(ot)}</span></div>`:''}
+     <div class="row"><span>Cước khách trả tiền mặt <span class="mute">(${nCash} đơn)</span></span><span>${fmt(cash-rf)}</span></div>
+     
      ${rf?`<div class="row"><span>Cước chiều về hoàn hàng <span class="mute">(${nRet} đơn)</span></span><span>${fmt(rf)}</span></div>`:''}
      <div class="row tot"><span>Tổng tiền đang cầm</span><span class="c-hold">${fmt(hold)}</span></div></div>
     ${cod?`<div class="box"><h3><i style="background:var(--mute)"></i>Thu hộ (không qua công ty)</h3><div class="row"><span>Bạn ứng cho người gửi rồi thu lại của người nhận <span class="mute">(${nCod} đơn)</span></span><span>${fmt(cod)}</span></div><p class="mute" style="margin:2px 0 0;font-size:13px">Tiền này đi thẳng từ người nhận về bạn, không tính vào đối soát.</p></div>`:''}
@@ -337,7 +336,7 @@ function moneyTab(d){
      return `<div class="trip"><div class="row" style="flex-wrap:wrap;gap:4px 8px"><b>${esc(o.id)} ${o.ret?'<span class="tag cash">Hoàn hàng</span> ':''}<span class="tag ${isCash(o)?'cash':'online'}">${isCash(o)?(o.pay==='Người nhận trả'?'Người nhận trả tiền mặt':'Tiền mặt'):'Khách trả qua app'}</span>${etaTag(o)}${o.want===d.id&&!o.pickRef?' <span class="tag pk">⭐ Khách chọn bạn</span>':''}</b><b class="ok">+${fmt(x.inc)}</b></div>
       <div class="mute">${when(tDone(o))} · ${esc(o.from)} → ${esc(o.to)}</div>
       <div class="mline"><div>Bạn thu<b class="c-hold">${fmt(x.hold)}</b></div><div>Bạn được<b class="c-in">${fmt(x.inc)}</b></div><div>${x.net>0?'Nộp công ty':x.net<0?'Công ty trả':'Chênh lệch'}<b>${fmt(Math.abs(x.net))}</b></div></div>
-      <div class="mute" style="font-size:13px;margin-top:4px">Phí giao ${fmt(o.total+(o.disc||0)-(o.codFee||0))}${o.disc?` (khách được giảm ${fmt(o.disc)}, công ty chịu)`:''} · bạn hưởng ${fmt(x.fee)}${x.tip?` · bo ${fmt(x.tip)}`:''}${x.cod?` · thu hộ ${fmt(x.cod)} (phí +${fmt(x.cd)} cho bạn)`:''}${x.rf?` · cước chiều về ${fmt(x.rf)} (người gửi trả tiền mặt)`:''}${x.ot?` · quá giờ ${o.ot.h} giờ ${fmt(x.ot)} (khách trả tiền mặt)`:''}${o.otw?` · miễn cho khách ${o.otw.h} giờ quá`:''}${o.want===d.id&&!o.pickRef&&o.pickFee?` · gồm phí khách chọn bạn ${fmt(o.pickFee)} (bạn hưởng ${fmt(VC.pickShare(o))})`:''}${o.rate?` · ★${o.rate.star}`:''}</div></div>`}).join('')}).join('')||'<p class="mute" style="margin:0">Chưa có chuyến nào trong khoảng này.</p>'}</div>`;
+      <div class="mute" style="font-size:13px;margin-top:4px">Phí giao ${fmt(o.total+(o.disc||0)-(o.codFee||0))}${o.disc?` (khách được giảm ${fmt(o.disc)}, công ty chịu)`:''} · bạn hưởng ${fmt(x.fee)}${x.tip?` · bo ${fmt(x.tip)}`:''}${x.cod?` · thu hộ ${fmt(x.cod)} (phí +${fmt(x.cd)} cho bạn)`:''}${x.rf?` · cước chiều về ${fmt(x.rf)} (người gửi trả tiền mặt)`:''}${o.want===d.id&&!o.pickRef&&o.pickFee?` · gồm phí khách chọn bạn ${fmt(o.pickFee)} (bạn hưởng ${fmt(VC.pickShare(o))})`:''}${o.rate?` · ★${o.rate.star}`:''}</div></div>`}).join('')}).join('')||'<p class="mute" style="margin:0">Chưa có chuyến nào trong khoảng này.</p>'}</div>`;
   const ST={'Chờ xác nhận':'st-wait','Đã xác nhận':'st-ok','Từ chối':'st-no'};
   const hist=`<div class="card"><h2>Lịch sử nộp / nhận tiền</h2>${L.S.map(x=>`<div class="stl"><span><b>${x.a>0?'Bạn nộp công ty':x.a<0?'Công ty trả bạn':'Chốt bảng kê'}</b><br><span class="mute">${when(x.t)} · ${esc(x.how||'')}${x.note?' · '+esc(x.note):''}</span></span>
      <span style="text-align:right"><b>${fmt(Math.abs(x.a))}</b><br><span class="${ST[x.st]||''}" style="font-size:13px;font-weight:700">${esc(x.st)}</span></span></div>`).join('')||'<p class="mute" style="margin:0">Chưa có lần nộp hoặc nhận tiền nào.</p>'}</div>`;
@@ -352,7 +351,6 @@ function howSheet(){sheet(`<h2>Tiền được tính thế nào?</h2>
   <div class="box"><h3><i style="background:#d9480f"></i>Tiền bạn cầm</h3><p style="margin:0">Khi khách hoặc người nhận trả <b>tiền mặt</b>, bạn giữ tiền cước.<br>Khi khách trả qua <b>Ví NVC, chuyển khoản, thẻ</b>, tiền về tài khoản công ty, bạn không cầm gì.</p></div>
   <div class="box"><h3><i style="background:var(--mute)"></i>Thu hộ (COD)</h3><p style="margin:0">Công ty không giữ tiền hàng. Bạn <b>ứng trước</b> tiền hàng cho người gửi lúc lấy hàng, rồi <b>thu lại</b> của người nhận. Bạn được hưởng phí thu hộ: đến 1.000.000 đ là 30.000 đ, đến 2.000.000 đ là 50.000 đ.<br></p></div>
   <div class="box"><h3><i style="background:#b45309"></i>Người nhận không nhận hàng</h3><p style="margin:0">Bấm <b>Người nhận không nhận hàng</b>, mang hàng về người gửi. Người gửi trả bạn <b>cước chiều về</b> (bằng cước chính của đơn) bằng tiền mặt, cộng cước chiều đi nếu đơn là Người nhận trả, và trả lại tiền thu hộ bạn đã ứng. Cước chiều về tính như cước thường: bạn hưởng ${Math.round((1-FEE)*100)}%.</p></div>
-  <div class="box"><h3><i style="background:var(--blue)"></i>Thuê xe theo giờ</h3><p style="margin:0">Bấm <b>bắt đầu tính giờ</b> khi đến điểm lấy hàng. Khi xong, nếu khách dùng quá giờ đã đặt hơn ${GRACE} phút, app tính thêm theo từng giờ; bạn thu tiền mặt của khách và hưởng ${Math.round((1-FEE)*100)}%. Đơn thuê giờ bị hoàn không tính cước chiều về.</p></div>
   <div class="box res"><h3>Đối soát</h3><p style="margin:0">Tiền bạn cầm − thu nhập của bạn:<br>• Ra số <b>dương</b> → bạn nộp phần đó cho công ty.<br>• Ra số <b>âm</b> → công ty chuyển phần đó cho bạn.</p></div>
   <h3 style="margin:14px 0 4px">Ví dụ một ngày</h3>
   <div class="row"><span>Đơn 1: khách trả tiền mặt 100.000 đ</span><span>cầm 100.000 đ</span></div>
@@ -419,14 +417,14 @@ function retAct(o){const due=retDue(o);
   return `<div class="note" style="background:light-dark(#fff1e0,#3a2a12)"><b>↩ Mang hàng về người gửi</b><br>${esc(o.from)}<br>${esc(o.sn||'')} · <a href="tel:${esc(o.sp||'')}">${esc(showPh(o.sp||''))}</a>
     ${retWhy(o)}<a class="btn2" href="${navLink(o.from)}" target="_blank" rel="noopener" style="margin-top:6px">Chỉ đường về</a></div>
    <div class="box"><h3>Thu của người gửi khi trả hàng</h3>
-    <div class="row"><span>Cước chiều về</span><span>${o.hour?'Không tính (thuê giờ)':fmt(o.ret.fee)}</span></div>
+    <div class="row"><span>Cước chiều về</span><span>${fmt(o.ret.fee)}</span></div>
     ${o.pay==='Người nhận trả'?`<div class="row"><span>Cước chiều đi (người nhận chưa trả)</span><span>${fmt(o.total)}</span></div>`:''}
     <div class="row tot"><span>Tổng tiền cước</span><span class="c-hold">${fmt(due)}</span></div>
     ${VC.codBack(o)?`<div class="row"><span>Người gửi trả lại tiền thu hộ bạn đã ứng</span><span>${fmt(o.cod)}</span></div><div class="row tot"><span>Tổng thu</span><span class="c-hold">${fmt(due+o.cod)}</span></div>`:''}</div>
    <button class="btn1" data-retok="${esc(o.id)}" style="margin-top:10px">Đã trả hàng và thu tiền</button>`}
 function refuseSheet(id){const R=['Người nhận từ chối nhận','Không liên lạc được người nhận','Sai địa chỉ, không tìm thấy','Người nhận hẹn hôm khác','Khác'];let why=R[0];
   const o=VC.orders().find(z=>z.id===id),fee=VC.retFeeOf(o);
-  sheet(`<h2>Người nhận không nhận hàng?</h2><p class="mute">Bạn mang hàng về trả người gửi. ${o.hour?'Đơn thuê theo giờ: <b>không tính cước chiều về</b>, chỉ tính quá giờ nếu có':`Người gửi trả <b>cước chiều về ${fmt(fee)}</b>`}${o.pay==='Người nhận trả'?`${o.hour?'. Người gửi trả':' và'} cước chiều đi ${fmt(o.total)}`:''}${o.cod?`, đồng thời trả lại bạn ${fmt(o.cod)} tiền thu hộ đã ứng`:''}.</p>
+  sheet(`<h2>Người nhận không nhận hàng?</h2><p class="mute">Bạn mang hàng về trả người gửi. Người gửi trả <b>cước chiều về ${fmt(fee)}</b>${o.pay==='Người nhận trả'?` và cước chiều đi ${fmt(o.total)}`:''}${o.cod?`, đồng thời trả lại bạn ${fmt(o.cod)} tiền thu hộ đã ứng`:''}.</p>
    <div class="chips" id="rfR">${R.map((t,i)=>`<button class="chip${i?'':' on'}" data-r="${esc(t)}">${esc(t)}</button>`).join('')}</div>
    <p class="mute" style="font-size:13px">Nên gọi người nhận ít nhất 2 lần và chụp ảnh tại điểm giao trước khi hoàn.</p>
    <div class="g2" style="margin-top:10px"><button class="btn2" id="rfN">Quay lại</button><button class="btnx" id="rfY">Hoàn hàng</button></div>`,r=>{
@@ -448,48 +446,12 @@ function retGo(id){const o=VC.orders().find(z=>z.id===id);if(!o)return;
   const ks=o.drops.map((_,k)=>k).filter(k=>o.nok?.[k]),part=o.drops.some((_,k)=>o.okd?.[k]);
   updOrder(id,z=>{z.ret={t:Date.now(),why:ks.map(k=>`Điểm ${k+1}: ${z.nok[k].why}`).join('; '),fee:VC.retFeeOf(o),drops:ks,part}});
   toast('Mang hàng hoàn về người gửi');app()}
-// Thuê theo giờ: đồng hồ giờ thuê và xác nhận quá giờ khi kết thúc
-const hm=m=>`${Math.floor(m/60)} giờ ${Math.floor(m%60)} phút`;
-function hourNote(o){const st=hireStart(o),u=hireUsed(o),h=hireOver(o);
-  return `<div class="note">⏱ <b>Thuê ${o.hour} giờ</b>${o.hx?` · quá giờ ${fmt(o.hx)}/giờ`:''}<br>${st?`Tính giờ từ ${when(st).slice(0,5)}${o.hsManual?' (bạn nhập)':''} · đã dùng <b>${hm(u)}</b>${h?` · <b class="c-hold">quá ${h} giờ</b>`:''}`:'Chưa bắt đầu tính giờ. Bấm "bắt đầu tính giờ" khi đến điểm lấy hàng.'}</div>`}
-// Tài xế quên bấm 'bắt đầu tính giờ' mà bấm 'Đã lấy hàng': hỏi giờ đến điểm lấy, đánh dấu do tài xế nhập (o.hsManual)
-function askStart(id,done){const o=VC.orders().find(z=>z.id===id),now=Date.now(),acc=(o.ts&&o.ts[1])||o.t;
-  const guess=Math.min(now,acc+((XE[o.vid]&&XE[o.vid].phutDen)||12)*60000),hhmm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
-  sheet(`<h2>Bạn chưa bấm bắt đầu tính giờ</h2><p>Đơn thuê ${o.hour} giờ tính giờ từ lúc bạn <b>đến điểm lấy hàng</b>. Bạn đến lúc mấy giờ?</p>
-   <label for="hsT">Giờ đến điểm lấy</label><input id="hsT" type="time" value="${hhmm(guess)}">
-   <p class="mute" style="font-size:13px;margin:6px 0 0">Gợi ý: lúc nhận đơn ${hhmm(acc)} + thời gian đi đến. Phải từ ${hhmm(acc)} đến ${hhmm(now)}. Công ty và khách sẽ thấy giờ này do bạn nhập.</p>
-   <div class="err" id="hsE"></div>
-   <div class="g2" style="margin-top:10px"><button class="btn2" id="hsNow">Tính từ bây giờ</button><button class="btn1" id="hsOk">Lưu giờ đến</button></div>`,r=>{
-    const fin=t=>{updOrder(id,z=>{z.hs=t;z.hsManual=true});closeSheet();toast('Tính giờ thuê từ '+hhmm(t));done()};
-    r.querySelector('#hsNow').onclick=()=>fin(Date.now());
-    r.querySelector('#hsOk').onclick=()=>{const v=r.querySelector('#hsT').value;if(!v){r.querySelector('#hsE').textContent='Chọn giờ đến.';return}
-      const [H,M]=v.split(':').map(Number),d=new Date();d.setHours(H,M,0,0);let t=d.getTime();if(t>Date.now()+60000)t-=864e5; // giờ sau hiện tại → hôm qua
-      if(t<acc-60000){r.querySelector('#hsE').textContent=`Không được sớm hơn lúc nhận đơn (${hhmm(acc)}).`;return}
-      if(t>Date.now()){t=Date.now()}fin(t)}})}
-// Gọi khi kết thúc đơn thuê giờ: nếu quá giờ thì hỏi tài xế xác nhận số giờ thu thêm, rồi chạy done()
-function finishHour(id,done){const o=VC.orders().find(z=>z.id===id),h=hireOver(o);
-  if(!h){done();return}
-  sheet(`<h2>Khách dùng quá giờ</h2><p>Đặt <b>${o.hour} giờ</b>, đã dùng <b>${hm(hireUsed(o))}</b> (tính từ ${when(hireStart(o)).slice(0,5)}, cho phép trễ ${graceOf(o)} phút).</p>
-   <label for="otH">Số giờ thu thêm (tối đa ${h} giờ theo đồng hồ)</label><input id="otH" type="number" inputmode="numeric" min="0" max="${h}" value="${h}">
-   <div class="mute" id="otW" style="font-size:13px;margin-top:4px"></div>
-   <div class="box res"><div class="row"><span>Thu thêm của khách (tiền mặt)</span><b class="c-hold" id="otF">${fmt(h*o.hx)}</b></div><div class="mute" style="font-size:13px">${fmt(o.hx)} mỗi giờ. Bạn hưởng ${Math.round((1-FEE)*100)}%.</div></div>
-   <div class="g2" style="margin-top:10px"><button class="btn2" id="otN">Miễn cho khách</button><button class="btn1" id="otY">Đã thu tiền</button></div>`,r=>{
-    const hv=()=>Math.min(h,Math.max(0,Math.round(+r.querySelector('#otH').value||0)));
-    const show=()=>{const n=hv();r.querySelector('#otF').textContent=fmt(n*o.hx);r.querySelector('#otW').textContent=n<h?`Miễn cho khách ${h-n} giờ (${fmt((h-n)*o.hx)}). Công ty sẽ thấy khoản miễn này.`:''};
-    r.querySelector('#otH').oninput=show;r.querySelector('#otH').onblur=()=>{r.querySelector('#otH').value=hv();show()};
-    // Ghi lại: o.ot = giờ thu thêm; o.otw = giờ tài xế miễn cho khách (để công ty xem)
-    const save=n=>updOrder(id,z=>{const t=Date.now();if(n)z.ot={h:n,fee:n*o.hx,t};else delete z.ot;if(n<h)z.otw={h:h-n,fee:(h-n)*o.hx,clock:h,t};else delete z.otw});
-    r.querySelector('#otN').onclick=()=>{save(0);closeSheet();done()};
-    r.querySelector('#otY').onclick=()=>{save(hv());closeSheet();done()}})}
 // Chuyển bước đơn. Gọi lại chính hàm này (không bấm lại nút) sau các bảng hỏi,
 // vì màn hình có thể đã vẽ lại khi dữ liệu đổi và nút cũ không còn trên trang.
 function stepOrder(id,f){const d=meD(),o0=VC.orders().find(z=>z.id===id);if(!o0)return;
-  if(o0.hour&&stage(o0)===1&&!o0.hs&&!f.hs){askStart(id,()=>stepOrder(id,{...f,hs:1}));return}
-  if(o0.hour&&stage(o0)===3&&!f.h){finishHour(id,()=>stepOrder(id,{...f,h:1}));return}
   updOrder(id,o=>{o.s=(o.s||0)+1;o.ts=[...(o.ts||[]),Date.now()]});const o=VC.orders().find(z=>z.id===id);
   if(stage(o)===4){const g=d.goal||500000,e=todayEarn(d.id);toast(`+${fmt(earn(o))}. ${e>=g?'Bạn đã đạt mục tiêu hôm nay!':'Còn '+fmt(g-e)+' nữa là đạt mục tiêu hôm nay'}`,3500);tab='earn'}else toast(label(o));app()}
 function retOk(id,f){const o=VC.orders().find(z=>z.id===id);if(!o)return;
-  if(o.hour&&!f.h){finishHour(id,()=>retOk(id,{...f,h:1}));return}
   sheet(`<h2>Xác nhận đã trả hàng</h2><p>Bạn đã trả hàng cho người gửi và thu <b>${fmt(retDue(o))}</b> tiền cước${VC.codBack(o)?`, nhận lại ${fmt(o.cod)} tiền thu hộ`:''}?</p>
    <div class="g2"><button class="btn2" id="n">Chưa</button><button class="btn1" id="y">Đã xong</button></div>`,r=>{
     r.querySelector('#n').onclick=closeSheet;r.querySelector('#y').onclick=()=>{updOrder(id,z=>{z.ret.done=Date.now();z.s=4;z.ts=[...(z.ts||[]),Date.now()]});
@@ -534,7 +496,7 @@ function rideTrip(o){
   const s=stage(o),ph=o.rp||o.sp||'',last=o.drops[o.drops.length-1];
   const act=s===1?`${cashNote(o,s)}<div class="box" style="margin-top:10px"><h3><i style="background:var(--blue)"></i>Hỏi khách mã lên xe</h3><p class="mute" style="margin:0 0 8px">Khách thấy mã 4 số trong app. Đúng mã mới bắt đầu chuyến, tránh đón nhầm người.</p>
       <div class="inrow"><input class="otpin" style="min-height:46px" maxlength="4" inputmode="numeric" placeholder="Mã" id="bd_${o.id}" aria-label="Mã lên xe"><button class="btn1" data-board="${esc(o.id)}" style="width:auto;min-height:46px">Đón khách</button></div></div>
-      ${o.hour&&!o.hs?`<button class="btn2" data-hs="${esc(o.id)}" style="width:100%;margin-top:8px">⏱ Đã đến điểm đón, bắt đầu tính giờ</button>`:''}`
+`
    :s===2?`<button class="btn1" data-step="${esc(o.id)}">Bắt đầu chuyến đi</button>`
    :`${o.drops.map((a,k)=>`<div class="note"><b>${o.drops.length>1?'Điểm đến '+(k+1):'Điểm đến'}:</b> ${esc(a)}<div style="margin-top:6px"><a class="btn2" href="${navLink(a)}" target="_blank" rel="noopener">Chỉ đường</a></div></div>`).join('')}
       ${cashNote(o,s)}<button class="btn1" data-step="${esc(o.id)}" style="margin-top:10px">Kết thúc chuyến, khách đã xuống xe</button>`;
@@ -542,7 +504,7 @@ function rideTrip(o){
    <div class="steps">${[1,2,3,4].map(k=>`<span class="${s>=k?'on':''}"></span>`).join('')}</div><b class="stt">${esc(label(o))}</b>${(q=>q?`<div style="margin-top:6px">${q}</div>`:'')(quen(o))}${pickNote(o)}
    <div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">Đón khách</small>${esc(o.from)}<br><span class="mute">${esc(o.rn||o.sn||'')} · ${esc(showPh(ph))}</span></span><i style="background:#d9480f"></i><span><small class="cap">Đến</small>${esc(last)}${o.drops.length>1?`<br><span class="mute">${o.drops.length} điểm đến</span>`:''}</span></div>
    <div class="what">👤 ${esc(o.what)}${o.note?` <span class="mute">· Ghi chú: ${esc(o.note)}</span>`:''}</div>${rideExtras(o)}
-   ${o.at&&s===1?atNote(o):''}${o.hour?hourNote(o):''}${s<4?etaHtml(drvEta(o)):''}
+   ${o.at&&s===1?atNote(o):''}${s<4?etaHtml(drvEta(o)):''}
    <div class="g3" style="margin:10px 0">${s===1?`<a class="btn2" href="${navLink(o.from)}" target="_blank" rel="noopener">Chỉ đường</a>`:''}<a class="btn2" href="tel:${esc(ph)}">Gọi khách</a><button class="btn2" data-chat="${esc(o.id)}">Nhắn${(o.chat||[]).length?' ('+o.chat.length+')':''}</button></div>
    ${act}${s===1?`<button class="btnx" data-drop="${esc(o.id)}" style="width:100%;margin-top:10px">Trả chuyến</button>`:''}</div>`}
 // Chuyến khách đã chọn đích danh tài xế này (chuyến xa): nhắc khoản phí khách trả thêm
@@ -559,7 +521,7 @@ function trip(o){
   const s=stage(o),i=o.drops.length,ok=o.okd||[],nok=o.nok||[],multi=i>1;
   const nN=nok.filter(Boolean).length,left=o.drops.filter((_,k)=>!ok[k]&&!nok[k]).length;
   const act=s===1?`<input id="pp_${o.id}" class="sr" type="file" accept="image/*" capture="environment" data-pp="${esc(o.id)}"><label for="pp_${o.id}" class="btn2" style="width:100%;cursor:pointer">Chụp ảnh hàng lúc lấy</label>
-      ${o.pp?`<div class="thumbs"><img src="${esc(o.pp)}" alt="Ảnh lúc lấy"></div>`:''}${pickupCash(o)}${o.hour&&!o.hs?`<button class="btn2" data-hs="${esc(o.id)}" style="width:100%;margin-top:8px">⏱ Đã đến điểm lấy, bắt đầu tính giờ</button>`:''}<button class="btn1" data-step="${esc(o.id)}" style="margin-top:8px">${o.cod?'Đã lấy hàng và ứng tiền':'Đã lấy hàng'}</button>`
+      ${o.pp?`<div class="thumbs"><img src="${esc(o.pp)}" alt="Ảnh lúc lấy"></div>`:''}${pickupCash(o)}<button class="btn1" data-step="${esc(o.id)}" style="margin-top:8px">${o.cod?'Đã lấy hàng và ứng tiền':'Đã lấy hàng'}</button>`
    :s===2?`<button class="btn1" data-step="${esc(o.id)}">Bắt đầu giao</button>`
    :`${o.drops.map((a,k)=>`<div class="note"><b>Điểm ${k+1}:</b> ${esc(a)}<br>${o.rcv&&o.rcv[k]?`${esc(o.rcv[k].n)} · <a href="tel:${esc(o.rcv[k].p)}">${esc(showPh(o.rcv[k].p))}</a>`:''}
       ${multi&&k===0&&o.cod?(nok[0]?`<div class="mute" style="margin-top:4px">💵 Không thu được ${fmt(o.cod)} thu hộ. Người gửi trả lại bạn khi nhận lại hàng.</div>`:cashBox('in','💵','Thu ở điểm này',o.cod,'Tiền hàng thu hộ bạn đã ứng trước')):''}
@@ -578,7 +540,7 @@ function trip(o){
    <div class="steps">${[1,2,3,4].map(k=>`<span class="${s>=k?'on':''}"></span>`).join('')}</div><b class="stt">${esc(label(o))}</b>${(q=>q?`<div style="margin-top:6px">${q}</div>`:'')(quen(o))}${pickNote(o)}
    <div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">Lấy hàng</small>${esc(o.from)}<br><span class="mute">${esc(o.sn||'')} · ${esc(showPh(o.sp||''))}</span></span><i style="background:#d9480f"></i><span><small class="cap">Giao đến</small>${esc(o.to)}</span></div>
    <div class="what">📦 ${esc(o.what)}${o.bv?' · bê vác '+esc(o.bv):''}${o.note?` <span class="mute">· Ghi chú: ${esc(o.note)}</span>`:''}</div>
-   ${o.at&&s===1?atNote(o):''}${o.hour?hourNote(o):''}${s<4&&!o.ret?etaHtml(drvEta(o)):''}
+   ${o.at&&s===1?atNote(o):''}${s<4&&!o.ret?etaHtml(drvEta(o)):''}
    ${o.ret?'':fareNote(o,s)}
    ${o.pics&&o.pics.length?`<div class="thumbs">${o.pics.map((p,k)=>`<img src="${esc(p)}" alt="Ảnh hàng ${k+1}">`).join('')}</div>`:''}
    <div class="g3" style="margin:10px 0">${s===1?`<a class="btn2" href="${navLink(o.from)}" target="_blank" rel="noopener">Chỉ đường</a>`:''}<a class="btn2" href="tel:${esc(o.sp||'')}">Gọi khách</a><button class="btn2" data-chat="${esc(o.id)}">Nhắn${(o.chat||[]).length?' ('+o.chat.length+')':''}</button></div>
@@ -603,7 +565,6 @@ $('main').addEventListener('click',e=>{
   if(x.take){const cur=VC.orders().find(o=>o.id===x.take);
     if(!cur||cur.dId||cur.cancel){toast('Đơn đã có tài xế khác nhận hoặc đã huỷ');app();return}
     updOrder(x.take,o=>{o.dId=d.id;o.drv=[d.n,d.plate,d.ph,d.id];o.s=1;o.ts=[o.ts?.[0]||o.t,Date.now()]});tab='run';toast(cur.at&&cur.want===d.id?`Đã xác nhận lịch ${when(cur.at)}. NVC nhắc bạn trước giờ đón 1 tiếng.`:'Đã nhận đơn '+x.take);app();return}
-  if(x.hs){updOrder(x.hs,o=>{o.hs=Date.now()});toast('Bắt đầu tính giờ thuê');app();return}
   if(x.step){stepOrder(x.step,{});return}
   if(x.board){const o=VC.orders().find(z=>z.id===x.board),v=$('bd_'+o.id).value.trim();
     if(v!==(o.otp||[])[0]){toast('Mã chưa đúng, hỏi lại khách');return}
