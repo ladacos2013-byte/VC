@@ -1491,7 +1491,7 @@ const MSG={1:o=>[`Tài xế ${o.drv?o.drv[0]:''} đã nhận đơn ${o.id}`,VC.a
 let actx=null;
 function beep(){if(!settings().sound)return;try{actx=actx||new AudioContext();const g=actx.createGain(),o=actx.createOscillator();o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.15)}catch(e){}}
 // Loại thông báo theo nội dung: biểu tượng và màu viền
-function nkind(ti){return /huỷ|không nhận|chưa có tài xế|quá|trễ/i.test(ti)?['⚠️','#d9480f']:/tin nhắn/i.test(ti)?['💬','#7048e8']:/ưu đãi|quà|tặng/i.test(ti)?['🎁','#e64980']:/thành công|đã giao|trả lời/i.test(ti)?['✅','#2f9e44']:['🚚','#0078d4']}
+function nkind(ti){return /huỷ|không nhận|chưa có tài xế|quá|trễ/i.test(ti)?['⚠️','#d9480f']:/tin nhắn/i.test(ti)?['💬','#7048e8']:/ưu đãi|quà|tặng/i.test(ti)?['🎁','#e64980']:/thành công|đã giao|đã đến nơi|trả lời/i.test(ti)?['✅','#2f9e44']:/chuyến|đón/i.test(ti)?['🚗','#0078d4']:['🚚','#0078d4']}
 let bnT=0;
 function banner(ti,b){
   document.querySelectorAll('.nbn').forEach(x=>x.remove());clearTimeout(bnT);
