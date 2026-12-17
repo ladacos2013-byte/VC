@@ -110,12 +110,32 @@ details.how summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;
 .amt,.amt2,.mline b,.stl b,.box .row>span:last-child,.trip .ok,.dayh span:last-child{white-space:nowrap}
 .dayh{flex-wrap:wrap;gap:2px 10px}.stl>span:first-child{flex:1}
 .qr{display:block;width:100%;max-width:260px;margin:8px auto;border-radius:12px;background:#fff}
+/* Thông báo: chuông, thẻ nổi, danh sách */
+.hb2{background:rgb(255 255 255/.16);border:0;color:#fff;border-radius:12px;width:42px;height:42px;display:grid;place-items:center;position:relative;flex:none;cursor:pointer}
+#bellN{position:absolute;top:-4px;right:-4px;background:#e5341b;color:#fff;font-size:12px;font-weight:800;border-radius:99px;min-width:22px;height:22px;padding:0 5px;display:grid;place-items:center;line-height:1;box-shadow:0 0 0 2px var(--brand)}
+#bellN:not(.hide){animation:pulse 1.8s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 2px var(--brand),0 0 0 2px rgb(229 52 27/.7)}100%{box-shadow:0 0 0 2px var(--brand),0 0 0 12px rgb(229 52 27/0)}}
+#bell.ring svg{animation:ring .9s ease}
+@keyframes ring{0%,100%{transform:rotate(0)}15%{transform:rotate(18deg)}30%{transform:rotate(-16deg)}45%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}75%{transform:rotate(4deg)}}
+#newN:not(.hide){animation:pulse2 1.8s ease-out infinite}
+@keyframes pulse2{0%{box-shadow:0 0 0 0 rgb(217 72 15/.7)}100%{box-shadow:0 0 0 10px rgb(217 72 15/0)}}
+.nbn{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);width:min(500px,calc(100vw - 20px));z-index:40;display:flex;gap:12px;align-items:flex-start;background:var(--card);color:var(--ink);border-radius:16px;padding:14px 12px 14px 14px;border-left:6px solid var(--nc,var(--blue));box-shadow:0 12px 36px rgb(11 16 36/.28);cursor:pointer;animation:nbIn .35s cubic-bezier(.2,.9,.3,1.2)}
+.nbn.out{animation:nbOut .25s ease forwards}
+@keyframes nbIn{from{transform:translate(-50%,-130%)}to{transform:translate(-50%,0)}}@keyframes nbOut{to{transform:translate(-50%,-130%);opacity:0}}
+.nbn .ni,.inbox .ni{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:color-mix(in srgb,var(--nc,var(--blue)) 16%,transparent)}
+.nbn b{display:block;font-size:16px;font-weight:800;line-height:1.3}.nbn span{display:block;font-size:14px;color:var(--mute);margin-top:2px;line-height:1.4}
+.nbn .nx{flex:none;background:none;border:0;color:var(--mute);font-size:22px;width:32px;height:32px;margin:-6px -4px 0 0;cursor:pointer}
+.inbox{display:flex;gap:12px;padding:12px;border-radius:14px;margin-bottom:8px;border:1px solid var(--line);border-left:5px solid var(--nc,var(--line));cursor:pointer}
+.inbox b{display:block;font-size:16px;font-weight:700;line-height:1.35}.inbox .bd{font-size:15px;margin-top:2px}.inbox .tm{font-size:13px;color:var(--mute);margin-top:4px}
+.inbox:not(.new){border-left-color:var(--line)}.inbox:not(.new) b{font-weight:600}
+.inbox.new{background:var(--brand2)}.inbox.new b{font-weight:800}
+.inbox .nw{display:inline-block;font-size:11px;font-weight:800;color:#fff;background:#e5341b;border-radius:99px;padding:1px 7px;margin-left:6px;vertical-align:2px}
 </style>
 </head>
 <body>
 <div class="app">
 <header>
-  <div class="top"><div class="logo"><b>VC</b> tài xế</div><label class="on-t hide" id="onWrap" style="color:#fff;margin:0"><span id="onTxt">Đang nghỉ</span><input type="checkbox" class="sw" id="onSw" aria-label="Bật nhận đơn"></label></div>
+  <div class="top"><div class="logo"><b>VC</b> tài xế</div><div style="display:flex;align-items:center;gap:10px"><button class="hb2 hide" id="bell" aria-label="Thông báo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg><span class="hide" id="bellN"></span></button><label class="on-t hide" id="onWrap" style="color:#fff;margin:0"><span id="onTxt">Đang nghỉ</span><input type="checkbox" class="sw" id="onSw" aria-label="Bật nhận đơn"></label></div></div>
   <div class="who" id="who">Ứng dụng dành cho tài xế đối tác</div>
 </header>
 <main id="main"></main>
@@ -175,7 +195,7 @@ function login(){
 // ---- Khung chính
 function app(){
   const d=meD();if(!d){login();return}
-  $('nav').classList.remove('hide');$('onWrap').classList.remove('hide');
+  $('nav').classList.remove('hide');$('onWrap').classList.remove('hide');$('bell').classList.remove('hide');bellBadge();
   $('onSw').checked=!!d.on;$('onTxt').textContent=d.on?'Đang nhận đơn':'Đang nghỉ';
   const ds=drvStats(d.id);$('who').textContent=`${d.n} · ${VN[d.veh]||d.veh} · ${d.plate} · ★ ${String(ds.rate).replace('.',',')}`;
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
@@ -499,12 +519,59 @@ function chat(id){
 
 // Dữ liệu đổi ở app khách hoặc admin → cập nhật
 let last='';
-// Báo ngay khi khách vừa đánh giá hoặc khen
-function newRates(){const d=meD();if(!d)return;const k='vc_drv_seen_'+d.id,seen=new Set(load(k,[]));let first=!localStorage.getItem(k);
-  for(const o of VC.orders().filter(o=>o.dId===d.id&&o.rate&&!seen.has(o.id))){seen.add(o.id);if(first)continue;
-    const r=o.rate;toast(r.star>=4?`Khách vừa khen bạn ${'★'.repeat(r.star)}${r.tags?.length?': '+r.tags.join(', '):''}${r.tip?' · bo '+fmt(r.tip):''}`:`Đơn ${o.id} nhận ${r.star} sao. Xem và kháng cáo ở tab Tôi nếu chưa đúng.`,4000)}
-  save(k,[...seen])}
-setInterval(newRates,1500);
+// ====== Thông báo cho tài xế ======
+// Lưu trên máy: vc_drv_inbox_<id> (danh sách), vc_drv_ev_<id> (những gì đã báo)
+const ibK=id=>'vc_drv_inbox_'+id,evK=id=>'vc_drv_ev_'+id;
+function nkind(ti){return /huỷ|sao\.|từ chối|giữ nguyên/i.test(ti)?['⚠️','#d9480f']:/tin nhắn/i.test(ti)?['💬','#7048e8']:/khen|gỡ|★/i.test(ti)?['⭐','#e8a400']:/tiền|xác nhận|nộp|trả bạn/i.test(ti)?['💰','#2f9e44']:/đơn mới/i.test(ti)?['🆕','#0078d4']:['🚚','#0078d4']}
+let actx=null;
+function beep(){if(settings().sound===false)return;try{actx=actx||new AudioContext();const g=actx.createGain(),o=actx.createOscillator();o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.15)}catch(e){}}
+function goTo(go){if(!go)return;if(go.startsWith('chat:')){tab='run';app();chat(go.slice(5));return}tab=go;app();scrollTo(0,0)}
+let bnT=0;
+function banner(ti,b,go){
+  document.querySelectorAll('.nbn,.toast').forEach(x=>x.remove());clearTimeout(bnT);
+  const [ic,c]=nkind(ti),el=document.createElement('div');el.className='nbn';el.style.setProperty('--nc',c);el.setAttribute('role','alert');
+  el.innerHTML=`<span class="ni" aria-hidden="true">${ic}</span><div style="flex:1"><b>${esc(ti)}</b>${b?`<span>${esc(b)}</span>`:''}</div><button class="nx" aria-label="Đóng">×</button>`;
+  const close=()=>{el.classList.add('out');setTimeout(()=>el.remove(),250)};
+  el.onclick=e=>{close();if(!e.target.closest('.nx'))goTo(go)};
+  document.body.append(el);bnT=setTimeout(close,7000);
+}
+function ringBell(){const e=$('bell');e.classList.remove('ring');void e.offsetWidth;e.classList.add('ring')}
+function bellBadge(){const d=meD();if(!d)return;const n=load(ibK(d.id),[]).filter(x=>!x.rd).length;$('bellN').classList.toggle('hide',!n);$('bellN').textContent=n>9?'9+':n}
+function dnotify(d,ti,b,go){
+  save(ibK(d.id),[{t:Date.now(),ti,b,go,rd:false},...load(ibK(d.id),[])].slice(0,50));
+  beep();try{navigator.vibrate?.([120,60,120])}catch(e){}
+  if(document.visibilityState==='visible')banner(ti,b,go);ringBell();bellBadge();
+  if('Notification' in window&&Notification.permission==='granted'&&document.visibilityState!=='visible')try{new Notification(ti,{body:b,icon:'icon-192.png'})}catch(e){}
+}
+function inbox(){const d=meD();if(!d)return;const L=load(ibK(d.id),[]);
+  sheet(`<h2>Thông báo</h2>${L.map((x,i)=>{const [ic,c]=nkind(x.ti);return `<div class="inbox${x.rd?'':' new'}" style="--nc:${c}" data-ib="${i}"><span class="ni" aria-hidden="true">${ic}</span><div style="flex:1"><b>${esc(x.ti)}${x.rd?'':'<span class="nw">MỚI</span>'}</b>${x.b?`<div class="bd">${esc(x.b)}</div>`:''}<div class="tm">${when(x.t)}</div></div></div>`}).join('')||'<p class="mute">Chưa có thông báo.</p>'}`,r=>{
+    r.onclick=e=>{const it=e.target.closest('[data-ib]');if(!it)return;const x=L[+it.dataset.ib];closeSheet();goTo(x.go)}});
+  setTimeout(()=>{save(ibK(d.id),load(ibK(d.id),[]).map(x=>({...x,rd:true})));bellBadge()},1500);
+}
+$('bell').onclick=inbox;
+function dwatch(){const d=meD();if(!d)return;const all=VC.orders(),first=!localStorage.getItem(evK(d.id)),ev=load(evK(d.id),{});let ch=false;
+  const once=(k,v,f)=>{if(ev[k]===v)return;const had=k in ev;ev[k]=v;ch=true;if(!first&&f)f(had)};
+  // Đơn mới đúng loại xe, khi đang nhận đơn
+  if(d.on)for(const o of all.filter(o=>o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0&&o.vid===d.veh&&!skip.has(o.id)))
+    once('p'+o.id,1,()=>dnotify(d,`Có đơn mới +${fmt(earn(o))}`,`${o.from} → ${o.to} · ${String(o.km).replace('.',',')} km`,'new'));
+  for(const o of all.filter(o=>o.dId===d.id)){
+    // Khách nhắn tin
+    const cm=(o.chat||[]).filter(m=>m.f==='c').length;
+    once('c'+o.id,cm,had=>{if(had&&chatId!==o.id&&cm){const m=o.chat.filter(m=>m.f==='c').pop();dnotify(d,`Tin nhắn từ khách · đơn ${o.id}`,m.x,'chat:'+o.id)}});
+    // Khách huỷ đơn đang chạy
+    if(o.cancel)once('x'+o.id,1,()=>dnotify(d,`Khách đã huỷ đơn ${o.id}`,o.cancel.why||'Bạn không cần đi lấy hàng nữa.','run'));
+    // Đánh giá
+    if(o.rate)once('r'+o.id,1,()=>{const r=o.rate;r.star>=4?dnotify(d,`Khách vừa khen bạn ${'★'.repeat(r.star)}`,`Đơn ${o.id}${r.tags?.length?': '+r.tags.join(', '):''}${r.tip?' · bo '+fmt(r.tip):''}`,'me')
+      :dnotify(d,`Đơn ${o.id} nhận ${r.star} sao.`,'Xem và kháng cáo ở tab Tôi nếu chưa đúng.','me')});
+    // Kết quả kháng cáo
+    if(o.appeal&&o.appeal.st!=='Chờ duyệt')once('a'+o.id,o.appeal.st,()=>dnotify(d,o.appeal.st==='Đã gỡ'?`Kháng cáo đơn ${o.id}: đã gỡ đánh giá`:`Kháng cáo đơn ${o.id}: giữ nguyên đánh giá`,o.appeal.reply||'','me'));
+  }
+  // Đối soát tiền với công ty
+  for(const x of (d.settle||[]))once('s'+x.id,x.st,had=>{if(x.st==='Chờ xác nhận')return;
+    dnotify(d,x.st==='Đã xác nhận'?(x.a>0?`Công ty đã xác nhận bạn nộp ${fmt(x.a)}`:`Công ty đã trả bạn ${fmt(-x.a)}`):`Khoản ${fmt(Math.abs(x.a))} bị từ chối`,x.note||x.how||'','earn')});
+  if(ch||first)save(evK(d.id),ev);
+}
+setInterval(dwatch,1500);
 setInterval(()=>{const k=localStorage.getItem(K.orders)+localStorage.getItem(K.drivers);if(k!==last){last=k;if(document.activeElement?.tagName!=='INPUT')app();if(chatId){const id=chatId;const box=$('shBody').querySelector('.chat');const o=VC.orders().find(z=>z.id===id);if(box&&o){box.innerHTML=(o.chat||[]).map(m=>`<div class="msg${m.f==='d'?' me':''}">${esc(m.x)}</div>`).join('');box.scrollTop=box.scrollHeight}}}},1500);
 last=localStorage.getItem(K.orders)+localStorage.getItem(K.drivers);
 app();
