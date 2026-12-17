@@ -396,7 +396,6 @@ details p{margin:0 0 8px;color:var(--mute)}
     <div class="err" id="promoErr"></div>
     <div class="chips" id="promoChips"></div>
     <div id="bill" style="margin-top:12px"></div>
-    <p class="mute" style="margin:8px 0 0">Bảng giá là số mẫu để thử app.</p>
   </div>
 
   <div class="card" id="payCard">
@@ -816,7 +815,7 @@ let authCb=null;
 function auth(cb,why){const u=me();if(u){cb&&cb(u);return}authCb=cb||null;loginPhone(why)}
 function loginPhone(why,ph){
   sheet(`<h2 id="shT">Đăng nhập hoặc đăng ký</h2><p class="mute" style="margin:0">${esc(why||'Nhập số điện thoại để tiếp tục. Chưa có tài khoản thì VC tạo mới cho bạn.')}</p>
-   <label for="lgPh">Số điện thoại</label><input id="lgPh" type="tel" inputmode="tel" autocomplete="tel" placeholder="Ví dụ: 0909 123 456" value="${esc(ph||'')}">
+   <label for="lgPh">Số điện thoại</label><input id="lgPh" type="tel" inputmode="tel" autocomplete="tel" placeholder="09xx xxx xxx" value="${esc(ph||'')}">
    <div class="err" id="lgErr"></div>
    <button class="btn1" id="lgGo" style="margin-top:12px">Gửi mã xác nhận</button>
    <p class="mute" style="font-size:13px;margin:12px 0 0">Bằng việc tiếp tục, bạn đồng ý với <button class="link" data-doc="terms">Điều khoản sử dụng</button> và <button class="link" data-doc="privacy">Chính sách bảo mật</button> của VC.</p>`,r=>{
