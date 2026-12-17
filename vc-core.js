@@ -33,8 +33,8 @@ const pickName=o=>{const m=atLeft(o),r=isRide(o);return m==null||m<=0?(r?RSTEPS:
 const RSTEPS=['Đang tìm tài xế','Tài xế đang đến đón','Đã đón khách','Đang trên đường đi','Đã đến nơi'];
 const isRide=o=>o&&o.kind==='ride';
 // Xe chở khách: xm (xe máy) do tài xế xe máy giao hàng chạy luôn; ô tô và xe khách có tài xế riêng
-const RIDE_VEH=['xm','c4','c5','c16','c29'];
-const VEHN={bike:'Xe máy',van:'Xe van',t1:'Xe tải 1 tấn',t2:'Xe tải 2 tấn',xm:'Xe máy',c4:'Ô tô 4 chỗ',c5:'Ô tô 5 chỗ',c16:'Xe 16 chỗ',c29:'Xe 29 chỗ'};
+const RIDE_VEH=['xm','c4','c5','c7','c16','c29'];
+const VEHN={bike:'Xe máy',van:'Xe van',t1:'Xe tải 1 tấn',t2:'Xe tải 2 tấn',xm:'Xe máy',c4:'Ô tô 4 chỗ',c5:'Ô tô 5 chỗ',c7:'Ô tô 7 chỗ',c16:'Xe 16 chỗ',c29:'Xe 29 chỗ'};
 const canTake=(d,o)=>o.vid===d.veh||(o.vid==='xm'&&d.veh==='bike');
 const stepName=(o,i)=>isRide(o)?(i===1&&o.at?pickName(o):RSTEPS[i]):o.pool&&i===0?'Đang ghép với đơn cùng hướng':i===1&&o.at?pickName(o):o.ret&&i===3?'Đang hoàn hàng về người gửi':o.ret&&i===4?(o.ret.part?'Giao xong, đã hoàn hàng điểm không nhận':'Đã hoàn hàng cho người gửi'):STEPS[i];
 // Hoàn hàng: người nhận không nhận → tài xế mang hàng về, người gửi trả cước chiều về (o.ret.fee) bằng tiền mặt cho tài xế.
@@ -74,8 +74,9 @@ const DRV0=[
   {id:'D5',n:'Quang',ph:'0901000005',plate:'51K-205.18',veh:'c4',on:true,lock:false},
   {id:'D6',n:'Hải',ph:'0901000006',plate:'51K-377.42',veh:'c5',on:true,lock:false},
   {id:'D7',n:'Sơn',ph:'0901000007',plate:'51B-162.09',veh:'c16',on:true,lock:false},
-  {id:'D8',n:'Bình',ph:'0901000008',plate:'51B-290.65',veh:'c29',on:true,lock:false}];
-const DRV_V=2; // lần 2: thêm tài xế mẫu chở khách cho máy đã có danh sách tài xế cũ
+  {id:'D8',n:'Bình',ph:'0901000008',plate:'51B-290.65',veh:'c29',on:true,lock:false},
+  {id:'D9',n:'Phúc',ph:'0901000009',plate:'51K-718.36',veh:'c7',on:true,lock:false}];
+const DRV_V=3; // lần 2: thêm tài xế mẫu chở khách; lần 3: thêm tài xế xe 7 chỗ
 function drivers(){const d=load(K.drivers,null);
   if(!d){save(K.drivers,DRV0);save('vc_drv_v',DRV_V);return structuredClone(DRV0)}
   if(load('vc_drv_v',1)<DRV_V){DRV0.forEach(x=>{if(!d.some(y=>y.id===x.id))d.push(structuredClone(x))});save(K.drivers,d);save('vc_drv_v',DRV_V)}

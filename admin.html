@@ -204,6 +204,7 @@ details summary{cursor:pointer;color:var(--brand);font-weight:600;margin-top:8px
 const DIXE_ADM={"xe":{"xm":{"ten":"Xe máy","moTa":"1 khách · có mũ bảo hiểm cho khách","khach":1,"giaMoCua":13000,"kmMoCua":2,"giaMoiKm":4300,"bacKm":[],"goiGio":{"gio":0,"gia":0},"phutDen":4},
  "c4":{"ten":"Ô tô 4 chỗ","moTa":"Tối đa 3 khách · cốp nhỏ, vừa 2 vali xách tay","khach":3,"giaMoCua":29000,"kmMoCua":2,"giaMoiKm":10500,"bacKm":[{"denKm":25,"gia":10500},{"denKm":0,"gia":9000}],"goiGio":{"gio":4,"gia":600000,"giaMoiGioThem":130000},"phutDen":6},
  "c5":{"ten":"Ô tô 5 chỗ","moTa":"Tối đa 4 khách · cốp rộng, vừa 3 vali lớn","khach":4,"giaMoCua":32000,"kmMoCua":2,"giaMoiKm":12000,"bacKm":[{"denKm":25,"gia":12000},{"denKm":0,"gia":10000}],"goiGio":{"gio":4,"gia":700000,"giaMoiGioThem":150000},"phutDen":7},
+ "c7":{"ten":"Ô tô 7 chỗ","moTa":"Tối đa 6 khách · gia đình, nhiều hành lý","khach":6,"giaMoCua":38000,"kmMoCua":2,"giaMoiKm":14000,"bacKm":[{"denKm":25,"gia":14000},{"denKm":0,"gia":12000}],"goiGio":{"gio":4,"gia":850000,"giaMoiGioThem":180000},"phutDen":8},
  "c16":{"ten":"Xe 16 chỗ","moTa":"Tối đa 15 khách · đi nhóm, đưa đón sân bay","khach":15,"giaMoCua":250000,"kmMoCua":5,"giaMoiKm":16000,"bacKm":[],"goiGio":{"gio":4,"gia":1300000,"giaMoiGioThem":250000},"phutDen":25},
  "c29":{"ten":"Xe 29 chỗ","moTa":"Tối đa 28 khách · đoàn công ty, du lịch","khach":28,"giaMoCua":450000,"kmMoCua":5,"giaMoiKm":22000,"bacKm":[],"goiGio":{"gio":4,"gia":2000000,"giaMoiGioThem":350000},"phutDen":40}},
  "tuyChon":{"khuHoiPhanTram":70,"phutChoKhuHoi":30,"gheTreEm":30000,"thuCung":20000,"hanhLyLon":25000,"bienTen":30000},"themDiemDung":{"xeMay":5000,"xeKhac":15000}};
@@ -212,7 +213,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>(Math.round(n/1000)*1000).toLocaleString('vi-VN')+' đ';
 let orig=null,cfg=null;
-const XE=['bike','van','t1','t2'],RX=['xm','c4','c5','c16','c29'],ALL=[...XE,...RX];
+const XE=['bike','van','t1','t2'],RX=['xm','c4','c5','c7','c16','c29'],ALL=[...XE,...RX];
 // Xe giao hàng nằm ở cfg.xe, xe chở khách nằm ở cfg.diXe.xe
 const xp=id=>RX.includes(id)?'diXe.xe.'+id:'xe.'+id;
 const X=(c,id)=>RX.includes(id)?c.diXe?.xe?.[id]:c.xe[id];
