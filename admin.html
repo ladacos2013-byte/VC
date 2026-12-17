@@ -505,7 +505,7 @@ function payCard(O,D,w){
 // ===== Khách chọn tài xế (chuyến xa) =====
 // Đơn có o.want. Được nhận: tài xế được chọn nhận đơn. Hoàn phí: o.pickRef (tài xế không nhận, hết giờ giữ, trả đơn, gán người khác).
 let PCFG={};fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{PCFG=j.chonTaiXe||{};if(tab==='dash')dash()}).catch(()=>{});
-const pkRv=L=>{const R=L.filter(o=>o.want&&o.dId===o.want&&o.rate&&!VC.rateRemoved(o));return {n:R.length,r:R.length?R.reduce((s,o)=>s+o.rate.star,0)/R.length:0,low:R.filter(o=>o.rate.star<=3).length}},n1=x=>x.toFixed(1).replace('.',',');
+const pkRv=L=>{const R=L.filter(o=>o.want&&o.dId===o.want&&o.rate&&!VC.rateRemoved(o));return {n:R.length,r:R.length?Math.round(R.reduce((s,o)=>s+o.rate.star,0)/R.length*10)/10:0,low:R.filter(o=>o.rate.star<=3).length}},n1=x=>x.toFixed(1).replace('.',',');
 function pickStat(L){const P=L.filter(o=>o.want&&!o.cancel),got=P.filter(o=>o.dId===o.want&&!o.pickRef),ref=P.filter(o=>o.pickRef),wait=P.filter(o=>!o.dId&&VC.wantLeft(o)>0);
   const paid=got.filter(o=>stage(o)===4),fee=paid.reduce((s,o)=>s+(o.pickFee||0),0);
   return {P,got,ref,wait,fee,nvc:paid.reduce((s,o)=>s+(o.pickFee||0)-VC.vnd((o.pickFee||0)*(1-FEE)),0),refA:ref.reduce((s,o)=>s+(o.pickFee||0),0),rate:P.length-wait.length?Math.round(got.length/(P.length-wait.length)*100):0}}
