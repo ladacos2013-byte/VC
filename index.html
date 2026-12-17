@@ -194,6 +194,15 @@ label.addBtn{display:grid;place-items:center;cursor:pointer}
 .nudge small{display:block;color:var(--mute);font-size:13px}
 .lic{color:var(--mute);flex:none;display:grid;place-items:center;width:28px}
 .gp{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15}.gp small{font-size:11px;font-weight:600;opacity:.9;display:flex;gap:4px;align-items:center}
+.etab{--ec:var(--acc);display:flex;gap:14px;align-items:center;border-radius:16px;padding:14px 16px;margin:0 0 12px;border:2px solid color-mix(in srgb,var(--ec) 45%,transparent);background:color-mix(in srgb,var(--ec) 10%,var(--card));color:var(--ink)}
+.etab.ok{--ec:var(--ok)}.etab.late{--ec:light-dark(#c2570c,#fb923c)}
+.etab .ei{flex:none;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:var(--ec);color:#fff}
+.etab .ei svg{width:28px;height:28px}
+.etab .lb{display:block;font-size:14px;font-weight:700}
+.etab .big{font-size:36px;font-weight:800;line-height:1.1;color:var(--ec);letter-spacing:-.5px}
+.etab .day{font-size:16px;font-weight:700;color:var(--ec);margin-left:4px}
+.etab .sub{display:block;font-size:14px;font-weight:600;margin-top:2px;color:var(--ink)}
+.etab.sm{padding:10px 12px;gap:10px;margin:6px 0 0;grid-column:1/-1}.etab.sm .ei{width:36px;height:36px}.etab.sm .ei svg{width:20px;height:20px}.etab.sm .big{font-size:24px}.etab.sm .day{font-size:14px}.etab.sm .lb,.etab.sm .sub{font-size:13px}
 .promise{display:grid;gap:6px;margin-top:10px;font-size:14px}.promise div{display:flex;gap:8px;align-items:flex-start;background:var(--brand2);border-radius:12px;padding:8px 10px}
 .promise svg{flex:none;margin-top:2px;color:var(--acc)}
 .eta{display:flex;gap:8px;align-items:center;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:15px;font-weight:600;background:var(--brand2)}
@@ -579,6 +588,8 @@ function etaPromise(c){
 }
 const ICK='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 10V7a6 6 0 0 1 12 0v3"/><rect x="4" y="10" width="16" height="12" rx="2"/></svg>';
 const ICT='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+// Khối giờ giao to: e = {kind,lb,big,day,sub}
+const etaHtml=(e,sm)=>e?`<div class="etab ${e.kind}${sm?' sm':''}"><span class="ei" aria-hidden="true">${ICT}</span><div><span class="lb">${esc(e.lb)}</span><b class="big">${esc(e.big)}</b>${e.day?`<span class="day">${esc(e.day)}</span>`:''}${e.sub?`<span class="sub">${esc(e.sub)}</span>`:''}</div></div>`:'';
 function bill(){
   if(st.payMulti!==multiDrop())payOpts();codUI();const c=calc(),ok=c&&$('from').value.trim()&&$('to').value.trim()&&!(st.when==='later'&&!atTime())&&!atBad();
   $('at').min=local(Date.now()+AT_MIN*60000);$('atErr').textContent=atBad()?`Giờ hẹn phải sau bây giờ ít nhất ${AT_MIN} phút (từ ${local(Date.now()+AT_MIN*60000).slice(11)}).`:'';
@@ -586,8 +597,8 @@ function bill(){
    (c.cf?`<div class="row mute"><span>Tài xế ứng trước cho bạn, thu lại của người nhận${multiDrop()?` ở điểm giao 1${(n=>n?' ('+esc(n)+')':'')((st.rcv[0]||{}).n)}`:''}</span><span>${fmt(c.cod)}</span></div>`:'')+
    `<div class="row t"><span>Tổng phí giao</span><span>${fmt(c.total)}</span></div>
    <p class="mute" style="margin:4px 0 0;font-size:13px">${st.mode==='hour'?'Nếu người nhận không nhận hàng, tài xế chở hàng về trong thời gian thuê, không tính cước chiều về.':(r=>multiDrop()?`Nếu có điểm không nhận hàng, tài xế giao tiếp các điểm còn lại rồi mang hàng về. Bạn trả cước chiều về ${fmt(r.fee)} (${String(r.km).replace('.',',')} km từ điểm giao cuối về điểm lấy), một lần cho cả đơn.`:`Nếu người nhận không nhận hàng, tài xế mang hàng về và bạn trả cước chiều về ${fmt(r.fee)}.`)(retCalc(c))}</p>
-   <div class="promise"><div>${ICK}<span><b>Giá đã chốt, không phát sinh</b> khi kẹt xe, đi đường vòng hay chờ đèn đỏ.</span></div>
-   ${(e=>e?`<div>${ICT}<span><b>Giao trước ${VC.dueTxt(e)}</b>${st.mode==='pool'?' (hạn ghép đơn)':atTime()?' theo giờ hẹn':''}. Trễ từ ${VC.LATE_MIN} phút, VC tự tặng bạn mã giảm giá 20.000 đ.</span></div>`:'')(etaPromise(c))}</div>`:'<p class="mute" style="margin:0">Nhập điểm lấy và điểm giao để xem giá.</p>';
+   ${(e=>e?`<div style="margin-top:12px">${etaHtml({kind:'wait',lb:st.mode==='pool'?'Hạn giao ghép đơn':'Giao trước',big:when(e).slice(0,5),day:VC.dueTxt(e).slice(5).trim(),sub:`${st.mode==='pool'?'Giao trong hạn ghép đơn':atTime()?'Tính từ giờ hẹn lấy':'Khoảng '+VC.dur(Math.round((e-Date.now())/60000))+' sau khi đặt'}. Trễ từ ${VC.LATE_MIN} phút, VC tự tặng bạn mã giảm giá 20.000 đ.`})}</div>`:'')(etaPromise(c))}
+   <div class="promise"><div>${ICK}<span><b>Giá đã chốt, không phát sinh</b> khi kẹt xe, đi đường vòng hay chờ đèn đỏ.</span></div></div>`:'<p class="mute" style="margin:0">Nhập điểm lấy và điểm giao để xem giá.</p>';
   $('promoErr').textContent=c&&c.perr?c.perr:'';
   $('promoGo').textContent=st.promo&&c&&!c.perr?'Bỏ mã':'Áp dụng';
   $('promo').value=st.promo||$('promo').value;payRender(c?c.total:0);
@@ -845,7 +856,7 @@ function paint(){
   const dmsg=(o.chat||[]).filter(m=>m.f==='d').length,seen=load(K.seen,{})['c'+o.id]||0;
   const key=[o.id,s,o.ret?(o.ret.done?2:1):0,o.hs||0,o.ot?1:0,o.cancel?1:0,o.rate?1:0,dmsg-seen,o.drv&&o.drv[0],(o.ts||[]).length,o.lateGift||'',Math.floor(Date.now()/60000)].join('|');
   if(key===paintKey)return;paintKey=key;
-  const en=VC.etaNote(o);$('etaBox').innerHTML=en?`<div class="eta ${en.kind}">${ICT}<span>${esc(en.txt)}</span></div>`:'';
+  $('etaBox').innerHTML=etaHtml(VC.etaBig(o));
   $('steps').innerHTML=s===-2?`<li class="cx">Đã huỷ${o.cancel.by?' bởi '+esc(o.cancel.by):''}: ${esc(o.cancel.why||'')}</li>`:
     STEPS.map((x,i)=>`<li class="${i<s||s===STEPS.length-1?'done':i===s?'now':''}">${stepName(o,i)}${o.ts&&o.ts[i]&&i<=s?` <span class="mute">· ${when(o.ts[i]).slice(0,5)}</span>`:''}</li>`).join('');
   const d=$('drv');
@@ -1028,6 +1039,7 @@ function list(){
   el.innerHTML=L.length?L.map(o=>{const s=stage(o);return `<div class="order" data-o="${esc(o.id)}"><b>${esc(o.what)} <span class="mute" style="font-weight:400">· ${esc(o.id)}</span></b><span>${fmt(o.total)}</span>
    <span class="mute">${esc(o.from)} → ${esc(o.to)}</span><span class="st ${s===-2?'cx':s<4?'run':''}">${esc(label(o))}</span>
    <span class="mute" style="grid-column:1/-1;font-size:13px">${day(o.t)} ${when(o.t).slice(0,5)} · ${esc(o.veh)}${o.rate?` · ${'★'.repeat(o.rate.star)}`:''}</span>
+   ${seg==='run'?etaHtml(VC.etaBig(o),1):''}
    ${seg==='his'?`<span class="ob">${s===4?`<button class="btn2" data-inv="${esc(o.id)}">Hoá đơn</button><button class="btn2" data-iss="${esc(o.id)}">Khiếu nại</button>`:''}<button class="btn2" data-again="${esc(o.id)}">Đặt lại</button></span>`:''}</div>`}).join(''):
    `<div class="empty">${seg==='run'?'Không có đơn nào đang giao.':'Chưa có đơn đã xong.'}<br>Đặt đơn mới ở tab Đặt đơn.</div>`;
 }

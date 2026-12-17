@@ -116,6 +116,14 @@ function etaNote(o){ // {txt, kind:'ok'|'late'|'wait'}
   const now=Date.now();if(now<=o.eta)return {txt:o.pool?`Ghép đơn: giao trước ${hm(o.eta)}`:`Dự kiến giao trước ${hm(o.eta)}`,kind:'wait'};
   return {txt:`Đơn ${o.pool?'ghép đã quá hạn':'đang chậm hơn dự kiến'} ${Math.round((now-o.eta)/60000)} phút. Trễ từ ${LATE_MIN} phút, VC tự tặng bạn mã giảm giá 20.000 đ`,kind:'late'};
 }
+// Thời lượng dễ đọc: '25 phút', '1 giờ 5 phút', '2 giờ'
+const dur=m=>m>=60?`${Math.floor(m/60)} giờ${m%60?' '+m%60+' phút':''}`:`${m} phút`;
+// Giờ giao dạng to để hiện nổi bật: {kind:'ok'|'late'|'wait', lb nhãn, big giờ to, day ngày (nếu khác hôm nay), sub dòng phụ}
+function etaBig(o){const n=etaNote(o);if(!n)return null;const d=doneAt(o),hm=t=>when(t).slice(0,5),dy=t=>dueTxt(t).slice(5).trim(),cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+  if(d)return {kind:n.kind,lb:'Đã giao lúc',big:hm(d),day:dy(d),sub:cap(n.txt.replace(/^Giao lúc [^,]+, /,''))};
+  const m=Math.round((o.eta-Date.now())/60000);
+  if(n.kind==='wait')return {kind:'wait',lb:o.pool?'Hạn giao ghép đơn':'Dự kiến giao trước',big:hm(o.eta),day:dy(o.eta),sub:m<1?'Sắp đến giờ hẹn giao':`Còn khoảng ${dur(m)}`};
+  return {kind:'late',lb:o.pool?'Đơn ghép đã quá hạn':'Đang chậm so với hẹn',big:'+'+dur(-m),day:'',sub:`Hẹn giao trước ${dueTxt(o.eta)}. Trễ từ ${LATE_MIN} phút, VC tự tặng bạn mã giảm giá 20.000 đ`}}
 // Link theo dõi cho người nhận: thông tin chính gói trong link để mở được trên máy khác
 function b64e(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function b64d(s){try{return JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){return null}}
@@ -181,6 +189,6 @@ function devName(){const u=navigator.userAgent;
   const br=/Edg\//.test(u)?'Edge':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'Trình duyệt';
   return os+' · '+br}
 
-return {LATE_MIN,LATE_GIFT,doneAt,etaNote,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
+return {LATE_MIN,LATE_GIFT,doneAt,etaNote,etaBig,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
   drivers,saveDrivers,drvStats,earn,retFeeOf,delivered,codBack,HIRE_GRACE,graceOf,hireStart,hireUsed,hireOver,CASH_PAY,isCash,money,drvDone,ledger,addSettle,setSettle,CTY0,qrPay,promos,savePromos,findPromo,promoDisc,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
 })();
