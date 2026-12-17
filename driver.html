@@ -211,11 +211,29 @@ function login(){
     if(!validPh(p)){$('er').textContent='Số điện thoại chưa đúng.';return}
     if(!d){$('er').textContent='Số này chưa đăng ký làm tài xế VC.';return}
     if(d.lock){$('er').textContent='Tài khoản tài xế đang bị khoá. Liên hệ VC.';return}
-    const code=otp6();
-    $('main').innerHTML=`<div class="card"><h2>Nhập mã xác nhận</h2><p class="mute" style="margin:0">Đã gửi tới ${esc(showPh(p))}</p><div class="note">Bản chạy thử: mã là <b>${code}</b></div>
-     <label for="otp">Mã 6 số</label><input id="otp" class="otpin" inputmode="numeric" maxlength="6" autocomplete="one-time-code"><div class="err" id="er"></div><button class="btn1" id="ok" style="margin-top:12px">Xác nhận</button></div>`;
-    const ok=()=>{if($('otp').value.trim()!==code){$('er').textContent='Mã chưa đúng.';return}save(K.dsess,d.id);toast('Chào '+d.n);app()};
-    $('ok').onclick=ok;$('otp').oninput=()=>{if($('otp').value.trim().length===6)ok()}};
+    otpStep(p,d)};
+  $('ph').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
+}
+// Bước nhập mã: hết hạn sau 5 phút, sai 5 lần phải gửi mã mới, gửi lại sau 30 giây. Bản chạy thử chưa gửi SMS thật nên hiện sẵn mã.
+let otpT=0;
+function otpStep(p,d){
+  const o={code:otp6(),exp:Date.now()+5*60000,tries:0,sent:Date.now()};
+  $('main').innerHTML=`<div class="card"><h2>Nhập mã xác nhận</h2><p class="mute" style="margin:0">Mã 6 số đã gửi qua SMS tới <b>${esc(showPh(p))}</b>. <button class="link" id="back">Đổi số</button></p>
+   <div class="note">Bản chạy thử chưa gửi SMS thật. Mã của bạn là <b id="demoOtp">${o.code}</b></div>
+   <label for="otp">Mã 6 số</label><input id="otp" class="otpin" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="······"><div class="err" id="er"></div>
+   <button class="btn1" id="ok" style="margin-top:12px">Xác nhận</button>
+   <div style="text-align:center;margin-top:8px"><button class="link" id="re" disabled></button></div>
+   <p class="mute" style="margin:12px 0 0;text-align:center;font-size:14px">Mất số điện thoại hoặc không nhận được mã? Liên hệ VC để đổi số đăng ký.</p></div>`;
+  const re=$('re'),er=$('er'),inp=$('otp');clearInterval(otpT);
+  const tick=()=>{if(!document.body.contains(re)){clearInterval(otpT);return}const t=30-Math.floor((Date.now()-o.sent)/1000);re.disabled=t>0;re.textContent=t>0?`Gửi lại mã sau ${t} giây`:'Gửi lại mã'};tick();otpT=setInterval(tick,1000);
+  re.onclick=()=>{o.code=otp6();o.sent=Date.now();o.exp=Date.now()+5*60000;o.tries=0;$('demoOtp').textContent=o.code;er.textContent='';inp.value='';toast('Đã gửi mã mới');tick()};
+  const ok=()=>{const v=inp.value.replace(/\D/g,'');
+    if(Date.now()>o.exp){er.textContent='Mã đã hết hạn. Bấm Gửi lại mã.';return}
+    if(o.tries>=5){er.textContent='Nhập sai quá 5 lần. Bấm Gửi lại mã để nhận mã mới.';return}
+    if(v!==o.code){o.tries++;er.textContent=o.tries>=5?'Nhập sai quá 5 lần. Bấm Gửi lại mã để nhận mã mới.':`Mã chưa đúng, còn ${5-o.tries} lần thử.`;return}
+    clearInterval(otpT);save(K.dsess,d.id);toast('Chào '+d.n);app()};
+  $('ok').onclick=ok;inp.oninput=()=>{er.textContent='';if(inp.value.replace(/\D/g,'').length===6)ok()};
+  $('back').onclick=()=>{clearInterval(otpT);login();$('ph').value=showPh(p)};
 }
 
 // ---- Khung chính
