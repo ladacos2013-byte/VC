@@ -24,15 +24,17 @@ header h1{font-size:30px;line-height:1.1;margin:12px 0 4px}
 header p{margin:0;color:#d7ebfa;max-width:60ch}
 .tabs{display:flex;gap:4px;overflow-x:auto;margin-top:14px;scrollbar-width:none}
 .tabs button{flex:none;background:none;border:0;color:#d7ebfa;padding:10px 14px;border-radius:12px 12px 0 0;font-weight:600;white-space:nowrap;min-height:46px;position:relative;cursor:pointer}
-.tabs button.on{background:var(--bg);color:var(--ink)}
+.tabs button.on{background:var(--bg);color:var(--ink);font-weight:800}
+.tabs button{font-size:16px}
 .tabs .n{background:#d9480f;color:#fff;border-radius:99px;font-size:11px;padding:1px 6px;margin-left:4px}
 .lo{background:rgb(255 255 255/.16);border:0;color:#fff;border-radius:10px;padding:6px 12px;font-size:14px;cursor:pointer;min-height:38px}
 main{max-width:1100px;margin:0 auto;padding:16px max(16px,3vw) 120px;display:grid;gap:14px}
 .card{background:var(--card);border-radius:16px;padding:16px;box-shadow:0 4px 18px rgb(11 16 36/.07)}
-.card h2{font-size:19px;margin:0 0 4px}
-.card .hint{color:var(--mute);font-size:14px;margin:0 0 8px}
+/* Tiêu đề thẻ to, đậm, có vạch xanh bên trái để dễ dò từng phần */
+.card h2{font-size:21px;font-weight:800;line-height:1.25;margin:0 0 6px;padding-left:12px;border-left:4px solid var(--brand)}
+.card .hint{color:var(--mute);font-size:15px;margin:0 0 10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 14px}
-label{display:block;font-size:14px;color:var(--mute);font-weight:500;margin-bottom:4px}
+label{display:block;font-size:15px;color:var(--ink);font-weight:600;margin-bottom:4px}
 input,textarea,select{width:100%;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);min-height:46px}
 input:focus,textarea:focus,select:focus{border-color:var(--brand);outline:none}
 input.chg{border-color:#d9480f;background:light-dark(#fff4ee,#2b1c14)}
@@ -47,10 +49,16 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--bran
 .b1{background:var(--brand);color:#fff}.b2{background:var(--brand2);color:var(--ink)}.b3{background:none;border:1.5px solid var(--bad);color:var(--bad)}
 .prev{width:100%;border-collapse:collapse;font-size:15px}
 .prev td,.prev th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}
+.prev td{white-space:nowrap}.prev td:first-child{font-weight:700}
+.ofl{display:grid;grid-template-columns:minmax(200px,320px) 1fr;gap:10px 16px;align-items:end}
+@media(max-width:600px){.ofl{grid-template-columns:1fr}}
 .prev td:first-child,.prev th:first-child{text-align:left}
-.tbl{width:100%;border-collapse:collapse;font-size:14px;min-width:760px}
-.tbl th{text-align:left;color:var(--mute);font-weight:600;padding:8px 8px;border-bottom:1.5px solid var(--line);white-space:nowrap}
-.tbl td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl{width:100%;border-collapse:collapse;font-size:15px;min-width:760px}
+.tbl th{text-align:left;color:var(--ink);font-weight:700;font-size:13px;letter-spacing:.03em;text-transform:uppercase;padding:10px 8px;background:var(--brand2);white-space:nowrap}
+.tbl th:first-child{border-radius:10px 0 0 10px}.tbl th:last-child{border-radius:0 10px 10px 0}
+.tbl td{padding:12px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl td:first-child>b{font-size:16px}
+.tbl tbody tr:hover td{background:light-dark(#f6f9fc,#172f49)}
 .tbl td.r,.tbl th.r{text-align:right;white-space:nowrap}
 .tbl tr:last-child td{border:0}
 .small{font-size:13px;color:var(--mute)}
@@ -65,11 +73,12 @@ a{color:var(--brand);font-weight:600}
 .scroll{overflow-x:auto}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
 .kpi{background:var(--card);border-radius:16px;padding:14px 16px;box-shadow:0 4px 18px rgb(11 16 36/.07)}
-.kpi p{margin:0;color:var(--mute);font-size:14px}.kpi b{font-size:24px;display:block;line-height:1.2;margin-top:2px}
-.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--brand2);white-space:nowrap}
+.kpi{border-top:4px solid var(--brand)}
+.kpi p{margin:0;color:var(--ink);font-size:15px;font-weight:600}.kpi b{font-size:30px;font-weight:800;display:block;line-height:1.2;margin:4px 0 2px}
+.pill{display:inline-block;font-size:13px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--brand2);white-space:nowrap}
 .pill.ok{color:var(--ok)}.pill.bad{color:var(--bad)}.pill.wait{color:var(--wait)}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
-.chip{border:1.5px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;min-height:38px;font-size:14px;cursor:pointer}
+.chip{border:1.5px solid var(--line);background:var(--card);border-radius:99px;padding:6px 14px;min-height:40px;font-size:15px;font-weight:600;cursor:pointer}
 .chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .err{color:var(--bad);font-size:14px;margin-top:6px}.err:empty{display:none}
 .chart{position:relative}
@@ -334,7 +343,7 @@ function ord(){
   const F={all:()=>true,wait:o=>o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0,run:o=>{const s=stage(o);return s>=-1&&s<4},done:o=>stage(o)===4,cx:o=>!!o.cancel};
   const q=oq.toLowerCase(),L=O.filter(F[of]).filter(o=>!q||[o.id,o.from,o.to,o.uid,o.sn].join(' ').toLowerCase().includes(q));
   const keep=document.activeElement?.id==='oq';
-  $('pOrd').innerHTML=`<div class="card"><div class="grid" style="align-items:end"><div><label for="oq">Tìm mã đơn, địa chỉ, SĐT khách</label><input id="oq" value="${esc(oq)}"></div>
+  $('pOrd').innerHTML=`<div class="card"><div class="ofl"><div><label for="oq">Tìm mã đơn, địa chỉ, SĐT khách</label><input id="oq" value="${esc(oq)}"></div>
     <div class="chips">${[['all','Tất cả'],['wait','Chờ tài xế'],['run','Đang chạy'],['done','Đã giao'],['cx','Đã huỷ']].map(([k,t])=>`<button class="chip${of===k?' on':''}" data-of="${k}">${t} (${O.filter(F[k]).length})</button>`).join('')}</div></div></div>
    <div class="card"><div class="scroll"><table class="tbl"><thead><tr><th>Đơn</th><th>Khách</th><th>Tuyến</th><th>Xe, tài xế</th><th class="r">Phí</th><th>Trạng thái</th><th></th></tr></thead><tbody>
    ${L.map(o=>{const s=stage(o),u=U[o.uid];const canAssign=o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0;const dv=D.filter(d=>d.veh===o.vid&&!d.lock);
