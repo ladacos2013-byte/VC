@@ -102,14 +102,33 @@ const PICK_KM=50,PICK_MIN=15,WARM=/nhiệt tình|thân thiện/i;
 function drvProfile(d,list){const L=list||orders(),done=L.filter(o=>o.drv&&o.drv[3]===d.id&&stage(o)===4),R=done.filter(o=>o.rate&&!rateRemoved(o));
   const nrev=R.length,rate=nrev?Math.round(R.reduce((s,o)=>s+o.rate.star,0)/nrev*10)/10:0,five=R.filter(o=>o.rate.star===5).length,
     warm=R.filter(o=>(o.rate.tags||[]).some(t=>WARM.test(t))||WARM.test(o.rate.msg||'')).length,
-    far=done.filter(o=>(o.km||0)>=PICK_KM).length,exp=d.yr?Math.max(0,new Date().getFullYear()-d.yr):0,
+    far=done.filter(o=>(o.km||0)>=PK.tuKm).length,exp=d.yr?Math.max(0,new Date().getFullYear()-d.yr):0,
     tags={};R.forEach(o=>(o.rate.tags||[]).forEach(t=>tags[t]=(tags[t]||0)+1));
   // Điểm phù hợp: điểm sao có hiệu chỉnh theo số đánh giá (ít đánh giá thì kéo về 4,5) + kinh nghiệm + nhiệt tình
   const bay=(rate*nrev+4.5*5)/(nrev+5),score=Math.round((bay*20+Math.min(exp,20)*1.5+Math.min(done.length,300)/15+(nrev?warm/nrev*10:0)+Math.min(far,30)/3)*10)/10;
   return {d,trips:done.length,far,nrev,rate,five,warm,exp,score,top:Object.entries(tags).sort((a,b)=>b[1]-a[1]).slice(0,3)}}
 const PICK_SORT={fit:['Phù hợp nhất',(a,b)=>b.score-a.score],five:['Nhiều 5★',(a,b)=>b.five-a.five||b.rate-a.rate],exp:['Kinh nghiệm',(a,b)=>b.exp-a.exp||b.trips-a.trips],warm:['Nhiệt tình',(a,b)=>b.warm-a.warm||b.rate-a.rate]};
 function pickList(vid,sort,list){const L=list||orders();return drivers().filter(d=>!d.lock&&canTake(d,{vid})).map(d=>drvProfile(d,L)).sort((a,b)=>(b.d.on-a.d.on)||(PICK_SORT[sort]||PICK_SORT.fit)[1](a,b))}
-const wantLeft=o=>o.want&&!o.wantNo&&!o.dId?Math.ceil((o.t+PICK_MIN*60000-Date.now())/60000):0; // phút còn giữ đơn cho tài xế được chọn
+// Cấu hình (gia-cuoc.json › chonTaiXe): phi, tuKm, giuPhut (phút giữ đơn), mocSao + mocDanhGia (mốc huy hiệu "Đánh giá cao"),
+// hoaHongPhanTram (% NVC giữ trên phí chọn tài xế). Trang nào tải gia-cuoc.json thì gọi setPick; lõi cũng tự tải một lần.
+const PK={phi:500000,tuKm:PICK_KM,giuPhut:PICK_MIN,mocSao:4.8,mocDanhGia:2,hoaHongPhanTram:FEE*100};
+function setPick(c){if(c&&typeof c==='object')for(const k in PK)if(typeof c[k]==='number'&&isFinite(c[k]))PK[k]=c[k];try{dispatchEvent(new Event('vc-pick'))}catch(e){}}
+const pickCfg=()=>({...PK});
+try{fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>j&&setPick(j.chonTaiXe)).catch(()=>{})}catch(e){}
+const round1=x=>Math.round(x*10)/10;
+// Điểm khách chọn riêng chấm tài xế id: chỉ chuyến khách chọn đúng tài xế đó và tài xế đó chạy; bỏ đánh giá đã gỡ. r làm tròn 1 chữ số trước khi so mốc.
+function pickRv(id,list){const R=(list||orders()).filter(o=>o.want===id&&o.dId===id&&o.rate&&!rateRemoved(o)),n=R.length,r=n?round1(R.reduce((s,o)=>s+o.rate.star,0)/n):0;
+  return {n,r,low:R.filter(o=>o.rate.star<=3).length,hi:n>=PK.mocDanhGia&&r>=PK.mocSao,txt:n?String(r.toFixed(1)).replace('.',','):''}}
+const pickHiTxt=()=>`★ ${String(PK.mocSao).replace('.',',')} trở lên từ ${PK.mocDanhGia} đánh giá khách chọn riêng`;
+// Hoa hồng NVC trên phí chọn tài xế: lưu trên đơn lúc đặt (o.pickCut, 0–1); đơn cũ dùng cấu hình hiện tại.
+const pickCut=o=>o&&typeof o.pickCut==='number'?o.pickCut:PK.hoaHongPhanTram/100;
+const pickPaid=o=>!!(o&&o.want&&o.pickFee&&!o.pickRef&&o.dId===o.want); // phí chọn tài xế được tính (đúng tài xế được chọn chạy)
+const pickShare=o=>pickPaid(o)?vnd(o.pickFee*(1-pickCut(o))):0; // phần tài xế hưởng
+// Số chuyến đã xong trước đơn o của cùng khách với tài xế id (khách quen)
+const repeatN=(o,id,list)=>{id=id||o.dId||o.want;if(!id||!o.uid)return 0;return (list||orders()).filter(x=>x.id!==o.id&&x.uid===o.uid&&x.drv&&x.drv[3]===id&&stage(x)===4&&x.t<o.t).length};
+// Lý do tài xế không nhận đơn khách chọn
+const PICK_WHY=['Đang chạy chuyến khác','Quá xa điểm đón','Đã nghỉ, không chạy nữa','Lý do khác'];
+const wantLeft=o=>o.want&&!o.wantNo&&!o.dId?Math.ceil(((o.wantT||o.t)+(o.wantMin||PK.giuPhut)*60000-Date.now())/60000):0; // phút còn giữ đơn cho tài xế được chọn
 const canSee=(d,o)=>canTake(d,o)&&(wantLeft(o)<=0||o.want===d.id);
 // Phí chọn tài xế (gia-cuoc.json › chonTaiXe.phi, mặc định 500.000 đ) cộng vào cước, lưu ở o.pickFee.
 // Tài xế khác nhận đơn (tài xế được chọn bận hoặc hết giờ giữ đơn) → bỏ khoản phí này: trừ khỏi cước, khách trả qua app thì hoàn vào Ví NVC.
@@ -118,7 +137,21 @@ function pickMiss(o,d){if(!o.want||!o.pickFee||o.pickRef||o.cancel||(d&&d.id===o
   o.total-=f;o.sub=(o.sub||0)-f;o.lines=(o.lines||[]).filter(l=>!String(l[0]).startsWith(PICK_LINE));o.pickRef=Date.now();
   const back=!isCash(o);
   if(back&&o.uid)updUser(o.uid,u=>{u.pays=u.pays||{};u.pays.wallet=(u.pays.wallet||0)+f;u.pays.tx=[{t:Date.now(),x:'Hoàn phí chọn tài xế đơn '+o.id,a:f},...(u.pays.tx||[])]});
-  o.chat=[...(o.chat||[]),{f:'d',x:`Tài xế ${o.wantN||''} bạn chọn không nhận được. NVC ${back?'đã hoàn '+fmt(f)+' phí chọn tài xế vào Ví NVC':'đã bỏ '+fmt(f)+' phí chọn tài xế, bạn trả ít hơn'}.${d?` Tài xế ${d.n} sẽ phục vụ bạn.`:' NVC đang tìm tài xế khác cho bạn.'}`,t:Date.now()}];return true}
+  o.chat=[...(o.chat||[]),{f:'d',x:`Tài xế ${o.wantN||''} bạn chọn không nhận được${o.wantWhy?' ('+o.wantWhy.toLowerCase()+')':''}. NVC ${back?'đã hoàn '+fmt(f)+' phí chọn tài xế vào Ví NVC':'đã bỏ '+fmt(f)+' phí chọn tài xế, bạn trả ít hơn'}.${d?` Tài xế ${d.n} sẽ phục vụ bạn.`:' NVC đang tìm tài xế khác cho bạn, hoặc bạn tự chọn tài xế khác trong màn theo dõi đơn.'}`,t:Date.now()}];return true}
+// Khách chọn lại tài xế khác khi tài xế đã chọn không nhận (đơn chưa có tài xế, phí đã hoàn/bỏ). Trả về lỗi (chuỗi) hoặc ''.
+// Thu lại phí chọn tài xế: tiền mặt thì cộng vào cước; trả qua app thì trừ Ví NVC (ví không đủ thì báo lỗi).
+function pickAgain(id,d){let err='';const a=orders(),o=a.find(x=>x.id===id);
+  if(!o||o.cancel||o.dId||!o.want||!(o.pickRef||o.wantNo))return 'Đơn này không chọn lại tài xế được nữa.';
+  if(d.id===o.want||(o.wantHist||[]).some(h=>h.id===d.id))return 'Tài xế này đã không nhận đơn của bạn.';
+  const f=PK.phi,back=!isCash(o);
+  if(back&&o.uid){const u=users()[o.uid],w=(u&&u.pays&&u.pays.wallet)||0;if(w<f)return `Ví NVC còn ${fmt(w)}, chưa đủ ${fmt(f)} phí chọn tài xế. Nạp thêm ví hoặc để NVC tự tìm tài xế.`;
+    updUser(o.uid,u=>{u.pays.wallet-=f;u.pays.tx=[{t:Date.now(),x:'Phí chọn lại tài xế đơn '+o.id,a:-f},...(u.pays.tx||[])]})}
+  if(!o.pickRef){o.total-=o.pickFee||0;o.sub=(o.sub||0)-(o.pickFee||0);o.lines=(o.lines||[]).filter(l=>!String(l[0]).startsWith(PICK_LINE))}
+  o.wantHist=[...(o.wantHist||[]),{id:o.want,n:o.wantN,why:o.wantWhy||'',t:Date.now()}];
+  Object.assign(o,{want:d.id,wantN:d.n,wantNo:false,wantWhy:'',pickRef:0,wantT:Date.now(),wantMin:PK.giuPhut,pickFee:f,pickCut:PK.hoaHongPhanTram/100});
+  o.total+=f;o.sub=(o.sub||0)+f;o.lines=[...(o.lines||[]),[`${PICK_LINE} ${d.n}`,f]];
+  o.chat=[...(o.chat||[]),{f:'d',x:`Bạn đã chọn lại tài xế ${d.n}. NVC giữ ${isRide(o)?'chuyến':'đơn'} cho ${d.n} ${PK.giuPhut} phút.`,t:Date.now()}];
+  saveOrders(a);return err}
 // Gọi khi mở trang/vẽ lại: đơn đã hết giờ giữ cho tài xế được chọn (hoặc tài xế đó bấm không nhận, trả đơn) mà chưa hoàn phí → hoàn
 function pickSweep(){const a=orders();let ch=false;for(const o of a)if(o.want&&o.pickFee&&!o.pickRef&&!o.cancel&&o.dId!==o.want&&wantLeft(o)<=0&&pickMiss(o,o.dId?{id:o.dId,n:o.drv?o.drv[0]:''}:null))ch=true;if(ch)saveOrders(a);return ch}
 const earn=o=>money(o).inc; // tài xế nhận theo giá trước khuyến mãi, VC chịu phần giảm giá
@@ -131,7 +164,7 @@ const earn=o=>money(o).inc; // tài xế nhận theo giá trước khuyến mãi
 // Mỗi đơn: net = tiền tài xế cầm − thu nhập tài xế. net > 0: tài xế nộp lại công ty. net < 0: công ty trả tài xế.
 const CASH_PAY=['Tiền mặt','Người nhận trả'];
 const isCash=o=>CASH_PAY.includes(o.pay);
-function money(o){const cf=o.codFee||0,cd=o.codDrv??cf,rf=o.ret&&o.ret.done?o.ret.fee||0:0,ot=o.ot?o.ot.fee||0:0,fee=vnd((o.total+(o.disc||0)-cf)*(1-FEE))+vnd(rf*(1-FEE))+vnd(ot*(1-FEE)),tip=(o.rate&&o.rate.tip)||0,cash=(isCash(o)?o.total:0)+rf+ot,cod=o.cod||0;
+function money(o){const cf=o.codFee||0,cd=o.codDrv??cf,rf=o.ret&&o.ret.done?o.ret.fee||0:0,ot=o.ot?o.ot.fee||0:0,pf=pickPaid(o)?o.pickFee:0,fee=vnd((o.total+(o.disc||0)-cf-pf)*(1-FEE))+pickShare(o)+vnd(rf*(1-FEE))+vnd(ot*(1-FEE)),tip=(o.rate&&o.rate.tip)||0,cash=(isCash(o)?o.total:0)+rf+ot,cod=o.cod||0;
   return {fee,tip,cd,rf,ot,inc:fee+tip+cd,cash,cod,hold:cash,net:cash-fee-tip-cd}}
 const drvDone=(id,list)=>(list||orders()).filter(o=>o.drv&&o.drv[3]===id&&stage(o)===4);
 // Khoản nộp/trả: {id,t,a,how,st,note}. a > 0: tài xế nộp công ty. a < 0: công ty trả tài xế. st: Chờ xác nhận | Đã xác nhận | Từ chối
@@ -239,6 +272,6 @@ function devName(){const u=navigator.userAgent;
   const br=/Edg\//.test(u)?'Edge':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'Trình duyệt';
   return os+' · '+br}
 
-return {PICK_FEE0,PICK_LINE,pickMiss,pickSweep,PICK_KM,PICK_MIN,PICK_SORT,drvProfile,pickList,wantLeft,canSee,RSTEPS,isRide,RIDE_VEH,VEHN,canTake,LATE_MIN,LATE_GIFT,doneAt,etaNote,etaBig,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
+return {setPick,pickCfg,pickRv,pickHiTxt,pickCut,pickPaid,pickShare,repeatN,PICK_WHY,pickAgain,PICK_FEE0,PICK_LINE,pickMiss,pickSweep,get PICK_KM(){return PK.tuKm},get PICK_MIN(){return PK.giuPhut},PICK_SORT,drvProfile,pickList,wantLeft,canSee,RSTEPS,isRide,RIDE_VEH,VEHN,canTake,LATE_MIN,LATE_GIFT,doneAt,etaNote,etaBig,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
   drivers,saveDrivers,drvStats,earn,retFeeOf,delivered,codBack,HIRE_GRACE,graceOf,hireStart,hireUsed,hireOver,CASH_PAY,isCash,money,drvDone,ledger,addSettle,setSettle,CTY0,qrPay,promos,savePromos,findPromo,promoDisc,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
 })();
