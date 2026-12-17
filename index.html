@@ -1214,8 +1214,7 @@ function meRender(){
      ${tile('tier','star','Hạng thành viên',u?`Hạng ${T.t[0]}`:'')}${tile('history','list','Lịch sử đơn')}
      ${tile('pay','wallet','Ví VC',u?fmt(u.pays.wallet||0):'')}${tile('ref','ref','Giới thiệu bạn bè',u?`Mã ${esc(u.ref)}`:'')}</div>
    <button class="promo" data-act="ref"><span class="ti">${ic('gift',26)}</span><span style="flex:1"><b>Mời bạn bè, cả hai nhận 20.000 đ</b><small>Quà nhỏ cho mỗi lần giới thiệu thành công</small></span><span class="chev">›</span></button>
-   <h3 class="sec">Quản trị & Hợp tác</h3><div class="card" style="padding:4px 16px"><ul class="menu">
-     ${li('','lock','Trang quản trị VC','Dành cho chủ app: đơn hàng, tài xế, khách hàng, khuyến mãi, bảng giá','admin.html','<span class="pill">Quản trị</span>')}
+   <h3 class="sec">Hợp tác & Thông tin</h3><div class="card" style="padding:4px 16px"><ul class="menu">
      ${li('','truck','Trở thành tài xế VC','Mở app tài xế: nhận đơn, xem thu nhập','driver.html')}
      ${li('docs','doc','Điều khoản & Chính sách')}${li('company','biz','Thông tin công ty')}${li('privacy','shield','Kiểm soát quyền riêng tư','Dữ liệu VC lưu và cách xoá')}
    </ul></div>
@@ -1301,7 +1300,7 @@ function pgBiz(){const u=me(),b=u.biz;
   return ['Tài khoản doanh nghiệp',`<div class="card"><h2>${esc(b.name)} <span class="pill ${BIZST[b.st][1]}">${BIZST[b.st][0]}</span></h2>
    <div class="row"><span class="mute">Mã số thuế</span><span>${esc(b.mst)}</span></div><div class="row"><span class="mute">Địa chỉ</span><span>${esc(b.addr)}</span></div>
    <div class="row"><span class="mute">Email hoá đơn</span><span>${esc(b.email)}</span></div><div class="row"><span class="mute">Liên hệ</span><span>${esc(b.contact)}</span></div>
-   ${b.st==='pending'?'<div class="note">VC đang xét duyệt, thường trong 1 ngày làm việc. Bản chạy thử: duyệt ở trang quản lý admin.html › Khách hàng.</div>':''}
+   ${b.st==='pending'?'<div class="note">VC đang xét duyệt, thường trong 1 ngày làm việc.</div>':''}
    ${b.st==='no'?`<div class="note" style="color:var(--bad)">Lý do: ${esc(b.why||'Thông tin chưa khớp với mã số thuế')}. Sửa thông tin và gửi lại.</div>`:''}</div>
    ${b.st==='ok'?`<div class="card"><h2>Công nợ tháng ${now.getMonth()+1}</h2><div class="big">${fmt(mo.reduce((s,o)=>s+o.total,0))}</div><p class="mute" style="margin:4px 0 0">${mo.length} đơn trả sau · hạn thanh toán ngày 10/${pad((now.getMonth()+1)%12+1)}</p>
      <p class="mute">Chọn "Công nợ doanh nghiệp" ở mục Thanh toán khi đặt đơn.</p></div>`:''}
@@ -1331,7 +1330,7 @@ function pgSettings(){const S=settings(),u=me(),np=('Notification' in window)?No
    <h3>Thiết bị đang đăng nhập</h3>${(u.devices||[]).map(d=>`<div class="opt"><span>${esc(d.n)}${d.id===DEV?' <span class="pill ok">Máy này</span>':''}<small>Lần cuối ${when(d.t)}</small></span>${d.id!==DEV?`<button class="btn2" data-rmdev="${esc(d.id)}">Đăng xuất</button>`:''}</div>`).join('')}
    ${(u.devices||[]).length>1?'<button class="btn2" data-p="rmdevs" style="width:100%;margin-top:8px">Đăng xuất khỏi mọi thiết bị khác</button>':''}</div>`:''}
   <div class="card"><h2>Chạy thử</h2>${swr('sim','Tài xế mô phỏng','Đơn tự chuyển bước sau vài giây. Tắt để nhận đơn bằng app tài xế trên cùng trình duyệt.')}
-   <div class="g3" style="margin-top:8px"><a class="btn2" href="driver.html" style="display:grid;place-items:center;text-decoration:none">Mở app tài xế</a><a class="btn2" href="admin.html" style="display:grid;place-items:center;text-decoration:none">Mở trang quản lý</a></div></div>
+   <div class="g3" style="margin-top:8px"><a class="btn2" href="driver.html" style="display:grid;place-items:center;text-decoration:none">Mở app tài xế</a></div></div>
   <div class="card"><h2>Ứng dụng</h2><div class="row"><span class="mute">Phiên bản</span><span>${VC.VERSION}</span></div>
    <button class="btn2" data-p="clrcache" style="width:100%;margin-top:8px">Xoá bộ nhớ đệm và tải lại</button>
    <p class="mute" style="font-size:13px;margin:6px 0 0">Dùng khi app hiện bản cũ. Tài khoản và đơn hàng vẫn giữ nguyên.</p></div>`]}
