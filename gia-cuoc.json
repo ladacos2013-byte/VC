@@ -224,6 +224,13 @@
     "ngungThang": 24,
     "nhacNgay": 30
   },
+  "batThuong": {
+    "chamPhanTram": 50,
+    "huyPhanTram": 30,
+    "boDon": 5,
+    "choPhut": 10,
+    "minDon": 3
+  },
   "chonTaiXe": {
     "phi": 500000,
     "tuKm": 50,

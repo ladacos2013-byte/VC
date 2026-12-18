@@ -95,4 +95,32 @@ console.log('5. Báo cáo vận hành');
  ok(R.weeks.length===12&&R.weeks[11].done>=2,'12 tuần, tuần này có đơn xong',R.weeks.slice(-1));
  const csv=VC.opsCsv(R);ok(csv.startsWith('\ufeff')&&/Tài xế,Mã,Lượt mời/.test(csv)&&/Minh,D1,7,4,2,1/.test(csv)&&/57,1%/.test(csv),'file CSV báo cáo vận hành có bảng tài xế');}
 
+console.log('6. Dán thông tin người nhận từ tin nhắn');
+{const {VC}=env(),P=t=>VC.parseRcv(t);
+ const cases=[
+  ['Chị Lan 0912 345 678 25 Nguyễn Trãi Q5',{n:'Chị Lan',p:'0912345678',a:'25 Nguyễn Trãi, Quận 5'}],
+  ['Người nhận: Trần Thị B\nSĐT: 0987.654.321\nĐịa chỉ: 12/3 Lê Văn Sỹ, P.13, Q.3, TP.HCM',{n:'Trần Thị B',p:'0987654321',a:'12/3 Lê Văn Sỹ, Phường 13, Quận 3, TP.HCM'}],
+  ['anh Hùng - 0903123456 - Landmark 81, Bình Thạnh',{n:'anh Hùng',p:'0903123456',a:'Landmark 81, Bình Thạnh'}],
+  ['0909111222\nNguyễn Văn Nam\nSố 5 ngõ 12 Láng Hạ, Đống Đa, Hà Nội',{n:'Nguyễn Văn Nam',p:'0909111222',a:'Số 5 ngõ 12 Láng Hạ, Đống Đa, Hà Nội'}],
+  ['Giao cho Mai, sđt +84 938 111 222, đc: 45 Hai Bà Trưng P. Bến Nghé Q1',{n:'Mai',p:'0938111222',a:'45 Hai Bà Trưng, Phường Bến Nghé, Quận 1'}],
+  ['xin chào',{n:'xin chào',p:'',a:''}]];
+ for(const [t,want] of cases){const r=P(t);ok(eq(r,want),'tách: '+t.replace(/\n/g,' / '),r)}}
+
+console.log('7. Cảnh báo bất thường và tóm tắt ngày');
+{const {VC}=env(),now=new Date(2026,5,20,12).getTime(),h=36e5,mn=6e4;
+ const done=(id,t,del)=>mkO(id,t,{s:4,dId:'D1',drv:D1,ts:[t,t+2*mn,t+5*mn,t+6*mn,t+del*mn]});
+ const O=[];for(let i=1;i<=4;i++)O.push(done('B'+i,now-i*2*864e5,30));            // trước đó: 30 phút
+ for(let i=1;i<=3;i++)O.push(done('R'+i,now-i*h,60));                              // 24 giờ qua: 60 phút (+100%)
+ for(let i=1;i<=3;i++)O.push(mkO('X'+i,now-i*h,{cancel:{t:now,by:'Khách'}}));     // 3/6 đơn huỷ = 50%
+ O.push(mkO('W1',now-20*mn,{manual:true}));                                          // chờ tài xế 20 phút
+ const D=[{id:'D1',n:'Minh',miss:[1,2,3].map(i=>({t:now-i*h})),drops:[1,2].map(i=>({t:now-i*h}))},{id:'D2',n:'Lan',miss:[{t:now-h}]}];
+ const A=VC.anomalies(O,D,now),k=A.map(a=>a.k).sort();
+ ok(eq(k,['bo:D1','cham:Quận 1','cho','huy']),'đủ 4 loại cảnh báo',k);
+ const c=A.find(a=>a.k==='cham:Quận 1');ok(c&&/100%/.test(c.t)&&c.lv==='bad'&&c.go==='rep','khu vực chậm gấp đôi là gấp',c);
+ ok(A.find(a=>a.k==='cho').go==='wait'&&A.find(a=>a.k==='huy').go==='cx','nút mở đúng bộ lọc');
+ ok(VC.anomalies(O,D,now,{chamPhanTram:150,huyPhanTram:60,boDon:6,choPhut:30}).length===0,'nâng ngưỡng thì hết cảnh báo');
+ ok(VC.anomalies(O.filter(o=>o.id[0]!=='B'),D,now,{boDon:9,choPhut:60}).every(a=>a.k!=='cham:Quận 1'),'thiếu dữ liệu so sánh thì không báo chậm');
+ const S=VC.daySummary(O,now+864e5);ok(S.n===7&&S.done===3&&S.cx===3&&S.delMed===60&&/7 đơn, 3 xong, 3 huỷ, giao giữa 60 phút/.test(S.txt),'tóm tắt hôm qua',S);
+ ok(/không có đơn/.test(VC.daySummary([],now).txt),'ngày không có đơn');}
+
 console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0);

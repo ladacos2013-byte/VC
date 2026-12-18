@@ -15,8 +15,55 @@ const store={a:LOCAL,use(x){this.a=x||LOCAL;return this},get name(){return this.
   set(k,v){try{this.a.set(k,JSON.stringify(v));return true}catch(e){return false}},
   raw(k){try{return this.a.get(k)}catch(e){return null}},put(k,s){try{this.a.set(k,s);return true}catch(e){return false}},
   del(k){try{this.a.del(k)}catch(e){}},keys(){try{return this.a.keys()}catch(e){return []}}};
+// ===== Ảnh lưu riêng trong IndexedDB =====
+// Bộ nhớ chính của trình duyệt chỉ khoảng 5 MB nên ảnh (ảnh hàng, ảnh lúc lấy/giao, ảnh đại diện, ảnh khiếu nại) được cất
+// vào IndexedDB (chứa được nhiều hơn hẳn). Trong dữ liệu đơn chỉ còn "mã ảnh": một ảnh GIF trong suốt 1×1 kèm #m=khoá,
+// nên chỗ nào đang vẽ <img src="..."> vẫn chạy; app tự thay bằng ảnh thật ngay khi thẻ ảnh xuất hiện trên trang.
+// Trình duyệt không có IndexedDB (hoặc chạy kiểm thử Node) thì ảnh vẫn lưu thẳng như trước.
+const M_PRE='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7#m=',M_RE=/data:image\/gif;base64,R0lGODlhAQABAIAAAAAAAP\/\/\/yH5BAEAAAAALAAAAAABAAEAAAIBRAA7#m=([a-z0-9]+)/g;
+const mCache=new Map(),idbOk=(()=>{try{return typeof indexedDB!=='undefined'&&!!indexedDB}catch(e){return false}})();let mDb=null;
+const mOpen=()=>mDb||(mDb=new Promise((res,rej)=>{const r=indexedDB.open('nvc-media',1);r.onupgradeneeded=()=>r.result.createObjectStore('m');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+const mTx=(mode,fn)=>mOpen().then(db=>new Promise((res,rej)=>{const t=db.transaction('m',mode),r=fn(t.objectStore('m'));t.oncomplete=()=>res(r&&r.result);t.onerror=t.onabort=()=>rej(t.error)}));
+function mHash(s){let h=0x811c9dc5,g=7;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h=Math.imul(h^c,16777619);g=Math.imul(g+c,31)|0}return (h>>>0).toString(36)+(g>>>0).toString(36)+s.length.toString(36)}
+const isRef=s=>typeof s==='string'&&s.startsWith(M_PRE);
+function mPut(d){const k=mHash(d);if(!mCache.has(k)){mCache.set(k,d);mTx('readwrite',s=>s.put(d,k)).catch(()=>{})}return M_PRE+k}
+// Thay mọi ảnh lớn (data:image… dài) trong dữ liệu bằng mã ảnh; ảnh nhỏ (biểu tượng) giữ nguyên
+function mPack(v){if(!idbOk||v==null||typeof v!=='object')return v;
+  if(Array.isArray(v)){for(let i=0;i<v.length;i++){const x=v[i];if(typeof x==='string'){if(x.length>1500&&x.startsWith('data:image/')&&!isRef(x))v[i]=mPut(x)}else if(x&&typeof x==='object')mPack(x)}return v}
+  for(const k in v){const x=v[k];if(typeof x==='string'){if(x.length>1500&&x.startsWith('data:image/')&&!isRef(x))v[k]=mPut(x)}else if(x&&typeof x==='object')mPack(x)}return v}
+const mLoad=async ref=>{if(!isRef(ref))return ref;const k=ref.slice(M_PRE.length);if(mCache.has(k))return mCache.get(k);
+  const v=idbOk?await mTx('readonly',s=>s.get(k)).catch(()=>null):null;if(v)mCache.set(k,v);return v||null};
+const mKeysIn=s=>[...String(s||'').matchAll(M_RE)].map(m=>m[1]);
+const media={PRE:M_PRE,ok:idbOk,isRef,put:d=>idbOk?mPut(d):d,pack:mPack,load:mLoad,
+  get:ref=>isRef(ref)?mCache.get(ref.slice(M_PRE.length))||null:ref,
+  // Chuỗi (trang in, file tải về): thay mã ảnh bằng ảnh thật đã nạp
+  inline:s=>String(s).replace(M_RE,(m,k)=>mCache.get(k)||m),
+  // Nạp sẵn mọi ảnh vào bộ nhớ tạm (gọi trước khi in hay tải file)
+  ready:()=>mAll(),
+  dump:async keys=>{await mAll();const o={};for(const k of keys||mCache.keys())if(mCache.has(k))o[k]=mCache.get(k);return o},
+  restore:async o=>{if(!idbOk||!o)return 0;let n=0;for(const [k,d] of Object.entries(o))if(typeof d==='string'&&d.startsWith('data:image/')){mCache.set(k,d);n++}
+    await mTx('readwrite',s=>{for(const [k,d] of Object.entries(o))if(typeof d==='string')s.put(d,k)}).catch(()=>{});return n},
+  // Mã ảnh đang được dữ liệu nào đó dùng
+  used:()=>{const S=new Set();for(const k of store.keys())mKeysIn(store.raw(k)).forEach(x=>S.add(x));return S},
+  // Xoá ảnh không còn dữ liệu nào dùng (đơn đã dọn ảnh, khách đã xoá)
+  gc:async()=>{if(!idbOk)return 0;const U=media.used(),all=await mTx('readonly',s=>s.getAllKeys()).catch(()=>[]),del=(all||[]).filter(k=>!U.has(k));
+    if(del.length)await mTx('readwrite',s=>{del.forEach(k=>s.delete(k))}).catch(()=>{});del.forEach(k=>mCache.delete(k));return del.length},
+  stats:async()=>{if(!idbOk)return {n:0,b:0};await mAll();let b=0;for(const v of mCache.values())b+=v.length;return {n:mCache.size,b}},
+  keysIn:mKeysIn};
+async function mAll(){if(!idbOk)return 0;const r=await mTx('readonly',s=>{const a=s.getAllKeys(),b=s.getAll();return {get result(){return [a.result||[],b.result||[]]}}}).catch(()=>[[],[]]);
+  r[0].forEach((k,i)=>mCache.set(k,r[1][i]));return mCache.size}
+// Thẻ ảnh mang mã ảnh: thay bằng ảnh thật (từ bộ nhớ tạm, hoặc đọc IndexedDB)
+function mFix(img){const s=img.getAttribute('src');if(!isRef(s))return;const v=media.get(s);if(v){img.setAttribute('src',v);return}
+  mLoad(s).then(d=>{if(d&&img.getAttribute('src')===s)img.setAttribute('src',d)})}
+if(idbOk&&typeof MutationObserver!=='undefined'&&typeof document!=='undefined'&&document.documentElement){
+  new MutationObserver(R=>{for(const r of R){if(r.type==='attributes'){if(r.target.tagName==='IMG')mFix(r.target);continue}
+    for(const n of r.addedNodes){if(n.nodeType!==1)continue;if(n.tagName==='IMG')mFix(n);else if(n.querySelectorAll)n.querySelectorAll('img[src^="data:image/gif"]').forEach(mFix)}}})
+   .observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['src']});
+  mAll()}
 const load=(k,d)=>store.get(k,d);
-const save=(k,v)=>store.set(k,v);
+// Đơn, khách, yêu cầu hỗ trợ: cất ảnh lớn sang IndexedDB trước khi lưu
+const MEDIA_K=['vc_orders','vc_users','vc_tickets'];
+const save=(k,v)=>store.set(k,MEDIA_K.includes(k)?mPack(v):v);
 const K={orders:'vc_orders',users:'vc_users',sess:'vc_session',promos:'vc_promos',drivers:'vc_drivers',tickets:'vc_tickets',set:'vc_settings',seen:'vc_seen',dev:'vc_dev',dsess:'vc_driver_session'};
 const FEE=0.2; // VC giữ 20% phí giao, tài xế nhận 80% và 100% tiền bo (số MẪU)
 const VERSION='2.1.1';
@@ -128,7 +175,7 @@ const PK={phi:500000,tuKm:PICK_KM,giuPhut:PICK_MIN,mocSao:4.8,mocDanhGia:2,hoaHo
 function setPick(c){if(c&&typeof c==='object')for(const k in PK)if(typeof c[k]==='number'&&isFinite(c[k]))PK[k]=c[k];try{dispatchEvent(new Event('vc-pick'))}catch(e){}}
 const pickCfg=()=>({...PK});
 // Phụ phí ban đêm / ngày lễ (gia-cuoc.json › phuPhi), phí chờ (› phiCho), thưởng tuần cho tài xế (› thuongTuan)
-const EX={phuPhi:{demPhanTram:20,demTu:22,demDen:5,lePhanTram:30,ngayLe:'01-01, 04-30, 05-01, 09-02'},phiCho:{mienPhut:10,moiPhut:5,xeMay:3000,xeKhac:5000},thuongTuan:{moc1:30,thuong1:300000,moc2:50,thuong2:600000},gioVang:{phanTram:10,toiDa:20000,khung:'13-16, 20-22'},gioiThieu:{thuong:30000},chatLuong:{huyNhac:2,huyKhoa:4,khoaGio:24,baoKhach:2},boiThuong:{toiDa:1000000,ngay:7,taiXePhanTram:30,hanXuLy:3,tuDong:7},hoiVien:{gia:99000,giamPhanTram:10,giamToiDa:20000},caTruc:{khung:'6-10, 10-14, 14-18, 18-22',caoDiem:'10-14, 18-22',thuong:40000,soChuyen:2,donMoiTaiXe:3},danhGiaKhach:{thap:3.5,toiThieu:3},giuChan:{ngayVang:30,giamVang:30000,sinhNhat:50000,hanNgay:14},dinhKy:{taoTruocGio:12,phutGiao:60},dieuPhoi:{choPhut:5,sapTrePhut:10,themKmToiDa:4},congNo:{nhacTruocNgay:5},thue:{gtgtPhanTram:3,tncnPhanTram:1.5,nguongNam:100000000,canhBaoPhanTram:80},luuTru:{anhThang:6,chungTuNam:5,ngungThang:24,nhacNgay:30}};
+const EX={phuPhi:{demPhanTram:20,demTu:22,demDen:5,lePhanTram:30,ngayLe:'01-01, 04-30, 05-01, 09-02'},phiCho:{mienPhut:10,moiPhut:5,xeMay:3000,xeKhac:5000},thuongTuan:{moc1:30,thuong1:300000,moc2:50,thuong2:600000},gioVang:{phanTram:10,toiDa:20000,khung:'13-16, 20-22'},gioiThieu:{thuong:30000},chatLuong:{huyNhac:2,huyKhoa:4,khoaGio:24,baoKhach:2},boiThuong:{toiDa:1000000,ngay:7,taiXePhanTram:30,hanXuLy:3,tuDong:7},hoiVien:{gia:99000,giamPhanTram:10,giamToiDa:20000},caTruc:{khung:'6-10, 10-14, 14-18, 18-22',caoDiem:'10-14, 18-22',thuong:40000,soChuyen:2,donMoiTaiXe:3},danhGiaKhach:{thap:3.5,toiThieu:3},giuChan:{ngayVang:30,giamVang:30000,sinhNhat:50000,hanNgay:14},dinhKy:{taoTruocGio:12,phutGiao:60},dieuPhoi:{choPhut:5,sapTrePhut:10,themKmToiDa:4},congNo:{nhacTruocNgay:5},thue:{gtgtPhanTram:3,tncnPhanTram:1.5,nguongNam:100000000,canhBaoPhanTram:80},luuTru:{anhThang:6,chungTuNam:5,ngungThang:24,nhacNgay:30},batThuong:{chamPhanTram:50,huyPhanTram:30,boDon:5,choPhut:10,minDon:3}};
 function setEx(j){if(!j)return;for(const k in EX)if(j[k]&&typeof j[k]==='object')for(const f in EX[k]){const v=j[k][f];if(typeof v===typeof EX[k][f]&&(typeof v!=='number'||isFinite(v)))EX[k][f]=v}try{dispatchEvent(new Event('vc-ex'))}catch(e){}}
 const exCfg=()=>structuredClone(EX);
 try{fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j){setPick(j.chonTaiXe);setEx(j)}}).catch(()=>{})}catch(e){}
@@ -590,7 +637,7 @@ function sysNotify(ti,b,url,force){if(!('Notification' in window)||Notification.
   try{const sw=navigator.serviceWorker;(sw&&sw.getRegistration?sw.getRegistration():Promise.resolve(null)).then(r=>r?r.showNotification(ti,o):plain()).catch(plain)}catch(e){plain()}return true}
 
 // Mở trang in (nhãn, bảng kê) trong tab mới
-function openHtml(h){const w=open(URL.createObjectURL(new Blob([h],{type:'text/html'})),'_blank');if(!w)toast('Trình duyệt chặn cửa sổ mới. Cho phép cửa sổ bật lên để mở trang in.');return w}
+function openHtml(h){const w=open(URL.createObjectURL(new Blob([media.inline(h)],{type:'text/html'})),'_blank');if(!w)toast('Trình duyệt chặn cửa sổ mới. Cho phép cửa sổ bật lên để mở trang in.');return w}
 // Tải thêm một file js khi cần (một lần): trang in, từ điển tiếng Anh cho trang in
 const NEED={};
 const need=s=>NEED[s]||(NEED[s]=new Promise((ok,no)=>{const e=document.createElement('script');e.src=s;e.onload=()=>ok();e.onerror=()=>{delete NEED[s];e.remove();no(new Error(s))};document.head.appendChild(e)}));
@@ -598,7 +645,7 @@ const need=s=>NEED[s]||(NEED[s]=new Promise((ok,no)=>{const e=document.createEle
 // fn: 'labelHtml' | 'bizPrint' | 'drvMonthHtml'
 function printDoc(fn,...a){const w=open('','_blank');if(!w){toast('Trình duyệt chặn cửa sổ mới. Cho phép cửa sổ bật lên để mở trang in.');return Promise.resolve(null)}
   const en=enOn()&&!!window.VCEN;try{w.document.title='NVC';w.document.body.innerHTML='<p style="font:16px system-ui,sans-serif;padding:24px">'+(en?'Preparing the print page…':'Đang chuẩn bị trang in…')+'</p>'}catch(e){}
-  return Promise.all([need('vc-print.js'),en?need('en-p.js'):0]).then(()=>{let h=window.VC[fn](...a);if(en)h=h.replace('<html lang="vi">','<html lang="en">');
+  return Promise.all([need('vc-print.js'),en?need('en-p.js'):0,media.ready()]).then(()=>{let h=media.inline(window.VC[fn](...a));if(en)h=h.replace('<html lang="vi">','<html lang="en">');
     w.location.replace(URL.createObjectURL(new Blob([h],{type:'text/html'})));if(en)enDoc(w);return w}).catch(()=>{try{w.close()}catch(e){}toast('Không tải được trang in. Kiểm tra mạng rồi thử lại.');return null})}
 function enDoc(w,n){n=n||0;try{const D=w.document;if(w.location.protocol==='blob:'&&D.readyState==='complete'&&D.body){VCEN.tr(D.body);const t=VCEN.t(D.title);if(t)D.title=t;D.body.dataset.en='1';return}}catch(e){}if(n<200)setTimeout(()=>enDoc(w,n+1),50)}
 // Bản đồ chọn điểm (VC.mapPick) nằm ở vc-map.js, chỉ tải khi khách mở "Chọn điểm trên bản đồ"
@@ -632,6 +679,23 @@ function sayStages(list){const ch=[];for(const o of list){const l=label(o),p=SAY
 function normPh(s){let d=String(s||'').replace(/\D/g,'');if(d.startsWith('84')&&d.length===11)d='0'+d.slice(2);return d}
 const validPh=s=>/^0[35789]\d{8}$/.test(normPh(s));
 const showPh=s=>normPh(s).replace(/^(\d{4})(\d{3})(\d{3})$/,'$1 $2 $3');
+// Tách tên, số điện thoại, địa chỉ người nhận từ một đoạn tin nhắn dán vào (Zalo, Messenger, SMS).
+// Ví dụ "Chị Lan 0912 345 678 25 Nguyễn Trãi Q5" → {n:'Chị Lan', p:'0912345678', a:'25 Nguyễn Trãi, Quận 5'}. Thiếu phần nào thì để trống.
+const ADDR_W=/\b(đường|phường|quận|huyện|thị xã|xã|tỉnh|thành phố|tp\.?|hẻm|ngõ|ngách|kiệt|tổ|khu phố|kp\.?|ấp|thôn|chung cư|tòa|toà|lô|block|hcm|hà nội|đà nẵng|cần thơ|hải phòng|q\.?\s?\d{1,2}|p\.?\s?\d{1,2})\b/i;
+function parseRcv(t){t=String(t||'').replace(/\r/g,'').replace(/[“”"]/g,'').trim();
+  let p='';const pm=t.match(/(?:\+?84|\b0)(?:[\s.\-]?\d){9}\b/);if(pm&&validPh(pm[0])){p=normPh(pm[0]);t=t.replace(pm[0],'\n')}
+  t=t.replace(/(?:^|\s)(?:sđt|sdt|số điện thoại|điện thoại|đt|dt|tel|phone)\s*[:：.\-]?/gi,'\n')
+    .replace(/(?:^|\s)(?:họ và tên|họ tên|tên người nhận|người nhận|giao cho|gửi cho|tên|nhận)\s*[:：\-]/gi,'\n').replace(/(?:^|\s)(?:địa chỉ|đ\/c|đc|dc|add)\s*[:：\-]/gi,'\n#');
+  const segs=t.split(/\n| - | – |\||;/).map(x=>x.trim().replace(/^[,.:\-\s]+|[,.:\-\s]+$/g,'')).filter(Boolean);
+  const isA=x=>x.startsWith('#')||/^(số\s*)?\d+[\w\/\-]*\s+\S/i.test(x)||ADDR_W.test(x);
+  let n='',a='';
+  if(segs.length===1){const s=segs[0],m=s.match(/(?:^|\s)((?:số\s*)?\d+[\w\/\-]*\s+\S.*)$/i);if(m&&m.index>0){n=s.slice(0,m.index).trim();a=m[1]}else if(isA(s))a=s;else n=s}
+  else{const ai=segs.findIndex(isA);a=ai>=0?segs[ai]:'';const ni=segs.findIndex((x,i)=>i!==ai&&!/\d/.test(x)&&x.split(/\s+/).length<=6);n=ni>=0?segs[ni]:'';
+    if(!a){const rest=segs.filter((x,i)=>i!==ni).sort((x,y)=>y.length-x.length);a=rest[0]||''}}
+  a=a.replace(/^#\s*/,'').replace(/\bQ\.?\s?(\d{1,2})\b/gi,'Quận $1').replace(/\bP\.?\s?(\d{1,2})\b/g,'Phường $1').replace(/\bP\.\s?(?=\p{Lu})/gu,'Phường ')
+    .replace(/\s*,?\s+(Phường|Quận|Huyện|Thị xã|TP\.?|Thành phố|Tỉnh)\b/g,', $1').replace(/\s*,\s*/g,', ').replace(/\s{2,}/g,' ').replace(/^,\s*|,\s*$/g,'').trim();
+  n=n.replace(/^(gửi|giao|nhận)(\s+cho)?\s+/i,'').replace(/\s{2,}/g,' ').trim().slice(0,60);
+  return {n,p,a}}
 
 // Thu nhỏ ảnh trước khi lưu
 function shrink(file,max=480){return new Promise(res=>{const img=new Image(),u=URL.createObjectURL(file);
@@ -673,6 +737,6 @@ function devName(){const u=navigator.userAgent;
   const br=/Edg\//.test(u)?'Edge':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'Trình duyệt';
   return os+' · '+br}
 
-return {store,say,sayStages,SH_DAYS,shBlocks,shPeak,dKey,shT,shTrips,shState,shBonus,shReg,doneT,round1,CR_TAGS,custScore,custRate,custRateOpen,AUD,audit,auditLog,tour,trap,RET_CODES,retainSweep,retainStats,hav,geoOk,seqOf,stopDone,routeKm,routeOpt,setSeq,stopEta,routeLink,enOn,loadEn,pathKm,newId,bizDueAt,bizDue,bizLock,bizRemind,LOT_ST,lotSt,lotStats,lotCsv,RECUR_F,DOW_VI,recurTxt,recurNext,recurTpl,recurSweep,recurUpcoming,qrOrderId,need,printDoc,workDays,claimAge,claimLate,claimSweep,mapSvg,along,livePos,orderMap,claimAsk,claimAdd,claimExplain,claimCanAppeal,claimAppeal,claimStats,CLAIM_OPEN,quietNow,sysNotify,openHtml,drvLog,qLocked,qScore,blkOf,repCust,repN,claimCap,claimOpen,claimDone,memOn,memDisc,memBuy,memSweep,offRanges,offOf,offDisc,refSweep,DOCS,DOC_WARN,docState,docBlocked,docTxt,docReq,docOk,sosAdd,sosDone,rideNeed,rideLate,bizOf,mKey,bizOrders,bizMonths,bizCsv,STORE_MAX,ARCH,storeUse,archive,archiveOld,EX,setEx,exCfg,holidays,surOf,waitFee,waitClose,waitRate,bonusFor,bonusNext,pickCancel,pkKeepShare,areasOf,areaHit,weekOf,pickRfd,tripsWith,pickDiscFor,pickHoldMin,drvReviews,pickRefund,pickClash,setPick,pickCfg,pickRv,pickHiTxt,pickCut,pickPaid,pickShare,repeatN,PICK_WHY,pickAgain,PICK_FEE0,PICK_LINE,pickMiss,pickSweep,get PICK_KM(){return PK.tuKm},get PICK_MIN(){return PK.giuPhut},PICK_SORT,drvProfile,pickList,wantLeft,canSee,RSTEPS,isRide,RIDE_VEH,VEHN,canTake,LATE_MIN,LATE_GIFT,doneAt,etaNote,etaBig,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
+return {store,media,parseRcv,say,sayStages,SH_DAYS,shBlocks,shPeak,dKey,shT,shTrips,shState,shBonus,shReg,doneT,round1,CR_TAGS,custScore,custRate,custRateOpen,AUD,audit,auditLog,tour,trap,RET_CODES,retainSweep,retainStats,hav,geoOk,seqOf,stopDone,routeKm,routeOpt,setSeq,stopEta,routeLink,enOn,loadEn,pathKm,newId,bizDueAt,bizDue,bizLock,bizRemind,LOT_ST,lotSt,lotStats,lotCsv,RECUR_F,DOW_VI,recurTxt,recurNext,recurTpl,recurSweep,recurUpcoming,qrOrderId,need,printDoc,workDays,claimAge,claimLate,claimSweep,mapSvg,along,livePos,orderMap,claimAsk,claimAdd,claimExplain,claimCanAppeal,claimAppeal,claimStats,CLAIM_OPEN,quietNow,sysNotify,openHtml,drvLog,qLocked,qScore,blkOf,repCust,repN,claimCap,claimOpen,claimDone,memOn,memDisc,memBuy,memSweep,offRanges,offOf,offDisc,refSweep,DOCS,DOC_WARN,docState,docBlocked,docTxt,docReq,docOk,sosAdd,sosDone,rideNeed,rideLate,bizOf,mKey,bizOrders,bizMonths,bizCsv,STORE_MAX,ARCH,storeUse,archive,archiveOld,EX,setEx,exCfg,holidays,surOf,waitFee,waitClose,waitRate,bonusFor,bonusNext,pickCancel,pkKeepShare,areasOf,areaHit,weekOf,pickRfd,tripsWith,pickDiscFor,pickHoldMin,drvReviews,pickRefund,pickClash,setPick,pickCfg,pickRv,pickHiTxt,pickCut,pickPaid,pickShare,repeatN,PICK_WHY,pickAgain,PICK_FEE0,PICK_LINE,pickMiss,pickSweep,get PICK_KM(){return PK.tuKm},get PICK_MIN(){return PK.giuPhut},PICK_SORT,drvProfile,pickList,wantLeft,canSee,RSTEPS,isRide,RIDE_VEH,VEHN,canTake,LATE_MIN,LATE_GIFT,doneAt,etaNote,etaBig,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
   drivers,saveDrivers,drvStats,earn,retFeeOf,delivered,codBack,CASH_PAY,isCash,money,drvDone,ledger,addSettle,setSettle,CTY0,qrPay,promos,savePromos,findPromo,promoDisc,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
 })();

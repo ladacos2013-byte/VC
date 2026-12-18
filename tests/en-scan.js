@@ -44,6 +44,7 @@ const SCREENS=[
   ['Tạm dừng định kỳ',async p=>{await p.click('[data-rcp]')}],
   ['Đặt định kỳ',async p=>{await p.evaluate(()=>track('VC500002','vOrders'));await p.click('[data-act="recur"]')}],
   ['Huỷ đơn',async p=>{await p.evaluate(()=>track('VC500004','vOrders'));await p.click('[data-act="cancel"]')}],
+  ['Dán người nhận',async p=>{await p.evaluate(()=>show('vHome'));await p.evaluate(()=>document.querySelector('[data-paste="0"]').click());await p.waitForSelector('#pasteT');await p.fill('#pasteT','Lan 0912 345 678 25 Le Loi Street')}],
   ['Đóng hộp',async p=>{await p.evaluate(()=>closeSheet())}],
   ['Đăng nhập',async p=>{await p.evaluate(()=>{localStorage.removeItem(VC.K.sess);show('vMe')})}],
   ['Đăng nhập: số điện thoại',async p=>{await p.evaluate(()=>auth())}],
