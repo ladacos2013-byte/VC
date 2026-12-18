@@ -39,6 +39,7 @@ async function scanDA(b,U,shot){const out={},add=(scr,L)=>L.forEach(x=>{(out[x]=
  await p.click('[data-how]').catch(()=>{});await sc('how');await cs();
  await p.click('[data-pay]').catch(()=>{});await sc('pay');await cs();
  await p.click('#bell').catch(()=>{});await sc('inbox');await cs();
+ await p.click('[data-t="run"]');if(await p.locator('#driveB').count()){await p.click('#driveB');await sc('drive');await p.keyboard.press('Escape')}
  await p.click('[data-t="run"]');await p.click('[data-chat]').catch(()=>{});await sc('chat');await cs();
  await p.click('[data-t="run"]');await p.click('[data-drop]').catch(()=>{});await sc('drop');await cs();
  await p.click('[data-t="new"]');await p.click('[data-skip]').catch(()=>{});await sc('skip');await cs();

@@ -8,7 +8,7 @@ const AXE=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');
 const U=process.env.VC_URL||'http://localhost:8765/';
 const ROOT=path.join(__dirname,'..');
 // Ngân sách: kích thước file (KB) và thời gian tải trên máy chạy kiểm thử (ms)
-const BUDGET={kb:{'index.html':300,'driver.html':160,'admin.html':220,'track.html':40,'vc-core.js':90,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'vc-ops.js':30,'vc-pwa.js':8,'en.js':40,'en-c.js':35,'en-d.js':40,'en-a.js':70,'en-p.js':10},domMs:2500,loadMs:4000};
+const BUDGET={kb:{'index.html':300,'driver.html':160,'admin.html':220,'track.html':40,'vc-core.js':96,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'vc-ops.js':34,'vc-pwa.js':8,'en.js':40,'en-c.js':35,'en-d.js':40,'en-a.js':70,'en-p.js':10},domMs:2500,loadMs:4000,bigTabMs:2500,bigLoadMs:4000};
 let pass=0,fail=0;const warn=[];
 const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;console.log('  ✗ '+msg+(extra!==undefined?' → '+JSON.stringify(extra):''))}};
 
@@ -71,6 +71,25 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
    await a.fill('#pw','matkhau1');await a.fill('#pw2','matkhau1');await a.fill('#ra','abc');await a.fill('#rpin','123456');await a.fill('#rph','0912345678');await a.fill('#rem','a@b.vn');await a.click('#pgo');await a.waitForSelector('#tabs:not(.hide)');
    await a.click('[data-tab="rep"]');await a.waitForTimeout(400);await a.fill('#qs','Minh');await a.waitForSelector('#qsL:not(.hide)');await axe(a,'quản trị: báo cáo thuế và tìm nhanh, chế độ tối');
    await c2.close()}
+  // Dữ liệu lớn: 5.000 đơn, 1.000 khách. Trang quản trị chuyển tab, app khách và app tài xế mở vẫn nhanh
+  console.log('3. Dữ liệu lớn (5.000 đơn, 1.000 khách)');
+  {const c3=await b.newContext({viewport:{width:1280,height:900}});await c3.addInitScript(()=>{try{for(const k of ['vc_tour_c','vc_tour_d'])localStorage.setItem(k,'1')}catch(e){}});
+   const a=await c3.newPage();a.on('pageerror',e=>ERR.push('big admin: '+e.message));await a.goto(U+'admin.html');await a.waitForSelector('#pw');
+   await a.evaluate(()=>{const now=Date.now(),Us={},O=[],A=['Quận 1','Quận 3','Quận 5','Quận 7','Bình Thạnh','Thủ Đức','Gò Vấp','Tân Bình'];
+     for(let i=0;i<1000;i++){const ph='09'+String(10000000+i).padStart(8,'0');Us[ph]={ph,n:'Khách '+i,t:now-400*864e5+i*3e5,ref:'VC'+(100000+i),saved:[],pays:{wallet:0,links:[],cards:[],def:'Tiền mặt',tx:[]},vouchers:[],inbox:[],chat:[]}}
+     const ps=Object.keys(Us);for(let i=0;i<5000;i++){const t=now-i*1.7e6,cx=i%13===0,a=A[i%8],b=A[(i*3)%8],D='D'+(1+i%10);
+       O.push({id:'VC'+(700000+i),t,uid:ps[i%1000],sn:'Khách '+(i%1000),sp:ps[i%1000],from:`${i} Lê Lợi, ${a}`,to:`${i} Trần Phú, ${b}`,drops:[`${i} Trần Phú, ${b}`],rcv:[{n:'Người nhận',p:'0912345678'}],what:'Tài liệu',vid:'bike',veh:'Xe máy',km:5,
+         total:30000+i%7*5000,sub:30000,lines:[['Cước',30000]],pay:'Tiền mặt',s:cx?0:4,cancel:cx?{t,why:'Đổi ý',by:'Khách'}:undefined,ts:cx?[t]:[t,t+3e5,t+9e5,t+1.2e6,t+2.4e6],
+         dId:cx?undefined:D,drv:cx?undefined:['Tài xế','59-X1','0901000001',D],rate:!cx&&i%3===0?{star:5,tags:[],tip:0,msg:''}:undefined})}
+     localStorage.vc_users=JSON.stringify(Us);localStorage.vc_orders=JSON.stringify(O)});
+   await a.reload();await a.waitForSelector('#pw');await a.fill('#pw','matkhau1');await a.fill('#pw2','matkhau1');await a.fill('#ra','abc');await a.fill('#rpin','123456');await a.fill('#rph','0912345678');await a.fill('#rem','a@b.vn');
+   await a.click('#pgo');await a.waitForSelector('#tabs:not(.hide)');
+   for(const tb of ['ord','cus','drv','rep','bak','dash']){const ms=await a.evaluate(async tb=>{const t0=performance.now();document.querySelector(`[data-tab="${tb}"]`).click();await new Promise(r=>requestAnimationFrame(()=>setTimeout(r)));return Math.round(performance.now()-t0)},tb);
+     ok(ms<=BUDGET.bigTabMs,`quản trị, tab ${tb}: vẽ xong sau ${ms} ms (ngân sách ${BUDGET.bigTabMs} ms)`)}
+   ok(await a.evaluate(()=>document.querySelectorAll('#pOrd tbody tr').length<=60),'tab Đơn hàng chỉ vẽ 50 đơn đầu (không vẽ cả 5.000 đơn)');
+   for(const [f,sel] of [['index.html','#go'],['driver.html','#ph']]){const p=await c3.newPage();p.on('pageerror',e=>ERR.push('big '+f+': '+e.message));const t0=Date.now();await p.goto(U+f);await p.waitForSelector(sel);const ms=Date.now()-t0;
+     ok(ms<=BUDGET.bigLoadMs,`${f} mở với dữ liệu lớn sau ${ms} ms (ngân sách ${BUDGET.bigLoadMs} ms)`);await p.close()}
+   await c3.close()}
   await b.close();
   ok(!ERR.length,'không có lỗi JavaScript',ERR);
   if(warn.length){console.log('\nLỗi nhẹ (chưa làm thất bại, nên sửa dần):');warn.forEach(w=>console.log('  • '+w))}

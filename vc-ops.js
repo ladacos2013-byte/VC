@@ -73,7 +73,7 @@ function drvMonth(id,k,list){const L=list||orders(),[a,b]=monthRange(k),mine=L.f
   for(let w=weekOf(a);w<b;w+=7*864e5)if(w>=a)r.bonus+=bonusFor(mine.filter(o=>doneT(o)>=w&&doneT(o)<w+7*864e5).length);
   L.filter(o=>o.cancel&&o.pkKeep&&o.dId===id&&o.cancel.t>=a&&o.cancel.t<b).forEach(o=>r.keep+=pkKeepShare(o));
   r.inc=r.fee+r.tip+r.cod-r.claim+r.bonus+r.shift+r.keep;r.km=round1(r.km);r.orders=D;return r}
-function drvTax(id,k,list){const T=EX.thue,y=k.slice(0,4),M=[];for(let m=1;m<=+k.slice(5);m++)M.push(drvMonth(id,y+'-'+String(m).padStart(2,'0'),list));
+function drvTax(id,k,list){list=list||orders();const T=EX.thue,y=k.slice(0,4),M=[];for(let m=1;m<=+k.slice(5);m++)M.push(drvMonth(id,y+'-'+String(m).padStart(2,'0'),list));
   const cur=M[M.length-1],ytd=M.reduce((s,x)=>s+x.inc,0),over=T.nguongNam>=0&&ytd>T.nguongNam,base=!over?0:ytd-cur.inc>T.nguongNam?cur.inc:ytd,g=Math.round(base*T.gtgtPhanTram/100),p=Math.round(base*T.tncnPhanTram/100);
   return {ytd,lim:T.nguongNam,over,base:Math.max(0,base),gtgt:Math.max(0,g),tncn:Math.max(0,p),due:Math.max(0,g+p),pg:T.gtgtPhanTram,pp:T.tncnPhanTram}}
 const MONTH_ROWS=r=>[['Số chuyến',`${r.trips} chuyến · ${String(r.km).replace('.',',')} km`],['Cước (sau hoa hồng NVC)',fmt(r.fee)],['Tiền bo',fmt(r.tip)],['Phí thu hộ',fmt(r.cod)],['Thưởng tuần',fmt(r.bonus)],['Thưởng ca trực',fmt(r.shift)],['Bù khách huỷ',fmt(r.keep)],['Trừ bồi thường hàng',r.claim?'−'+fmt(r.claim):fmt(0)]];
@@ -82,11 +82,11 @@ function periodMonths(p,now){p=String(p);const cur=monthKey(now||Date.now()),y=p
   return L.map(m=>typeof m==='string'?m:y+'-'+String(m).padStart(2,'0')).filter(k=>k<=cur)}
 const periodName=p=>{p=String(p);const q=p.match(/^(\d{4})-Q([1-4])$/);return q?`Quý ${q[2]}/${q[1]}`:/^\d{4}$/.test(p)?'Năm '+p:'Tháng '+p.slice(5)+'/'+p.slice(0,4)};
 // Cộng thu nhập và thuế tạm tính của tài xế trong một kỳ (tháng, quý, năm)
-function drvPeriod(id,p,list){const S={p,trips:0,km:0,fee:0,tip:0,cod:0,bonus:0,shift:0,keep:0,claim:0,inc:0,gtgt:0,tncn:0,due:0,ytd:0,over:false};
+function drvPeriod(id,p,list){list=list||orders();const S={p,trips:0,km:0,fee:0,tip:0,cod:0,bonus:0,shift:0,keep:0,claim:0,inc:0,gtgt:0,tncn:0,due:0,ytd:0,over:false};
   for(const k of periodMonths(p)){const r=drvMonth(id,k,list),x=drvTax(id,k,list);for(const f of ['trips','km','fee','tip','cod','bonus','shift','keep','claim','inc'])S[f]+=r[f];S.gtgt+=x.gtgt;S.tncn+=x.tncn;S.due+=x.due;S.ytd=x.ytd;S.over=x.over}
   S.km=round1(S.km);return S}
 // Sắp vượt ngưỡng chịu thuế năm (từ canhBaoPhanTram% ngưỡng trở lên mà chưa vượt)
-function taxNear(id,k,list){const T=EX.thue,x=drvTax(id,k||monthKey(Date.now()),list),pc=T.nguongNam>0?Math.round(x.ytd/T.nguongNam*100):0;return {...x,pc,near:!x.over&&T.nguongNam>0&&pc>=T.canhBaoPhanTram}}
+function taxNear(id,k,list){list=list||orders();const T=EX.thue,x=drvTax(id,k||monthKey(Date.now()),list),pc=T.nguongNam>0?Math.round(x.ytd/T.nguongNam*100):0;return {...x,pc,near:!x.over&&T.nguongNam>0&&pc>=T.canhBaoPhanTram}}
 // Mã số thuế cá nhân: 10 số, hoặc 12 số (số định danh cá nhân)
 const mstOk=s=>/^(\d{10}|\d{12})$/.test(String(s||'').replace(/[\s.-]/g,''));
 function taxCsv(p,list){return '\ufeff'+[['Kỳ','Mã tài xế','Tài xế','Mã số thuế','Số chuyến','Km','Cước (sau hoa hồng)','Tiền bo','Phí thu hộ','Thưởng tuần','Thưởng ca trực','Bù khách huỷ','Trừ bồi thường','Tổng thu nhập','Thu nhập năm đến nay','Thuế GTGT tạm tính','Thuế TNCN tạm tính','Tổng thuế tạm tính']]
@@ -178,6 +178,29 @@ function opsStats(O,U,D,now,days){now=now||Date.now();days=days||30;const from=n
       d=W.filter(o=>o.ts&&o.ts[4]&&stage(o)===4&&!o.cancel).map(o=>o.ts[4]-t0Of(o));
     return {k:a,n:W.length,done:W.filter(o=>stage(o)===4).length,cx:W.filter(o=>o.cancel).length,delMed:d.length?mins(med(d)):null}});
   return {from,now,days,drv,all,byArea,bySlot,ret,cohorts,weeks}}
+// ===== Cảnh báo bất thường (gia-cuoc.json › batThuong): so 24 giờ qua với 28 ngày trước đó =====
+// Mỗi cảnh báo: {k: khoá để không báo trùng trong ngày, lv: 'warn' | 'bad', t: tiêu đề, b: chi tiết, go: tab/bộ lọc để mở}
+function anomalies(O,D,now,C){now=now||Date.now();O=O||orders();D=D||drivers();C={...EX.batThuong,...(C||{})};
+  const a=now-864e5,b0=a-28*864e5,out=[],R=O.filter(o=>o.t>=a&&o.t<=now),B=O.filter(o=>o.t>=b0&&o.t<a);
+  // Khu vực giao chậm: số giữa thời gian giao xong
+  const del=L=>{const G={};L.forEach(o=>{if(o.cancel||!o.ts||!o.ts[4]||stage(o)!==4)return;const k=areaOf(o.from);(G[k]=G[k]||[]).push(o.ts[4]-t0Of(o))});return G};
+  const GR=del(R),GB=del(B);
+  for(const [k,l] of Object.entries(GR)){const bl=GB[k]||[];if(l.length<C.minDon||bl.length<C.minDon)continue;const m=med(l),mb=med(bl);
+    if(mb>0&&m>mb*(1+C.chamPhanTram/100)){const p=Math.round((m/mb-1)*100);out.push({k:'cham:'+k,lv:p>=C.chamPhanTram*2?'bad':'warn',t:`${k} giao chậm hơn thường lệ ${p}%`,b:`24 giờ qua: ${mins(m)} phút (${l.length} đơn), trước đó: ${mins(mb)} phút.`,go:'rep'})}}
+  // Huỷ đơn tăng vọt
+  const rate=L=>L.length?L.filter(o=>o.cancel).length/L.length*100:0,rr=rate(R),rb=rate(B);
+  if(R.length>=5&&rr>=C.huyPhanTram&&(!B.length||rr>=rb*2))out.push({k:'huy',lv:'bad',t:`Đơn huỷ tăng: ${Math.round(rr)}% trong 24 giờ`,b:`${R.filter(o=>o.cancel).length}/${R.length} đơn bị huỷ, bình thường ${Math.round(rb)}%.`,go:'cx'});
+  // Tài xế bỏ qua / trả đơn nhiều
+  D.forEach(d=>{const n=(d.miss||[]).filter(x=>x.t>=a).length+(d.drops||[]).filter(x=>x.t>=a).length;
+    if(n>=C.boDon)out.push({k:'bo:'+d.id,lv:'warn',t:`${d.n} bỏ qua hoặc trả ${n} đơn trong 24 giờ`,b:'Xem tỉ lệ nhận đơn ở báo cáo vận hành, hỏi tài xế có gặp khó khăn gì không.',go:'rep'})});
+  // Đơn chờ tài xế quá lâu
+  const W=O.filter(o=>o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0&&now-t0Of(o)>C.choPhut*6e4);
+  if(W.length){const m=Math.max(...W.map(o=>now-t0Of(o)));out.push({k:'cho',lv:W.length>=3?'bad':'warn',t:`${W.length} đơn chờ tài xế quá ${C.choPhut} phút`,b:`Đơn chờ lâu nhất: ${Math.round(m/6e4)} phút. Mở để giao tay cho tài xế.`,go:'wait'})}
+  return out}
+// Tóm tắt một ngày (mặc định: hôm qua) cho thông báo buổi sáng
+function daySummary(O,now){now=now||Date.now();O=O||orders();const d=new Date(now);d.setHours(0,0,0,0);const b=d.getTime(),a=b-864e5,L=O.filter(o=>o.t>=a&&o.t<b);
+  const done=L.filter(o=>stage(o)===4&&!o.cancel),cx=L.filter(o=>o.cancel).length,dl=done.filter(o=>o.ts&&o.ts[4]).map(o=>o.ts[4]-t0Of(o)),m=dl.length?mins(med(dl)):null;
+  return {k:a,n:L.length,done:done.length,cx,delMed:m,txt:L.length?`Hôm qua: ${L.length} đơn, ${done.length} xong, ${cx} huỷ${m!=null?`, giao giữa ${String(m).replace('.',',')} phút`:''}.`:'Hôm qua không có đơn nào.'}}
 const pctTxt=v=>v==null?'–':String(v).replace('.',',')+'%',minTxt=v=>v==null?'–':String(v).replace('.',',')+' phút';
 function opsCsv(R){const L=[['Báo cáo vận hành NVC',`${R.days} ngày đến ${when(R.now)}`],[],
   ['Tài xế','Mã','Lượt mời','Nhận','Bỏ qua','Trả đơn','Xong','Bị huỷ','Tỉ lệ nhận','Tỉ lệ trả đơn'],...R.drv.map(r=>[r.n,r.id,r.offers,r.acc,r.miss,r.drops,r.done,r.cx,pctTxt(r.accRate),pctTxt(r.dropRate)]),[],
@@ -199,7 +222,7 @@ function dbCheck(j){if(!j||j.schema!=='nvc-db'||!j.tables||typeof j.tables!=='ob
   if(!(j.tables.orders||[]).every(o=>typeof o.t==='number'))return 'Bảng orders: có đơn thiếu thời gian đặt (t).';return ''}
 // Đổi file dạng bảng về các khoá lưu trên máy (cùng dạng bản sao lưu) để dùng chung bước khôi phục
 function dbToData(j){const out={};for(const [n,[k]] of Object.entries(DB_T)){const a=j.tables[n];if(a==null)continue;out[k]=JSON.stringify(n==='users'?Object.fromEntries(a.map(u=>[u.ph,u])):a)}return out}
-Object.assign(VC,{opsStats,opsCsv,dbExport,dbCheck,dbToData,demand,blockDemand,coverage,drvPos,freeNear,dispatchBoard,assignDrv,drvActive,drvStops,stopsLink,alongOffers,auditCsv,weekTxt,weekStmt,stmtCsv,
+Object.assign(VC,{opsStats,opsCsv,anomalies,daySummary,dbExport,dbCheck,dbToData,demand,blockDemand,coverage,drvPos,freeNear,dispatchBoard,assignDrv,drvActive,drvStops,stopsLink,alongOffers,auditCsv,weekTxt,weekStmt,stmtCsv,
   monthKey,monthRange,monthPrev,drvMonth,drvTax,MONTH_ROWS,periodMonths,periodName,drvPeriod,taxNear,mstOk,taxCsv,
   areaOf,maskPh,userExport,userDelBlock,userDelete,drvExport,drvDelBlock,drvDelete,retPlan,retSweep,lastUse});
 })();

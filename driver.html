@@ -53,6 +53,7 @@ input:focus{border-color:var(--blue);outline:none}
 .pill.warn{background:light-dark(#fff1e0,#3d2a12);color:light-dark(#a14d00,#ffb870)}.pill.bad{background:light-dark(#fde8e6,#45201c);color:var(--bad)}
 .err{color:var(--bad);font-size:14px;margin-top:6px}.err:empty{display:none}
 .note{background:var(--brand2);border-radius:12px;padding:10px 12px;font-size:15px;margin-top:10px}
+.rnote{margin-top:6px;padding:6px 8px;border-radius:8px;background:light-dark(#fff4d6,#3a2c05);color:light-dark(#5c3d00,#ffe3a3);font-weight:600}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.g3 .btn2{font-size:14px;padding:0 6px;white-space:nowrap}
 .sw{appearance:none;-webkit-appearance:none;width:50px;height:30px;border-radius:99px;background:rgb(255 255 255/.3);position:relative;border:0;cursor:pointer;flex:none}
@@ -172,6 +173,16 @@ details.how summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;
 .inbox:not(.new){border-left-color:var(--line)}.inbox:not(.new) b{font-weight:600}
 .inbox.new{background:var(--brand2)}.inbox.new b{font-weight:800}
 .inbox .nw{display:inline-block;font-size:11px;font-weight:800;color:#fff;background:#e5341b;border-radius:99px;padding:1px 7px;margin-left:6px;vertical-align:2px}
+ /* Chế độ lái xe */
+#drive{position:fixed;inset:0;z-index:80;background:light-dark(#fff,#0b1024);color:inherit;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom));overflow:auto}
+#drive.hide{display:none}.dvtop{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:18px}
+#dvBody{flex:1;display:flex;flex-direction:column;gap:10px;padding:12px 0}.dvh{font-size:30px;line-height:1.15;margin:4px 0 0;outline:none}.dva{font-size:24px;font-weight:700;line-height:1.3;margin:0}
+.dvs{font-size:17px;margin:0;color:var(--mute)}.dvn{font-size:19px;font-weight:700;margin:0;padding:8px 10px;border-radius:10px;background:light-dark(#fff4d6,#3a2c05);color:light-dark(#5c3d00,#ffe3a3)}
+.dvc{font-size:21px;font-weight:800;margin:0;color:light-dark(#0b6b2e,#7be3a1)}.dvg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dvb{min-height:72px;border:0;border-radius:16px;font:800 22px system-ui,sans-serif;background:var(--blue,#0078d4);color:#fff;cursor:pointer;width:100%}
+.dvb2{min-height:56px;display:flex;align-items:center;justify-content:center;border:2px solid currentColor;border-radius:14px;padding:0 14px;font:700 18px system-ui,sans-serif;background:transparent;color:inherit;text-decoration:none;cursor:pointer}
+.dvin{min-height:64px;font-size:32px;letter-spacing:10px;text-align:center;border-radius:14px}.dvfoot{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.dvb:focus-visible,.dvb2:focus-visible{outline:4px solid #ffd24d;outline-offset:2px}
 </style>
 <link rel="manifest" href="manifest-driver.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png">
 </head>
@@ -294,7 +305,7 @@ function app(){
        ${sim?'<div class="note">App khách đang bật <b>Tài xế mô phỏng</b> nên đơn tự chạy, không về đây. Tắt ở app khách: Tài khoản › Cài đặt › Chạy thử.</div>':''}</div>`);
   }
   if(tab==='run'){
-    m.innerHTML=crCards(mine)+`<button class="btn2" id="scanBtn" style="width:100%;margin:0 0 12px">📷 Quét mã QR trên gói hàng</button>`+stopsCard(d,all)+alongCard(d,all)+(act.length?act.map(trip).join(''):`<div class="card" style="text-align:center"><h2>Không có chuyến nào</h2><p class="mute">Nhận đơn ở tab Đơn mới.</p></div>`);
+    m.innerHTML=crCards(mine)+(act.length?`<button class="btn1" id="driveB" style="width:100%;margin:0 0 10px">🚗 Chế độ lái xe: nút to, đọc to điểm đến</button>`:'')+`<button class="btn2" id="scanBtn" style="width:100%;margin:0 0 12px">📷 Quét mã QR trên gói hàng</button>`+stopsCard(d,all)+alongCard(d,all)+(act.length?act.map(trip).join(''):`<div class="card" style="text-align:center"><h2>Không có chuyến nào</h2><p class="mute">Nhận đơn ở tab Đơn mới.</p></div>`);
   }
   if(tab==='earn')m.innerHTML=crCards(mine)+claimCard(d,all)+goalCard(d)+moneyTab(d)+monthCard(d,all);
   if(tab==='me'){
@@ -674,7 +685,7 @@ function alongCard(d,all){if(!d.on||VC.docBlocked(d)||VC.qLocked(d))return '';co
 // Nhiều điểm giao: gợi ý thứ tự ngắn nhất, tài xế tự đổi thứ tự, chỉ đường cả tuyến. Khách thấy thứ tự và giờ dự kiến mới.
 function routeBox(o){const seq=VC.seqOf(o),op=VC.routeOpt(o),L=VC.routeLink(o),n1=v=>String(v).replace('.',','),und=seq.filter(k=>!VC.stopDone(o,k));
   return `<div class="note" id="rt_${esc(o.id)}" style="margin-top:8px"><b>🧭 Thứ tự giao (${o.drops.length} điểm)</b>${(k=>k!=null?` <span class="mute">· khoảng ${n1(k)} km</span>`:'')(VC.routeKm(o,seq))}
-   <ol style="margin:6px 0 0;padding-left:22px">${seq.map((k,pos)=>{const dn=VC.stopDone(o,k),ui=und.indexOf(k);return `<li style="margin:4px 0"><div class="inrow" style="align-items:center;gap:6px"><span style="flex:1;min-width:0">${esc(o.drops[k])}${o.rcv?.[k]?` <span class="mute">· ${esc(o.rcv[k].n)}</span>`:''}${k===0&&o.cod?' <span class="mute">· thu hộ</span>':''}${dn?' <span class="ok">✓</span>':''}</span>${dn?'':`<button class="btn2" style="min-height:40px;min-width:44px;padding:0 8px" data-mv="${esc(o.id)}" data-k="${k}" data-d="-1"${ui<=0?' disabled':''} aria-label="Đưa ${esc(o.drops[k])} lên trước">▲</button><button class="btn2" style="min-height:40px;min-width:44px;padding:0 8px" data-mv="${esc(o.id)}" data-k="${k}" data-d="1"${ui===und.length-1?' disabled':''} aria-label="Đưa ${esc(o.drops[k])} xuống sau">▼</button>`}</div></li>`}).join('')}</ol>
+   <ol style="margin:6px 0 0;padding-left:22px">${seq.map((k,pos)=>{const dn=VC.stopDone(o,k),ui=und.indexOf(k);return `<li style="margin:4px 0"><div class="inrow" style="align-items:center;gap:6px"><span style="flex:1;min-width:0">${esc(o.drops[k])}${o.rcv?.[k]?` <span class="mute">· ${esc(o.rcv[k].n)}</span>${o.rcv[k].note?` <span class="mute">· 📝 ${esc(o.rcv[k].note)}</span>`:''}`:''}${k===0&&o.cod?' <span class="mute">· thu hộ</span>':''}${dn?' <span class="ok">✓</span>':''}</span>${dn?'':`<button class="btn2" style="min-height:40px;min-width:44px;padding:0 8px" data-mv="${esc(o.id)}" data-k="${k}" data-d="-1"${ui<=0?' disabled':''} aria-label="Đưa ${esc(o.drops[k])} lên trước">▲</button><button class="btn2" style="min-height:40px;min-width:44px;padding:0 8px" data-mv="${esc(o.id)}" data-k="${k}" data-d="1"${ui===und.length-1?' disabled':''} aria-label="Đưa ${esc(o.drops[k])} xuống sau">▼</button>`}</div></li>`}).join('')}</ol>
    ${op&&!op.same&&op.save>=0.1?`<div style="margin-top:8px;padding:8px;border-radius:10px;background:light-dark(#e7f5ff,#0b2a3d)">💡 Gợi ý thứ tự ngắn hơn <b>${n1(op.save)} km</b>: ${op.seq.filter(k=>!VC.stopDone(o,k)).map(k=>esc(o.drops[k])).join(' → ')}<button class="btn1" data-ropt="${esc(o.id)}" style="width:100%;margin-top:6px">Dùng thứ tự này</button></div>`:op?'<div class="mute" style="margin-top:6px;font-size:13px">✓ Đang là thứ tự ngắn nhất.</div>':''}
    ${L?`<a class="btn2" id="rl_${esc(o.id)}" href="${esc(L)}" target="_blank" rel="noopener" style="width:100%;margin-top:8px">🗺️ Chỉ đường cả tuyến</a>`:''}</div>`}
 function mapBtn(o){if(!VC.geoOk(o))return '';const on=mapOpen.has(o.id);
@@ -683,10 +694,11 @@ function trip(o){
   if(VC.isRide(o))return rideTrip(o);
   const s=stage(o),i=o.drops.length,ok=o.okd||[],nok=o.nok||[],multi=i>1;
   const nN=nok.filter(Boolean).length,left=o.drops.filter((_,k)=>!ok[k]&&!nok[k]).length;
-  const act=s===1?`<input id="pp_${o.id}" class="sr" type="file" accept="image/*" capture="environment" data-pp="${esc(o.id)}"><label for="pp_${o.id}" class="btn2" style="width:100%;cursor:pointer">Chụp ảnh hàng lúc lấy</label>
+  const ns=s<3?(o.rcv||[]).map((r,k)=>r&&r.note?`<div class="rnote" style="margin:0 0 8px">📝 ${multi?'Điểm '+(k+1)+': ':''}${esc(r.note)}</div>`:'').join(''):'';
+  const act=s===1?`${ns}<input id="pp_${o.id}" class="sr" type="file" accept="image/*" capture="environment" data-pp="${esc(o.id)}"><label for="pp_${o.id}" class="btn2" style="width:100%;cursor:pointer">Chụp ảnh hàng lúc lấy</label>
       ${o.pp?`<div class="thumbs"><img src="${esc(o.pp)}" alt="Ảnh lúc lấy"></div>`:''}${pickupCash(o)}<button class="btn1" data-step="${esc(o.id)}" style="margin-top:8px">${o.cod?'Đã lấy hàng và ứng tiền':'Đã lấy hàng'}</button>`
-   :s===2?`<button class="btn1" data-step="${esc(o.id)}">Bắt đầu giao</button>`
-   :`${VC.seqOf(o).map((k,pos)=>[o.drops[k],k,pos]).map(([a,k,pos])=>`<div class="note"><b>${multi?`${pos+1}. `:''}Điểm ${k+1}:</b> ${esc(a)}<br>${o.rcv&&o.rcv[k]?`${esc(o.rcv[k].n)} · <a href="tel:${esc(o.rcv[k].p)}">${esc(showPh(o.rcv[k].p))}</a>`:''}
+   :s===2?`${ns}<button class="btn1" data-step="${esc(o.id)}">Bắt đầu giao</button>`
+   :`${VC.seqOf(o).map((k,pos)=>[o.drops[k],k,pos]).map(([a,k,pos])=>`<div class="note"><b>${multi?`${pos+1}. `:''}Điểm ${k+1}:</b> ${esc(a)}<br>${o.rcv&&o.rcv[k]?`${esc(o.rcv[k].n)} · <a href="tel:${esc(o.rcv[k].p)}">${esc(showPh(o.rcv[k].p))}</a>${o.rcv[k].note?`<div class="rnote">📝 ${esc(o.rcv[k].note)}</div>`:''}`:''}
       ${multi&&k===0&&o.cod?(nok[0]?`<div class="mute" style="margin-top:4px">💵 Không thu được ${fmt(o.cod)} thu hộ. Người gửi trả lại bạn khi nhận lại hàng.</div>`:cashBox('in','💵','Thu ở điểm này',o.cod,'Tiền hàng thu hộ bạn đã ứng trước')):''}
       <div style="margin-top:6px">${ok[k]?'<span class="ok">✓ Đã giao, đúng mã</span>':nok[k]?`<span class="c-hold"><b>✗ Không nhận:</b> ${esc(nok[k].why)}</span> <button class="link" data-nokx="${esc(o.id)}" data-k="${k}">Hoàn tác</button>`:`<div class="inrow"><input class="otpin" style="min-height:42px" maxlength="4" inputmode="numeric" placeholder="Mã" id="c_${o.id}_${k}" aria-label="Mã nhận hàng điểm ${k+1}"><button class="btn2" data-chk="${esc(o.id)}" data-k="${k}">Kiểm tra</button></div>`}
       ${ok[k]||nok[k]?'':`<div class="g2" style="margin-top:6px"><a class="btn2" href="${navLink(a,(o.gp||[])[k+1])}" target="_blank" rel="noopener">Chỉ đường</a>${multi?`<button class="btnx" data-nok="${esc(o.id)}" data-k="${k}">Không nhận</button>`:''}</div>`}</div></div>`).join('')}
@@ -856,6 +868,58 @@ function inbox(){const d=meD();if(!d)return;const L=load(ibK(d.id),[]);
   setTimeout(()=>{save(ibK(d.id),load(ibK(d.id),[]).map(x=>({...x,rd:true})));bellBadge()},1500);
 }
 $('bell').onclick=inbox;
+// ===== Chế độ lái xe: màn hình gọn, nút to, mỗi lúc một việc; đọc to điểm đến kế tiếp; giữ màn hình sáng =====
+// Các nút ở đây bấm hộ nút tương ứng trên thẻ chuyến (tab Chuyến đang chạy) nên cùng một cách xử lý.
+let dvOn=false,dvIdx=0,dvKey='',dvLock=null,dvRel=null,dvT=null;
+const dvVoice=()=>VC.settings().drvVoice!==false;
+function speak(t){try{if(!dvVoice()||!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=VC.enOn()?'en-US':'vi-VN';u.rate=1;speechSynthesis.speak(u);window.__spoke=t}catch(e){}}
+async function wake(on){try{if(on){if('wakeLock' in navigator&&!dvLock){dvLock=await navigator.wakeLock.request('screen');dvLock.addEventListener('release',()=>{dvLock=null;dvDraw()})}}else if(dvLock){await dvLock.release();dvLock=null}}catch(e){dvLock=null}dvDraw()}
+document.addEventListener('visibilitychange',()=>{if(dvOn&&document.visibilityState==='visible')wake(true)});
+// Việc kế tiếp của một chuyến: {t: tiêu đề, a: địa chỉ, who, ph, note, cash, nav, act: 'step'|'code'|null, k}
+function dvTask(o){const s=stage(o),R=VC.isRide(o);
+  if(s===1)return {t:R?'Đến đón khách':'Đến lấy hàng',a:o.from,who:R?(o.rn||o.sn):o.sn,ph:R?(o.rp||o.sp):o.sp,cash:o.cod&&!R?`Ứng trước ${fmt(o.cod)} tiền hàng thu hộ`:'',nav:navLink(o.from,(o.gp||[])[0]),act:'step',btn:R?'Đã đón khách':(o.cod?'Đã lấy hàng và ứng tiền':'Đã lấy hàng')};
+  if(s===2)return {t:R?'Bắt đầu chở khách':'Bắt đầu giao',a:(o.drops||[o.to])[0],act:'step',btn:R?'Bắt đầu đi':'Bắt đầu giao',nav:navLink((o.drops||[o.to])[0],(o.gp||[])[1])};
+  if(s===3&&R)return {t:'Đưa khách đến nơi',a:o.to,who:o.rn||o.sn,ph:o.rp||o.sp,nav:navLink(o.to,(o.gp||[])[1]),act:'step',btn:'Đã đến nơi'};
+  if(s===3){const ok=o.okd||[],nok=o.nok||[],k=VC.seqOf(o).find(k=>!ok[k]&&!nok[k]);
+    if(k==null)return {t:'Hoàn tất đơn',a:'',act:'step',btn:(o.nok||[]).some(Boolean)?'Giao xong, mang hàng hoàn về':'Hoàn tất đơn'};
+    const r=(o.rcv||[])[k]||{},multi=o.drops.length>1;
+    return {t:multi?`Giao điểm ${k+1} / ${o.drops.length}`:'Giao hàng',a:o.drops[k],who:r.n,ph:r.p,note:r.note,cash:o.cod&&k===0&&o.pay!=='Người nhận trả'?`Thu ${fmt(o.cod)} tiền hàng`:'',nav:navLink(o.drops[k],(o.gp||[])[k+1]),act:'code',k}}
+  return null}
+function dvList(){const d=meD();return d?VC.orders().filter(o=>o.dId===d.id&&stage(o)>=1&&stage(o)<4):[]}
+function dvSay(o,x){const t=s=>{if(!VC.enOn()||!window.VCEN)return s;const v=VCEN.t(s);return v==null?s:v.trim()};
+  const parts=[t(x.t),x.a&&(t('Địa chỉ')+': '+x.a),x.who&&((x.act==='code'?t('Người nhận')+': ':'')+x.who),x.note&&(t('Ghi chú')+': '+x.note),x.cash&&t(x.cash)].filter(Boolean);speak(parts.join('. '))}
+function dvDraw(){const el=$('drive');if(!el||!dvOn)return;const L=dvList();if(dvIdx>=L.length)dvIdx=0;const o=L[dvIdx],x=o&&dvTask(o);
+  const key=o?o.id+'|'+stage(o)+'|'+(x&&x.k)+'|'+(x&&x.btn):'none';
+  el.querySelector('#dvBody').innerHTML=!o||!x?`<h2 id="dvT" class="dvh">Không còn chuyến đang chạy</h2><p class="dvs">Nhận đơn mới ở tab Đơn mới.</p>`:
+   `${L.length>1?`<div class="dvs" style="display:flex;justify-content:space-between;align-items:center"><span>Chuyến ${dvIdx+1} / ${L.length} · ${esc(o.id)}</span><button class="dvb2" data-dv="next">Chuyến khác ›</button></div>`:`<div class="dvs">${esc(o.id)}</div>`}
+    <h2 id="dvT" class="dvh">${esc(x.t)}</h2>${x.a?`<p class="dva">${esc(x.a)}</p>`:''}
+    ${x.who?`<p class="dvs">${esc(x.who)}${x.ph?' · '+esc(showPh(x.ph)):''}</p>`:''}${x.note?`<p class="dvn">📝 ${esc(x.note)}</p>`:''}${x.cash?`<p class="dvc">💵 ${esc(x.cash)}</p>`:''}
+    <div class="dvg">${x.nav?`<a class="dvb2" href="${esc(x.nav)}" target="_blank" rel="noopener">🧭 Chỉ đường</a>`:''}${x.ph?`<a class="dvb2" href="tel:${esc(x.ph)}">📞 Gọi</a>`:''}</div>
+    ${x.act==='code'?`<label for="dvCode" class="dvs">Mã nhận hàng 4 số của người nhận</label><input id="dvCode" class="dvin" inputmode="numeric" maxlength="4" autocomplete="off"><button class="dvb" data-dv="code">Xác nhận mã, đã giao</button><p class="dvs" id="dvErr" role="alert"></p>`
+     :x.act==='step'?`<button class="dvb" data-dv="step">${esc(x.btn)}</button>`:''}`;
+  el.querySelector('#dvWake').textContent=dvLock?'☀️ Màn hình luôn sáng':'Màn hình có thể tắt theo máy';
+  el.querySelector('[data-dv="voice"]').textContent=dvVoice()?'🔊 Đọc to: bật':'🔇 Đọc to: tắt';el.querySelector('[data-dv="voice"]').setAttribute('aria-pressed',String(dvVoice()));
+  if(key!==dvKey){const first=!dvKey;dvKey=key;if(o&&x)dvSay(o,x);if(!first)el.querySelector('#dvT')?.focus()}}
+function driveOpen(){if(dvOn)return;dvOn=true;dvKey='';tab='run';app();let el=$('drive');
+  if(!el){el=document.createElement('div');el.id='drive';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','dvT');
+    el.innerHTML=`<div class="dvtop"><b>🚗 Chế độ lái xe</b><button class="dvb2" data-dv="close">Thoát</button></div><div id="dvBody"></div>
+     <div class="dvfoot"><button class="dvb2" data-dv="again">🔁 Đọc lại</button><button class="dvb2" data-dv="voice" aria-pressed="true">🔊 Đọc to: bật</button><span class="dvs" id="dvWake"></span></div>`;
+    document.body.appendChild(el);
+    el.addEventListener('click',e=>{const b=e.target.closest('[data-dv]');if(!b)return;const k=b.dataset.dv,L=dvList(),o=L[dvIdx];
+      if(k==='close')return driveClose();if(k==='next'){dvIdx=(dvIdx+1)%Math.max(1,L.length);dvDraw();return}
+      if(k==='voice'){VC.setSetting('drvVoice',!dvVoice());if(!dvVoice())try{speechSynthesis.cancel()}catch(e){}dvDraw();return}
+      if(k==='again'){if(o){dvSay(o,dvTask(o))}return}
+      if(!o)return;const card=document.getElementById('tr_'+o.id);if(!card){tab='run';app()}
+      const c2=document.getElementById('tr_'+o.id);if(!c2)return;
+      if(k==='step'){const sb=c2.querySelector('[data-step]');if(sb&&!sb.disabled)sb.click();else if(c2.querySelector('[data-retgo]'))c2.querySelector('[data-retgo]').click()}
+      if(k==='code'){const x=dvTask(o),v=(el.querySelector('#dvCode').value||'').trim(),inp=document.getElementById(`c_${o.id}_${x.k}`),cb=c2.querySelector(`[data-chk="${o.id}"][data-k="${x.k}"]`);
+        if(!/^\d{4}$/.test(v)){el.querySelector('#dvErr').textContent='Nhập đủ 4 số';return}if(inp&&cb){inp.value=v;cb.click()}
+        setTimeout(()=>{const o2=VC.orders().find(z=>z.id===o.id);if(o2&&!(o2.okd||[])[x.k]){const e2=el.querySelector('#dvErr');if(e2)e2.textContent='Mã chưa đúng, hỏi lại người nhận'}},300)}
+      setTimeout(dvDraw,350)});
+    el.addEventListener('keydown',e=>{if(e.key==='Escape')driveClose();if(e.key==='Enter'&&e.target.id==='dvCode')el.querySelector('[data-dv="code"]')?.click()})}
+  el.classList.remove('hide');document.body.style.overflow='hidden';dvRel=VC.trap(el);dvDraw();wake(true);dvT=setInterval(dvDraw,1500)}
+function driveClose(){if(!dvOn)return;dvOn=false;clearInterval(dvT);$('drive')?.classList.add('hide');document.body.style.overflow='';wake(false);try{speechSynthesis.cancel()}catch(e){}if(dvRel){const r=dvRel;dvRel=null;r()}}
+document.addEventListener('click',e=>{if(e.target.closest('#driveB'))driveOpen()});
 function dwatch(){const d=meD();if(!d)return;const all=VC.orders(),first=!localStorage.getItem(evK(d.id)),ev=load(evK(d.id),{});let ch=false;
   VC.sayStages(all.filter(o=>o.dId===d.id&&o.t>Date.now()-864e5)); // trình đọc màn hình: đơn của mình đổi trạng thái (khách huỷ…)
   const once=(k,v,f)=>{if(ev[k]===v)return;const had=k in ev;ev[k]=v;ch=true;if(!first&&f)f(had)};

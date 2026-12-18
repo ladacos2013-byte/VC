@@ -549,7 +549,7 @@ function place(s){
   return {lat:10.72+(h%1000)/8000,lng:106.62+((h>>10)%1000)/7000,known:false};
 }
 // Danh sách điểm giao kèm người nhận (bỏ qua ô địa chỉ trống)
-const dropList=()=>[{a:$('to').value,...st.rcv[0]},...st.stops.map((a,i)=>({a,...st.rcv[i+1]}))].map(d=>({a:(d.a||'').trim(),n:(d.n||'').trim(),p:(d.p||'').trim()})).filter(d=>d.a);
+const dropList=()=>[{a:$('to').value,...st.rcv[0]},...st.stops.map((a,i)=>({a,...st.rcv[i+1]}))].map(d=>({a:(d.a||'').trim(),n:(d.n||'').trim(),p:(d.p||'').trim(),note:(d.note||'').trim()})).filter(d=>d.a);
 const drops=()=>dropList().map(d=>d.a);
 function leg(a,b){
   const R=6371,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dg=r(b.lng-a.lng);
@@ -809,10 +809,25 @@ function rcvHtml(i){
    <div class="rcv"><div><label for="rn${i}">Họ tên</label><input id="rn${i}" data-r="${i}" data-k="n" placeholder="Ví dụ: Trần Thị B" autocomplete="off" value="${esc(r.n||'')}" required aria-required="true"></div>
     <div><label for="rp${i}">Số điện thoại</label><input id="rp${i}" data-r="${i}" data-k="p" type="tel" inputmode="tel" placeholder="09xx xxx xxx" value="${esc(r.p||'')}" required aria-required="true" aria-describedby="re${i}"></div></div>
    <div class="err" id="re${i}" role="alert"></div>
-   <div class="chips">${u?`<button class="chip" data-me="${i}">Tôi nhận</button>`:''}${recents().map(x=>`<button class="chip" data-rec="${i}" data-n="${esc(x.n)}" data-p="${esc(x.p)}">${esc(x.n)}</button>`).join('')}${HAS_CONTACTS?`<button class="chip" data-ct="${i}">Danh bạ</button>`:''}</div>
-   <p class="mute" style="font-size:12px;margin:6px 0 0">Tài xế gọi số này khi tới nơi. Người nhận cũng nhận link theo dõi và mã nhận hàng.</p></div>`;
+   <div class="chips"><button class="chip" data-paste="${i}">📋 Dán từ tin nhắn</button>${u?`<button class="chip" data-me="${i}">Tôi nhận</button>`:''}${recents().map(x=>`<button class="chip" data-rec="${i}" data-n="${esc(x.n)}" data-p="${esc(x.p)}">${esc(x.n)}</button>`).join('')}${HAS_CONTACTS?`<button class="chip" data-ct="${i}">Danh bạ</button>`:''}</div>
+   <p class="mute" style="font-size:12px;margin:6px 0 0">Tài xế gọi số này khi tới nơi. Người nhận cũng nhận link theo dõi và mã nhận hàng.</p>
+   <label for="rnote${i}">Ghi chú cho tài xế (không bắt buộc)</label><input id="rnote${i}" data-r="${i}" data-k="note" maxlength="120" placeholder="Ví dụ: gọi trước 10 phút" value="${esc(r.note||'')}">
+   <div class="chips">${QNOTE.map(t=>`<button class="chip${(r.note||'').includes(t)?' on':''}" data-qn="${i}" data-t="${esc(t)}" aria-pressed="${(r.note||'').includes(t)}">${esc(t)}</button>`).join('')}</div></div>`;
 }
 function rcvRender(){$('rcv0').innerHTML=rcvHtml(0)}
+// Ghi chú nhanh cho từng điểm giao (tài xế thấy ngay dưới địa chỉ)
+const QNOTE=['Gọi trước khi đến','Để ở bảo vệ, lễ tân','Giao giờ hành chính','Hàng dễ vỡ'];
+// Dán tin nhắn: tách tên, số điện thoại, địa chỉ rồi điền vào điểm giao i (khách xem lại trước khi điền)
+async function pasteRcv(i){let txt='';try{txt=await navigator.clipboard.readText()}catch(e){}
+  const prev=t=>{const r=VC.parseRcv(t);return `<div class="row"><span class="mute">Họ tên</span><b>${esc(r.n)||'–'}</b></div><div class="row"><span class="mute">Số điện thoại</span><b>${r.p?esc(showPh(r.p)):'–'}</b></div><div class="row"><span class="mute">Địa chỉ</span><b>${esc(r.a)||'–'}</b></div>`};
+  sheet(`<h2>Dán thông tin người nhận</h2><p class="mute">Dán tin nhắn có tên, số điện thoại, địa chỉ (ví dụ từ Zalo). App tự tách, bạn xem lại rồi bấm Điền.</p>
+   <label for="pasteT">Tin nhắn</label><textarea id="pasteT" rows="4" placeholder="Chị Lan 0912 345 678, 25 Nguyễn Trãi, Q5">${esc(txt)}</textarea>
+   <div id="pasteP" role="status" style="margin:10px 0">${prev(txt)}</div><button class="btn1" id="pasteGo" style="width:100%">Điền vào điểm giao ${i+1}</button>`,r=>{
+   const T=r.querySelector('#pasteT');T.oninput=()=>{r.querySelector('#pasteP').innerHTML=prev(T.value)};if(!txt)setTimeout(()=>T.focus(),50);
+   r.querySelector('#pasteGo').onclick=()=>{const x=VC.parseRcv(T.value);if(!x.n&&!x.p&&!x.a){toast('Chưa thấy tên, số điện thoại hay địa chỉ trong tin nhắn');return}
+     closeSheet(true);const cur=st.rcv[i]||{};rcvFill(i,x.n||cur.n||'',x.p||cur.p||'');st.rcv[i].note=cur.note||'';
+     if(x.a){const el=i===0?$('to'):$('s'+(i-1));if(el){el.value=x.a;if(i>0)st.stops[i-1]=x.a;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}}
+     toast(`Đã điền ${[x.n&&'tên',x.p&&'số điện thoại',x.a&&'địa chỉ'].filter(Boolean).join(', ')}. Xem lại trước khi đặt.`,3500)}})}
 function rcvCheck(i,showErr){const r=st.rcv[i]||{},box=$('rbox'+i);if(!box)return;const ok=rcvState(i);
   box.classList.toggle('ok',ok);$('rok'+i).textContent=ok?'✓ Đủ thông tin':'';
   if(showErr){const p=(r.p||'').trim(),msg=p&&!validPh(p)?'Số điện thoại chưa đúng: 10 số, bắt đầu bằng 03, 05, 07, 08 hoặc 09':'';$('re'+i).textContent=msg;$('rp'+i).classList.toggle('bad',!!msg)}
@@ -963,7 +978,7 @@ function confirmBook(u){
   if(pay==='Ví NVC'&&(u.pays.wallet||0)<c.total){toast(`Ví NVC còn ${fmt(u.pays.wallet||0)}, chưa đủ. Nạp thêm ở Tài khoản › Thanh toán.`,3500);return}
   const S=settings(),dl=dropList(),manual=!S.sim,dv=drivers().filter(d=>!d.lock),want=pickOn(c.k.d)&&st.want&&dv.find(d=>d.id===st.want&&VC.canTake(d,{vid:c.v.id})),pick=want||dv.find(d=>VC.canTake(d,{vid:c.v.id}))||dv[0]||{n:'Minh',plate:'59-X1 234.56',ph:'0901000001',id:'D1'};
   const o={id:'VC'+String(Date.now()).slice(-6),t:Date.now(),at:atTime(),uid:u.ph,sn:st.sOv?st.sOv.n.trim():u.n,sp:st.sOv?normPh(st.sOv.p):u.ph,
-    from:$('from').value.trim(),to:dl.map(d=>d.a).join(' → '),drops:dl.map(d=>d.a),rcv:dl.map(d=>({n:d.n,p:normPh(d.p)})),
+    from:$('from').value.trim(),to:dl.map(d=>d.a).join(' → '),drops:dl.map(d=>d.a),rcv:dl.map(d=>({n:d.n,p:normPh(d.p),...(d.note?{note:d.note}:{})})),
     otp:dl.map(()=>String(1000+Math.floor(Math.random()*9000))),pics:st.pics.slice(),val:+$('val').value||0,ins:$('ins').checked,what:$('what').value.trim()||'Hàng hoá',
     vid:c.v.id,veh:c.v.n,km:c.k.d,lines:c.lines.map(l=>[l[0],vnd(l[1])]),sub:c.sub,disc:c.disc,promo:c.disc?st.promo:'',off:c.off||0,memD:c.memD||0,biz:pay==='Công nợ doanh nghiệp'?((me()&&VC.bizOf(me().ph))||{}).ph||'':'',total:c.total,retFee:retCalc(c).fee,cod:c.cf?c.cod:0,codFee:c.cf,codDrv:vnd(c.cf*TH().taiXeHuongPhanTram/100),note:$('note').value.trim(),pay,
     pool:st.mode==='pool'?poolDay():'',bv:(BV()[+$('bv').value]||[''])[0],
@@ -1064,7 +1079,7 @@ function paint(){
    <div class="row t"><span>Tiền chuyến</span><span>${fmt(o.total)}</span></div>`}
   else $('tInfo').innerHTML=`<h2>Chi tiết</h2><div class="row"><span class="mute">Người gửi</span><span>${esc(o.sn||'')}${o.sp?' · '+esc(showPh(o.sp)):''}</span></div>
    <div class="row"><span class="mute">Lấy</span><span>${esc(o.from)}</span></div>
-   ${(o.drops||[o.to]).map((a,i)=>`<div class="row"><span class="mute">Giao${o.drops&&o.drops.length>1?' '+(i+1):''}</span><span>${esc(a)}${o.rcv&&o.rcv[i]?`<br><span class="mute">${esc(o.rcv[i].n)} · ${esc(showPh(o.rcv[i].p))}</span>`:''}</span></div>`).join('')}
+   ${(o.drops||[o.to]).map((a,i)=>`<div class="row"><span class="mute">Giao${o.drops&&o.drops.length>1?' '+(i+1):''}</span><span>${esc(a)}${o.rcv&&o.rcv[i]?`<br><span class="mute">${esc(o.rcv[i].n)} · ${esc(showPh(o.rcv[i].p))}</span>${o.rcv[i].note?`<br><span class="mute">📝 ${esc(o.rcv[i].note)}</span>`:''}`:''}</span></div>`).join('')}
    <div class="row"><span class="mute">Hàng</span><span>${esc(o.what)}</span></div>${o.cod?`<div class="row"><span class="mute">Thu hộ</span><span>${fmt(o.cod)}<br><span class="mute">tài xế ứng trước khi lấy hàng</span></span></div>`:''}
    ${o.at?`<div class="row"><span class="mute">Hẹn lấy</span><span>${esc(when(o.at))}</span></div>`:''}${o.note?`<div class="row"><span class="mute">Ghi chú</span><span>${esc(o.note)}</span></div>`:''}${o.bv?`<div class="row"><span class="mute">Bê vác</span><span>Bác tài hỗ trợ, ${esc(o.bv)}</span></div>`:''}${o.pool?`<div class="row"><span class="mute">Ghép đơn</span><span>Giao ${o.eta?'trước '+esc(VC.dueTxt(o.eta)):esc(o.pool)}</span></div>`:''}<div class="row"><span class="mute">Thanh toán</span><span>${esc(payOf(o))}</span></div>
    ${o.ins&&o.val?`<div class="row"><span class="mute">Bảo hiểm</span><span>Giá trị ${fmt(o.val)}</span></div>`:''}
@@ -1722,7 +1737,7 @@ $('vSub').addEventListener('click',async e=>{
   else if(p==='mydata')pg(pgMyData);
   else if(p==='install'){const r=await VC.pwa.install.go();if(r==='ios')sheet(`<h2>Cài app trên iPhone, iPad</h2><ol style="padding-left:20px;line-height:1.6"><li>Bấm nút Chia sẻ <span aria-hidden="true">⬆️</span> ở thanh dưới của Safari</li><li>Chọn <b>Thêm vào MH chính</b></li><li>Bấm <b>Thêm</b>. Biểu tượng NVC hiện trên màn hình chính</li></ol><button class="btn2" id="iosX" style="width:100%">Đã hiểu</button>`,r=>{r.querySelector('#iosX').onclick=()=>closeSheet()});else if(r==='accepted')toast('Đã cài app lên màn hình chính');rePg()}
   else if(p==='delacc')VC.need('vc-ops.js').then(delAccount,()=>toast('Không tải được. Kiểm tra mạng rồi thử lại.'));
-  else if(p==='myexport'){await VC.need('vc-ops.js');const d=VC.userExport(u.ph);dlFile(`nvc-du-lieu-${VC.dKey(Date.now())}.json`,JSON.stringify(d,null,2),'application/json');toast('Đã tải dữ liệu của bạn')}
+  else if(p==='myexport'){await VC.need('vc-ops.js');const d=VC.userExport(u.ph);await VC.media.ready();dlFile(`nvc-du-lieu-${VC.dKey(Date.now())}.json`,VC.media.inline(JSON.stringify(d,null,2)),'application/json');toast('Đã tải dữ liệu của bạn')}
   else if(p==='notitest'){VC.sysNotify('NVC: thử thông báo','Thông báo trên máy đã hoạt động.','index.html',true);toast('Đã gửi thông báo thử')}
   else if(p==='notiperm'){const r=await Notification.requestPermission();rePg();if(r==='granted')toast('Đã bật thông báo')}
   else if(p==='locperm')locate(true);
@@ -1913,7 +1928,10 @@ $('addrCard').addEventListener('input',e=>{const t=e.target;if(t.dataset.r!=null
   if(t.id==='sn'||t.id==='sp')st.sOv={n:$('sn').value,p:$('sp').value};
   if(t.id==='rdn'||t.id==='rdp')st.rOv={n:$('rdn').value,p:$('rdp').value}});
 $('addrCard').addEventListener('focusout',e=>{const t=e.target;if(t.dataset.r!=null)rcvCheck(+t.dataset.r,t.dataset.k==='p')});
-$('addrCard').addEventListener('click',async e=>{const b=e.target.closest('[data-me],[data-rec],[data-ct]');if(!b)return;
+$('addrCard').addEventListener('click',async e=>{const b=e.target.closest('[data-me],[data-rec],[data-ct],[data-paste],[data-qn]');if(!b)return;
+  if(b.dataset.paste!=null){pasteRcv(+b.dataset.paste);return}
+  if(b.dataset.qn!=null){const i=+b.dataset.qn,t=b.dataset.t,r=st.rcv[i]=st.rcv[i]||{},L=(r.note||'').split(/\s*·\s*/).filter(Boolean),on=L.includes(t);
+    r.note=(on?L.filter(x=>x!==t):[...L,t]).join(' · ').slice(0,120);$('rnote'+i).value=r.note;b.classList.toggle('on',!on);b.setAttribute('aria-pressed',String(!on));return}
   if(b.dataset.me!=null){const u=me();rcvFill(+b.dataset.me,u.n,u.ph);return}
   if(b.dataset.rec!=null){rcvFill(+b.dataset.rec,b.dataset.n,b.dataset.p);return}
   try{const [c]=await navigator.contacts.select(['name','tel'],{multiple:false});if(c)rcvFill(+b.dataset.ct,(c.name||[''])[0],normPh((c.tel||[''])[0]))}catch(er){toast('Không mở được danh bạ')}});
