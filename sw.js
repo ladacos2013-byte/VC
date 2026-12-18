@@ -1,10 +1,11 @@
 // Giúp app mở được cả khi mạng yếu: lưu sẵn các file chính của app.
-const CACHE = 'vc-v101';
-const FILES = ['./', './index.html', './vc-core.js', './en.js', './en-d.js', './vc-print.js','./vc-map.js', './en-c.js', './en-p.js', './driver.html', './track.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CACHE = 'vc-v102';
+const FILES = ['./', './index.html', './vc-core.js', './en.js', './en-d.js', './vc-print.js','./vc-map.js', './vc-ops.js', './vc-pwa.js', './en-c.js', './en-p.js', './driver.html', './track.html', './manifest.webmanifest', './manifest-driver.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
-  self.skipWaiting();
+  // Lần đầu cài thì dùng ngay; có bản cũ đang chạy thì chờ người dùng bấm "Tải lại" (vc-pwa.js gửi {t:'skip'})
 });
+self.addEventListener('message', e => { if (e.data && e.data.t === 'skip') self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))));
   self.clients.claim();

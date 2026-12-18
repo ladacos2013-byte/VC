@@ -106,6 +106,7 @@ input.bad{border-color:var(--bad)}
 .smart{background:var(--brand2);border-radius:14px;padding:12px 14px;font-size:15px;display:flex;gap:10px;align-items:flex-start;margin-top:10px}
 .smart svg{flex:none;margin-top:3px}
 .opts{display:grid;gap:8px}
+.mdI{padding:10px 0;border-bottom:1px solid var(--line)}.mdI:last-child{border:0}.mdI h3{margin:0 0 4px;font-size:15px}.mdI p{margin:2px 0;font-size:14px}
 .opt{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .opt:last-child{border:0}
 .opt input[type=checkbox]:not(.sw){width:24px;height:24px;min-height:0;accent-color:var(--brand);flex:none}
@@ -462,6 +463,7 @@ details p{margin:0 0 8px;color:var(--mute)}
 <div class="sheet hide" id="sheet"><div class="bg" id="shBg"></div><div class="in" role="dialog" aria-modal="true" aria-labelledby="shT"><button class="x shx" id="shX" aria-label="Đóng">×</button><div id="shBody"></div></div></div>
 
 <script src="vc-core.js"></script>
+<script src="vc-pwa.js"></script>
 <script>
 {
 const {$,esc,vnd,fmt,load,save,K,STEPS,SIM,stage,stepName,label,when,day,pad,normPh,validPh,showPh,findPromo,promoDisc,updOrder,saveOrders,drivers,drvStats,users,updUser,putUser,delUser,tickets,saveTickets,settings,setSetting,applyTheme,shrink,toast,otp6,dev,devName,promos}=VC;
@@ -845,10 +847,12 @@ function sheet(html,bind,onClose){
   closeSheet(true);$('shBody').innerHTML=html;$('sheet').classList.remove('hide');document.body.style.overflow='hidden';shClose=onClose||null;
   bind&&bind($('shBody'));
   const f=$('shBody').querySelector('input:not([type=radio]):not([type=checkbox]),textarea');if(f&&matchMedia('(pointer:fine)').matches)f.focus();
+  shRel=VC.trap($('sheet').querySelector('[role=dialog]'));
 }
+let shRel=null;
 function closeSheet(silent){
   if($('sheet').classList.contains('hide'))return;$('sheet').classList.add('hide');document.body.style.overflow='';
-  clearInterval(shTimer);chatOpen=null;const c=shClose;shClose=null;if(c&&!silent)c();
+  clearInterval(shTimer);chatOpen=null;if(shRel){const r=shRel;shRel=null;r()}const c=shClose;shClose=null;if(c&&!silent)c();
 }
 $('shBg').addEventListener('click',()=>closeSheet());$('shX').addEventListener('click',()=>closeSheet());
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
@@ -1382,10 +1386,10 @@ const needLogin=fn=>()=>auth(()=>pg(fn));
 const ACT={
   login:()=>auth(()=>meRender()),
   profile:needLogin(pgProfile),pay:needLogin(pgPay),addr:needLogin(pgAddr),offers:needLogin(pgOffers),biz:needLogin(pgBiz),recur:needLogin(pgRecur),mem:needLogin(pgMem),cscore:needLogin(pgCScore),safe:needLogin(pgSafe),ref:needLogin(pgRef),
-  settings:()=>pg(pgSettings),help:()=>pg(pgHelp),docs:()=>docs('terms'),company:()=>docs('company'),privacy:()=>docs('privacy'),
+  settings:()=>pg(pgSettings),help:()=>pg(pgHelp),docs:()=>docs('terms'),company:()=>docs('company'),privacy:()=>pg(pgMyData),
   tier:needLogin(pgTier),safety:()=>pg(pgSafety),history:()=>show('vOrders'),
   logout:()=>confirmBox('Đăng xuất?','Bạn có thể đăng nhập lại bất cứ lúc nào bằng số điện thoại.','Đăng xuất',logout),
-  delacc:()=>delAccount()};
+  delacc:()=>VC.need('vc-ops.js').then(delAccount,()=>toast('Không tải được. Kiểm tra mạng rồi thử lại.'))};
 $('vMe').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&ACT[b.dataset.act])ACT[b.dataset.act](b)});
 
 // --- Hồ sơ
@@ -1591,13 +1595,27 @@ function pgSettings(){const S=settings(),u=me(),np=('Notification' in window)?No
   ${u?`<div class="card"><h2>Bảo mật</h2><div class="opt"><span>Số điện thoại<small>${esc(showPh(u.ph))}</small></span><button class="btn2" data-p="chgph">Đổi số</button></div>
    <h3>Thiết bị đang đăng nhập</h3>${(u.devices||[]).map(d=>`<div class="opt"><span>${esc(d.n)}${d.id===DEV?' <span class="pill ok">Máy này</span>':''}<small>Lần cuối ${when(d.t)}</small></span>${d.id!==DEV?`<button class="btn2" data-rmdev="${esc(d.id)}">Đăng xuất</button>`:''}</div>`).join('')}
    ${(u.devices||[]).length>1?'<button class="btn2" data-p="rmdevs" style="width:100%;margin-top:8px">Đăng xuất khỏi mọi thiết bị khác</button>':''}</div>`:''}
-  ${u?`<div class="card"><h2>Dữ liệu của bạn</h2><p class="mute" style="font-size:13px;margin:0 0 8px">Tải về hồ sơ, đơn hàng và yêu cầu hỗ trợ ở dạng tệp JSON. Xoá tài khoản thì đơn cũ chỉ còn quận, thành phố và số tiền để đối soát.</p>
+  ${u?`<div class="card"><h2>Dữ liệu của bạn</h2><p class="mute" style="font-size:13px;margin:0 0 8px">Tải về hồ sơ, đơn hàng và yêu cầu hỗ trợ ở dạng tệp JSON. Xoá tài khoản thì đơn cũ chỉ còn quận, thành phố và số tiền để đối soát.</p><button class="link" data-p="mydata" style="margin:0 0 8px">NVC lưu gì về bạn ›</button>
    <div class="g3"><button class="btn2" data-p="myexport">Tải dữ liệu của tôi</button><button class="btnx" data-p="delacc">Xoá tài khoản</button></div></div>`:''}
   <div class="card"><h2>Chạy thử</h2>${swr('sim','Tài xế mô phỏng','Đơn tự chuyển bước sau vài giây. Tắt để nhận đơn bằng app tài xế trên cùng trình duyệt.')}
    <div class="g3" style="margin-top:8px"><a class="btn2" href="driver.html" style="display:grid;place-items:center;text-decoration:none">Mở app tài xế</a></div></div>
   <div class="card"><h2>Ứng dụng</h2><div class="row"><span class="mute">Phiên bản</span><span>${VC.VERSION}</span></div>
+   ${VC.pwa&&VC.pwa.install.can()?'<button class="btn1" data-p="install" id="instB" style="margin-top:8px">📲 Cài app lên màn hình chính</button>':VC.pwa&&VC.pwa.install.standalone()?'<p class="mute" style="font-size:13px;margin:6px 0 0">Đang dùng app đã cài trên màn hình chính.</p>':''}
    <button class="btn2" data-p="clrcache" style="width:100%;margin-top:8px">Xoá bộ nhớ đệm và tải lại</button>
    <p class="mute" style="font-size:13px;margin:6px 0 0">Dùng khi app hiện bản cũ. Tài khoản và đơn hàng vẫn giữ nguyên.</p></div>`]}
+// --- NVC lưu gì về bạn: loại dữ liệu, lưu bao lâu (theo Bảng giá › Thời hạn lưu trữ), để làm gì
+function pgMyData(){const C=VC.EX.luuTru,u=me();
+  const R=[['Hồ sơ: tên, số điện thoại, email, ngày sinh, ảnh đại diện','Đến khi bạn xoá tài khoản'+(C.ngungThang>0?`, hoặc sau ${C.ngungThang} tháng không dùng app (NVC nhắc trước ${C.nhacNgay} ngày)`:''),'Đăng nhập, liên lạc khi giao hàng'],
+   ['Địa chỉ hay dùng, cách thanh toán đã lưu','Đến khi bạn xoá','Đặt đơn nhanh hơn'],
+   ['Đơn hàng: địa chỉ, người nhận, số tiền',C.chungTuNam>0?`${C.chungTuNam} năm, sau đó chỉ còn quận/thành phố và số tiền`:'Đến khi bạn xoá tài khoản','Hoá đơn, đối soát và thuế theo quy định kế toán'],
+   ['Ảnh hàng, ảnh lúc giao, tin nhắn với tài xế',C.anhThang>0?`${C.anhThang} tháng sau khi đơn xong (giữ lâu hơn nếu đang khiếu nại)`:'Như đơn hàng','Làm bằng chứng khi có khiếu nại'],
+   ['Yêu cầu hỗ trợ, khiếu nại','Như đơn hàng','Giải quyết khiếu nại, bồi thường'],
+   ['Vị trí của bạn','Không lưu, chỉ dùng lúc bạn bấm Vị trí của tôi','Điền nhanh điểm lấy hàng'],
+   ['Cài đặt (ngôn ngữ, giao diện, thông báo)','Trên máy này, đến khi xoá dữ liệu trình duyệt','Giữ lựa chọn của bạn']];
+  return ['NVC lưu gì về bạn',`<div class="card"><p class="mute" style="margin:0;font-size:14px">Bản chạy thử lưu mọi dữ liệu trong trình duyệt này, chưa gửi lên máy chủ. Dưới đây là từng loại dữ liệu, lưu bao lâu và để làm gì.</p></div>
+   <div class="card" id="mdL">${R.map(([a,b,c])=>`<div class="mdI"><h3>${a}</h3><p><span class="mute">Lưu:</span> ${b}</p><p><span class="mute">Để:</span> ${c}</p></div>`).join('')}</div>
+   ${u?`<div class="card"><h2>Bạn có thể</h2><div class="g3"><button class="btn2" data-p="myexport">Tải dữ liệu của tôi</button><button class="btnx" data-p="delacc">Xoá tài khoản</button></div></div>`:''}
+   <div class="card"><button class="link" data-doc2="privacy">Đọc Chính sách bảo mật đầy đủ ›</button></div>`]}
 // --- Hỗ trợ
 const FAQ=[
  ['Huỷ đơn có mất phí không?','Huỷ miễn phí trước khi tài xế lấy hàng. Vào đơn đang giao, bấm Huỷ đơn và chọn lý do. Trả bằng Ví NVC thì tiền được hoàn ngay.',/huỷ|hủy|huy/i],
@@ -1698,8 +1716,10 @@ $('vSub').addEventListener('click',async e=>{
   else if(p==='share'){const txt=`Dùng mã ${u.ref} khi đăng ký app NVC giao hàng để nhận mã giảm 20.000 đ cho đơn đầu tiên.`;
     try{if(navigator.share){await navigator.share({title:'NVC giao hàng',text:txt,url:location.href.split('#')[0]});return}}catch(er){if(er.name==='AbortError')return}
     try{await navigator.clipboard.writeText(txt);toast('Đã sao chép lời mời')}catch(er){toast(txt,5000)}}
-  else if(p==='delacc')delAccount();
-  else if(p==='myexport'){const d=VC.userExport(u.ph);dlFile(`nvc-du-lieu-${VC.dKey(Date.now())}.json`,JSON.stringify(d,null,2),'application/json');toast('Đã tải dữ liệu của bạn')}
+  else if(p==='mydata')pg(pgMyData);
+  else if(p==='install'){const r=await VC.pwa.install.go();if(r==='ios')sheet(`<h2>Cài app trên iPhone, iPad</h2><ol style="padding-left:20px;line-height:1.6"><li>Bấm nút Chia sẻ <span aria-hidden="true">⬆️</span> ở thanh dưới của Safari</li><li>Chọn <b>Thêm vào MH chính</b></li><li>Bấm <b>Thêm</b>. Biểu tượng NVC hiện trên màn hình chính</li></ol><button class="btn2" id="iosX" style="width:100%">Đã hiểu</button>`,r=>{r.querySelector('#iosX').onclick=()=>closeSheet()});else if(r==='accepted')toast('Đã cài app lên màn hình chính');rePg()}
+  else if(p==='delacc')VC.need('vc-ops.js').then(delAccount,()=>toast('Không tải được. Kiểm tra mạng rồi thử lại.'));
+  else if(p==='myexport'){await VC.need('vc-ops.js');const d=VC.userExport(u.ph);dlFile(`nvc-du-lieu-${VC.dKey(Date.now())}.json`,JSON.stringify(d,null,2),'application/json');toast('Đã tải dữ liệu của bạn')}
   else if(p==='notitest'){VC.sysNotify('NVC: thử thông báo','Thông báo trên máy đã hoạt động.','index.html',true);toast('Đã gửi thông báo thử')}
   else if(p==='notiperm'){const r=await Notification.requestPermission();rePg();if(r==='granted')toast('Đã bật thông báo')}
   else if(p==='locperm')locate(true);
@@ -1796,7 +1816,7 @@ function notify(u,ti,b,kind){
   const oid=(String(ti).match(/\b(VC\d{4,})\b/)||[])[1];VC.sysNotify(ti,b,oid?'index.html?o='+oid:'index.html')
 }
 function watch(){
-  const u=me();badges();if(!u)return;VC.refSweep();VC.memSweep();VC.retainSweep();VC.bizRemind();VC.recurSweep();VC.claimSweep();orders=VC.orders();if(cur)cur=orders.find(x=>x.id===cur.id)||cur;const sn=load(K.seen,{});let ch=false;
+  const u=me();badges();if(!u)return;VC.refSweep();VC.memSweep();VC.retainSweep();VC.bizRemind();VC.recurSweep();VC.claimSweep();if(!u.seen||Date.now()-u.seen>864e5)updUser(u.ph,x=>{x.seen=Date.now()});orders=VC.orders();if(cur)cur=orders.find(x=>x.id===cur.id)||cur;const sn=load(K.seen,{});let ch=false;
   // Tin về tài xế được chọn: chỉ báo việc mới xảy ra (30 phút), việc cũ chỉ đánh dấu đã thấy
   const ev=(k,t,f)=>{if(sn[k])return;sn[k]=1;ch=true;if(t&&Date.now()-t<30*60e3)f()};
   for(const o of orders.filter(o=>o.uid===u.ph)){
@@ -1945,7 +1965,8 @@ applyCfg();rqRender();setSvc(st.svc);refreshAll();watch();
 $('rqv').addEventListener('click',e=>{const b=e.target.closest('[data-rv]');if(!b)return;setSvc('ride');const id=b.dataset.rv,v=VEHR.find(x=>x.id===id);
   if(v&&!rideFit(v))st.pax=Math.min(st.pax,v.cap);st.veh=id;st.auto=false;render();$('addrCard').scrollIntoView({block:'start',behavior:'smooth'})});
 fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.xe){CFG=j;VC.setPick(j.chonTaiXe);const v=$('bv').value;applyCfg();rqRender();$('bv').value=v;stopsRender();render()}}).catch(()=>{});
-if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+// Service worker, phiên bản mới, cài app, mất mạng: vc-pwa.js
+addEventListener('vc-install',()=>{if(curPg===pgSettings)rePg()});
 }
 </script>
 </body>
