@@ -4,6 +4,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+# Chỉ cho quyền đọc mã nguồn: kiểm thử không cần ghi gì lên GitHub
+permissions:
+  contents: read
 jobs:
   # Kiểm thử chức năng chia 2 phần chạy song song (PART=1: mục 1–8, 16, 18–21; PART=2: mục 9–15, 17) cho nhanh; mỗi mục là một file trong tests/e2e/
   e2e:
@@ -88,3 +91,23 @@ jobs:
           path: test-failures/
           if-no-files-found: ignore
           retention-days: 14
+  # Chèn mã độc vào mọi dữ liệu người dùng nhập rồi mở mọi màn hình: mã độc nào chạy được là lỗi bảo mật
+  security:
+    name: bảo mật (chèn mã độc)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Cài Playwright và Chromium
+        run: |
+          npm i --no-save playwright axe-core
+          npx playwright install --with-deps chromium
+      - name: Mở máy chủ thử
+        run: |
+          python3 -m http.server 8765 >/dev/null 2>&1 &
+          sleep 2
+      - name: Thử chèn mã độc (XSS) vào app khách, trang theo dõi, app tài xế, trang quản trị
+        run: node tests/xss.js

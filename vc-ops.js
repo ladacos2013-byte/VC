@@ -78,7 +78,7 @@ function alongOffers(d,list){const L=list||orders(),S=drvStops(d,L).map(x=>x.p);
   return L.filter(o=>!o.cancel&&!o.dId&&o.manual&&stage(o)===0&&!o.at&&!isRide(o)&&geoOk(o)&&o.drops.length===1&&canTake(d,{vid:o.vid})&&!(o.want&&o.want!==d.id)&&!blkOf(o.uid).includes(d.id))
     .map(o=>{const a=o.gp[0],b=o.gp[1];let best=Infinity;for(let i=1;i<=n;i++)for(let j=i;j<=n;j++)best=Math.min(best,pathKm([...R.slice(0,i),a,...R.slice(i,j),b,...R.slice(j)])-base);return {o,extra:round1(best)}})
     .filter(x=>x.extra<=lim).sort((x,y)=>x.extra-y.extra)}
-const csvQ=v=>{const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+const csvQ=VC.csvQ;
 const auditCsv=L=>'\ufeff'+[['Thời gian','Người làm','Việc','Đối tượng','Trước','Sau','Ghi chú']].concat(L.map(r=>[when(r.t),r.who,r.k,r.obj,r.b,r.a,r.x])).map(r=>r.map(csvQ).join(',')).join('\n');
 // ---- Bảng kê tuần (thứ Hai 0:00 → thứ Hai tuần sau). wk = thời điểm đầu tuần (ms).
 const weekTxt=wk=>{const a=new Date(wk),b=new Date(wk+6*864e5),p=n=>String(n).padStart(2,'0');return `${p(a.getDate())}/${p(a.getMonth()+1)} – ${p(b.getDate())}/${p(b.getMonth()+1)}/${b.getFullYear()}`};
