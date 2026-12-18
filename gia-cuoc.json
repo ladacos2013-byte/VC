@@ -232,6 +232,22 @@
     "choPhut": 10,
     "minDon": 3
   },
+  "nhuCau": {
+    "tiLe1": 1.5,
+    "tang1": 10,
+    "tiLe2": 2.5,
+    "tang2": 20,
+    "toiDa": 30,
+    "minDon": 2
+  },
+  "taiXe": {
+    "lienTucGio": 4,
+    "nghiPhut": 20,
+    "toiDaGio": 10
+  },
+  "loiNhuan": {
+    "chiPhiThang": 30000000
+  },
   "chonTaiXe": {
     "phi": 500000,
     "tuKm": 50,

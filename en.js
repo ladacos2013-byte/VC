@@ -8,6 +8,8 @@ const VEH={'xe máy':'motorbike','xe van':'van','xe tải 1 tấn':'1-ton truck'
 const vh=v=>{const x=VEH[v.toLowerCase()];return x?(v[0]===v[0].toUpperCase()?x[0].toUpperCase()+x.slice(1):x):v};
 const st=v=>(D[v]!=null?D[v]:v);
 const P=[
+[/^⚡ (Đang nhiều người đặt, ít tài xế rảnh|Trời mưa|Sự kiện|Ngày lễ|Thiếu tài xế): giá cao hơn (\d+)% \((.+)\)\. Đặt hẹn từ (\d\d:\d\d) trở đi hoặc chọn Ghép đơn thì không tính phần này\.$/,(m,w,p,a,t)=>`⚡ ${{'Đang nhiều người đặt, ít tài xế rảnh':'Many bookings, few free drivers','Trời mưa':'Rain','Sự kiện':'Event','Ngày lễ':'Holiday','Thiếu tài xế':'Driver shortage'}[w]}: prices ${p}% higher (${a}). Schedule for ${t} or later, or choose Shared, to avoid this.`],
+[/^(.+), nhiều đơn \+(\d+)%$/,(m,a,p)=>`${VCEN.t(a)||a}, high demand +${p}%`],
 [/^📦 (Xem|Ẩn) (\d+) đơn cũ hơn (\d+) tháng$/,(m,w,n,k)=>`📦 ${w==='Xem'?'Show':'Hide'} ${n} ${n==='1'?'order':'orders'} older than ${k} months`],
 [/^Điền vào điểm giao (\d+)$/,'Fill drop-off $1'],
 [/^Đã điền (.+)\. Xem lại trước khi đặt\.$/,(m,a)=>'Filled '+a.replace('số điện thoại','phone number').replace('địa chỉ','address').replace('tên','name')+'. Check it before ordering.'],

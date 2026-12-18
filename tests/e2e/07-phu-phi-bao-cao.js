@@ -45,7 +45,7 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,seed,T,U,SH,ERR})=>{
    await a.fill('#pw','matkhau1');await a.fill('#pw2','matkhau1');await a.fill('#ra','abc');await a.fill('#rpin','123456');await a.fill('#rph','0912345678');await a.fill('#rem','a@b.vn');await a.click('#pgo');await a.waitForTimeout(2500);
    ok(await a.locator('#nBak:not(.hide)').count()===1,'nhắc sao lưu khi chưa sao lưu lần nào');
    await a.click('[data-tab="rep"]');await a.waitForTimeout(800);
-   {const nb=await a.locator('#pRep .chart .bar').count()-await a.locator('#opsCard .chart .bar').count();ok(nb===54,'báo cáo có biểu đồ 30 ngày và 24 giờ',nb)}
+   {const nb=await a.locator('#pRep .chart .bar').count()-await a.locator('#opsCard .chart .bar').count()-await a.locator('#pfCard .chart .bar').count();ok(nb===54,'báo cáo có biểu đồ 30 ngày và 24 giờ',nb)}
    const rp=T(await a.locator('#pRep').innerText());ok(/Doanh thu 30 ngày/.test(rp)&&/Tỉ lệ huỷ/.test(rp)&&/Đổi ý/.test(rp)&&/Bến Thành|Quận 1 → Vũng Tàu/.test(rp)&&/Khoa/.test(rp),'báo cáo có doanh thu, tỉ lệ huỷ, lý do huỷ, tuyến, tài xế',rp.slice(0,300));
    await a.locator('#pRep .chart').first().locator('.bar').last().hover();await a.waitForTimeout(200);
    ok(await a.locator('#rtip:not(.hide)').count()===1&&/đơn xong/.test(await a.locator('#rtip').innerText()),'rê chuột lên cột hiện số liệu',await a.locator('#rtip').innerText());

@@ -123,6 +123,42 @@ console.log('7. Cảnh báo bất thường và tóm tắt ngày');
  const S=VC.daySummary(O,now+864e5);ok(S.n===7&&S.done===3&&S.cx===3&&S.delMed===60&&/7 đơn, 3 xong, 3 huỷ, giao giữa 60 phút/.test(S.txt),'tóm tắt hôm qua',S);
  ok(/không có đơn/.test(VC.daySummary([],now).txt),'ngày không có đơn');}
 
+console.log('9. Giá theo nhu cầu, giờ chạy và nghỉ giữa ca của tài xế, mục tiêu, lợi nhuận');
+{const {VC,mem}=env(),N=new Date();N.setHours(15,0,0,0);const now=N.getTime(),h=36e5,m=6e4;
+ const D=VC.drivers().map(d=>({...d,on:false,lock:false}));D[0].on=true;VC.saveDrivers(D);
+ VC.saveOrders([mkO('W1',now-6*m),mkO('W2',now-5*m),mkO('W3',now-4*m),mkO('W4',now,{at:now+2*h})]);
+ let S=VC.surge(now);ok(S.w===3&&S.f===1&&S.p===20,'3 đơn chờ, 1 tài xế rảnh (gấp 3 lần): tăng 20%; đơn hẹn 2 giờ sau không tính',S);
+ D[1].on=true;VC.saveDrivers(D);S=VC.surge(now);ok(S.r===1.5&&S.p===10,'2 tài xế rảnh (gấp 1,5 lần): tăng 10%',S);
+ VC.saveOrders([...VC.orders(),mkO('B1',now-h,{dId:D[0].id,drv:[D[0].n,'','',D[0].id],s:2})]);S=VC.surge(now);ok(S.f===1&&S.p===20,'tài xế đang chở đơn không tính là rảnh',S);
+ VC.saveOrders([mkO('W1',now)]);D.forEach(d=>d.on=false);VC.saveDrivers(D);ok(VC.surge(now).p===0,'chỉ 1 đơn chờ (dưới mức tối thiểu 2 đơn): không tăng');
+ mem.set('vc_surge',JSON.stringify({p:50,until:now+h,why:'Trời mưa'}));S=VC.surge(now);ok(S.p===30&&S.man===50&&S.why==='Trời mưa','quản trị bật tay 50%: tăng tối đa 30%, ghi lý do',S);
+ ok(VC.surge(now+2*h).p===0,'bật tay hết giờ: về giá thường');
+ VC.EX.nhuCau.toiDa=0;ok(VC.surge(now).p===0,'tăng tối đa 0: tắt giá theo nhu cầu');VC.EX.nhuCau.toiDa=30;
+ // Giờ chạy, nghỉ giữa ca
+ let d={id:'D1',on:true,onLog:[[now-5*h,now-3.5*h],[now-3.5*h+10*m,0]]};let W=VC.work(d,now);
+ ok(W.cont===300&&W.needRest&&W.today===290&&!W.over,'nghỉ 10 phút (ngắn hơn 20 phút) vẫn tính chạy liên tục 5 giờ: nhắc nghỉ',W);
+ d.onLog=[[now-5*h,now-3*h],[now-2*h,0]];W=VC.work(d,now);ok(W.cont===120&&!W.needRest,'đã nghỉ 1 giờ: tính lại từ lần bật sau',W);
+ VC.restStart(d,now);W=VC.work(d,now+5*m);ok(!d.on&&W.rest===now+20*m&&!W.open,'nghỉ giữa ca 20 phút: tắt nhận đơn, có giờ hết nghỉ',W);
+ VC.onLog(d,true,now+25*m);ok(!d.rest&&VC.work(d,now+30*m).cont===5,'bật lại sau khi nghỉ: không còn trạng thái nghỉ, chạy liên tục tính lại');
+ d.onLog=[[now-11*h,0]];ok(VC.work(d,now).over,'bật nhận đơn 11 giờ trong ngày: vượt giờ tối đa');
+ // Mục tiêu
+ const dn=(id,t,x)=>mkO(id,t,{s:4,dId:'D1',drv:D1,ts:[0,1,2,3,4].map(k=>t+k*m),total:100000,sub:100000,...x});
+ VC.saveOrders([dn('G1',now-2*h),dn('G2',now-26*h),dn('G3',now-50*h),dn('G4',now-98*h)]);
+ d={id:'D1',goal:50000,onLog:[[now-3*h,0]]};let G=VC.goalStat(d,now);const e1=VC.earn(VC.orders()[0]);
+ ok(G.today===e1&&G.streak===3&&G.gw===300000,'mục tiêu: thu nhập hôm nay, 3 ngày liên tiếp đạt (ngày thứ 4 không chạy), mục tiêu tuần mặc định 6 ngày',G);
+ ok(G.rate===Math.round(e1/3/1000)*1000&&G.mins===180,'thu nhập mỗi giờ bật nhận đơn',G);
+ d.goal=200000;G=VC.goalStat(d,now);ok(G.streak===0&&G.need===Math.ceil((200000-e1)/G.rate*2)/2,'chưa đạt: ước tính số giờ còn cần',G);
+ // Lợi nhuận
+ const a=now-10*864e5,b=now+h;VC.EX.loiNhuan.chiPhiThang=3000000;
+ VC.saveOrders([dn('P1',now-2*h),dn('P2',now-3*864e5,{total:180000,sub:200000,disc:20000,promo:'GIAM20K',veh:'Xe van',claim:{st:'Đã bồi thường',t:now-864e5,a:50000,drv:10000}}),dn('P3',now-20*864e5),mkO('P4',now-h)]);
+ mem.set(VC.K.users,JSON.stringify({'0904444444':{ph:'0904444444',n:'Khách D',mem:{pays:[{t:now-864e5,a:99000}]}}}));
+ const P=VC.profit(a,b),O=VC.orders(),dv=O.filter(o=>o.id==='P1'||o.id==='P2').reduce((s,o)=>{const x=VC.money(o);return s+x.fee+x.cd-x.cl},0);
+ ok(P.n===2&&P.rev===280000&&P.promo===20000,'lợi nhuận: chỉ đơn xong trong kỳ, doanh thu khách trả 280.000 đ, giảm giá 20.000 đ',P);
+ ok(P.drv===dv&&P.claim===40000&&P.mem===99000,'trừ tiền trả tài xế, bồi thường NVC trả (50.000 − 10.000 tài xế chịu), cộng phí hội viên',{drv:P.drv,dv,claim:P.claim,mem:P.mem});
+ ok(P.fixed===Math.round(3000000*12/365*11)&&P.net===P.rev-P.drv-P.bonus-P.keep-P.claim+P.mem-P.fixed,'trừ chi phí cố định theo số ngày, ra lợi nhuận ròng',P);
+ ok(P.veh['Xe van'].n===1&&P.veh['Xe máy'].n===1&&P.svc.goods.n===2&&Object.values(P.days).reduce((s,x)=>s+x.n,0)===2,'chia theo loại xe, dịch vụ, ngày');
+ VC.EX.loiNhuan.chiPhiThang=0}
+
 console.log('8. Đồng bộ với máy chủ (hàng đợi, gộp khi hai nơi cùng sửa, mất mạng) và cất đơn cũ');
 (async()=>{const S=require('./mock-server.js').makeServer(),A=env(),B=env();let down=false;
  for(const E of [A,B])E.VC.sync.send=async b=>{if(down)throw new Error('Failed to fetch');return JSON.parse(JSON.stringify(S.handle(JSON.parse(JSON.stringify(b)))))};
