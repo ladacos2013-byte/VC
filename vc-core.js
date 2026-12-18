@@ -6,8 +6,17 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const vnd=n=>Math.round(n/1000)*1000;
 const fmt=n=>(n<0?'−':'')+vnd(Math.abs(n)).toLocaleString('vi-VN')+' đ';
-const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
-const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+// Lớp dữ liệu: mọi đọc/ghi đi qua store. Hôm nay là bộ nhớ trình duyệt; khi có máy chủ thật (Supabase, Firebase…)
+// chỉ cần VC.store.use({name,get(k),set(k,str),del(k),keys()}) với cùng 4 hàm, các trang không phải sửa.
+const LOCAL={name:'local',get:k=>localStorage.getItem(k),set:(k,s)=>localStorage.setItem(k,s),del:k=>localStorage.removeItem(k),
+  keys:()=>{const a=[];for(let i=0;i<localStorage.length;i++)a.push(localStorage.key(i));return a}};
+const store={a:LOCAL,use(x){this.a=x||LOCAL;return this},get name(){return this.a.name},
+  get(k,d){try{const s=this.a.get(k);return s==null?d:JSON.parse(s)??d}catch(e){return d}},
+  set(k,v){try{this.a.set(k,JSON.stringify(v));return true}catch(e){return false}},
+  raw(k){try{return this.a.get(k)}catch(e){return null}},put(k,s){try{this.a.set(k,s);return true}catch(e){return false}},
+  del(k){try{this.a.del(k)}catch(e){}},keys(){try{return this.a.keys()}catch(e){return []}}};
+const load=(k,d)=>store.get(k,d);
+const save=(k,v)=>store.set(k,v);
 const K={orders:'vc_orders',users:'vc_users',sess:'vc_session',promos:'vc_promos',drivers:'vc_drivers',tickets:'vc_tickets',set:'vc_settings',seen:'vc_seen',dev:'vc_dev',dsess:'vc_driver_session'};
 const FEE=0.2; // VC giữ 20% phí giao, tài xế nhận 80% và 100% tiền bo (số MẪU)
 const VERSION='2.1.1';
@@ -51,7 +60,15 @@ const label=o=>{const s=stage(o);return s===-2?'Đã huỷ':s<0?(isRide(o)?'Đã
 try{for(const k of [K.orders,K.users]){const v=localStorage.getItem(k);if(v&&v.includes('Ví VC'))localStorage.setItem(k,v.split('Ví VC').join('Ví NVC'))}}catch(e){}
 // Đơn hàng: luôn đọc lại trước khi ghi để không đè thay đổi của trang khác (app tài xế, admin)
 const orders=()=>load(K.orders,[]);
-function saveOrders(a){if(save(K.orders,a))return true;a.slice(5).forEach(o=>{delete o.pics;delete o.pp;delete o.dp});return save(K.orders,a)}
+// Mỗi đơn có số phiên bản o.v và thời điểm sửa o.mt. Trang đang giữ bản cũ (o.v nhỏ hơn bản đã lưu, vì tab hoặc
+// trang khác vừa sửa) thì không đè: giữ bản mới hơn và báo sự kiện 'vc-stale'. Đơn chưa có o.v (đơn mới, dữ liệu
+// nhập) ghi như cũ. Đây là cách máy chủ thật sẽ làm (so phiên bản trước khi ghi).
+function saveOrders(a){const cur=load(K.orders,[]),M=new Map(cur.map(o=>[o.id,o])),now=Date.now(),stale=[];
+  a=a.map(o=>{const c=M.get(o.id);if(!c){if(o.v==null){o.v=1;o.mt=now}return o}
+    if(o.v!=null&&c.v!=null&&o.v<c.v){stale.push(o.id);return c}
+    if(o.v==null||JSON.stringify(o)!==JSON.stringify(c)){o.v=Math.max(o.v||0,c.v||0)+1;o.mt=now}return o});
+  if(stale.length)try{dispatchEvent(new CustomEvent('vc-stale',{detail:{ids:stale}}));toast(stale.length>1?`${stale.length} đơn vừa được sửa ở nơi khác: đã giữ bản mới nhất, thử lại thao tác`:`Đơn ${stale[0]} vừa được sửa ở nơi khác: đã giữ bản mới nhất, thử lại thao tác`,4000)}catch(e){}
+  if(save(K.orders,a))return true;a.slice(5).forEach(o=>{delete o.pics;delete o.pp;delete o.dp});return save(K.orders,a)}
 function updOrder(id,fn){const a=orders(),o=a.find(x=>x.id===id);if(o)fn(o);saveOrders(a);return a}
 
 // Người dùng (khách hàng), lưu theo số điện thoại
@@ -594,7 +611,22 @@ const saveTickets=a=>save(K.tickets,a);
 const SET0={notiOrder:true,notiPromo:true,sound:true,lang:'vi',theme:'auto',defVeh:'auto',sim:true};
 const settings=()=>({...SET0,...load(K.set,{})});
 function setSetting(k,v){const s=settings();s[k]=v;save(K.set,s)}
-function applyTheme(){const t=settings().theme;if(t==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t}
+// Trợ năng: S.big = chữ to (phóng cả trang 125%), S.still = giảm chuyển động (tắt hiệu ứng; máy đặt "giảm chuyển động" thì cũng tắt)
+const A11Y_CSS=`html.vc-big body{zoom:1.25}
+html.vc-still *,html.vc-still *::before,html.vc-still *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.vc-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;margin:-1px;padding:0;border:0}`;
+function applyTheme(){const S=settings(),h=document.documentElement,t=S.theme;if(t==='auto')delete h.dataset.theme;else h.dataset.theme=t;
+  h.classList.toggle('vc-big',!!S.big);h.classList.toggle('vc-still',!!S.still);
+  if(!document.getElementById('vcA11y')){const st=document.createElement('style');st.id='vcA11y';st.textContent=A11Y_CSS;document.head.appendChild(st)}}
+// Đọc to cho trình đọc màn hình (vùng aria-live ẩn). Đổi nội dung sau một nhịp để câu giống lần trước vẫn được đọc.
+function say(t){if(!document.body)return;let r=document.getElementById('srLive');
+  if(!r){r=document.createElement('div');r.id='srLive';r.className='vc-sr';r.setAttribute('role','status');r.setAttribute('aria-live','polite');document.body.appendChild(r)}
+  r.textContent='';setTimeout(()=>{r.textContent=t},60)}
+// Trạng thái đơn đổi (tài xế nhận, đã lấy hàng, đang giao, đã giao, đã huỷ) thì đọc to. Lần gọi đầu chỉ ghi nhớ, không đọc.
+const SAY0={};
+function sayStages(list){const ch=[];for(const o of list){const l=label(o),p=SAY0[o.id];SAY0[o.id]=l;if(p!==undefined&&p!==l)ch.push(`Đơn ${o.id}: ${l}`)}
+  if(ch.length)say(ch.join('. '));return ch}
 
 // Số điện thoại Việt Nam
 function normPh(s){let d=String(s||'').replace(/\D/g,'');if(d.startsWith('84')&&d.length===11)d='0'+d.slice(2);return d}
@@ -641,6 +673,6 @@ function devName(){const u=navigator.userAgent;
   const br=/Edg\//.test(u)?'Edge':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'Trình duyệt';
   return os+' · '+br}
 
-return {SH_DAYS,shBlocks,shPeak,dKey,shT,shTrips,shState,shBonus,shReg,doneT,round1,CR_TAGS,custScore,custRate,custRateOpen,AUD,audit,auditLog,tour,trap,RET_CODES,retainSweep,retainStats,hav,geoOk,seqOf,stopDone,routeKm,routeOpt,setSeq,stopEta,routeLink,enOn,loadEn,pathKm,newId,bizDueAt,bizDue,bizLock,bizRemind,LOT_ST,lotSt,lotStats,lotCsv,RECUR_F,DOW_VI,recurTxt,recurNext,recurTpl,recurSweep,recurUpcoming,qrOrderId,need,printDoc,workDays,claimAge,claimLate,claimSweep,mapSvg,along,livePos,orderMap,claimAsk,claimAdd,claimExplain,claimCanAppeal,claimAppeal,claimStats,CLAIM_OPEN,quietNow,sysNotify,openHtml,drvLog,qLocked,qScore,blkOf,repCust,repN,claimCap,claimOpen,claimDone,memOn,memDisc,memBuy,memSweep,offRanges,offOf,offDisc,refSweep,DOCS,DOC_WARN,docState,docBlocked,docTxt,docReq,docOk,sosAdd,sosDone,rideNeed,rideLate,bizOf,mKey,bizOrders,bizMonths,bizCsv,STORE_MAX,ARCH,storeUse,archive,archiveOld,EX,setEx,exCfg,holidays,surOf,waitFee,waitClose,waitRate,bonusFor,bonusNext,pickCancel,pkKeepShare,areasOf,areaHit,weekOf,pickRfd,tripsWith,pickDiscFor,pickHoldMin,drvReviews,pickRefund,pickClash,setPick,pickCfg,pickRv,pickHiTxt,pickCut,pickPaid,pickShare,repeatN,PICK_WHY,pickAgain,PICK_FEE0,PICK_LINE,pickMiss,pickSweep,get PICK_KM(){return PK.tuKm},get PICK_MIN(){return PK.giuPhut},PICK_SORT,drvProfile,pickList,wantLeft,canSee,RSTEPS,isRide,RIDE_VEH,VEHN,canTake,LATE_MIN,LATE_GIFT,doneAt,etaNote,etaBig,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
+return {store,say,sayStages,SH_DAYS,shBlocks,shPeak,dKey,shT,shTrips,shState,shBonus,shReg,doneT,round1,CR_TAGS,custScore,custRate,custRateOpen,AUD,audit,auditLog,tour,trap,RET_CODES,retainSweep,retainStats,hav,geoOk,seqOf,stopDone,routeKm,routeOpt,setSeq,stopEta,routeLink,enOn,loadEn,pathKm,newId,bizDueAt,bizDue,bizLock,bizRemind,LOT_ST,lotSt,lotStats,lotCsv,RECUR_F,DOW_VI,recurTxt,recurNext,recurTpl,recurSweep,recurUpcoming,qrOrderId,need,printDoc,workDays,claimAge,claimLate,claimSweep,mapSvg,along,livePos,orderMap,claimAsk,claimAdd,claimExplain,claimCanAppeal,claimAppeal,claimStats,CLAIM_OPEN,quietNow,sysNotify,openHtml,drvLog,qLocked,qScore,blkOf,repCust,repN,claimCap,claimOpen,claimDone,memOn,memDisc,memBuy,memSweep,offRanges,offOf,offDisc,refSweep,DOCS,DOC_WARN,docState,docBlocked,docTxt,docReq,docOk,sosAdd,sosDone,rideNeed,rideLate,bizOf,mKey,bizOrders,bizMonths,bizCsv,STORE_MAX,ARCH,storeUse,archive,archiveOld,EX,setEx,exCfg,holidays,surOf,waitFee,waitClose,waitRate,bonusFor,bonusNext,pickCancel,pkKeepShare,areasOf,areaHit,weekOf,pickRfd,tripsWith,pickDiscFor,pickHoldMin,drvReviews,pickRefund,pickClash,setPick,pickCfg,pickRv,pickHiTxt,pickCut,pickPaid,pickShare,repeatN,PICK_WHY,pickAgain,PICK_FEE0,PICK_LINE,pickMiss,pickSweep,get PICK_KM(){return PK.tuKm},get PICK_MIN(){return PK.giuPhut},PICK_SORT,drvProfile,pickList,wantLeft,canSee,RSTEPS,isRide,RIDE_VEH,VEHN,canTake,LATE_MIN,LATE_GIFT,doneAt,etaNote,etaBig,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
   drivers,saveDrivers,drvStats,earn,retFeeOf,delivered,codBack,CASH_PAY,isCash,money,drvDone,ledger,addSettle,setSettle,CTY0,qrPay,promos,savePromos,findPromo,promoDisc,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
 })();

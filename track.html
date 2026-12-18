@@ -87,6 +87,7 @@ function pickProf(id){const d=VC.drivers().find(z=>z.id===id);if(!d)return '';co
 function draw(){
   // Có đơn trên máy này (cùng trình duyệt) thì dùng dữ liệu trực tiếp, không thì dùng thông tin gói trong link
   const o=VC.orders().find(x=>x.id===id),live=!!o;
+  if(o)VC.sayStages([o]); // trình đọc màn hình đọc to khi đơn đổi trạng thái
   if(!o&&!snap.id){$('h').textContent='Không tìm thấy đơn';$('m').innerHTML=`<div class="card"><p class="mute" style="margin:0">Link chưa đúng hoặc đã hết hạn. Hỏi lại người gửi hàng nhé.</p></div>`;return}
   const x=o?{id:o.id,kind:o.kind||'',pax:o.pax||0,from:o.from,a:(o.drops||[o.to])[d],rn:VC.isRide(o)?o.rn||'':o.rcv?.[d]?.n||'',sn:o.sn||'',veh:o.veh,eta:o.eta,otp:o.otp?.[d]||'',cod:d===0?o.cod||0:0,fee:d===0&&o.pay==='Người nhận trả'?o.total:0,drv:o.drv,want:o.want||'',wantN:o.wantN||'',wl:VC.wantLeft(o),pf:o.pickRef?0:o.pickFee||0,pfr:o.pickRef?o.pickFee||0:0,pref:!!o.pickRef,rs:o.rate&&!VC.rateRemoved(o)?o.rate.star:0,why:o.wantWhy||'',at:o.at||0,wm:o.want?(o.wantT||o.t)+(o.wantMin||0)*60000:0,rf:o.pkRf?{st:o.pkRf.st}:null,rep:VC.repeatN(o,o.drv?o.drv[3]:o.want),rp:(o.wantHist||[]).length}:snap;
   const s=o?stage(o):0,okd=o?.okd?.[d],nok=o?.nok?.[d]||(o?.ret&&!o.ret.drops&&!okd?{why:o.ret.why}:null),R=x.kind==='ride',en=o?etaNote(o):(x.eta?{txt:(R?'Dự kiến đến nơi trước ':'Dự kiến giao trước ')+when(x.eta).slice(0,5),kind:'wait'}:null);
@@ -126,6 +127,7 @@ let mapK='';function drawMap(){const o=VC.orders().find(x=>x.id===id),el=$('mapC
   else if(!o&&snap.g)P=[{p:snap.g[0],k:'a',t:'L',title:'Điểm lấy hàng'},{p:snap.g[1],k:'b',t:'G',title:'Điểm giao của bạn'}],L=snap.g;
   const k=P?JSON.stringify([s,Math.floor(Date.now()/60000),P.length]):'';if(k===mapK)return;mapK=k;
   el.innerHTML=P?`<div class="card" id="tMap" style="padding:10px">${VC.mapSvg(P,{line:L,label:'Bản đồ đơn hàng'})}${P.length>2?'<p class="mute" style="margin:6px 4px 0;font-size:12px">🛵 Vị trí tài xế là ước tính, cập nhật mỗi phút.</p>':''}</div>`:''}
+VC.applyTheme(); // chữ to, giảm chuyển động theo cài đặt trên máy này
 draw();drawMap();setInterval(()=>{draw();drawMap()},2000);addEventListener('storage',()=>{draw();drawMap()});
 }
 VC.loadEn();

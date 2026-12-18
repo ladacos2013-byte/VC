@@ -5,7 +5,7 @@ on:
     branches: [main]
   workflow_dispatch:
 jobs:
-  # Kiểm thử chức năng chia 2 phần chạy song song (PART=1: mục 1–8, PART=2: mục 9–15) cho nhanh
+  # Kiểm thử chức năng chia 2 phần chạy song song (PART=1: mục 1–8, 16, 18; PART=2: mục 9–15, 17) cho nhanh; mỗi mục là một file trong tests/e2e/
   e2e:
     name: e2e (phần ${{ matrix.part }})
     runs-on: ubuntu-latest
@@ -72,5 +72,19 @@ jobs:
         run: |
           python3 -m http.server 8765 >/dev/null 2>&1 &
           sleep 2
+      - name: Kiểm thử nhanh không cần trình duyệt (tính tiền, thuế, lưu trữ, vận hành, lớp dữ liệu)
+        run: node tests/unit.js
       - name: Kiểm tra chất lượng trang (truy cập, tốc độ, kích thước)
         run: node tests/quality.js
+      # So ảnh màn hình với ảnh mẫu (tests/anh-mau.json). Lỗi thì ảnh chụp và ảnh đánh dấu ô khác nằm trong artifact anh-khac-mau
+      - name: So ảnh màn hình với ảnh mẫu
+        if: always()
+        run: FAIL_SHOTS=test-failures/anh node tests/visual.js
+      - name: Lưu ảnh khác mẫu
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: anh-khac-mau
+          path: test-failures/
+          if-no-files-found: ignore
+          retention-days: 14
