@@ -4,6 +4,37 @@
 (function(){if(!window.VC||VC.drvTax)return;
 const {orders,ordersAll,saveOrders,updOrder,users,updUser,drivers,saveDrivers,stage,geoOk,docBlocked,qLocked,canTake,hav,EX,isRide,seqOf,stopDone,pathKm,blkOf,when,bonusFor,shBonus,money,pickShare,vnd,FEE,pickRfd,pickCut,pkKeepShare,doneT,weekOf,fmt,load,save,K,tickets,saveTickets,audit,ledger,bizDue,CLAIM_OPEN,SH_DAYS,shBlocks,shPeak,shT,dKey}=VC;
 const round1=x=>Math.round(x*10)/10;
+// ---- Giờ chạy, giờ nghỉ, mục tiêu của tài xế (› taiXe)
+// d.onLog = [[lúc bật, lúc tắt (0: đang bật)]], giữ 8 ngày. d.rest = {t, until}: đang nghỉ giữa ca.
+const dayOf=t=>new Date(t).setHours(0,0,0,0);
+function onLog(d,on,now){now=now||Date.now();const L=(d.onLog||[]).filter(x=>!x[1]||x[1]>now-8*864e5),o=L.find(x=>!x[1]);
+  if(on&&!o)L.push([now,0]);if(!on&&o)o[1]=now;d.onLog=L;if(on)delete d.rest;return d}
+function restStart(d,now){now=now||Date.now();onLog(d,false,now);d.on=false;d.rest={t:now,until:now+EX.taiXe.nghiPhut*6e4};return d}
+// Phút đã bật nhận đơn hôm nay, phút chạy liên tục (nghỉ ngắn hơn nghiPhut vẫn tính là liên tục), có cần nghỉ, có vượt giờ tối đa trong ngày
+function work(d,now){now=now||Date.now();const C=EX.taiXe,z=dayOf(now),L=(d.onLog||[]).map(x=>[x[0],x[1]||now]).sort((a,b)=>a[0]-b[0]),open=(d.onLog||[]).some(x=>!x[1]);
+  const today=Math.round(L.reduce((s,[a,b])=>s+Math.max(0,Math.min(b,now)-Math.max(a,z)),0)/6e4);let cont=0;
+  if(open&&L.length){let st=L[L.length-1][0];for(let i=L.length-2;i>=0&&st-L[i][1]<C.nghiPhut*6e4;i--)st=Math.min(st,L[i][0]);cont=Math.round((now-st)/6e4)}
+  return {today,cont,open,rest:d.rest&&d.rest.until>now?d.rest.until:0,needRest:open&&C.lienTucGio>0&&cont>=C.lienTucGio*60,over:C.toiDaGio>0&&today>=C.toiDaGio*60}}
+// Mục tiêu: hôm nay, tuần này, số ngày liên tiếp đạt mục tiêu ngày, thu nhập mỗi giờ bật nhận đơn và số giờ ước tính còn cần
+function goalStat(d,now,list){now=now||Date.now();const g=d.goal||500000,gw=d.goalW||g*6,by={},w0=weekOf(now);let week=0;
+  (list||ordersAll()).forEach(o=>{if(!(o.drv&&o.drv[3]===d.id&&stage(o)===4))return;const t=doneT(o),e=VC.earn(o),k=dayOf(t);by[k]=(by[k]||0)+e;if(t>=w0)week+=e});
+  const z=dayOf(now),today=by[z]||0;let streak=0;for(let k=today>=g?z:dayOf(z-12*36e5);(by[k]||0)>=g;k=dayOf(k-12*36e5))streak++;
+  const W=work(d,now),rate=W.today>=30?Math.round(today/(W.today/60)/1000)*1000:0,need=rate&&today<g?Math.ceil((g-today)/rate*2)/2:0;
+  return {g,gw,today,week,streak,rate,need,mins:W.today}}
+// ---- Lợi nhuận từ a đến b (› loiNhuan.chiPhiThang chia theo số ngày). Tiền bo của khách chuyển thẳng tài xế nên không tính.
+// Mỗi đơn xong: thu = khách trả (cước sau giảm giá + phí hoàn hàng + phí chờ); trả tài xế = thu nhập chuyến (trừ phần tài xế chịu bồi thường).
+// Thêm: thưởng tuần và thưởng ca (theo tuần bắt đầu trong kỳ), bù phí chọn tài xế khi khách huỷ, bồi thường NVC trả, phí hội viên thu được.
+function profit(a,b,list,U){const L=list||ordersAll(),z=v=>({n:0,rev:0,promo:0,drv:0,gp:0}),R={...z(),bonus:0,keep:0,claim:0,mem:0,days:{},area:{},veh:{},svc:{goods:z(),ride:z()}},DR={};
+  const add=(B,o,rev,dv)=>{B.n++;B.rev+=rev;B.promo+=o.disc||0;B.drv+=dv;B.gp+=rev-dv};
+  for(const o of L){const id=o.drv&&o.drv[3];
+    if(stage(o)===4){const t=doneT(o);if(id)(DR[id]=DR[id]||[]).push(t);if(t<a||t>=b)continue;const m=money(o),rev=o.total+m.rf+((o.wait&&o.wait.fee)||0),dv=m.fee+m.cd-m.cl,k=dayOf(t);
+      add(R,o,rev,dv);[R.days[k]=R.days[k]||z(),R.area[areaOf(o.from)]=R.area[areaOf(o.from)]||z(),R.veh[o.veh||'Khác']=R.veh[o.veh||'Khác']||z(),R.svc[isRide(o)?'ride':'goods']].forEach(B=>add(B,o,rev,dv))}
+    if(o.cancel&&o.pkKeep&&o.cancel.t>=a&&o.cancel.t<b)R.keep+=pkKeepShare(o);
+    if(o.claim&&o.claim.st==='Đã bồi thường'){const t=o.claim.done||o.claim.t;if(t>=a&&t<b)R.claim+=Math.max(0,(o.claim.a||0)-(o.claim.drv||0))}}
+  for(const [id,T] of Object.entries(DR)){const W={};T.forEach(t=>{const w=weekOf(t);W[w]=(W[w]||0)+1});for(const [w,n] of Object.entries(W))if(+w>=a&&+w<b)R.bonus+=bonusFor(n);R.bonus+=shBonus(id,a,b,L)}
+  Object.values(U||users()).forEach(u=>((u.mem&&u.mem.pays)||[]).forEach(x=>{if(x.t>=a&&x.t<b)R.mem+=x.a||0}));
+  R.days_=Math.max(0,Math.ceil((b-a)/864e5-0.01));R.fixed=Math.round((EX.loiNhuan.chiPhiThang||0)*12/365*R.days_);
+  R.gross=R.gp-R.bonus-R.keep-R.claim+R.mem;R.net=R.gross-R.fixed;R.margin=R.rev?Math.round(R.net/R.rev*1000)/10:0;return R}
 // Nhu cầu: số đơn trung bình mỗi tuần theo thứ (0 = thứ Hai) và giờ, tính trên 4 tuần gần nhất
 function demand(list,now){now=now||Date.now();const from=now-28*864e5,M=Array.from({length:7},()=>Array(24).fill(0));
   (list||orders()).filter(o=>o.t>=from&&o.t<now&&!(o.cancel&&o.cancel.by==='Khách'&&!o.dId)).forEach(o=>{const d=new Date(o.t);M[(d.getDay()+6)%7][d.getHours()]+=1/4});
@@ -228,5 +259,5 @@ function dbCheck(j){if(!j||j.schema!=='nvc-db'||!j.tables||typeof j.tables!=='ob
 function dbToData(j){const out={};for(const [n,[k]] of Object.entries(DB_T)){const a=j.tables[n];if(a==null)continue;out[k]=JSON.stringify(n==='users'?Object.fromEntries(a.map(u=>[u.ph,u])):a)}return out}
 Object.assign(VC,{opsStats,opsCsv,anomalies,daySummary,dbExport,dbCheck,dbToData,demand,blockDemand,coverage,drvPos,freeNear,dispatchBoard,assignDrv,drvActive,drvStops,stopsLink,alongOffers,auditCsv,weekTxt,weekStmt,stmtCsv,
   monthKey,monthRange,monthPrev,drvMonth,drvTax,MONTH_ROWS,periodMonths,periodName,drvPeriod,taxNear,mstOk,taxCsv,
-  areaOf,maskPh,userExport,userDelBlock,userDelete,drvExport,drvDelBlock,drvDelete,retPlan,retSweep,lastUse});
+  onLog,restStart,work,goalStat,profit,areaOf,maskPh,userExport,userDelBlock,userDelete,drvExport,drvDelBlock,drvDelete,retPlan,retSweep,lastUse});
 })();

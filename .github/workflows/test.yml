@@ -5,7 +5,7 @@ on:
     branches: [main]
   workflow_dispatch:
 jobs:
-  # Kiểm thử chức năng chia 2 phần chạy song song (PART=1: mục 1–8, 16, 18–20; PART=2: mục 9–15, 17) cho nhanh; mỗi mục là một file trong tests/e2e/
+  # Kiểm thử chức năng chia 2 phần chạy song song (PART=1: mục 1–8, 16, 18–21; PART=2: mục 9–15, 17) cho nhanh; mỗi mục là một file trong tests/e2e/
   e2e:
     name: e2e (phần ${{ matrix.part }})
     runs-on: ubuntu-latest

@@ -386,7 +386,7 @@ details p{margin:0 0 8px;color:var(--mute)}
     <div class="chips" id="mode" style="margin:0 0 10px"><button class="chip on" data-m="now"><span class="goods">Giao ngay</span><span class="rideonly">Đi ngay</span></button><button class="chip goods" data-m="pool">Ghép đơn · rẻ hơn 30%</button></div>
     <div class="smart hide" id="poolNote" style="margin:0 0 10px"></div>
     <div class="veh" id="veh"></div>
-    <div class="smart hide" id="peak"></div>
+    <div class="smart hide" id="peak"></div><div class="smart hide" id="surgeN" role="status"></div>
   </div>
 
   <div class="card hide" id="pickCard"></div>
@@ -575,7 +575,10 @@ function kmCost(v,d){
   for(const t of v.tiers){const to=t.denKm>0?t.denKm:Infinity;if(to<=from)continue;c+=(Math.min(d,to)-from)*t.gia;from=to;if(d<=to)break}
   return c;
 }
-function price(v,d){let p=v.base+kmCost(v,d);if(peak()&&st.mode!=='pool')p*=PK();if(st.mode==='pool')p*=1-CFG.ghepDon.giamPhanTram/100;return p} // ghép đơn không gấp nên không tính giờ cao điểm
+// Giá theo nhu cầu (VC.surge): đọc lại tối đa 5 giây một lần; đơn ghép và đơn hẹn quá 30 phút không tính
+// Tab khác đổi đơn, tài xế hoặc giá bật tay: tính lại, đổi mức thì vẽ lại báo giá
+let sgT=0,sgV=0;addEventListener('storage',e=>{if(e.key&&!/vc_(orders|drivers|surge)/.test(e.key))return;const o=sgV;sgT=0;if(SG()!==o&&km())render()});const SG=()=>{if(st.mode==='pool'||(atTime()||0)>Date.now()+18e5)return 0;const n=Date.now();if(n-sgT>5000){sgT=n;sgV=VC.surge(n).p}return sgV};
+function price(v,d){let p=v.base+kmCost(v,d);if(peak()&&st.mode!=='pool')p*=PK();if(SG())p*=1+SG()/100;if(st.mode==='pool')p*=1-CFG.ghepDon.giamPhanTram/100;return p} // ghép đơn không gấp nên không tính giờ cao điểm
 // Hạn giao ghép đơn: đặt (hoặc hẹn lấy) trước giờ chốt → 21:00 cùng ngày, sau giờ chốt → 12:00 hôm sau
 function poolDue(){const t=new Date(atTime()||Date.now());if(t.getHours()<CFG.ghepDon.gioChot)t.setHours(21,0,0,0);else{t.setDate(t.getDate()+1);t.setHours(12,0,0,0)}return t.getTime()}
 function poolDay(){const t=new Date(atTime()||Date.now());return `${t.getHours()<CFG.ghepDon.gioChot?'trong ngày':'sáng hôm sau'}, trước ${VC.dueTxt(poolDue())}`}
@@ -621,6 +624,8 @@ function render(){
     pk.innerHTML=`<span style="flex:1">Đang giờ cao điểm, giá cao hơn ${CFG.gioCaoDiem.tangPhanTram}%. ${ride()?'Không gấp?':'Hàng không gấp?'} Chờ tới ${endH}:00 để tiết kiệm <b>${fmt(sv)}</b>.
       <button class="waitbtn" data-wait="${base.getTime()}">${ride()?'Đặt lịch đón':'Hẹn lấy'} lúc ${endH}:00 · rẻ hơn ${fmt(sv)}</button></span>`}
   else pk.classList.add('hide');
+  {const g=k&&SG(),sn=$('surgeN');sn.classList.toggle('hide',!g);if(g){const S=VC.surge(),v=VEH.find(v=>v.id===st.veh),sv=price(v,d)-price(v,d)/(1+g/100),t=new Date(Date.now()+31*6e4);
+    sn.innerHTML=`<span style="flex:1">⚡ ${S.man&&S.why?esc(S.why)+': ':'Đang nhiều người đặt, ít tài xế rảnh: '}giá cao hơn ${g}% (${fmt(sv)}). Đặt hẹn từ ${t.toTimeString().slice(0,5)} trở đi hoặc chọn Ghép đơn thì không tính phần này.</span>`}}
   const pn=$('poolNote');pn.classList.toggle('hide',st.mode==='now');
   pickRender(d);
   if(st.mode==='pool')pn.innerHTML=`<span><b>Ghép đơn:</b> tài xế gom nhiều đơn cùng hướng nên rẻ hơn. Hàng đến <b>${poolDay()}</b>. Đặt trước ${CFG.ghepDon.gioChot} giờ để nhận trong ngày. Không tính phụ phí giờ cao điểm. Không dùng được giao hoả tốc. Giao trễ từ ${VC.LATE_MIN} phút, NVC tự tặng bạn mã giảm giá 20.000 đ.</span>`;
@@ -665,7 +670,7 @@ function icon(id){
 const BV=()=>[null,...CFG.beVac.map(b=>[b.ten,b.gia])];
 function calc(){
   const k=km();if(!k) return null;const v=VEH.find(v=>v.id===st.veh),ship=price(v,k.d);
-  const lines=[[`Cước ${v.n.toLowerCase()} (${String(k.d).replace('.',',')} km)${st.mode==='pool'?`, ghép đơn −${CFG.ghepDon.giamPhanTram}%`:''}`,ship]];
+  const lines=[[`Cước ${v.n.toLowerCase()} (${String(k.d).replace('.',',')} km)${st.mode==='pool'?`, ghép đơn −${CFG.ghepDon.giamPhanTram}%`:''}${SG()?`, nhiều đơn +${SG()}%`:''}`,ship]];
   for(const o of OPTS) if(st.opt[o.id]) lines.push([o.n,o.p(ship)]);
   let cod=0,cf=0;
   if(ride()){if(k.n>1)lines.push([`Thêm ${k.n-1} điểm đến`,(k.n-1)*(v.id==='xm'?DX().themDiemDung.xeMay:DX().themDiemDung.xeKhac)]);
@@ -694,7 +699,7 @@ const RETP=()=>CFG.hoanHang?.phanTramCuocChinh??100; // cước chiều về = %
 function retCalc(c){const ds=drops();
   if(ds.length<2)return {fee:vnd(c.lines[0][1]*RETP()/100)};
   const a=place(ds[ds.length-1]),b=place($('from').value),d=Math.max(1,Math.round(leg(a,b)*10)/10);
-  let p=c.v.base+kmCost(c.v,d);if(peak()&&st.mode!=='pool')p*=PK();if(st.mode==='pool')p*=1-CFG.ghepDon.giamPhanTram/100;return {fee:vnd(p*RETP()/100),km:d}}
+  let p=c.v.base+kmCost(c.v,d);if(peak()&&st.mode!=='pool')p*=PK();if(SG())p*=1+SG()/100;if(st.mode==='pool')p*=1-CFG.ghepDon.giamPhanTram/100;return {fee:vnd(p*RETP()/100),km:d}}
 const multiDrop=()=>drops().length>1;
 const codVal=()=>Math.max(0,Math.round(+$('cod').value||0));
 const codFee=v=>{if(!v)return 0;const B=TH().bac,b=B.find(x=>v<=x.den);return b?b.phi:B[B.length-1].phi};
@@ -982,7 +987,7 @@ function confirmBook(u){
   const o={id:'VC'+String(Date.now()).slice(-6),t:Date.now(),at:atTime(),uid:u.ph,sn:st.sOv?st.sOv.n.trim():u.n,sp:st.sOv?normPh(st.sOv.p):u.ph,
     from:$('from').value.trim(),to:dl.map(d=>d.a).join(' → '),drops:dl.map(d=>d.a),rcv:dl.map(d=>({n:d.n,p:normPh(d.p),...(d.note?{note:d.note}:{})})),
     otp:dl.map(()=>String(1000+Math.floor(Math.random()*9000))),pics:st.pics.slice(),val:+$('val').value||0,ins:$('ins').checked,what:$('what').value.trim()||'Hàng hoá',
-    vid:c.v.id,veh:c.v.n,km:c.k.d,lines:c.lines.map(l=>[l[0],vnd(l[1])]),sub:c.sub,disc:c.disc,promo:c.disc?st.promo:'',off:c.off||0,memD:c.memD||0,biz:pay==='Công nợ doanh nghiệp'?((me()&&VC.bizOf(me().ph))||{}).ph||'':'',total:c.total,retFee:retCalc(c).fee,cod:c.cf?c.cod:0,codFee:c.cf,codDrv:vnd(c.cf*TH().taiXeHuongPhanTram/100),note:$('note').value.trim(),pay,
+    vid:c.v.id,veh:c.v.n,km:c.k.d,sg:SG()||0,lines:c.lines.map(l=>[l[0],vnd(l[1])]),sub:c.sub,disc:c.disc,promo:c.disc?st.promo:'',off:c.off||0,memD:c.memD||0,biz:pay==='Công nợ doanh nghiệp'?((me()&&VC.bizOf(me().ph))||{}).ph||'':'',total:c.total,retFee:retCalc(c).fee,cod:c.cf?c.cod:0,codFee:c.cf,codDrv:vnd(c.cf*TH().taiXeHuongPhanTram/100),note:$('note').value.trim(),pay,
     pool:st.mode==='pool'?poolDay():'',bv:(BV()[+$('bv').value]||[''])[0],
     geo:(a=>a&&{a:[a.lat,a.lng],b:(z=>[z.lat,z.lng])(place(dl[dl.length-1].a))})(place($('from').value)),
     gp:[$('from').value,...dl.map(d=>d.a)].map(place).map(p=>p?[p.lat,p.lng]:null),
