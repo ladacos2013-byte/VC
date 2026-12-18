@@ -159,6 +159,13 @@ console.log('9. Giá theo nhu cầu, giờ chạy và nghỉ giữa ca của tà
  ok(P.veh['Xe van'].n===1&&P.veh['Xe máy'].n===1&&P.svc.goods.n===2&&Object.values(P.days).reduce((s,x)=>s+x.n,0)===2,'chia theo loại xe, dịch vụ, ngày');
  VC.EX.loiNhuan.chiPhiThang=0}
 
+console.log('10. Bảo mật: ô CSV không bị chèn công thức');
+{const {VC}=env(),q=VC.csvQ;
+ ok(q('=HYPERLINK("http://x","bấm")')==='"\'=HYPERLINK(""http://x"",""bấm"")"','ô bắt đầu bằng = được thêm dấu \' và bọc ngoặc kép',q('=HYPERLINK("http://x","bấm")'));
+ ok(['+1+1','-2+3','@SUM(A1)','\tx'].every(v=>q(v).startsWith("'")||q(v).startsWith('"\'')),'ô bắt đầu bằng + - @ tab cũng được vô hiệu');
+ ok(q(-15000)==='-15000'&&q(0)==='0'&&q('Nguyễn Văn A')==='Nguyễn Văn A'&&q('a,b')==='"a,b"'&&q(null)==='','số âm giữ nguyên để tính được; chữ thường không đổi');
+ const c=VC.auditCsv([{t:Date.now(),who:'=cmd|\' /C calc\'!A0',k:'Sửa',obj:'@x',b:'',a:'',x:''}]);ok(c.includes(",'=cmd")&&c.includes("'@x")&&!/,=|,@/.test(c),'file nhật ký quản trị xuất ra cũng đã vô hiệu công thức',c.slice(-80))}
+
 console.log('8. Đồng bộ với máy chủ (hàng đợi, gộp khi hai nơi cùng sửa, mất mạng) và cất đơn cũ');
 (async()=>{const S=require('./mock-server.js').makeServer(),A=env(),B=env();let down=false;
  for(const E of [A,B])E.VC.sync.send=async b=>{if(down)throw new Error('Failed to fetch');return JSON.parse(JSON.stringify(S.handle(JSON.parse(JSON.stringify(b)))))};

@@ -2,6 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: mediastream:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NVC quản lý</title>
 <meta name="claude:search" content="Trang quản lý của app giao hàng NVC, có mật khẩu. Tổng quan doanh thu 7 ngày, danh sách đơn hàng, gán tài xế, huỷ đơn, quản lý tài xế, khách hàng và duyệt tài khoản doanh nghiệp, mã khuyến mãi, xử lý khiếu nại, sửa bảng giá cước. Giao diện xanh dương và trắng dạng bảng.">
@@ -374,7 +375,13 @@ let tab='dash',priceInit=false;
 
 // ===== Mật khẩu quản trị =====
 // Lưu ý: trang tĩnh nên mật khẩu chỉ chặn người dùng thông thường trên máy này. Bản thật cần máy chủ và đăng nhập phía server.
-const hash=async(p,salt)=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+p)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+// Mật khẩu, câu trả lời, số bí mật: băm chậm PBKDF2 (210.000 vòng) để khó dò ngược nếu bộ nhớ bị lộ. Bản cũ (SHA-256 một vòng) vẫn đăng nhập được và được băm lại ngay.
+const hx=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''),te=t=>new TextEncoder().encode(t);
+const sha1r=async(p,salt)=>hx(await crypto.subtle.digest('SHA-256',te(salt+p)));
+const hash=async(p,salt)=>'p2$'+hx(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:te(salt),iterations:210000},await crypto.subtle.importKey('raw',te(p),'PBKDF2',false,['deriveBits']),256));
+const same=(a,b)=>{if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0};
+const ok=async(p,salt,h)=>!!h&&same(String(h).startsWith('p2$')?await hash(p,salt):await sha1r(p,salt),h);
+const old=h=>!!h&&!String(h).startsWith('p2$');
 // Ô mật khẩu có nút mắt để xem lại điều vừa gõ
 const EYE='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYEX='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
@@ -443,10 +450,12 @@ function gate(){
     else{const m=lockMin();if(m){$('pe').textContent=`Nhập sai quá nhiều lần. Thử lại sau ${m} phút.`;return}
       const un=($('pu')?.value||'').trim().toLowerCase();
       if(un){const x=(A.staff||[]).find(z=>z.u===un);
-        if(!x||await hash(p,x.salt)!==x.h){$('pe').textContent=fail()?'Nhập sai quá nhiều lần. Thử lại sau 5 phút.':'Tên đăng nhập hoặc mật khẩu chưa đúng.';return}
+        if(!x||!await ok(p,x.salt,x.h)){$('pe').textContent=fail()?'Nhập sai quá nhiều lần. Thử lại sau 5 phút.':'Tên đăng nhập hoặc mật khẩu chưa đúng.';return}
         if(x.off){$('pe').textContent='Tài khoản này đang bị khoá. Liên hệ chủ tài khoản quản trị.';return}
+        if(old(x.h)){const h=await hash(p,x.salt);const B=load('vc_admin',A),z=(B.staff||[]).find(q=>q.id===x.id);if(z){z.h=h;save('vc_admin',B)}}
         passOk();setWho({id:x.id,n:x.n,role:x.role,rn:ROLES[x.role].n});VC.audit('Nhân viên đăng nhập',`${x.n} (${x.u})`,'',ROLES[x.role].n);sessionStorage.setItem('vc_adm_ok','1');open();return}
-      if(await hash(p,A.salt)!==A.h){$('pe').textContent=fail()?'Nhập sai quá nhiều lần. Thử lại sau 5 phút.':'Mật khẩu chưa đúng.';return}passOk()}
+      if(!await ok(p,A.salt,A.h)){$('pe').textContent=fail()?'Nhập sai quá nhiều lần. Thử lại sau 5 phút.':'Mật khẩu chưa đúng.';return}
+      if(old(A.h))save('vc_admin',{...load('vc_admin',A),h:await hash(p,A.salt)});passOk()}
     setWho({id:'owner',n:'Chủ tài khoản',role:'owner',rn:'Chủ'});sessionStorage.setItem('vc_adm_ok','1');open()};
   $('pgo').onclick=go;$('gate').onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')go()};
 }
@@ -474,15 +483,15 @@ function forgot(){
   const H=t=>`<h3 style="margin:14px 0 0">Bước ${step+1}/4: ${t}</h3>`;
   const body=()=>{const fb=$('fb');
     if(step===0){fb.innerHTML=`${H('Câu hỏi bí mật')}<div class="fs"><div style="font-weight:700">${esc(R.q)}</div>${pwf('fa','Câu trả lời','off')}<button class="btn b1" id="fgo" style="width:100%;margin-top:12px">Tiếp tục</button></div>`;
-      $('fgo').onclick=async()=>{if(await hash(nrm($('fa').value),R.as+'a')===R.ah)next();else wrong('Câu trả lời chưa đúng.')}}
+      $('fgo').onclick=async()=>{if(await ok(nrm($('fa').value),R.as+'a',R.ah))next();else wrong('Câu trả lời chưa đúng.')}}
     else if(step===1){fb.innerHTML=`${H('Số bí mật')}<div class="fs">${pwf('fp','Số bí mật 6 chữ số','off',' inputmode="numeric" maxlength="6"')}<button class="btn b1" id="fgo" style="width:100%;margin-top:12px">Tiếp tục</button></div>`;
-      $('fgo').onclick=async()=>{if(await hash($('fp').value.trim(),R.ps+'p')===R.ph)next();else wrong('Số bí mật chưa đúng.')}}
+      $('fgo').onclick=async()=>{if(await ok($('fp').value.trim(),R.ps+'p',R.ph))next();else wrong('Số bí mật chưa đúng.')}}
     else{const ph=step===2;
       fb.innerHTML=`${H(ph?'Mã qua điện thoại':'Mã qua email')}<div class="fs"><label for="fw">${ph?`Nhập đầy đủ số điện thoại đã lưu (${esc(maskPh(R.phone))})`:`Nhập đầy đủ email đã lưu (${esc(maskEm(R.email))})`}</label>
         <input id="fw" ${ph?'type="tel" inputmode="tel" placeholder="09xx xxx xxx"':'type="email" inputmode="email" placeholder="ten@vidu.com"'}><button class="btn b1" id="fsend" style="width:100%;margin-top:12px">Gửi mã xác nhận</button><div id="fc"></div></div>`;
       $('fsend').onclick=()=>{const v=$('fw').value;const ok=ph?normPh(v)===R.phone:v.trim().toLowerCase()===R.email;
         if(!ok){wrong(ph?'Số điện thoại không khớp với số đã lưu.':'Email không khớp với email đã lưu.');return}
-        code=String(Math.floor(100000+Math.random()*900000));exp=Date.now()+5*60000;$('fe').textContent='';$('fw').disabled=true;$('fsend').classList.add('hide');
+        code=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);exp=Date.now()+5*60000;$('fe').textContent='';$('fw').disabled=true;$('fsend').classList.add('hide');
         $('fc').innerHTML=`<div class="anote">Bản chạy thử chưa gửi ${ph?'SMS':'email'} thật. Mã của bạn là <b id="fdemo">${code}</b> (hết hạn sau 5 phút).</div>
           <label for="fcode" style="margin-top:10px">Mã 6 số</label><input id="fcode" inputmode="numeric" maxlength="6" autocomplete="one-time-code"><button class="btn b1" id="fgo" style="width:100%;margin-top:12px">${step===3?'Xác nhận':'Tiếp tục'}</button>`;
         $('fgo').onclick=()=>{if(!code||Date.now()>exp){wrong('Mã đã hết hạn.');return}if($('fcode').value.trim()===code)next();else wrong('Mã chưa đúng.')}}}
@@ -508,7 +517,7 @@ function secPage(){const P=$('pSec');if(P.dataset.on)return;P.dataset.on='1';con
     <div class="err" id="se2"></div><button class="btn b1" id="sgo2" style="margin-top:12px">Lưu thông tin lấy lại</button></div>${staffCard(A)}`;
   recWire();staffWire();
   const chk=async(id,er)=>{const A=load('vc_admin',null);if(lockMin()){$(er).textContent='Nhập sai quá nhiều lần. Thử lại sau vài phút.';return null}
-    if(await hash($(id).value,A.salt)!==A.h){$(er).textContent=fail()?'Nhập sai quá nhiều lần. Thử lại sau 5 phút.':'Mật khẩu hiện tại chưa đúng.';return null}passOk();return A};
+    if(!await ok($(id).value,A.salt,A.h)){$(er).textContent=fail()?'Nhập sai quá nhiều lần. Thử lại sau 5 phút.':'Mật khẩu hiện tại chưa đúng.';return null}passOk();return A};
   $('sgo1').onclick=async()=>{$('se1').textContent='';const A=await chk('scur','se1');if(!A)return;const e=pwBad($('snew').value,$('snew2').value);if(e){$('se1').textContent=e;return}
     const S=salt0();save('vc_admin',{...A,salt:S,h:await hash($('snew').value,S)});VC.audit('Đổi mật khẩu quản trị','Tài khoản quản trị','','Đã đổi');toast('Đã đổi mật khẩu');P.dataset.on='';secPage()};
   $('sgo2').onclick=async()=>{$('se2').textContent='';const A=await chk('scur2','se2');if(!A)return;const r=await recRead(A.rec||null);if(r.err){$('se2').textContent=r.err;return}
@@ -638,7 +647,8 @@ function bakPage(){const n=bkDays(),c=bkCount(bkDump().data);
     let j=null;try{j=JSON.parse(await f.text())}catch(x){}
     if(j&&j.schema==='nvc-db'){const er=VC.dbCheck(j);if(er){P.innerHTML=`<div class="err">${esc(er)}</div>`;return}j={app:'NVC',v:1,t:j.t,data:VC.dbToData(j)}}
     if(!j||j.app!=='NVC'||!j.data||typeof j.data!=='object'){P.innerHTML='<div class="err">File này không phải bản sao lưu NVC.</div>';return}
-    const keys=Object.keys(j.data).filter(bkKey),c=bkCount(j.data);bkFile={...j,data:Object.fromEntries(keys.map(k=>[k,String(j.data[k])]))};
+    const keys=Object.keys(j.data).filter(bkKey),c=bkCount(j.data);
+    {const LST=[K.orders,K.drivers,K.promos,K.tickets],bad=keys.find(k=>{let v;try{v=JSON.parse(String(j.data[k]))}catch(e){return true}return LST.includes(k)?!Array.isArray(v)||v.some(x=>!x||typeof x!=='object'):k===K.users&&(!v||typeof v!=='object'||Array.isArray(v))});if(bad){P.innerHTML=`<div class="err">Bản sao lưu bị hỏng ở mục ${esc(bad)}. Không khôi phục để tránh làm hỏng dữ liệu.</div>`;return}}bkFile={...j,data:Object.fromEntries(keys.map(k=>[k,String(j.data[k])]))};
     P.innerHTML=`<div class="tk"><b>Bản sao lưu lúc ${esc(when(j.t||0))}</b><div class="small">${c.o} đơn${j.kho&&j.kho.length?` (và ${j.kho.length} đơn cũ đã cất)`:''} · ${c.u} khách · ${c.d} tài xế · ${c.p} mã khuyến mãi · ${c.t} khiếu nại</div>
       <button class="btn b3 sm" id="bkGo" style="margin-top:8px">Thay dữ liệu hiện tại bằng bản này</button></div>`;
     $('bkGo').onclick=()=>{if(!bkFile||!confirm(`Thay toàn bộ dữ liệu hiện tại bằng bản sao lưu (${c.o} đơn, ${c.u} khách, ${c.d} tài xế)?`))return;
@@ -790,13 +800,13 @@ $('pRep').addEventListener('change',e=>{if(e.target.id==='taxSel'){taxM=e.target
 $('pRep').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.rsvc){repSvc=b.dataset.rsvc;repPage();return}
   if(b.dataset.pf){pfP=b.dataset.pf;repPage();$('pfCard').scrollIntoView({block:'nearest'});document.querySelector(`[data-pf="${pfP}"]`).focus();return}
-  if(b.id==='pfCsv'){const {a,b:e,n,R}=pfData(),q=v=>{const x=String(v);return /[",\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x},dk=t=>{const d=new Date(+t);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+  if(b.id==='pfCsv'){const {a,b:e,n,R}=pfData(),q=VC.csvQ,dk=t=>{const d=new Date(+t);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
     const rows=[['Kỳ',n,dk(a)+' đến '+dk(e-1)],[],['Khoản','Số tiền (đ)'],['Khách trả',R.rev],['Giảm giá bằng mã (đã trừ)',R.promo],['Trả tài xế',-R.drv],['Thưởng tuần, ca trực',-R.bonus],['Bù phí chọn tài xế',-R.keep],['Bồi thường NVC trả',-R.claim],['Phí hội viên',R.mem],['Lợi nhuận gộp',R.gross],['Chi phí cố định',-R.fixed],['Lợi nhuận ròng',R.net],[],['Ngày','Đơn','Doanh thu','Trả tài xế','Lãi gộp']]
       .concat(Object.keys(R.days).sort().map(k=>{const x=R.days[k];return [dk(k),x.n,x.rev,x.drv,x.gp]}));
     dlTxt(`loi-nhuan-${dk(a)}-${dk(e-1)}.csv`,'﻿'+rows.map(r=>r.map(q).join(',')).join('\n'),'text/csv;charset=utf-8');VC.audit('Xuất báo cáo lợi nhuận',n,'','');toast('Đã tải báo cáo lợi nhuận');return}
   if(b.dataset.mstok){const A=drivers(),d=A.find(x=>x.id===b.dataset.mstok);if(d&&d.mst){d.mstSt='ok';d.mstOkT=Date.now();saveDrivers(A);VC.audit('Duyệt mã số thuế tài xế',`${d.n} (${d.id})`,'Chờ duyệt',d.mst);toast('Đã duyệt mã số thuế của '+d.n);repPage()}return}
   if(b.id==='taxCsv'){const u=URL.createObjectURL(new Blob([VC.taxCsv(taxM)],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=`thu-nhap-thue-tai-xe-${taxM}.csv`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);VC.audit('Xuất file thuế tài xế','Tháng '+taxM,'','');toast('Đã tải file thu nhập và thuế tháng '+taxM.slice(5)+'/'+taxM.slice(0,4));return}
-  if(b.id==='repCsv'){const R=repData(),q=v=>{const x=String(v);return /[",\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
+  if(b.id==='repCsv'){const R=repData(),q=VC.csvQ;
     const csv='\ufeff'+[['Ngày','Đơn xong','Đơn huỷ','Doanh thu (đ)']].concat(R.days.map(d=>{const t=new Date(d.k);return [`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`,d.n,d.c,d.v]})).map(r=>r.map(q).join(',')).join('\n');
     const u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=u;a.download=`bao-cao-30-ngay-${repSvc}.csv`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('Đã xuất báo cáo');}});
 // Chú thích khi rê chuột / chạm / chọn bằng bàn phím vào cột
