@@ -113,7 +113,8 @@ a{color:var(--brand);font-weight:600}
 .chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .err{color:var(--bad);font-size:14px;margin-top:6px}.err:empty{display:none}
 /* Thông báo: chuông, thẻ nổi, bảng danh sách */
-.bellb{position:relative;width:42px;padding:0;display:grid;place-items:center}
+.bellb{position:relative;width:42px;padding:0;display:grid;place-items:center;flex:none}
+@media(max-width:400px){.logo b{font-size:19px;padding:0 5px}} /* logo NVC68 dài hơn: chừa chỗ cho nút chuông trên điện thoại */
 #bellN{position:absolute;top:-6px;right:-6px;background:#e5341b;color:#fff;font-size:12px;font-weight:800;border-radius:99px;min-width:22px;height:22px;padding:0 5px;display:grid;place-items:center;line-height:1;box-shadow:0 0 0 2px var(--brand)}
 #bellN:not(.hide){animation:pulse 1.8s ease-out infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 2px var(--brand),0 0 0 2px rgb(229 52 27/.7)}100%{box-shadow:0 0 0 2px var(--brand),0 0 0 12px rgb(229 52 27/0)}}
