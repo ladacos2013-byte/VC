@@ -27,6 +27,8 @@ button{cursor:pointer}
 header{background:var(--brand);color:#fff;padding:14px 16px 64px;position:relative;overflow:hidden}
 header .top{display:flex;justify-content:space-between;align-items:center;gap:10px;position:relative;z-index:1}
 header .tl{display:flex;align-items:center;gap:8px}
+header .tl,.logo,.logo .tag{min-width:0}header .tl{flex:1 1 auto}header .top>div:last-child{flex:none}.logo .tag{overflow-wrap:anywhere}
+@media(max-width:360px){html.vc-big .logo .tag{display:none}}html.vc-big .logo .tag{font-size:14px}
 .logo{font-weight:800;font-size:26px;letter-spacing:-.5px;display:flex;align-items:center;gap:8px}
 .logo b{background:#fff;color:#0078d4;border-radius:10px;padding:0 8px}
 .logo b{flex:none;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}.logo .tag{font-size:16px;font-weight:700;letter-spacing:0;line-height:1.25;max-width:230px}
@@ -1588,7 +1590,8 @@ function pgSettings(){const S=settings(),u=me(),np=('Notification' in window)?No
    <div class="opt"><span>Máy ảnh<small>Máy hỏi quyền khi bạn chụp ảnh hàng</small></span></div></div>
   <div class="card"><h2>Ngôn ngữ và giao diện</h2>
    <label for="sLang" style="margin-top:0">Ngôn ngữ</label><select id="sLang" data-set="lang"><option value="vi"${S.lang==='vi'?' selected':''}>Tiếng Việt</option><option value="en"${S.lang==='en'?' selected':''}>English</option></select>
-   <label>Giao diện</label><div class="seg">${[['auto','Theo máy'],['light','Sáng'],['dark','Tối']].map(([v,t])=>`<button data-theme="${v}" class="${S.theme===v?'on':''}">${t}</button>`).join('')}</div></div>
+   <label>Giao diện</label><div class="seg">${[['auto','Theo máy'],['light','Sáng'],['dark','Tối']].map(([v,t])=>`<button data-theme="${v}" class="${S.theme===v?'on':''}">${t}</button>`).join('')}</div>
+   <h3 style="margin:14px 0 4px">Dễ nhìn, dễ dùng</h3>${swr('big','Chữ to','Phóng to chữ và nút cả app 125%')}${swr('still','Giảm chuyển động','Tắt hiệu ứng trượt, nhấp nháy')}</div>
   <div class="card"><h2>Mặc định khi đặt</h2><label for="sVeh" style="margin-top:0">Loại xe</label>
    <select id="sVeh" data-set="defVeh"><option value="auto">Để NVC gợi ý theo hàng</option>${VEH.map(v=>`<option value="${v.id}"${S.defVeh===v.id?' selected':''}>${esc(v.n)}</option>`).join('')}</select>
    ${u?`<label>Thanh toán</label><button class="btn2" data-go="pay" style="width:100%">${esc(payLabel(u.pays.def||'Tiền mặt'))} · đổi ›</button>`:''}</div>
@@ -1742,6 +1745,7 @@ $('vSub').addEventListener('change',async e=>{const t=e.target,k=t.dataset.set;
   if(k==='def'){updUser(me().ph,x=>x.pays.def=t.value);$('pay').dataset.touched='';payOpts();toast('Đã đổi cách thanh toán mặc định');return}
   setSetting(k,t.type==='checkbox'?t.checked:t.value);
   if(k==='lang')location.reload();
+  if(k==='big'||k==='still'){applyTheme();toast('Đã lưu')}
   if(k==='defVeh'&&t.value!=='auto'){st.veh=t.value;st.auto=false;render()}else if(k==='defVeh'){st.auto=true;render()}
   if(k==='notiOrder'||k==='notiPromo'||k==='sound'||k==='sim'||k==='quiet')toast('Đã lưu');
 });
@@ -1819,6 +1823,7 @@ function watch(){
   const u=me();badges();if(!u)return;VC.refSweep();VC.memSweep();VC.retainSweep();VC.bizRemind();VC.recurSweep();VC.claimSweep();if(!u.seen||Date.now()-u.seen>864e5)updUser(u.ph,x=>{x.seen=Date.now()});orders=VC.orders();if(cur)cur=orders.find(x=>x.id===cur.id)||cur;const sn=load(K.seen,{});let ch=false;
   // Tin về tài xế được chọn: chỉ báo việc mới xảy ra (30 phút), việc cũ chỉ đánh dấu đã thấy
   const ev=(k,t,f)=>{if(sn[k])return;sn[k]=1;ch=true;if(t&&Date.now()-t<30*60e3)f()};
+  VC.sayStages(orders.filter(o=>o.uid===u.ph&&o.t>Date.now()-2*864e5)); // trình đọc màn hình đọc to khi đơn đổi trạng thái
   for(const o of orders.filter(o=>o.uid===u.ph)){
     const s=stage(o),k='s'+o.id;
     if(sn[k]!==s){if(sn[k]!==undefined&&s!==-1&&s!==0&&!(s===-2&&o.cancel?.by==='Khách')){const m=(VC.isRide(o)?RMSG:MSG)[s]?.(o);if(m)notify(u,m[0],m[1],'order')}sn[k]=s;ch=true}

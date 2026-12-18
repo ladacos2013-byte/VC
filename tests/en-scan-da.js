@@ -52,5 +52,5 @@ async function scanDA(b,U,shot){const out={},add=(scr,L)=>L.forEach(x=>{(out[x]=
    for(const s of await a.locator('main:not(.hide) details summary').all())await s.click().catch(()=>{});add('adm:'+k+':det',await scanPage(a))}
  await a.click('#bell').catch(()=>{});add('adm:bell',await scanPage(a));
  await ctx.close();
- const DATA=/^“.*”$|You explained:|Chi nhánh|Tầng \d|^Quận \d+ →/;for(const k of Object.keys(out))if(DATA.test(k))delete out[k];return out}
+ const DATA=/^“.*”$|You explained:|Chi nhánh|Tầng \d|^Quận \d+ →|^Quận \d+$/; /* địa chỉ, khu vực là dữ liệu của khách */for(const k of Object.keys(out))if(DATA.test(k))delete out[k];return out}
 module.exports={scanDA};

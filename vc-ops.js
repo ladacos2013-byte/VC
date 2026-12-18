@@ -144,7 +144,62 @@ function retSweep(now,who){now=now||Date.now();const P=retPlan(now),C=EX.luuTru,
   P.gone.forEach(ph=>userDelete(ph,1));
   if(M.size||Od.size||P.warn.length||P.gone.length)audit('Dọn dữ liệu theo thời hạn lưu trữ',`${M.size} đơn xoá ảnh, tin nhắn · ${Od.size} đơn cũ ẩn thông tin · nhắc ${P.warn.length} khách · ẩn ${P.gone.length} khách`,'',who||'Tự động');
   return {media:M.size,old:Od.size,warn:P.warn.length,gone:P.gone.length,keep:P.keep.length}}
-Object.assign(VC,{demand,blockDemand,coverage,drvPos,freeNear,dispatchBoard,assignDrv,drvActive,drvStops,stopsLink,alongOffers,auditCsv,weekTxt,weekStmt,stmtCsv,
+// ===== Báo cáo vận hành: tỉ lệ nhận/bỏ đơn của tài xế, thời gian nhận và giao theo khu vực, khung giờ, khách quay lại =====
+// Hàm thuần (không đọc DOM): opsStats(O, U, D, now, days) → số liệu cho trang quản trị và kiểm thử.
+const SLOTS=[[0,6,'0–6h'],[6,9,'6–9h'],[9,12,'9–12h'],[12,15,'12–15h'],[15,18,'15–18h'],[18,21,'18–21h'],[21,24,'21–24h']];
+const slotOf=t=>{const h=new Date(t).getHours();return SLOTS.find(([a,b])=>h>=a&&h<b)[2]};
+const med=a=>{if(!a.length)return null;const b=[...a].sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
+const mins=ms=>Math.round(ms/6e4*10)/10;
+const t0Of=o=>Math.max((o.ts&&o.ts[0])||o.t,o.at||0)||o.t;
+function opsStats(O,U,D,now,days){now=now||Date.now();days=days||30;const from=now-days*864e5;O=O||orders();D=D||drivers();
+  const P=O.filter(o=>o.t>=from&&o.t<=now);
+  // Tài xế: nhận = đơn được giao cho tài xế; bỏ qua = lần bấm Bỏ qua đơn mới (d.miss); trả đơn = nhận rồi trả lại (d.drops)
+  const drv=D.map(d=>{const mine=P.filter(o=>o.dId===d.id),acc=mine.length,miss=(d.miss||[]).filter(x=>x.t>=from).length,drops=(d.drops||[]).filter(x=>x.t>=from).length,
+      done=mine.filter(o=>stage(o)===4).length,cx=mine.filter(o=>o.cancel).length,offers=acc+miss+drops;
+      return {id:d.id,n:d.n,acc,miss,drops,done,cx,offers,accRate:offers?Math.round(acc/offers*1000)/10:null,dropRate:acc+drops?Math.round(drops/(acc+drops)*1000)/10:null}})
+    .filter(r=>r.offers).sort((a,b)=>(a.accRate??101)-(b.accRate??101)||b.offers-a.offers);
+  // Thời gian: từ lúc đặt (hoặc giờ hẹn) đến lúc tài xế nhận, và đến lúc giao xong. Chỉ đơn có mốc thời gian thật (o.ts).
+  const T=P.filter(o=>o.ts&&o.ts[1]&&!o.cancel).map(o=>{const t0=t0Of(o);return {area:areaOf(o.from),slot:slotOf(o.at||o.t),acc:Math.max(0,o.ts[1]-t0),del:o.ts[4]&&stage(o)===4?Math.max(0,o.ts[4]-t0):null}});
+  const grp=key=>{const G={};T.forEach(x=>{const k=x[key];const g=G[k]=G[k]||{k,n:0,acc:[],del:[]};g.n++;g.acc.push(x.acc);if(x.del!=null)g.del.push(x.del)});
+    return Object.values(G).map(g=>({k:g.k,n:g.n,accMed:g.acc.length?mins(med(g.acc)):null,delMed:g.del.length?mins(med(g.del)):null,delN:g.del.length}))};
+  const byArea=grp('area').sort((a,b)=>b.n-a.n),si=k=>SLOTS.findIndex(s=>s[2]===k),bySlot=grp('slot').sort((a,b)=>si(a.k)-si(b.k));
+  const dl=T.filter(x=>x.del!=null).map(x=>x.del),all={n:T.length,accMed:T.length?mins(med(T.map(x=>x.acc))):null,delMed:dl.length?mins(med(dl)):null};
+  // Khách quay lại: khách có đơn đầu tiên (không tính đơn huỷ) đủ N ngày trước; quay lại = có đơn khác trong N ngày sau đơn đầu
+  const byU={};O.filter(o=>!o.cancel&&o.uid).forEach(o=>{(byU[o.uid]=byU[o.uid]||[]).push(o.t)});
+  const firsts=Object.values(byU).map(ts=>{ts.sort((a,b)=>a-b);return {t0:ts[0],ts}}),back=(f,N)=>f.ts.some(t=>t>f.t0&&t<=f.t0+N*864e5);
+  const ret=[30,60,90].map(N=>{const el=firsts.filter(f=>f.t0<=now-N*864e5),b=el.filter(f=>back(f,N)).length;return {N,el:el.length,back:b,rate:el.length?Math.round(b/el.length*1000)/10:null}});
+  const mk=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+  const coh={};firsts.forEach(f=>{const k=mk(f.t0),c=coh[k]=coh[k]||{k,n:0,r30:0,r60:0,r90:0,e30:0,e60:0,e90:0};c.n++;
+    [30,60,90].forEach(N=>{if(f.t0<=now-N*864e5){c['e'+N]++;if(back(f,N))c['r'+N]++}})});
+  const cohorts=Object.values(coh).sort((a,b)=>a.k<b.k?1:-1).slice(0,6);
+  // Theo tuần (12 tuần, tuần bắt đầu thứ Hai): số đơn, đơn xong, huỷ, thời gian giao giữa
+  const w0=new Date(now);w0.setHours(0,0,0,0);w0.setDate(w0.getDate()-((w0.getDay()+6)%7));
+  const weeks=[...Array(12).keys()].reverse().map(i=>{const a=w0.getTime()-i*7*864e5,b=a+7*864e5,W=O.filter(o=>o.t>=a&&o.t<b),
+      d=W.filter(o=>o.ts&&o.ts[4]&&stage(o)===4&&!o.cancel).map(o=>o.ts[4]-t0Of(o));
+    return {k:a,n:W.length,done:W.filter(o=>stage(o)===4).length,cx:W.filter(o=>o.cancel).length,delMed:d.length?mins(med(d)):null}});
+  return {from,now,days,drv,all,byArea,bySlot,ret,cohorts,weeks}}
+const pctTxt=v=>v==null?'–':String(v).replace('.',',')+'%',minTxt=v=>v==null?'–':String(v).replace('.',',')+' phút';
+function opsCsv(R){const L=[['Báo cáo vận hành NVC',`${R.days} ngày đến ${when(R.now)}`],[],
+  ['Tài xế','Mã','Lượt mời','Nhận','Bỏ qua','Trả đơn','Xong','Bị huỷ','Tỉ lệ nhận','Tỉ lệ trả đơn'],...R.drv.map(r=>[r.n,r.id,r.offers,r.acc,r.miss,r.drops,r.done,r.cx,pctTxt(r.accRate),pctTxt(r.dropRate)]),[],
+  ['Khu vực lấy hàng','Số đơn','Đến lúc nhận (số giữa)','Đến lúc giao xong (số giữa)'],...R.byArea.map(r=>[r.k,r.n,minTxt(r.accMed),minTxt(r.delMed)]),[],
+  ['Khung giờ','Số đơn','Đến lúc nhận (số giữa)','Đến lúc giao xong (số giữa)'],...R.bySlot.map(r=>[r.k,r.n,minTxt(r.accMed),minTxt(r.delMed)]),[],
+  ['Khách quay lại trong','Khách đủ ngày','Quay lại','Tỉ lệ'],...R.ret.map(r=>[r.N+' ngày',r.el,r.back,pctTxt(r.rate)]),[],
+  ['Tháng đơn đầu','Khách mới','Quay lại 30 ngày','Quay lại 60 ngày','Quay lại 90 ngày'],...R.cohorts.map(c=>[c.k,c.n,...[30,60,90].map(N=>c['e'+N]?`${c['r'+N]}/${c['e'+N]}`:'–')]),[],
+  ['Tuần từ','Số đơn','Đơn xong','Đơn huỷ','Thời gian giao (số giữa)'],...R.weeks.map(w=>[new Date(w.k).toLocaleDateString('vi-VN'),w.n,w.done,w.cx,minTxt(w.delMed)])];
+  return '\ufeff'+L.map(r=>r.map(csvQ).join(',')).join('\n')}
+// ===== Dữ liệu dạng bảng cho máy chủ: mỗi loại là một mảng bản ghi có khoá riêng (đơn: id, khách: ph, tài xế: id) =====
+const DB_T={orders:['vc_orders','id'],users:['vc_users','ph'],drivers:['vc_drivers','id'],tickets:['vc_tickets','id'],promos:['vc_promos','code']};
+function dbExport(){const t={};for(const [n,[k]] of Object.entries(DB_T)){const v=VC.store.get(k,n==='users'?{}:[]);t[n]=n==='users'?Object.values(v||{}):(Array.isArray(v)?v:[])}
+  return {schema:'nvc-db',v:1,t:Date.now(),from:VC.store.name,keys:Object.fromEntries(Object.entries(DB_T).map(([n,[,id]])=>[n,id])),tables:t,counts:Object.fromEntries(Object.entries(t).map(([n,a])=>[n,a.length]))}}
+// Kiểm tra file trước khi nhập: đúng dạng, mỗi bản ghi có khoá, không trùng khoá. Trả về '' nếu được, không thì câu báo lỗi.
+function dbCheck(j){if(!j||j.schema!=='nvc-db'||!j.tables||typeof j.tables!=='object')return 'File này không phải dữ liệu dạng bảng NVC.';
+  if(j.v>1)return 'File được tạo từ bản NVC mới hơn. Cập nhật app rồi nhập lại.';
+  for(const [n,[,id]] of Object.entries(DB_T)){const a=j.tables[n];if(a==null)continue;if(!Array.isArray(a))return `Bảng ${n} không đúng dạng.`;
+    const seen=new Set();for(const [i,r] of a.entries()){const k=r&&r[id];if(k==null||k==='')return `Bảng ${n}, dòng ${i+1}: thiếu ${id}.`;if(seen.has(k))return `Bảng ${n}: ${id} ${k} bị trùng.`;seen.add(k)}}
+  if(!(j.tables.orders||[]).every(o=>typeof o.t==='number'))return 'Bảng orders: có đơn thiếu thời gian đặt (t).';return ''}
+// Đổi file dạng bảng về các khoá lưu trên máy (cùng dạng bản sao lưu) để dùng chung bước khôi phục
+function dbToData(j){const out={};for(const [n,[k]] of Object.entries(DB_T)){const a=j.tables[n];if(a==null)continue;out[k]=JSON.stringify(n==='users'?Object.fromEntries(a.map(u=>[u.ph,u])):a)}return out}
+Object.assign(VC,{opsStats,opsCsv,dbExport,dbCheck,dbToData,demand,blockDemand,coverage,drvPos,freeNear,dispatchBoard,assignDrv,drvActive,drvStops,stopsLink,alongOffers,auditCsv,weekTxt,weekStmt,stmtCsv,
   monthKey,monthRange,monthPrev,drvMonth,drvTax,MONTH_ROWS,periodMonths,periodName,drvPeriod,taxNear,mstOk,taxCsv,
   areaOf,maskPh,userExport,userDelBlock,userDelete,drvExport,drvDelBlock,drvDelete,retPlan,retSweep,lastUse});
 })();

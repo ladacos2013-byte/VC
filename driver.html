@@ -313,7 +313,7 @@ ${d.delNo&&!d.delReq?`<div class="note" style="margin-bottom:8px">NVC chưa xoá
       ${d.delReq?`<div class="note" id="delSt" style="margin-top:8px">Đã gửi yêu cầu xoá tài khoản lúc ${when(d.delReq.t)}. NVC sẽ đối soát rồi xoá.</div><button class="btn2" id="delUn" style="width:100%;margin-top:8px">Rút lại yêu cầu xoá</button>`:'<button class="btn2" id="delAsk" style="width:100%;margin-top:8px;color:var(--bad)">Yêu cầu xoá tài khoản</button>'}</div>
      <button class="btnx" id="out" style="width:100%">Đăng xuất</button>`;
     $('out').onclick=()=>{setOn(false);localStorage.removeItem(K.dsess);login()};
-    m.querySelectorAll('[data-dset]').forEach(el=>el.onchange=()=>{const k=el.dataset.dset;VC.setSetting(k,el.type==='checkbox'?el.checked:el.value);if(k==='lang'){location.reload();return}toast('Đã lưu')});
+    m.querySelectorAll('[data-dset]').forEach(el=>el.onchange=()=>{const k=el.dataset.dset;VC.setSetting(k,el.type==='checkbox'?el.checked:el.value);if(k==='lang'){location.reload();return}if(k==='big'||k==='still')applyTheme();toast('Đã lưu')});
     $('dPerm')&&($('dPerm').onclick=async()=>{const r=await Notification.requestPermission();app();if(r==='granted')toast('Đã bật thông báo')});
     $('dTest')&&($('dTest').onclick=()=>{VC.sysNotify('NVC Tài xế: thử thông báo','Thông báo trên máy đã hoạt động.','driver.html',true);toast('Đã gửi thông báo thử')});
     const setD=fn=>{const A=drivers(),x=A.find(y=>y.id===d.id);if(x){fn(x);saveDrivers(A)}};
@@ -716,6 +716,7 @@ function notiCard(){const S=settings(),np=('Notification' in window)?Notificatio
    <label for="dQuiet">Giờ yên lặng</label><select id="dQuiet" data-dset="quiet" style="width:100%">${[['','Tắt'],['22-6','22:00 – 6:00'],['23-6','23:00 – 6:00'],['0-6','0:00 – 6:00']].map(([v,t])=>`<option value="${v}"${(S.quiet||'')===v?' selected':''}>${t}</option>`).join('')}</select>
    <p class="mute" style="font-size:13px;margin:4px 0 0">Trong giờ yên lặng app không kêu, không rung, không hiện thông báo trên máy. Tin vẫn vào chuông 🔔.</p>
    ${np==='granted'?'<button class="btn2" id="dTest" style="width:100%;margin-top:8px">Gửi thử thông báo</button>':''}
+   ${sw('big','Chữ to','Phóng to chữ và nút cả app 125%')}${sw('still','Giảm chuyển động','Tắt hiệu ứng trượt, nhấp nháy')}
    <label for="dLang">Ngôn ngữ</label><select id="dLang" data-dset="lang" style="width:100%"><option value="vi"${S.lang!=='en'?' selected':''}>Tiếng Việt</option><option value="en"${S.lang==='en'?' selected':''}>English</option></select></div>`}
 // Quét mã QR trên nhãn gói hàng (máy hỗ trợ thì dùng camera, không thì gõ mã đơn)
 // Chuyến vừa quét mã: tô viền 4 giây (giữ qua các lần vẽ lại màn hình)
@@ -856,6 +857,7 @@ function inbox(){const d=meD();if(!d)return;const L=load(ibK(d.id),[]);
 }
 $('bell').onclick=inbox;
 function dwatch(){const d=meD();if(!d)return;const all=VC.orders(),first=!localStorage.getItem(evK(d.id)),ev=load(evK(d.id),{});let ch=false;
+  VC.sayStages(all.filter(o=>o.dId===d.id&&o.t>Date.now()-864e5)); // trình đọc màn hình: đơn của mình đổi trạng thái (khách huỷ…)
   const once=(k,v,f)=>{if(ev[k]===v)return;const had=k in ev;ev[k]=v;ch=true;if(!first&&f)f(had)};
   // Đơn mới đúng loại xe, khi đang nhận đơn
   if(d.on)for(const o of all.filter(o=>o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0&&VC.canSee(d,o)&&!skip.has(o.id)))
