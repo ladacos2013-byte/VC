@@ -299,6 +299,7 @@ details p{margin:0 0 8px;color:var(--mute)}
 @keyframes up{from{transform:translateY(30px);opacity:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media print{.app,nav,.bar,.sheet .bg,.sheet .shx,.noprint{display:none!important}.sheet{position:static;display:block}.sheet .in{max-height:none;box-shadow:none;border-radius:0;max-width:none}body{background:#fff;color:#000}}
+.kho{margin-top:12px}.kho .order.old{margin-top:8px;cursor:default}
 </style>
 </head>
 <body>
@@ -465,6 +466,7 @@ details p{margin:0 0 8px;color:var(--mute)}
 <div class="sheet hide" id="sheet"><div class="bg" id="shBg"></div><div class="in" role="dialog" aria-modal="true" aria-labelledby="shT"><button class="x shx" id="shX" aria-label="Đóng">×</button><div id="shBody"></div></div></div>
 
 <script src="vc-core.js"></script>
+<script src="vc-data.js"></script>
 <script src="vc-pwa.js"></script>
 <script>
 {
@@ -1298,6 +1300,7 @@ function repickSheet(o){const no=[o.want,...(o.wantHist||[]).map(h=>h.id)],F=fav
 
 // ====== Danh sách đơn ======
 let seg='run';
+let khoOpen=false,khoWait=0; // đơn cũ đã cất: đang mở danh sách; đã chờ nạp
 function list(){
   orders=VC.orders();const u=me(),el=$('list');
   document.querySelectorAll('#oSeg button').forEach(b=>b.classList.toggle('on',b.dataset.seg===seg));
@@ -1309,9 +1312,16 @@ function list(){
    ${seg==='run'?etaHtml(VC.etaBig(o),1):''}
    ${seg==='his'?`<span class="ob">${s===4?`<button class="btn2" data-inv="${esc(o.id)}">Hoá đơn</button><button class="btn2" data-iss="${esc(o.id)}">Khiếu nại</button>`:''}<button class="btn2" data-again="${esc(o.id)}">${o.drv&&s===4?'Đặt lại với '+esc(o.drv[0]):'Đặt lại'}</button></span>`:''}</div>`}).join(''):
    `<div class="empty">${seg==='run'?'Không có đơn nào đang giao.':'Chưa có đơn đã xong.'}<br>Đặt xe mới ở tab Đặt xe.</div>`;
+  // Đơn cũ đã cất vào IndexedDB (vc-data.js): xem gọn, bấm để mở rộng
+  const A=seg==='his'&&VC.kho?VC.kho.byUser(u.ph):[];
+  if(A.length)el.insertAdjacentHTML('beforeend',`<div class="kho"><button class="btn2" id="khoT" aria-expanded="${khoOpen}" style="width:100%">📦 ${khoOpen?'Ẩn':'Xem'} ${A.length} đơn cũ hơn ${VC.EX.luuTru.catThang} tháng</button>
+   ${khoOpen?A.map(o=>{const s=stage(o);return `<div class="order old"><b>${VC.isRide(o)?'🚗 Đi xe · ':''}${esc(o.what)} <span class="mute" style="font-weight:400">· ${esc(o.id)}</span></b><span>${fmt(o.total)}</span>
+    <span class="mute">${esc(o.from)} → ${esc(o.to)}</span><span class="st ${s===-2?'cx':''}">${esc(label(o))}</span><span class="mute" style="grid-column:1/-1;font-size:13px">${day(o.t)} · ${esc(o.veh)}</span></div>`}).join(''):''}</div>`);
+  else if(seg==='his'&&VC.kho&&!VC.kho.cache.length&&!khoWait){khoWait=1;VC.kho.ready().then(n=>{if(n&&view==='vOrders')list()})}
 }
 $('oSeg').addEventListener('click',e=>{const b=e.target.closest('[data-seg]');if(b){seg=b.dataset.seg;list()}});
 $('list').addEventListener('click',e=>{
+  if(e.target.closest('#khoT')){khoOpen=!khoOpen;list();$('khoT')?.focus();return}
   if(e.target.closest('#lsLogin')){auth(()=>list());return}
   const f=(attr)=>{const b=e.target.closest(`[data-${attr}]`);return b?orders.find(x=>x.id===b.dataset[attr]):null};
   let o;

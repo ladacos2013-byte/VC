@@ -204,6 +204,7 @@ details.how summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;
 <div class="sheet hide" id="sheet"><div class="bg" id="shBg"></div><div class="in" role="dialog" aria-modal="true"><button class="x" id="shX" aria-label="Đóng">×</button><div id="shBody"></div></div></div>
 
 <script src="vc-core.js"></script>
+<script src="vc-data.js"></script>
 <script src="vc-ops.js"></script>
 <script src="vc-pwa.js"></script>
 <script>
@@ -285,7 +286,7 @@ function app(){
    const L=[];for(const o of pool)if(!L.includes(o)){L.push(o);if(o.pool)L.push(...pool.filter(x=>x.pool&&!L.includes(x)&&VC.sameWay(o,x)))} // đơn ghép cùng hướng đứng liền nhau
    pool.splice(0,pool.length,...L)}
   $('newN').classList.toggle('hide',!pool.length||!d.on);$('newN').textContent=pool.length;
-  {const L=ledger(d.id,all);$('moneyN').classList.toggle('hide',!(L.bal-L.wait>0))}
+  {const L=ledger(d.id);$('moneyN').classList.toggle('hide',!(L.bal-L.wait>0))}
   const m=$('main');
   if(tab==='new'){
     if(VC.docBlocked(d)){m.innerHTML=docNote(d);return}
@@ -307,7 +308,7 @@ function app(){
   if(tab==='run'){
     m.innerHTML=crCards(mine)+(act.length?`<button class="btn1" id="driveB" style="width:100%;margin:0 0 10px">🚗 Chế độ lái xe: nút to, đọc to điểm đến</button>`:'')+`<button class="btn2" id="scanBtn" style="width:100%;margin:0 0 12px">📷 Quét mã QR trên gói hàng</button>`+stopsCard(d,all)+alongCard(d,all)+(act.length?act.map(trip).join(''):`<div class="card" style="text-align:center"><h2>Không có chuyến nào</h2><p class="mute">Nhận đơn ở tab Đơn mới.</p></div>`);
   }
-  if(tab==='earn')m.innerHTML=crCards(mine)+claimCard(d,all)+goalCard(d)+moneyTab(d)+monthCard(d,all);
+  if(tab==='earn')m.innerHTML=crCards(mine)+claimCard(d,all)+goalCard(d)+moneyTab(d)+monthCard(d,VC.ordersAll());
   if(tab==='me'){
     m.innerHTML=`<div class="card"><h2>${esc(d.n)}</h2><div class="row"><span class="mute">Số điện thoại</span><span>${esc(showPh(d.ph))}</span></div>
      <div class="row"><span class="mute">Xe</span><span>${esc(VN[d.veh]||d.veh)} · ${esc(d.plate)}</span></div><div class="row"><span class="mute">Đánh giá</span><span>★ ${String(ds.rate).replace('.',',')} · ${ds.trips} chuyến</span></div></div>

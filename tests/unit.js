@@ -16,9 +16,9 @@ function env(){const mem=new Map(),ev=[];
     sessionStorage:localStorage,console,setTimeout:(f)=>0,clearTimeout(){},setInterval:()=>0,clearInterval(){},Date,Math,JSON,Intl,structuredClone,URL,URLSearchParams,TextEncoder,TextDecoder,
     addEventListener(){},removeEventListener(){},dispatchEvent:e=>{ev.push(e);return true},CustomEvent:class{constructor(t,o){this.type=t;this.detail=o&&o.detail}},Event:class{constructor(t){this.type=t}},
     matchMedia:()=>({matches:false,addEventListener(){}}),fetch:()=>Promise.reject(new Error('no net')),atob:s=>Buffer.from(s,'base64').toString('binary'),btoa:s=>Buffer.from(s,'binary').toString('base64'),
-    Notification:undefined,performance:{now:()=>Date.now()}};
+    Notification:undefined,performance:{now:()=>Date.now()},StorageEvent:class{constructor(t,o){this.type=t;this.key=o&&o.key}}};
   w.window=w;w.self=w;w.globalThis=w;const ctx=vm.createContext(w);
-  for(const f of ['vc-core.js','vc-ops.js'])vm.runInContext(fs.readFileSync(path.join(ROOT,f),'utf8'),ctx,{filename:f});
+  for(const f of ['vc-core.js','vc-data.js','vc-ops.js'])vm.runInContext(fs.readFileSync(path.join(ROOT,f),'utf8'),ctx,{filename:f});
   return {VC:w.VC,mem,ev,ctx}}
 
 const D1=['Minh','59-X1 234.56','0901000001','D1'];
@@ -123,4 +123,41 @@ console.log('7. Cảnh báo bất thường và tóm tắt ngày');
  const S=VC.daySummary(O,now+864e5);ok(S.n===7&&S.done===3&&S.cx===3&&S.delMed===60&&/7 đơn, 3 xong, 3 huỷ, giao giữa 60 phút/.test(S.txt),'tóm tắt hôm qua',S);
  ok(/không có đơn/.test(VC.daySummary([],now).txt),'ngày không có đơn');}
 
-console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0);
+console.log('8. Đồng bộ với máy chủ (hàng đợi, gộp khi hai nơi cùng sửa, mất mạng) và cất đơn cũ');
+(async()=>{const S=require('./mock-server.js').makeServer(),A=env(),B=env();let down=false;
+ for(const E of [A,B])E.VC.sync.send=async b=>{if(down)throw new Error('Failed to fetch');return JSON.parse(JSON.stringify(S.handle(JSON.parse(JSON.stringify(b)))))};
+ const now=Date.now(),{VC:a}=A,{VC:b}=B;
+ a.saveOrders([mkO('S1',now),mkO('S2',now)]);ok(!a.store.raw('vc_sync_q'),'chưa bật đồng bộ: không ghi hàng đợi');
+ let r=await a.sync.enable('http://may-chu-thu','A');const d0=S.dump();
+ ok(r.sent>=2&&!r.left&&d0.tables.orders.S1&&d0.tables.orders.S2,'bật đồng bộ: gửi toàn bộ dữ liệu đang có lên máy chủ',r);
+ a.updOrder('S1',o=>{o.s=1;o.dId='D1'});ok(a.sync.status().pending===1,'sửa một đơn: hàng đợi có đúng 1 bản ghi',a.sync.status().pending);
+ r=await a.sync.now();ok(r.sent===1&&S.dump().tables.orders.S1.dId==='D1','gửi bản ghi đã sửa',r);
+ r=await b.sync.enable('http://may-chu-thu','B');ok(b.orders().find(o=>o.id==='S1')?.dId==='D1'&&b.orders().some(o=>o.id==='S2'),'máy thứ hai bật đồng bộ: nhận đơn của máy kia',r);
+ // Hai máy cùng sửa một đơn khi chưa đồng bộ: trường khác nhau thì gộp đủ cả hai
+ a.updOrder('S2',o=>{o.note2='Máy A ghi chú'});b.updOrder('S2',o=>{o.rate={star:5,tags:[],tip:0,msg:''}});
+ await a.sync.now();r=await b.sync.now();await b.sync.now();await a.sync.now();
+ const x1=a.orders().find(o=>o.id==='S2'),x2=b.orders().find(o=>o.id==='S2'),srv=S.dump().tables.orders.S2;
+ ok(x1.note2==='Máy A ghi chú'&&x1.rate&&x1.rate.star===5&&x2.note2==='Máy A ghi chú'&&x2.rate.star===5&&srv.note2&&srv.rate,'hai máy sửa hai trường khác nhau của cùng đơn: gộp, cả hai máy và máy chủ đều có đủ',{x1,x2:x2.note2,r});
+ ok(b.sync.status().log[0]&&b.sync.status().log[0].key==='S2'&&b.sync.status().log[0].keep==='merge','nhật ký đồng bộ ghi lần gộp',b.sync.status().log[0]);
+ // Cùng sửa một trường: đơn lấy bản có số phiên bản lớn hơn
+ a.updOrder('S1',o=>{o.s=2});a.updOrder('S1',o=>{o.s=3});b.updOrder('S1',o=>{o.s=4});
+ await a.sync.now();await b.sync.now();await b.sync.now();await a.sync.now();
+ ok(a.orders().find(o=>o.id==='S1').s===3&&b.orders().find(o=>o.id==='S1').s===3,'cùng sửa một trường: giữ bản có số phiên bản lớn hơn (máy sửa 2 lần)',[a.orders().find(o=>o.id==='S1').s,b.orders().find(o=>o.id==='S1').s]);
+ // Mất mạng: giữ hàng đợi, có mạng lại thì gửi
+ down=true;b.updOrder('S2',o=>{o.note3='Lúc mất mạng'});r=await b.sync.now();
+ ok(r.err&&b.sync.status().pending===1&&b.sync.status().err==='net','mất mạng: báo lỗi mạng, giữ thay đổi trong hàng đợi',b.sync.status());
+ down=false;r=await b.sync.now();await a.sync.now();ok(!b.sync.status().pending&&a.orders().find(o=>o.id==='S2').note3==='Lúc mất mạng','có mạng lại: gửi hàng đợi, máy kia nhận được',r);
+ // Xoá một khuyến mãi, khách mới
+ a.savePromos([{code:'GIAM10',pct:10}]);await a.sync.now();await b.sync.now();ok(b.promos().some(p=>p.code==='GIAM10'),'khuyến mãi tạo ở máy A có ở máy B');
+ b.savePromos([]);await b.sync.now();await a.sync.now();ok(!a.promos().some(p=>p.code==='GIAM10')&&!S.dump().tables.promos.GIAM10,'xoá ở máy B thì máy A và máy chủ cũng xoá');
+ const st=a.store.raw('vc_sync_q');ok(st==='{}','đồng bộ xong: hàng đợi trống',st);
+ // Gộp ba chiều (hàm thuần)
+ const m=a.sync.merge('users',{n:'A',e:1},{n:'A',e:2,x:1},{n:'B',e:1});ok(eq(m.rec,{n:'B',e:2,x:1})&&m.local,'gộp theo trường: lấy trường mỗi bên đã đổi',m);
+ // Cất đơn cũ: chọn đơn đã xong quá 6 tháng, không còn việc đang mở
+ const M=30.44*864e5,old=t=>({s:4,ts:[0,1,2,3,4].map(k=>t+k*6e4)}),O=[mkO('C1',now-8*M,old(now-8*M)),mkO('C2',now-2*M,old(now-2*M)),mkO('C3',now-8*M,{...old(now-8*M),claim:{st:'Chờ duyệt'}}),
+   mkO('C4',now-8*M,{cancel:{t:now-8*M,by:'Khách'}}),mkO('C5',now-8*M,{s:1}),mkO('C6',now-8*M,{...old(now-8*M),vat:{done:0}}),mkO('C7',now-8*M,{...old(now-8*M),pay:'Công nợ doanh nghiệp',biz:'0904444444'})];
+ ok(eq(a.kho.pick(O,now,6,{}),['C1','C4']),'cất đơn: chỉ đơn xong/huỷ quá 6 tháng, không còn khiếu nại, VAT, công nợ chưa thu',a.kho.pick(O,now,6,{}));
+ ok(a.kho.pick(O,now,0,{}).length===0,'catThang = 0: tắt cất đơn');
+ a.kho.cache=[{...mkO('Z1',now-9*M,old(now-9*M)),dId:'D1',drv:D1,total:50000,sub:50000,lines:[['Cước',50000]]}];
+ ok(a.ordersAll().some(o=>o.id==='Z1')&&!a.orders().some(o=>o.id==='Z1')&&a.drvDone('D1').some(o=>o.id==='Z1'),'đơn đã cất vẫn tính vào thu nhập, đối soát (ordersAll)');
+ console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});

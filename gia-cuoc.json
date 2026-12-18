@@ -219,6 +219,7 @@
     "canhBaoPhanTram": 80
   },
   "luuTru": {
+    "catThang": 6,
     "anhThang": 6,
     "chungTuNam": 5,
     "ngungThang": 24,

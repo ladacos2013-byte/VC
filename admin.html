@@ -163,6 +163,7 @@ details summary{cursor:pointer;color:var(--brand);font-weight:600;margin-top:8px
 .toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#0b1024;color:#fff;padding:12px 18px;border-radius:14px;font-size:15px;font-weight:600;box-shadow:0 8px 24px rgb(0 0 0/.3);animation:tIn .25s ease;z-index:30}
 @keyframes tIn{from{opacity:0;transform:translate(-50%,-12px)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.sst{margin:8px 0;font-weight:600}.sst.ok{color:var(--ok)}.sst.bad{color:var(--bad)}.slog{margin:6px 0 0;padding-left:18px}.slog li{margin:4px 0}
 </style>
 </head>
 <body>
@@ -219,6 +220,7 @@ details summary{cursor:pointer;color:var(--brand);font-weight:600;margin-top:8px
 </main>
 
 <script src="vc-core.js"></script>
+<script src="vc-data.js"></script>
 <script src="vc-ops.js"></script>
 <script>
 // Sửa bảng giá cước (chạy khi mở tab Bảng giá)
@@ -254,7 +256,7 @@ const groups=()=>[
   {t:'Giữ chân khách',h:'Khách đã từng đặt nhưng vắng số ngày dưới đây tự nhận mã QUAYLAI; khách khai ngày sinh nhận mã SINHNHAT đúng ngày sinh nhật. Mã dùng được trong số ngày hạn. Đặt 0 để tắt.',f:[['giuChan.ngayVang','Khách vắng từ (ngày)'],['giuChan.giamVang','Mã quay lại giảm (đ)'],['giuChan.sinhNhat','Quà sinh nhật giảm (đ)'],['giuChan.hanNgay','Mã dùng trong (ngày)']]},
   {t:'Đơn định kỳ, điều phối, công nợ',h:'Đơn định kỳ: app tạo đơn trước giờ lấy số tiếng dưới đây, giờ hẹn giao bằng giờ lấy cộng số phút. Điều phối: đơn chờ tài xế quá số phút thì lên bảng điều phối, còn dưới số phút tới giờ hẹn thì báo sắp trễ; tài xế đang chạy được gợi ý đơn dọc đường nếu đi thêm không quá số km. Công nợ: nhắc doanh nghiệp trước hạn ngày 10 số ngày.',f:[['dinhKy.taoTruocGio','Tạo đơn định kỳ trước (giờ)'],['dinhKy.phutGiao','Hẹn giao sau giờ lấy (phút)'],['dieuPhoi.choPhut','Đơn chờ tài xế quá (phút)'],['dieuPhoi.sapTrePhut','Báo sắp trễ khi còn (phút)'],['dieuPhoi.themKmToiDa','Đơn dọc đường đi thêm tối đa (km)'],['congNo.nhacTruocNgay','Nhắc công nợ trước hạn (ngày)']]},
   {t:'Thuế tạm tính của tài xế',h:'Dùng cho bảng kê thu nhập tháng của tài xế và file thuế ở tab Báo cáo. Thu nhập của tài xế từ đầu năm vượt ngưỡng thì tạm tính thuế GTGT và TNCN theo tỉ lệ dưới đây. Kiểm tra lại với quy định thuế hiện hành trước khi dùng.',f:[['thue.gtgtPhanTram','Thuế GTGT (%)'],['thue.tncnPhanTram','Thuế TNCN (%)'],['thue.nguongNam','Ngưỡng thu nhập năm (đ)'],['thue.canhBaoPhanTram','Nhắc tài xế khi đạt (% ngưỡng)']]},
-  {t:'Thời hạn lưu trữ dữ liệu',h:'App tự dọn theo các mốc dưới đây (0 = tắt). Ảnh hàng và tin nhắn của đơn đã xong bị xoá sau số tháng; đơn quá số năm chỉ còn quận/thành phố và số tiền; khách không dùng app trong số tháng thì được nhắc trước, đến hạn thì ẩn thông tin như khi tự xoá tài khoản. Xem và chạy ở tab Sao lưu.',f:[['luuTru.anhThang','Giữ ảnh và tin nhắn (tháng)'],['luuTru.chungTuNam','Giữ chứng từ đầy đủ (năm)'],['luuTru.ngungThang','Khách ngưng dùng (tháng)'],['luuTru.nhacNgay','Nhắc khách trước (ngày)']]},
+  {t:'Thời hạn lưu trữ dữ liệu',h:'App tự dọn theo các mốc dưới đây (0 = tắt). Ảnh hàng và tin nhắn của đơn đã xong bị xoá sau số tháng; đơn quá số năm chỉ còn quận/thành phố và số tiền; khách không dùng app trong số tháng thì được nhắc trước, đến hạn thì ẩn thông tin như khi tự xoá tài khoản. Xem và chạy ở tab Sao lưu.',f:[['luuTru.anhThang','Giữ ảnh và tin nhắn (tháng)'],['luuTru.chungTuNam','Giữ chứng từ đầy đủ (năm)'],['luuTru.ngungThang','Khách ngưng dùng (tháng)'],['luuTru.nhacNgay','Nhắc khách trước (ngày)'],['luuTru.catThang','Cất đơn đã xong quá (tháng) vào IndexedDB']]},
   {t:'Cảnh báo bất thường',h:'Trang quản trị so 24 giờ qua với 28 ngày trước đó và báo lên Tổng quan, chuông thông báo (mỗi việc một lần mỗi ngày).',f:[['batThuong.chamPhanTram','Khu vực giao chậm hơn thường lệ (%)'],['batThuong.minDon','Số đơn tối thiểu để so khu vực'],['batThuong.huyPhanTram','Tỉ lệ huỷ trong 24 giờ (%)'],['batThuong.boDon','Tài xế bỏ qua/trả đơn trong 24 giờ'],['batThuong.choPhut','Đơn chờ tài xế quá (phút)']]},
   {t:'Ca trực tài xế',h:'Các khung ca trong ngày (giờ đầu-giờ cuối, cách nhau dấu phẩy) và các ca cao điểm. Tài xế đăng ký ca cao điểm và chạy xong đủ số chuyến trong ca thì được thưởng, cộng vào bảng kê tuần. "Đơn mỗi tài xế" dùng để tính số tài xế cần cho mỗi ca.',f:[['caTruc.khung','Các khung ca','t'],['caTruc.caoDiem','Ca cao điểm','t'],['caTruc.thuong','Thưởng mỗi ca cao điểm (đ)'],['caTruc.soChuyen','Số chuyến tối thiểu trong ca'],['caTruc.donMoiTaiXe','Số đơn một tài xế chạy mỗi ca']]},
   {t:'Đánh giá khách hàng',h:'Tài xế chấm khách 1–5 sao sau chuyến; tài xế khác thấy điểm này trước khi nhận đơn. Khách có điểm trung bình dưới mức dưới đây (tính từ số lượt chấm tối thiểu) thì quản trị được báo.',f:[['danhGiaKhach.thap','Điểm thấp: dưới (sao)'],['danhGiaKhach.toiThieu','Tính từ số lượt chấm']]},
@@ -554,6 +556,40 @@ const kb=b=>b>=1048576?String(Math.round(b/104857.6)/10).replace('.',',')+' MB':
 function bkDump(){const data={};for(const k of VC.store.keys())if(bkKey(k))data[k]=VC.store.raw(k);return {app:'NVC',v:1,t:Date.now(),data}}
 function bkCount(data){const j=k=>{try{return JSON.parse(data[k]||'null')}catch(e){return null}};return {o:(j(K.orders)||[]).length,u:Object.keys(j(K.users)||{}).length,d:(j(K.drivers)||[]).length,p:(j(K.promos)||[]).length,t:(j(K.tickets)||[]).length}}
 let bkFile=null;
+// Đồng bộ với máy chủ (vc-data.js): bật/tắt, trạng thái, nhật ký gộp khi hai nơi cùng sửa
+const SYT={orders:'Đơn',users:'Khách',drivers:'Tài xế',tickets:'Khiếu nại',promos:'Mã khuyến mãi'};
+function syncTxt(){const S=VC.sync.status(),hm=t=>when(t).slice(0,5);
+  if(!S.on)return {c:'',t:'Đang tắt: dữ liệu chỉ nằm trên trình duyệt này.'};
+  const w=S.pending?`${S.pending} thay đổi đang chờ gửi`:'không còn thay đổi chờ gửi';
+  if(S.err==='net')return {c:'bad',t:`⚠️ Mất mạng: ${S.pending} thay đổi đang chờ gửi. Có mạng lại app tự gửi.`};
+  if(S.err)return {c:'bad',t:`⚠️ Máy chủ chưa nhận (${S.msg||'lỗi'}). ${S.pending} thay đổi đang chờ gửi.`};
+  return S.ok?{c:'ok',t:`✓ Đã đồng bộ lúc ${hm(S.ok)} · ${w}`}:{c:'',t:`Đang đồng bộ lần đầu… ${w}`}}
+// Tên các mục hay sửa, để nhật ký đọc được (mục khác gộp thành "mục khác")
+const SYF={s:'trạng thái',ts:'trạng thái',drv:'tài xế',dId:'tài xế',adminNote:'ghi chú quản trị',note:'ghi chú',dNote:'ghi chú',rate:'đánh giá',what:'hàng gửi',from:'điểm lấy',to:'điểm giao',drops:'điểm giao',rcv:'người nhận',total:'cước',sub:'cước',lines:'cước',pay:'thanh toán',chat:'tin nhắn',pics:'ảnh',claim:'khiếu nại',cancel:'huỷ đơn',at:'giờ hẹn',vat:'hoá đơn',n:'tên',saved:'địa chỉ đã lưu',pays:'ví, thẻ',vouchers:'ưu đãi',inbox:'hộp thư',st:'tình trạng',msgs:'tin nhắn',areas:'khu vực',docs:'giấy tờ',on:'trạng thái nhận đơn'};
+function syncLog(x){const n=`${SYT[x.tbl]||x.tbl} ${x.tbl==='users'?showPh(x.key):x.key}`,f=a=>[...new Set((a||[]).map(k=>SYF[k]||'mục khác'))].join(', ');
+  if(x.x==='local-del'||x.x==='server-del')return `${n}: bị xoá ở một nơi, sửa ở nơi khác. Giữ bản máy chủ.`;
+  const k={merge:'đã gộp cả hai bản',server:'giữ bản máy chủ',local:'giữ bản máy này'}[x.keep]||x.keep;
+  return `${n} sửa ở hai nơi: ${k}.${x.l&&x.l.length?` Máy này: ${f(x.l)}.`:''}${x.s&&x.s.length?` Máy khác: ${f(x.s)}.`:''}${x.x&&x.x.length?` Cùng sửa ${f(x.x)}: lấy bản ${x.xw==='local'?'máy này':'máy chủ'}.`:''}`}
+function syncCard(){const S=VC.sync.status(),T=syncTxt();
+  return `<div class="card" id="syncCard"><h2>🔄 Đồng bộ với máy chủ</h2><p class="hint">Gửi mọi thay đổi (đơn, khách, tài xế, khiếu nại, khuyến mãi) lên máy chủ và nhận thay đổi từ máy khác. Mất mạng thì thay đổi nằm chờ trong hàng đợi, có mạng lại tự gửi. Hai nơi cùng sửa một bản ghi thì gộp theo từng mục và ghi vào nhật ký dưới đây. Ảnh chưa được gửi lên máy chủ.</p>
+   <p id="syncSt" class="sst ${T.c}" role="status">${esc(T.t)}</p>
+   <label for="syncUrl">Địa chỉ máy chủ</label><input id="syncUrl" inputmode="url" autocomplete="off" placeholder="https://may-chu.vi-du.vn" value="${esc(S.url)}"${S.on?' disabled':''}>
+   <div class="chips" style="margin-top:8px">${S.on?'<button class="btn b1 sm" id="syncNow">Đồng bộ ngay</button><button class="btn b3 sm" id="syncOff">Tắt đồng bộ</button>':'<button class="btn b1 sm" id="syncOn">Bật đồng bộ</button>'}</div>
+   <details style="margin-top:8px"><summary>Nhật ký đồng bộ (${S.log.length})</summary>${S.log.length?`<ul class="slog">${S.log.slice(0,20).map(x=>`<li><span class="small">${esc(when(x.t))}</span> ${esc(syncLog(x))}</li>`).join('')}</ul>`:'<p class="small">Chưa có lần nào hai nơi cùng sửa một bản ghi.</p>'}</details></div>`}
+function syncBind(){const go=async()=>{const r=await VC.sync.now();syncDraw();if(r&&r.err)toast('Chưa gửi được: '+(VC.sync.status().err==='net'?'mất mạng, thay đổi vẫn nằm chờ':'máy chủ chưa nhận'))};
+  if($('syncOn'))$('syncOn').onclick=async()=>{const u=$('syncUrl').value.trim();if(!/^https?:\/\/[^\s]+$/.test(u)){toast('Nhập địa chỉ máy chủ bắt đầu bằng http:// hoặc https://');$('syncUrl').focus();return}
+    VC.audit('Bật đồng bộ máy chủ',u,'','');const p=VC.sync.enable(u);bakPage();await p;syncDraw()};
+  if($('syncNow'))$('syncNow').onclick=go;
+  if($('syncOff'))$('syncOff').onclick=()=>{const n=VC.sync.status().pending;if(n&&!confirm(`Còn ${n} thay đổi chưa gửi lên máy chủ. Vẫn tắt đồng bộ?`))return;VC.sync.disable();VC.audit('Tắt đồng bộ máy chủ',VC.sync.status().url,'','');bakPage()}}
+function syncDraw(){const el=$('syncSt');if(!el)return;const T=syncTxt();el.textContent=T.t;el.className='sst '+T.c}
+setInterval(()=>{if(!$('pBak').classList.contains('hide'))syncDraw()},1500);
+// Đơn cũ đã cất trong IndexedDB
+function khoCard(){const C=VC.EX.luuTru,n=VC.kho.pick(VC.orders(),Date.now(),C.catThang,users()).length;
+  return `<div class="card" id="khoCard"><h2>📦 Đơn cũ đã cất</h2><p class="hint">Đơn đã xong hoặc đã huỷ quá ${C.catThang} tháng${C.catThang>0?'':' (đang tắt)'} được tự cất vào IndexedDB mỗi ngày cho bộ nhớ chính nhẹ. Đơn đã cất vẫn tính vào thu nhập, thuế, đối soát, công nợ và vẫn tìm được ở ô tìm nhanh, tab Đơn hàng. Đổi mốc ở tab Bảng giá › Thời hạn lưu trữ dữ liệu.</p>
+   <p id="khoN" style="margin:8px 0">${VC.kho.ok?'Đang đếm…':'Trình duyệt này không có IndexedDB: không cất được.'}</p>
+   <button class="btn b3" id="khoGo"${n&&VC.kho.ok?'':' disabled'}>Cất ngay ${n} đơn</button></div>`}
+function khoBind(){VC.kho.ready().then(()=>{const el=$('khoN');if(el&&VC.kho.ok)el.textContent=`Đã cất ${VC.kho.cache.length} đơn (không tính vào dung lượng ở trên).`});
+  $('khoGo').onclick=async()=>{const n=await VC.kho.run(Date.now());if(n)VC.audit('Cất đơn cũ vào IndexedDB','Chạy tay bởi quản trị','',`${n} đơn`);toast(n?`Đã cất ${n} đơn cũ`:'Không có đơn nào cần cất');bakPage()}}
 // Thời hạn lưu trữ: xem trước số mục sẽ dọn và chạy ngay (app cũng tự chạy mỗi ngày một lần khi mở trang quản lý)
 function keepCard(){const C=VC.EX.luuTru,P=VC.retPlan(),L=load('vc_ret_last',0),off=v=>v>0?'':' (đang tắt)';
   return `<div class="card" id="retCard"><h2>🗂️ Thời hạn lưu trữ dữ liệu</h2><p class="hint">Sửa các mốc ở tab Bảng giá › Thời hạn lưu trữ dữ liệu. App tự dọn mỗi ngày một lần khi mở trang này; mỗi lần dọn đều ghi vào Nhật ký.</p>
@@ -569,7 +605,8 @@ function bakPage(){const n=bkDays(),c=bkCount(bkDump().data);
    <div class="card" id="dbCard"><h2>🗄️ Dữ liệu dạng bảng cho máy chủ</h2><p class="hint">Mỗi loại dữ liệu là một bảng, mỗi dòng có khoá riêng (đơn: mã đơn, khách: số điện thoại, tài xế: mã tài xế), đúng dạng sẽ đưa lên máy chủ thật. Mỗi đơn có số phiên bản để hai máy cùng sửa không ghi đè nhau. Nhập lại file này ở mục Khôi phục bên dưới.</p>
     <p class="small" style="margin:0 0 8px">Đang lưu ở: <b>${VC.store.name==='local'?'bộ nhớ trình duyệt này':esc(VC.store.name)}</b></p>
     <button class="btn b3" id="dbDl">⬇️ Tải dữ liệu dạng bảng (.json)</button></div>
-   ${(()=>{const S=VC.storeUse(),A=VC.archive(),cut=new Date();cut.setHours(0,0,0,0);cut.setMonth(cut.getMonth()-arM);const el=VC.orders().filter(o=>{const s=stage(o);return (s===4||s===-2)&&o.t<cut.getTime()}),fresh=bkDays()===0,lv=S.pct>=90?'bad':S.pct>=80?'warn':'';
+   ${syncCard()}${khoCard()}
+   ${(()=>{const S=VC.storeUse(),A=VC.archive(),cut=new Date();cut.setHours(0,0,0,0);cut.setMonth(cut.getMonth()-arM);const el=VC.ordersAll().filter(o=>{const s=stage(o);return (s===4||s===-2)&&o.t<cut.getTime()}),fresh=bkDays()===0,lv=S.pct>=90?'bad':S.pct>=80?'warn':'';
     return `<div class="card"><h2>📦 Dung lượng bộ nhớ trình duyệt</h2><p class="hint">Trình duyệt cho mỗi trang web khoảng ${kb(VC.STORE_MAX)}. Gần đầy thì app chậm và có lúc không lưu được đơn mới, ảnh chụp hàng bị bỏ bớt.</p>
      <div class="sbar ${lv}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${S.pct}" aria-label="Dung lượng đã dùng"><i style="width:${Math.min(100,S.pct)}%"></i></div>
      <div class="row" style="margin-top:6px"><span><b>${kb(S.b)}</b> / ${kb(S.max)} · ${String(S.pct).replace('.',',')}%</span><span class="small">${VC.orders().length} đơn đang lưu chi tiết</span></div>
@@ -585,12 +622,12 @@ function bakPage(){const n=bkDays(),c=bkCount(bkDump().data);
    <div class="card"><h2>♻️ Khôi phục từ file sao lưu</h2><p class="hint">Dữ liệu hiện tại trên trình duyệt này sẽ bị thay bằng dữ liệu trong file. Nên tải bản sao lưu hiện tại trước khi khôi phục.</p>
    <label for="bkIn">Chọn file sao lưu NVC hoặc file dữ liệu dạng bảng (.json)</label><input type="file" id="bkIn" accept="application/json,.json">
    <div id="bkPrev" style="margin-top:10px"></div></div>`;
-  $('arM').onchange=e=>{arM=+e.target.value;bakPage()};
+  $('arM').onchange=e=>{arM=+e.target.value;bakPage()};syncBind();khoBind();
   if(VC.media.ok)VC.media.stats().then(m=>{const el=$('mediaUse');if(el)el.textContent=`Ảnh lưu riêng (IndexedDB, không tính vào dung lượng trên): ${m.n} ảnh · ${kb(m.b)}`});
   $('retGo').onclick=()=>{const r=VC.retSweep(Date.now(),'Chạy tay bởi quản trị');save('vc_ret_last',Date.now());toast(r.media+r.old+r.warn+r.gone?`Đã dọn: ${r.media} đơn xoá ảnh, tin nhắn · ${r.old} đơn cũ ẩn thông tin · nhắc ${r.warn} khách · ẩn ${r.gone} khách`:'Không có gì cần dọn',4000);bakPage()};
   $('arGo').onclick=()=>{if(bkDays()!==0){toast('Tải bản sao lưu trước');return}if(!confirm(`Gom đơn cũ hơn ${arM} tháng thành số tổng và xoá chi tiết các đơn đó khỏi trình duyệt này?`))return;const n=VC.archiveOld(arM);if(n)VC.audit('Gom đơn cũ',`Đơn xong / huỷ cũ hơn ${arM} tháng`,`${n} đơn chi tiết`,'Số tổng theo ngày');toast(`Đã gom ${n} đơn cũ`);draw()};
   $('dbDl').onclick=()=>{const j=VC.dbExport(),d=new Date();dlTxt(`nvc-bang-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`,JSON.stringify(j,null,1),'application/json');toast(`Đã tải ${j.counts.orders} đơn, ${j.counts.users} khách, ${j.counts.drivers} tài xế dạng bảng`)};
-  $('bkDl').onclick=async()=>{const j=bkDump(),d=new Date();if(VC.media.ok){const ks=new Set(Object.values(j.data).flatMap(v=>VC.media.keysIn(v)));j.media=await VC.media.dump([...ks])}const u=URL.createObjectURL(new Blob([JSON.stringify(j)],{type:'application/json'})),a=document.createElement('a');
+  $('bkDl').onclick=async()=>{const j=bkDump(),d=new Date();if(VC.media.ok){const ks=new Set(Object.values(j.data).flatMap(v=>VC.media.keysIn(v)));j.media=await VC.media.dump([...ks])}await VC.kho.ready();if(VC.kho.cache.length){j.kho=VC.kho.cache;const ks=VC.media.keysIn(JSON.stringify(j.kho)).filter(k=>!(j.media||{})[k]);if(ks.length)Object.assign(j.media=j.media||{},await VC.media.dump(ks))}const u=URL.createObjectURL(new Blob([JSON.stringify(j)],{type:'application/json'})),a=document.createElement('a');
     a.href=u;a.download=`nvc-sao-luu-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);
     save(BK_T,Date.now());toast('Đã tải bản sao lưu');draw()};
   $('bkIn').onchange=async e=>{const f=e.target.files[0];bkFile=null;const P=$('bkPrev');if(!f)return;
@@ -598,12 +635,12 @@ function bakPage(){const n=bkDays(),c=bkCount(bkDump().data);
     if(j&&j.schema==='nvc-db'){const er=VC.dbCheck(j);if(er){P.innerHTML=`<div class="err">${esc(er)}</div>`;return}j={app:'NVC',v:1,t:j.t,data:VC.dbToData(j)}}
     if(!j||j.app!=='NVC'||!j.data||typeof j.data!=='object'){P.innerHTML='<div class="err">File này không phải bản sao lưu NVC.</div>';return}
     const keys=Object.keys(j.data).filter(bkKey),c=bkCount(j.data);bkFile={...j,data:Object.fromEntries(keys.map(k=>[k,String(j.data[k])]))};
-    P.innerHTML=`<div class="tk"><b>Bản sao lưu lúc ${esc(when(j.t||0))}</b><div class="small">${c.o} đơn · ${c.u} khách · ${c.d} tài xế · ${c.p} mã khuyến mãi · ${c.t} khiếu nại</div>
+    P.innerHTML=`<div class="tk"><b>Bản sao lưu lúc ${esc(when(j.t||0))}</b><div class="small">${c.o} đơn${j.kho&&j.kho.length?` (và ${j.kho.length} đơn cũ đã cất)`:''} · ${c.u} khách · ${c.d} tài xế · ${c.p} mã khuyến mãi · ${c.t} khiếu nại</div>
       <button class="btn b3 sm" id="bkGo" style="margin-top:8px">Thay dữ liệu hiện tại bằng bản này</button></div>`;
     $('bkGo').onclick=()=>{if(!bkFile||!confirm(`Thay toàn bộ dữ liệu hiện tại bằng bản sao lưu (${c.o} đơn, ${c.u} khách, ${c.d} tài xế)?`))return;
       // Ghi dữ liệu mới trước rồi mới xoá khoá thừa: các trang đang mở không thấy khoảnh khắc trống (khách không bị đăng xuất)
       const old=VC.store.keys().filter(k=>bkKey(k)&&!(k in bkFile.data));
-      if(bkFile.media)VC.media.restore(bkFile.media);
+      if(bkFile.media)VC.media.restore(bkFile.media);{const kf=bkFile.kho;VC.kho.clear().then(()=>kf&&VC.kho.restore(kf))}
       for(const [k,v] of Object.entries(bkFile.data))VC.store.put(k,v);old.forEach(k=>VC.store.del(k));bkFile=null;VC.audit('Khôi phục dữ liệu',`Bản sao lưu lúc ${when(j.t||0)}`,'Dữ liệu trước đó',`${c.o} đơn, ${c.u} khách, ${c.d} tài xế`);toast(`Đã khôi phục ${c.o} đơn, ${c.u} khách, ${c.d} tài xế`);draw()}}}
 
 // ===== Báo cáo 30 ngày: biểu đồ cột một màu, rê chuột/chạm để xem số; mỗi biểu đồ có bảng số liệu =====
@@ -676,7 +713,7 @@ function clRepCard(){const S=VC.claimStats(VC.orders(),Date.now()-30*864e5);
     <div><h3 style="margin:0 0 4px;font-size:15px">Tài xế bị yêu cầu nhiều</h3>${S.drivers.slice(0,5).map(x=>`<div class="row"><span>${esc(x.n)} <span class="small">${esc(x.id)}</span></span><b>${x.c}${x.a?` · trừ ${fmt(x.a)}`:''}</b></div>`).join('')||'<p class="small">Chưa có.</p>'}</div></div>`:'<p class="small">Chưa có yêu cầu bồi thường trong 30 ngày.</p>'}</div>`}
 // Thu nhập và thuế tạm tính của tài xế theo tháng: tổng hợp + tải file cho kế toán chi trả, kê khai
 let taxM=VC.monthKey(Date.now());
-function taxCard(){const cur=VC.monthKey(Date.now()),O=VC.orders(),R=drivers().map(d=>({d,r:VC.drvPeriod(d.id,taxM,O),n:VC.taxNear(d.id,cur,O)})).filter(y=>y.r.trips||y.r.ytd||(y.d.mst&&y.d.mstSt!=='ok')).sort((a,b)=>b.r.inc-a.r.inc),M=[...Array(12).keys()].map(i=>{const t=new Date();t.setDate(1);t.setMonth(t.getMonth()-i);return VC.monthKey(t.getTime())}),
+function taxCard(){const cur=VC.monthKey(Date.now()),O=VC.ordersAll(),R=drivers().map(d=>({d,r:VC.drvPeriod(d.id,taxM,O),n:VC.taxNear(d.id,cur,O)})).filter(y=>y.r.trips||y.r.ytd||(y.d.mst&&y.d.mstSt!=='ok')).sort((a,b)=>b.r.inc-a.r.inc),M=[...Array(12).keys()].map(i=>{const t=new Date();t.setDate(1);t.setMonth(t.getMonth()-i);return VC.monthKey(t.getTime())}),
     y=+cur.slice(0,4),qn=Math.ceil(+cur.slice(5)/3),Q=[0,1,2,3].map(i=>{const k=qn-i,yy=k>0?y:y-1;return yy+'-Q'+(k>0?k:k+4)}),Y=[String(y),String(y-1)],opt=k=>`<option value="${k}"${k===taxM?' selected':''}>${esc(VC.periodName(k))}</option>`,near=R.filter(x=>x.n.near);
   return `<div class="card" id="taxC"><h2>🧾 Thu nhập và thuế tạm tính của tài xế</h2><p class="hint">Thuế GTGT ${String(VC.EX.thue.gtgtPhanTram).replace('.',',')}% + TNCN ${String(VC.EX.thue.tncnPhanTram).replace('.',',')}% khi thu nhập năm vượt ${fmt(VC.EX.thue.nguongNam)} (sửa ở tab Bảng giá). Số tạm tính, kế toán kiểm tra trước khi kê khai.</p>
    <div class="chips" style="align-items:center"><label class="small" for="taxSel" style="margin:0">Kỳ</label><select id="taxSel"><optgroup label="Tháng">${M.map(opt).join('')}</optgroup><optgroup label="Quý">${Q.map(opt).join('')}</optgroup><optgroup label="Năm">${Y.map(opt).join('')}</optgroup></select><button class="btn b2 sm" id="taxCsv">⬇️ Tải file thu nhập và thuế</button></div>
@@ -785,7 +822,7 @@ function payTag(o){const [ic,c]=PAYC[o.pay]||['💳','--pb'];let t=o.pay||'Chưa
 function cashBox(ic,lb,amt,sub,c,btn){return `<div class="cash" style="--pc:var(${amt?c:'--pg'})"><p><i aria-hidden="true">${ic}</i>${lb}</p><b>${amt?fmt(amt):'0 đ'}</b><span class="small">${amt?sub:'Không có việc cần làm'}</span>${amt&&btn?btn:''}</div>`}
 function payCard(O,D,w){
   const CK=O.filter(ckWait),SW=D.flatMap(d=>(d.settle||[]).filter(x=>x.st==='Chờ xác nhận'));
-  const B=D.map(d=>VC.ledger(d.id,O).bal),owe=B.reduce((s,b)=>s+Math.max(0,b),0),pay=B.reduce((s,b)=>s+Math.max(0,-b),0);
+  const H=VC.ordersAll(),B=D.map(d=>VC.ledger(d.id,H).bal),owe=B.reduce((s,b)=>s+Math.max(0,b),0),pay=B.reduce((s,b)=>s+Math.max(0,-b),0);
   const sum=a=>a.reduce((s,o)=>s+o.total,0),ok=w.filter(o=>!o.cancel),G={};ok.forEach(o=>{(G[o.pay||'Chưa rõ']??=[]).push(o)});
   const R=Object.entries(G).map(([k,a])=>({k,a,v:sum(a)})).sort((x,y)=>y.v-x.v),mx=Math.max(1,...R.map(r=>r.v)),tot=sum(ok);
   return `<div class="card"><h2>Thanh toán</h2><p class="hint">Các khoản tiền cần xử lý. Ô màu cam, tím là việc cần làm; ô xanh là đã xong.</p>
@@ -896,13 +933,13 @@ let of='all',oq='',ordN=50; // tab Đơn hàng hiện 50 đơn, bấm Xem thêm 
 function ord(){
   VC.pickSweep();const O=VC.orders(),D=drivers(),U=users();
   const F={ride:o=>VC.isRide(o),pick:o=>!!o.want,ck:ckWait,all:()=>true,wait:o=>o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0,run:o=>{const s=stage(o);return s>=-1&&s<4},done:o=>stage(o)===4,cx:o=>!!o.cancel};
-  const q=oq.toLowerCase(),L=O.filter(F[of]).filter(o=>!q||[o.id,o.from,o.to,o.uid,o.sn].join(' ').toLowerCase().includes(q));
+  const q=oq.toLowerCase(),L=(q?VC.ordersAll():O).filter(F[of]).filter(o=>!q||[o.id,o.from,o.to,o.uid,o.sn].join(' ').toLowerCase().includes(q));
   const keep=document.activeElement?.id==='oq';
   $('pOrd').innerHTML=`<div class="card"><div class="ofl"><div><label for="oq">Tìm mã đơn, địa chỉ, SĐT khách</label><input id="oq" value="${esc(oq)}"></div>
     <div class="chips">${[['all','Tất cả'],['wait','Chờ tài xế'],['run','Đang chạy'],['done','Đã giao'],['cx','Đã huỷ'],['ride','🚗 Đi xe'],['pick','⭐ Khách chọn tài xế'],['ck','🏦 Chờ chuyển khoản']].map(([k,t])=>`<button class="chip${of===k?' on':''}" data-of="${k}">${t} (${O.filter(F[k]).length})</button>`).join('')}</div></div></div>
    <div class="card"><div class="scroll"><table class="tbl"><thead><tr><th>Đơn</th><th>Khách</th><th>Tuyến</th><th>Xe, tài xế</th><th class="r">Phí</th><th>Trạng thái</th><th></th></tr></thead><tbody>
    ${L.slice(0,ordN).map(o=>{const s=stage(o),u=U[o.uid];const canAssign=o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0;const dv=D.filter(d=>VC.canTake(d,o)&&!d.lock).sort((a,b)=>(b.id===o.want)-(a.id===o.want));
-     return `<tr><td><b>${esc(o.id)}</b>${VC.isRide(o)?'<div><span class="pill ride">🚗 Chở khách</span></div>':''}<div class="small">${when(o.t)}</div>${o.at?`<div class="small">Hẹn ${when(o.at)}</div>${o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0&&VC.atLeft(o)<0?'<div class="small" style="color:#c42b1c;font-weight:700">Quá giờ hẹn, chưa có tài xế</div>':''}`:''}</td>
+     return `<tr><td><b>${esc(o.id)}</b>${o.arT?' <span class="pill" title="Đơn cũ đã cất vào IndexedDB">📦 Đã cất</span>':''}${VC.isRide(o)?'<div><span class="pill ride">🚗 Chở khách</span></div>':''}<div class="small">${when(o.t)}</div>${o.at?`<div class="small">Hẹn ${when(o.at)}</div>${o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0&&VC.atLeft(o)<0?'<div class="small" style="color:#c42b1c;font-weight:700">Quá giờ hẹn, chưa có tài xế</div>':''}`:''}</td>
       <td>${esc(o.sn||u?.n||'')}<div class="small">${esc(showPh(o.uid||''))}</div>${VC.isRide(o)&&o.rn&&o.rp!==o.uid?`<div class="small">Người đi: ${esc(o.rn)} · ${esc(showPh(o.rp||''))}</div>`:''}</td>
       <td>${esc(o.from)}<div class="small">→ ${esc(o.to)}</div><div class="small">${esc(o.what)}${o.cod?' · COD '+fmt(o.cod):''}${o.pool?(o.eta?` · ghép đơn, hạn ${VC.dueTxt(o.eta)}${stage(o)>=0&&stage(o)<4&&VC.dueLeft(o)<0?' <b style="color:#c42b1c">QUÁ HẠN</b>':''}`:' · ghép đơn'):''}${o.hsManual?` · <b style="color:#b45309">giờ bắt đầu do tài xế nhập (${VC.when(o.hs).slice(0,5)}, nhận đơn ${VC.when((o.ts&&o.ts[1])||o.t).slice(0,5)})</b>`:''}</div></td>
       <td>${esc(o.veh)}<div class="small">${o.drv?esc(o.drv[0]+' · '+o.drv[1]):o.manual?'Chưa có':'Mô phỏng'}</div>${o.want?`<div class="small" style="color:#b45309;font-weight:700">⭐ Khách chọn ${esc(o.wantN||o.want)}${o.pickFee?(o.pickRef?` · đã hoàn phí ${fmt(o.pickFee)}`:` · phí ${fmt(o.pickFee)}`):''}${o.dId?(o.dId===o.want?(o.pickFee&&!o.pickRef?` · tài xế hưởng ${fmt(VC.pickShare(o))}, NVC ${fmt(o.pickFee-VC.pickShare(o))} (${Math.round(VC.pickCut(o)*100)}%)`:''):` · ${esc(o.drv?.[0]||'tài xế khác')} nhận thay`):VC.wantLeft(o)>0?` · giữ còn ${VC.wantLeft(o)} phút`:' · bận, mở cho tài xế khác'}${o.wantWhy?` (${esc(o.wantWhy.toLowerCase())})`:''}</div>${(o.wantHist||[]).length?`<div class="small">Khách đã chọn lại: ${o.wantHist.map(h=>esc(h.n)+(h.why?' ('+esc(h.why.toLowerCase())+')':'')).join(' → ')} → ${esc(o.wantN||'')}</div>`:''}${(n=>n?`<div class="small">🔁 Khách quen của tài xế: ${n} chuyến trước</div>`:'')(o.dId?VC.repeatN(o,o.dId):0)}`:(n=>n?`<div class="small">🔁 Khách quen của tài xế: ${n} chuyến trước</div>`:'')(o.dId?VC.repeatN(o,o.dId):0)}${canAssign?`<select data-asg="${esc(o.id)}" aria-label="Gán tài xế cho ${esc(o.id)}" style="min-height:36px;padding:4px 8px;font-size:14px;margin-top:4px"><option value="">Gán tài xế…</option>${dv.map(d=>`<option value="${d.id}">${esc(d.n)}${d.id===o.want?' ⭐ khách chọn':''}${d.on?'':' (nghỉ)'}</option>`).join('')}</select>`:''}</td>
@@ -942,7 +979,7 @@ function stmtCard(D,O){const W=[0,1,2,3].map(i=>VC.weekOf(Date.now())-i*7*864e5)
      <td class="r">${r.net>0?`${fmt(r.net)}<div class="small">tài xế nộp</div>`:r.net<0?`${fmt(-r.net)}<div class="small">NVC trả</div>`:'0 đ'}</td>
      <td>${r.done?'<span class="pp" style="--pc:var(--pg)">✅ Đã thanh toán</span>':`<button class="btn b1 sm" data-wkpay="${esc(r.id)}">Đã thanh toán</button>`}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="small" style="margin:0">Tuần này chưa có chuyến nào xong.</p>'}</div>`}
 function settleCard(D,O){
-  const R=D.map(d=>{const L=VC.ledger(d.id,O),M=L.done.map(VC.money),S=k=>M.reduce((s,x)=>s+x[k],0);return {d,L,hold:S('hold'),inc:S('inc')}});
+  const R=D.map(d=>{const L=VC.ledger(d.id),M=L.done.map(VC.money),S=k=>M.reduce((s,x)=>s+x[k],0);return {d,L,hold:S('hold'),inc:S('inc')}});
   const W=R.flatMap(r=>r.L.S.filter(x=>x.st==='Chờ xác nhận').map(x=>({...x,d:r.d})));
   const owe=R.reduce((s,r)=>s+Math.max(0,r.L.bal),0),pay=R.reduce((s,r)=>s+Math.max(0,-r.L.bal),0);
   return `<div class="card"><h2>Đối soát tiền với tài xế</h2>
@@ -1167,7 +1204,7 @@ const qn=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f
 let qsR=[],qsI=-1;
 function qsFind(q){const n=qn(q).trim(),dg=qd(q),al=qa(q),R=[];if(n.length<2)return R;
   const hit=(txt)=>qn(txt).includes(n),ph=p=>dg.length>=3&&qd(p).includes(dg);
-  if(can('ord'))for(const o of VC.orders().slice().sort((a,b)=>b.t-a.t)){if(R.length>=6)break;
+  if(can('ord'))for(const o of VC.ordersAll().slice().sort((a,b)=>b.t-a.t)){if(R.length>=6)break;
     if(qa(o.id).includes(al)||ph(o.sp)||hit(o.sn)||(o.rcv||[]).some(r=>ph(r.p)||hit(r.n)))R.push({k:'ord',id:o.id,t:`${o.id} · ${o.sn||''}`,s:[label(o),fmt(o.total),day(o.t)]})}
   if(can('cus'))for(const u of Object.values(users())){if(R.filter(r=>r.k==='cus').length>=5)break;if(hit(u.n)||ph(u.ph))R.push({k:'cus',id:u.ph,t:u.n,s:[showPh(u.ph)]})}
   if(can('drv'))for(const d of drivers()){if(d.del)continue;if(R.filter(r=>r.k==='drv').length>=5)break;if(hit(d.n)||ph(d.ph)||(al.length>=3&&qa(d.plate).includes(al))||qa(d.id)===al)R.push({k:'drv',id:d.id,t:d.n,s:[d.id,d.plate||'',showPh(d.ph)].filter(Boolean)})}
@@ -1205,7 +1242,7 @@ function awatch(){if(!sessionStorage.getItem('vc_adm_ok'))return;
     const lt=VC.rideLate(o);if(lt)once('lt'+o.id,1,()=>anotify(`Chuyến ${o.id} đi lâu bất thường`,`Đã đi ${lt.m} phút, dự kiến ${lt.need} phút. Gọi hỏi thăm khách.`,'dash'));
     if(o.vat&&!o.vat.done)once('vat'+o.id,1,()=>anotify(`Yêu cầu hoá đơn VAT · đơn ${o.id}`,`${o.vat.name} · MST ${o.vat.mst}`,'cus'))}
   VC.claimSweep();
-  if(load('vc_ret_day','')!==VC.dKey(now)){save('vc_ret_day',VC.dKey(now));const r=VC.retSweep(now);VC.media.gc();save('vc_ret_last',now);if(r.warn||r.gone)anotify('Đã dọn dữ liệu theo thời hạn lưu trữ',`Nhắc ${r.warn} khách lâu không dùng · ẩn thông tin ${r.gone} khách · ${r.media+r.old} đơn cũ.`,'bak')}
+  if(load('vc_ret_day','')!==VC.dKey(now)){save('vc_ret_day',VC.dKey(now));const r=VC.retSweep(now);VC.kho.run(now).then(n=>{if(n)VC.audit('Cất đơn cũ vào IndexedDB',`Đơn xong / huỷ quá ${VC.EX.luuTru.catThang} tháng`,'',`${n} đơn`)}).finally(()=>VC.media.gc());save('vc_ret_last',now);if(r.warn||r.gone)anotify('Đã dọn dữ liệu theo thời hạn lưu trữ',`Nhắc ${r.warn} khách lâu không dùng · ẩn thông tin ${r.gone} khách · ${r.media+r.old} đơn cũ.`,'bak')}
   for(const o of VC.orders())if(VC.claimLate(o.claim))once('cll'+o.id+'_'+(o.claim.add||[]).length+(o.claim.ap?'a':''),1,()=>anotify(`Khiếu nại bồi thường đơn ${o.id} quá hạn xử lý`,`Khách đã chờ ${VC.claimAge(o.claim)} ngày làm việc. Xử lý ở tab Khiếu nại.`,'tk'));
   for(const d of drivers())if(d.delReq&&!d.del)once('dl'+d.id+d.delReq.t,1,()=>anotify(`Tài xế ${d.n} xin xoá tài khoản`,`Đối soát rồi xử lý ở tab Tài xế.`,'drv'));
   for(const d of drivers())if(d.mst&&d.mstSt!=='ok')once('mst'+d.id+d.mst,1,()=>anotify(`Tài xế ${d.n} khai mã số thuế`,`MST ${d.mst}. Duyệt ở tab Báo cáo › Thu nhập và thuế.`,'rep'));

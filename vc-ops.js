@@ -2,7 +2,7 @@
 // quyền riêng tư (tải dữ liệu, xoá tài khoản) và thời hạn lưu trữ. driver.html, admin.html nạp ngay sau vc-core.js;
 // app khách chỉ nạp khi cần (VC.need('vc-ops.js')), ví dụ khi bấm Tải dữ liệu của tôi hoặc Xoá tài khoản.
 (function(){if(!window.VC||VC.drvTax)return;
-const {orders,saveOrders,updOrder,users,updUser,drivers,saveDrivers,stage,geoOk,docBlocked,qLocked,canTake,hav,EX,isRide,seqOf,stopDone,pathKm,blkOf,when,bonusFor,shBonus,money,pickShare,vnd,FEE,pickRfd,pickCut,pkKeepShare,doneT,weekOf,fmt,load,save,K,tickets,saveTickets,audit,ledger,bizDue,CLAIM_OPEN,SH_DAYS,shBlocks,shPeak,shT,dKey}=VC;
+const {orders,ordersAll,saveOrders,updOrder,users,updUser,drivers,saveDrivers,stage,geoOk,docBlocked,qLocked,canTake,hav,EX,isRide,seqOf,stopDone,pathKm,blkOf,when,bonusFor,shBonus,money,pickShare,vnd,FEE,pickRfd,pickCut,pkKeepShare,doneT,weekOf,fmt,load,save,K,tickets,saveTickets,audit,ledger,bizDue,CLAIM_OPEN,SH_DAYS,shBlocks,shPeak,shT,dKey}=VC;
 const round1=x=>Math.round(x*10)/10;
 // Nhu cầu: số đơn trung bình mỗi tuần theo thứ (0 = thứ Hai) và giờ, tính trên 4 tuần gần nhất
 function demand(list,now){now=now||Date.now();const from=now-28*864e5,M=Array.from({length:7},()=>Array(24).fill(0));
@@ -51,7 +51,7 @@ const csvQ=v=>{const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,
 const auditCsv=L=>'\ufeff'+[['Thời gian','Người làm','Việc','Đối tượng','Trước','Sau','Ghi chú']].concat(L.map(r=>[when(r.t),r.who,r.k,r.obj,r.b,r.a,r.x])).map(r=>r.map(csvQ).join(',')).join('\n');
 // ---- Bảng kê tuần (thứ Hai 0:00 → thứ Hai tuần sau). wk = thời điểm đầu tuần (ms).
 const weekTxt=wk=>{const a=new Date(wk),b=new Date(wk+6*864e5),p=n=>String(n).padStart(2,'0');return `${p(a.getDate())}/${p(a.getMonth()+1)} – ${p(b.getDate())}/${p(b.getMonth()+1)}/${b.getFullYear()}`};
-function weekStmt(id,wk,list){const L=list||orders(),end=wk+7*864e5,D=L.filter(o=>o.drv&&o.drv[3]===id&&stage(o)===4&&doneT(o)>=wk&&doneT(o)<end),
+function weekStmt(id,wk,list){const L=list||ordersAll(),end=wk+7*864e5,D=L.filter(o=>o.drv&&o.drv[3]===id&&stage(o)===4&&doneT(o)>=wk&&doneT(o)<end),
     C=L.filter(o=>o.cancel&&o.pkKeep&&o.dId===id&&o.cancel.t>=wk&&o.cancel.t<end);
   const r={wk,id,trips:D.length,cuoc:0,pick:0,keep:0,lost:0,tip:0,wait:0,claim:0,other:0,cash:0,inc:0,net:0,bonus:bonusFor(D.length),shift:shBonus(id,wk,end,L)};
   r.inc+=r.bonus+r.shift;r.net-=r.bonus+r.shift;
@@ -67,13 +67,13 @@ const stmtCsv=rows=>'\ufeff'+[['Tuần','Mã tài xế','Tài xế','Số chuy�
 const monthKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
 const monthRange=k=>{const [y,m]=k.split('-').map(Number);return [new Date(y,m-1,1).getTime(),new Date(y,m,1).getTime()]};
 const monthPrev=k=>monthKey(monthRange(k)[0]-864e5);
-function drvMonth(id,k,list){const L=list||orders(),[a,b]=monthRange(k),mine=L.filter(o=>o.drv&&o.drv[3]===id&&stage(o)===4),D=mine.filter(o=>doneT(o)>=a&&doneT(o)<b);
+function drvMonth(id,k,list){const L=list||ordersAll(),[a,b]=monthRange(k),mine=L.filter(o=>o.drv&&o.drv[3]===id&&stage(o)===4),D=mine.filter(o=>doneT(o)>=a&&doneT(o)<b);
   const r={k,id,trips:D.length,fee:0,tip:0,cod:0,claim:0,cash:0,bonus:0,shift:shBonus(id,a,b,L),keep:0,km:0};
   D.forEach(o=>{const m=money(o);r.fee+=m.fee;r.tip+=m.tip;r.cod+=m.cd;r.claim+=m.cl;r.cash+=m.cash;r.km+=o.km||0});
   for(let w=weekOf(a);w<b;w+=7*864e5)if(w>=a)r.bonus+=bonusFor(mine.filter(o=>doneT(o)>=w&&doneT(o)<w+7*864e5).length);
   L.filter(o=>o.cancel&&o.pkKeep&&o.dId===id&&o.cancel.t>=a&&o.cancel.t<b).forEach(o=>r.keep+=pkKeepShare(o));
   r.inc=r.fee+r.tip+r.cod-r.claim+r.bonus+r.shift+r.keep;r.km=round1(r.km);r.orders=D;return r}
-function drvTax(id,k,list){list=list||orders();const T=EX.thue,y=k.slice(0,4),M=[];for(let m=1;m<=+k.slice(5);m++)M.push(drvMonth(id,y+'-'+String(m).padStart(2,'0'),list));
+function drvTax(id,k,list){list=list||ordersAll();const T=EX.thue,y=k.slice(0,4),M=[];for(let m=1;m<=+k.slice(5);m++)M.push(drvMonth(id,y+'-'+String(m).padStart(2,'0'),list));
   const cur=M[M.length-1],ytd=M.reduce((s,x)=>s+x.inc,0),over=T.nguongNam>=0&&ytd>T.nguongNam,base=!over?0:ytd-cur.inc>T.nguongNam?cur.inc:ytd,g=Math.round(base*T.gtgtPhanTram/100),p=Math.round(base*T.tncnPhanTram/100);
   return {ytd,lim:T.nguongNam,over,base:Math.max(0,base),gtgt:Math.max(0,g),tncn:Math.max(0,p),due:Math.max(0,g+p),pg:T.gtgtPhanTram,pp:T.tncnPhanTram}}
 const MONTH_ROWS=r=>[['Số chuyến',`${r.trips} chuyến · ${String(r.km).replace('.',',')} km`],['Cước (sau hoa hồng NVC)',fmt(r.fee)],['Tiền bo',fmt(r.tip)],['Phí thu hộ',fmt(r.cod)],['Thưởng tuần',fmt(r.bonus)],['Thưởng ca trực',fmt(r.shift)],['Bù khách huỷ',fmt(r.keep)],['Trừ bồi thường hàng',r.claim?'−'+fmt(r.claim):fmt(0)]];
@@ -82,11 +82,11 @@ function periodMonths(p,now){p=String(p);const cur=monthKey(now||Date.now()),y=p
   return L.map(m=>typeof m==='string'?m:y+'-'+String(m).padStart(2,'0')).filter(k=>k<=cur)}
 const periodName=p=>{p=String(p);const q=p.match(/^(\d{4})-Q([1-4])$/);return q?`Quý ${q[2]}/${q[1]}`:/^\d{4}$/.test(p)?'Năm '+p:'Tháng '+p.slice(5)+'/'+p.slice(0,4)};
 // Cộng thu nhập và thuế tạm tính của tài xế trong một kỳ (tháng, quý, năm)
-function drvPeriod(id,p,list){list=list||orders();const S={p,trips:0,km:0,fee:0,tip:0,cod:0,bonus:0,shift:0,keep:0,claim:0,inc:0,gtgt:0,tncn:0,due:0,ytd:0,over:false};
+function drvPeriod(id,p,list){list=list||ordersAll();const S={p,trips:0,km:0,fee:0,tip:0,cod:0,bonus:0,shift:0,keep:0,claim:0,inc:0,gtgt:0,tncn:0,due:0,ytd:0,over:false};
   for(const k of periodMonths(p)){const r=drvMonth(id,k,list),x=drvTax(id,k,list);for(const f of ['trips','km','fee','tip','cod','bonus','shift','keep','claim','inc'])S[f]+=r[f];S.gtgt+=x.gtgt;S.tncn+=x.tncn;S.due+=x.due;S.ytd=x.ytd;S.over=x.over}
   S.km=round1(S.km);return S}
 // Sắp vượt ngưỡng chịu thuế năm (từ canhBaoPhanTram% ngưỡng trở lên mà chưa vượt)
-function taxNear(id,k,list){list=list||orders();const T=EX.thue,x=drvTax(id,k||monthKey(Date.now()),list),pc=T.nguongNam>0?Math.round(x.ytd/T.nguongNam*100):0;return {...x,pc,near:!x.over&&T.nguongNam>0&&pc>=T.canhBaoPhanTram}}
+function taxNear(id,k,list){list=list||ordersAll();const T=EX.thue,x=drvTax(id,k||monthKey(Date.now()),list),pc=T.nguongNam>0?Math.round(x.ytd/T.nguongNam*100):0;return {...x,pc,near:!x.over&&T.nguongNam>0&&pc>=T.canhBaoPhanTram}}
 // Mã số thuế cá nhân: 10 số, hoặc 12 số (số định danh cá nhân)
 const mstOk=s=>/^(\d{10}|\d{12})$/.test(String(s||'').replace(/[\s.-]/g,''));
 function taxCsv(p,list){return '\ufeff'+[['Kỳ','Mã tài xế','Tài xế','Mã số thuế','Số chuyến','Km','Cước (sau hoa hồng)','Tiền bo','Phí thu hộ','Thưởng tuần','Thưởng ca trực','Bù khách huỷ','Trừ bồi thường','Tổng thu nhập','Thu nhập năm đến nay','Thuế GTGT tạm tính','Thuế TNCN tạm tính','Tổng thuế tạm tính']]
@@ -102,34 +102,36 @@ const anonOrder=(o,tag,now)=>({...o,uid:tag,sn:'Khách đã xoá tài khoản',s
     rcv:(o.rcv||[]).map(()=>({n:HID,p:''})),chat:[],pics:[],pp:null,dp:null,note:'',gp:null,geo:null,biz:o.biz?tag:o.biz,
     vat:o.vat?{...o.vat,name:HID,mst:'',email:'',addr:''}:o.vat,rate:o.rate?{...o.rate,msg:''}:o.rate,
     claim:o.claim?{...o.claim,why:HID,pic:null,add:(o.claim.add||[]).map(a=>({...a,x:HID,pic:null})),ap:o.claim.ap?{...o.claim.ap,x:HID}:o.claim.ap}:o.claim,delT:now});
-function userExport(ph){const u=load(K.users,{})[ph];if(!u)return null;return {app:'NVC',xuatLuc:new Date().toISOString(),taiKhoan:u,donHang:orders().filter(o=>o.uid===ph),hoTro:tickets().filter(t=>t.uid===ph)}}
+function userExport(ph){const u=load(K.users,{})[ph];if(!u)return null;return {app:'NVC',xuatLuc:new Date().toISOString(),taiKhoan:u,donHang:ordersAll().filter(o=>o.uid===ph),hoTro:tickets().filter(t=>t.uid===ph)}}
 function userDelBlock(ph){const u=load(K.users,{})[ph],O=orders().filter(o=>o.uid===ph);if(!u)return 'Không tìm thấy tài khoản.';
   if(O.some(o=>!o.cancel&&stage(o)>=-1&&stage(o)<4))return 'Còn đơn chưa xong. Đợi giao xong hoặc huỷ đơn rồi xoá tài khoản.';
   if((u.pays&&u.pays.wallet||0)>0)return `Ví NVC còn ${fmt(u.pays.wallet)}. Dùng hết hoặc nhắn Hỗ trợ để rút trước khi xoá.`;
   if(u.biz&&u.biz.st==='ok'&&bizDue(ph).amt>0)return 'Doanh nghiệp còn công nợ chưa thanh toán.';
   if(O.some(o=>o.claim&&CLAIM_OPEN.includes(o.claim.st)))return 'Còn yêu cầu bồi thường đang xử lý.';return ''}
 function userDelete(ph,why){const no=userDelBlock(ph);if(no)return no;const U=load(K.users,{}),tag='del_'+Date.now().toString(36),now=Date.now();let n=0;
-  saveOrders(orders().map(o=>{if(o.uid!==ph)return o;n++;return anonOrder(o,tag,now)}));
+  saveOrders(orders().map(o=>{if(o.uid!==ph)return o;n++;return anonOrder(o,tag,now)}));arch(o=>o.uid===ph?(n++,anonOrder(o,tag,now)):null);
   saveTickets(tickets().map(t=>t.uid!==ph?t:{...t,uid:tag,text:HID,pic:null}));delete U[ph];save(K.users,U);if(load(K.sess,null)===ph)save(K.sess,null);
   audit(why?'Ẩn thông tin khách ngưng dùng':'Khách xoá tài khoản',maskPh(ph),'',`${n} đơn đã ẩn thông tin cá nhân`);return ''}
 // Tài xế: tải dữ liệu; yêu cầu xoá (d.delReq) để NVC xử lý vì còn đối soát và thuế; NVC xoá thì ẩn tên, SĐT, biển số, giấy tờ
 function drvExport(id){const d=drivers().find(x=>x.id===id);if(!d)return null;return {app:'NVC',xuatLuc:new Date().toISOString(),taiXe:d,
-  chuyen:orders().filter(o=>o.drv&&o.drv[3]===id).map(o=>({id:o.id,t:o.t,trangThai:stage(o),tu:o.from,den:o.drops||[o.to],km:o.km,thuNhap:money(o).inc}))}}
+  chuyen:ordersAll().filter(o=>o.drv&&o.drv[3]===id).map(o=>({id:o.id,t:o.t,trangThai:stage(o),tu:o.from,den:o.drops||[o.to],km:o.km,thuNhap:money(o).inc}))}}
 function drvDelBlock(id){const d=drivers().find(x=>x.id===id);if(!d)return 'Không tìm thấy tài xế.';
   if(orders().some(o=>o.dId===id&&!o.cancel&&stage(o)>=0&&stage(o)<4))return 'Tài xế còn chuyến đang chạy.';
   const L=ledger(id);if(L&&Math.round(L.bal||0)!==0)return `Còn ${fmt(Math.abs(L.bal))} chưa đối soát với tài xế.`;return ''}
 function drvDelete(id,who){const why=drvDelBlock(id);if(why)return why;const A=drivers(),d=A.find(x=>x.id===id),ph=d.ph,now=Date.now();
   Object.assign(d,{n:'Tài xế đã xoá',ph:'',plate:'',docs:{},docReq:{},mst:'',mstSt:'',avatar:null,pic:null,on:false,lock:true,del:now,delReq:null});saveDrivers(A);
-  saveOrders(orders().map(o=>o.drv&&o.drv[3]===id?{...o,drv:['Tài xế đã xoá','','',id],chat:[]}:o));
+  saveOrders(orders().map(o=>o.drv&&o.drv[3]===id?{...o,drv:['Tài xế đã xoá','','',id],chat:[]}:o));arch(o=>o.drv&&o.drv[3]===id?{...o,drv:['Tài xế đã xoá','','',id],chat:[]}:null);
   audit('Xoá tài khoản tài xế',`${id} · ${maskPh(ph)}`,'',who||'Theo yêu cầu của tài xế');return ''}
 // ---- Thời hạn lưu trữ (› luuTru, 0 = tắt):
 // anhThang: đơn đã xong/huỷ quá số tháng thì xoá ảnh hàng, ảnh giao, tin nhắn (trừ đơn còn khiếu nại đang xử lý)
 // chungTuNam: đơn quá số năm thì chỉ còn quận/thành phố và số tiền
 // ngungThang + nhacNgay: khách không dùng app ngungThang tháng thì nhắc trước nhacNgay ngày; quá hạn sau khi đã nhắc đủ nhacNgay ngày thì ẩn thông tin như tự xoá tài khoản
 const MON=30.44*864e5,YR=365.25*864e5;
+// Sửa cả đơn đã cất (VC.kho): fn trả về đơn mới hoặc null nếu giữ nguyên
+const arch=fn=>{try{VC.kho&&VC.kho.map(fn)}catch(e){}};
 const lastUse=(u,O)=>Math.max(u.t||0,u.seen||0,...(u.devices||[]).map(d=>d.t||0),...O.filter(o=>o.uid===u.ph).map(o=>o.t||0));
 const hasMedia=o=>(o.pics&&o.pics.length)||o.pp||o.dp||(o.chat&&o.chat.length);
-function retPlan(now){now=now||Date.now();const C=EX.luuTru,O=orders(),U=Object.values(users()),R={media:[],old:[],warn:[],gone:[],keep:[]};
+function retPlan(now){now=now||Date.now();const C=EX.luuTru,O=ordersAll(),U=Object.values(users()),R={media:[],old:[],warn:[],gone:[],keep:[]};
   for(const o of O){const s=stage(o),fin=s===4||s===-2,t=fin?(s===4?doneT(o):(o.cancel&&o.cancel.t)||o.t):o.t;
     if(C.chungTuNam>0&&fin&&!o.delT&&now-o.t>C.chungTuNam*YR)R.old.push(o.id);
     else if(C.anhThang>0&&fin&&!o.medT&&hasMedia(o)&&now-t>C.anhThang*MON&&!(o.claim&&CLAIM_OPEN.includes(o.claim.st)))R.media.push(o.id)}
@@ -138,7 +140,8 @@ function retPlan(now){now=now||Date.now();const C=EX.luuTru,O=orders(),U=Object.
     else if(now>=lim-C.nhacNgay*864e5&&!(u.retWarn&&u.retWarn>=last))R.warn.push(u.ph)}
   return R}
 function retSweep(now,who){now=now||Date.now();const P=retPlan(now),C=EX.luuTru,M=new Set(P.media),Od=new Set(P.old);
-  if(M.size||Od.size)saveOrders(orders().map(o=>M.has(o.id)?{...o,pics:[],pp:null,dp:null,chat:[],medT:now}:Od.has(o.id)?anonOrder(o,'old',now):o));
+  const fx=o=>M.has(o.id)?{...o,pics:[],pp:null,dp:null,chat:[],medT:now}:Od.has(o.id)?anonOrder(o,'old',now):null;
+  if(M.size||Od.size){saveOrders(orders().map(o=>fx(o)||o));arch(fx)}
   const day=x=>new Date(x).toLocaleDateString('vi-VN');
   P.warn.forEach(ph=>updUser(ph,u=>{u.retWarn=now;u.inbox=[{t:now,ti:'Tài khoản sắp được xoá vì lâu không dùng',b:`Bạn chưa dùng NVC ${C.ngungThang} tháng. Sau ngày ${day(now+C.nhacNgay*864e5)}, NVC sẽ ẩn thông tin cá nhân như khi bạn tự xoá tài khoản. Mở app hoặc đặt một đơn để giữ tài khoản.`,rd:false},...(u.inbox||[])]}));
   P.gone.forEach(ph=>userDelete(ph,1));
@@ -213,6 +216,7 @@ function opsCsv(R){const L=[['Báo cáo vận hành NVC',`${R.days} ngày đến
 // ===== Dữ liệu dạng bảng cho máy chủ: mỗi loại là một mảng bản ghi có khoá riêng (đơn: id, khách: ph, tài xế: id) =====
 const DB_T={orders:['vc_orders','id'],users:['vc_users','ph'],drivers:['vc_drivers','id'],tickets:['vc_tickets','id'],promos:['vc_promos','code']};
 function dbExport(){const t={};for(const [n,[k]] of Object.entries(DB_T)){const v=VC.store.get(k,n==='users'?{}:[]);t[n]=n==='users'?Object.values(v||{}):(Array.isArray(v)?v:[])}
+  if(VC.kho&&VC.kho.cache.length){const ids=new Set(t.orders.map(o=>o.id));t.orders=t.orders.concat(VC.kho.cache.filter(o=>!ids.has(o.id)))} // kèm đơn đã cất
   return {schema:'nvc-db',v:1,t:Date.now(),from:VC.store.name,keys:Object.fromEntries(Object.entries(DB_T).map(([n,[,id]])=>[n,id])),tables:t,counts:Object.fromEntries(Object.entries(t).map(([n,a])=>[n,a.length]))}}
 // Kiểm tra file trước khi nhập: đúng dạng, mỗi bản ghi có khoá, không trùng khoá. Trả về '' nếu được, không thì câu báo lỗi.
 function dbCheck(j){if(!j||j.schema!=='nvc-db'||!j.tables||typeof j.tables!=='object')return 'File này không phải dữ liệu dạng bảng NVC.';
