@@ -38,7 +38,7 @@ function qrSvg(text,label){const M=qrMatrix(text);if(!M)return '';const n=M.leng
 
 // ---- Nhãn dán gói hàng (mỗi điểm giao một nhãn): mã đơn, người gửi, người nhận, địa chỉ, thu hộ, QR mở trang theo dõi (không có mã nhận hàng)
 function labelHtml(L){const one=(o,k)=>{const r=o.rcv?.[k]||{},cod=k===0&&o.cod?o.cod:0,fee=k===0&&o.pay==='Người nhận trả'?o.total:0,n=o.drops.length;
-    return `<section class="lb"><div class="hd"><b>NVC</b><span>${esc(o.id)}${n>1?` · ${k+1}/${n}`:''}</span></div>
+    return `<section class="lb"><div class="hd"><b>NVC68</b><span>${esc(o.id)}${n>1?` · ${k+1}/${n}`:''}</span></div>
     <div class="bd"><div class="tx"><p class="k">Người nhận</p><p class="v">${esc(r.n||'')} · ${esc(showPh(r.p||''))}</p><p class="a">${esc(o.drops[k])}</p>
     <p class="k">Người gửi</p><p>${esc(o.sn||'')} · ${esc(showPh(o.sp||o.uid||''))}<br>${esc(o.from)}</p>
     <p class="k">Hàng</p><p>${esc(o.what||'')}${o.veh?' · '+esc(o.veh):''}</p></div><div class="q">${qrSvg(trackLink(o,k,true),'Mã QR theo dõi đơn '+o.id)}<small>Quét để theo dõi</small></div></div>
