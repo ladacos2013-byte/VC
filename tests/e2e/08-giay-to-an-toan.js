@@ -92,8 +92,8 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,seed,T,U,SH,ERR})=>{
    ok(await a.locator('.sbar').count()===1&&await a.locator('#arGo[disabled]').count()===1,'trang Sao lưu có dung lượng; chưa sao lưu hôm nay thì chưa gom được');
    await Promise.all([a.waitForEvent('download'),a.click('#bkDl')]);await a.waitForTimeout(300);
    await a.selectOption('#arM','12');await a.waitForTimeout(300);
-   const n0=await a.evaluate(()=>VC.orders().length);await a.click('#arGo');await a.waitForTimeout(400);
-   const ar=await a.evaluate(()=>({n:VC.orders().length,A:VC.archive(),has:VC.orders().some(o=>o.id==='VC300001')}));
+   const n0=await a.evaluate(()=>VC.ordersAll().length);await a.click('#arGo');await a.waitForTimeout(400);
+   const ar=await a.evaluate(()=>({n:VC.ordersAll().length,A:VC.archive(),has:VC.ordersAll().some(o=>o.id==='VC300001')}));
    ok(ar.n===n0-1&&!ar.has&&ar.A.n===1&&ar.A.v>0,'gom đơn cũ hơn 12 tháng thành số tổng',{n0,n:ar.n,A:{n:ar.A.n,v:ar.A.v}});
    ok(/Đã gom từ trước: 1 đơn xong/.test(await a.locator('#pBak').innerText()),'trang Sao lưu hiện số đã gom');await shot(a,'24-dung-luong');
    await a.click('[data-tab="price"]');await a.waitForTimeout(1000);const pf=T(await a.locator('#form').innerText());
