@@ -1,0 +1,44 @@
+// Mục 22. Cứu hộ ô tô: khách đặt xe sàn trượt, giá mở cửa + km, phụ phí đêm; chỉ tài xế xe cứu hộ nhận; phí BOT theo vé
+// Chạy qua tests/e2e.js (ONLY=22 để chạy riêng mục này).
+module.exports=async({nc,page,phone,ok,see,until,T})=>{
+  console.log('22. Cứu hộ ô tô');
+  {const ctx=await nc(phone),c=await page(ctx,'index.html');
+   await c.evaluate(()=>{localStorage.vc_settings=JSON.stringify({sim:false})});await c.reload();await c.waitForTimeout(1500);
+   await c.click('[data-svc="tow"]');await c.waitForTimeout(300);
+   const bk=T(await c.locator('#vBook').innerText());
+   ok(/Xe đang hỏng ở/.test(bk)&&/Gara cần chở xe tới/.test(bk)&&await c.locator('#towCard').isVisible(),'chọn Cứu hộ ô tô: form vị trí xe hỏng, gara, thông tin xe');
+   ok(!(await c.locator('#rider').isVisible())&&!(await c.locator('#addStop').isVisible()),'cứu hộ không có người đi và thêm điểm đến');
+   await c.fill('#from','Chợ Bến Thành, Quận 1');await c.fill('#to','Bãi Sau, Vũng Tàu');await c.locator('#to').blur();await c.waitForTimeout(400);
+   const p=await c.evaluate(()=>({r:calc(),veh:document.querySelector('#veh .v.on')?.dataset.id}));
+   ok(p.r.lines[0][1]>900000,'giá cứu hộ: mở cửa 900.000 đ gồm 10 km đầu, cộng tiền km tiếp theo',{veh:p.veh,l:p.r.lines.slice(0,3)});
+      await c.click('#go');await c.waitForTimeout(300);
+   ok(/biển số/i.test(T(await c.locator('.toast').innerText().catch(()=>''))),'chưa nhập biển số thì nhắc nhập');
+   await c.fill('#carP','51h-123.45');await c.selectOption('#carS',{index:2});await c.click('#go');await c.waitForTimeout(400);
+   if(await c.locator('#lgPh').count()&&await c.locator('#lgPh').isVisible()){await c.fill('#lgPh','0909123456');await c.click('#lgGo');await c.waitForTimeout(300);await c.fill('#otpIn',await c.locator('#demoOtp').textContent());await c.waitForTimeout(300);
+     if(await c.locator('#suN').count()){await c.fill('#suN','Nguyễn Văn A');await c.click('#suGo')}await c.waitForTimeout(1200)}
+   const o=await c.evaluate(()=>VC.orders()[0]);
+   ok(o&&o.tow&&o.vid==='tow'&&o.car&&o.car.p==='51H-123.45'&&o.drops.length===1,'khách gọi xe cứu hộ: đơn lưu loại xe, biển số, tình trạng',o&&{tow:o.tow,vid:o.vid,car:o.car});
+   ok(await see(c.locator('body'),/Đang tìm xe cứu hộ/),'khách thấy trạng thái "Đang tìm xe cứu hộ"');
+   // Tài xế ô tô thường không thấy đơn cứu hộ; tài xế xe cứu hộ (Trung, D15) nhận được
+   const d=await page(ctx,'driver.html');await d.fill('#ph','0901000005');await d.click('#go');await d.waitForTimeout(300);await d.fill('#otp',await d.textContent('#demoOtp'));await d.waitForTimeout(1500);
+   await d.click('[data-t="new"]').catch(()=>{});await d.waitForTimeout(300);
+   ok(await d.locator(`[data-take="${o.id}"]`).count()===0,'tài xế ô tô thường không nhận được đơn cứu hộ');
+   await d.evaluate(()=>{localStorage.removeItem(VC.K.dsess)});await d.reload();await d.waitForTimeout(800);
+   await d.fill('#ph','0901000015');await d.click('#go');await d.waitForTimeout(300);await d.fill('#otp',await d.textContent('#demoOtp'));await d.waitForTimeout(1500);
+   await d.click('[data-t="new"]').catch(()=>{});await d.waitForTimeout(300);
+   ok(/Cứu hộ ô tô/.test(T(await d.locator('.job',{has:d.locator(`[data-take="${o.id}"]`)}).first().innerText().catch(()=>''))),'tài xế xe cứu hộ thấy đơn, ghi rõ Cứu hộ ô tô');
+   await d.click(`[data-take="${o.id}"]`);await d.waitForTimeout(500);await d.click('[data-t="run"]').catch(()=>{});await d.waitForTimeout(300);
+   const st=()=>d.evaluate(id=>VC.stage(VC.orders().find(x=>x.id===id)),o.id);
+   ok(await st()===1&&/Bắt đầu cứu hộ/.test(await d.locator(`[data-board="${o.id}"]`).innerText()),'tài xế nhận đơn, hỏi mã khách để bắt đầu cứu hộ');
+   const otp=await d.evaluate(id=>VC.orders().find(x=>x.id===id).otp[0],o.id);
+   await d.fill(`#bd_${o.id}`,otp);await d.click(`[data-board="${o.id}"]`);await d.waitForTimeout(400);
+   ok(await st()===2&&/Đã đưa xe lên sàn/.test(await d.locator(`[data-step="${o.id}"]`).innerText()),'đúng mã: bước đưa xe lên sàn');
+   const t0=await d.evaluate(id=>VC.orders().find(x=>x.id===id).total,o.id),m0=await d.evaluate(id=>VC.money(VC.orders().find(x=>x.id===id)).inc,o.id);
+   await d.fill(`#bt_${o.id}`,'35.000');await d.click(`[data-bot="${o.id}"]`);await d.waitForTimeout(400);
+   const b1=await d.evaluate(id=>{const o=VC.orders().find(x=>x.id===id);return {t:o.total,bot:o.bot,inc:VC.money(o).inc,l:o.lines.some(l=>/BOT/.test(l[0])),ch:(o.chat||[]).some(m=>/BOT/.test(m.x))}},o.id);
+   ok(b1.bot===35000&&b1.t===t0+35000&&b1.inc===m0+35000&&b1.l&&b1.ch,'nhập phí BOT theo vé: cộng vào tiền khách trả, tài xế hưởng đủ, khách được nhắn',b1);
+   await d.click(`[data-step="${o.id}"]`);await d.waitForTimeout(400);ok(await st()===3,'đang chở xe về gara');
+   ok(/Đã giao xe tại gara/.test(await d.locator(`[data-step="${o.id}"]`).innerText()),'nút kết thúc ghi "Đã giao xe tại gara"');
+   await d.click(`[data-step="${o.id}"]`);await d.waitForTimeout(600);ok(await st()===4,'giao xe tại gara xong');
+   await ctx.close()}
+};

@@ -9,7 +9,7 @@ const U=process.env.VC_URL||'http://localhost:8765/';
 let fail=0,pass=0;
 // Mục lỗi: chụp màn hình mọi trang đang mở vào FAIL_SHOTS (GitHub lưu thành artifact) để xem lỗi ngay
 // PART=1 chạy mục 1–8, 16, 18, 19; PART=2 chạy mục 9–15 và 17 (GitHub chạy 2 phần song song cho nhanh); không đặt PART thì chạy hết
-const PART=process.env.PART,ONLY=process.env.ONLY,RUN=n=>ONLY?ONLY.split(',').includes(String(n)):!PART||(PART==='1'?n<=8||n===16||n===18||n===19||n===20||n===21:(n>=9&&n<16)||n===17); // ONLY=16 chạy riêng một mục
+const PART=process.env.PART,ONLY=process.env.ONLY,RUN=n=>ONLY?ONLY.split(',').includes(String(n)):!PART||(PART==='1'?n<=8||n===16||n===18||n===19||n===20||n===21:(n>=9&&n<16)||n===17||n===22); // ONLY=16 chạy riêng một mục
 const FS=process.env.FAIL_SHOTS||process.env.SHOTS,PEND=[];let BR=null;
 if(process.env.FAIL_SHOTS)require('fs').mkdirSync(process.env.FAIL_SHOTS,{recursive:true});
 const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;console.log('  ✗ '+msg+(extra!==undefined?' → '+JSON.stringify(extra):''));

@@ -200,4 +200,5 @@ const P=[
 const F=[[/\b(T[2-7]|CN) (\d{1,2}–\d{1,2}h)/g,(m,a,b)=>DW[a]+' '+b],[/ đơn\/tuần/g,' orders/week']];
 
 VCEN.P.unshift(...P);VCEN.F.unshift(...F);
+Object.assign(VCEN.D,{"🚨 Cứu hộ ô tô": "🚨 Car rescue", "Tính km từ chỗ xe hỏng tới gara. Khách thấy giá cố định trước khi đặt. Phí BOT tài xế nhập theo vé thực tế, tài xế hưởng đủ.": "Km are counted from the breakdown to the garage. The customer sees a fixed price before booking. The driver enters toll fees per the actual ticket and keeps all of it.", "Thời gian xe cứu hộ đến (phút)": "Tow truck arrival time (minutes)"});
 })();
