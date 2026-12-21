@@ -1,0 +1,83 @@
+// Mục 23. Xác thực khuôn mặt tài xế, tài khoản tài xế (nợ, hạn mức, trả nợ, rút tiền), xe dùng chung.
+// Mục này bật lại xác thực và khoá vì nợ (các mục khác tắt qua tests/gates-off.js). Chạy riêng: ONLY=23.
+module.exports=async({nc,page,phone,ok,see,until,T,U,ERR})=>{
+  console.log('23. Xác thực tài xế và tài khoản tài xế');
+  const A='0909123456',now=Date.now();
+  // Đơn mẫu xong của tài xế D1 (Minh): pay tiền mặt hoặc Ví NVC, h giờ trước
+  const mkO=(id,h,total,pay)=>{const t=now-h*3600e3;return {id,t,uid:A,sn:'Nguyễn Văn A',sp:A,rn:'Trần B',rp:'0912345678',from:'Chợ Bến Thành, Quận 1',to:'Landmark 81',drops:['Landmark 81'],vid:'bike',veh:'Xe máy',km:5,lines:[['Cước',total]],sub:total,total,disc:0,pay,what:'Tài liệu',s:4,ts:[t,t+6e4,t+12e4,t+18e4,t+24e4],dId:'D1',drv:['Minh','59-X1 234.56','0901000001','D1'],otp:['1111']}};
+  const login=async(d,ph)=>{await d.fill('#ph',ph);await d.click('#go');await d.waitForTimeout(300);await d.fill('#otp',await d.textContent('#demoOtp'));await d.waitForTimeout(1200)};
+  const pic=async(p,kind)=>Buffer.from(await p.evaluate(k=>{const c=document.createElement('canvas');c.width=c.height=240;const g=c.getContext('2d');
+    if(k==='dark'){g.fillStyle='#050505';g.fillRect(0,0,240,240)}else{const gr=g.createLinearGradient(0,0,240,240);gr.addColorStop(0,'#f1c8a5');gr.addColorStop(1,'#5a3b2a');g.fillStyle=gr;g.fillRect(0,0,240,240);g.fillStyle='#222';g.beginPath();g.arc(85,100,12,0,7);g.arc(155,100,12,0,7);g.fill()}
+    return c.toDataURL('image/png').split(',')[1]},kind),'base64');
+  const snap=async(d,kind)=>{await d.setInputFiles('#fvIn',{name:'mat.png',mimeType:'image/png',buffer:await pic(d,kind)});await d.waitForTimeout(900)};
+
+  // ===== Xác thực khuôn mặt =====
+  {const ctx=await nc({...phone,__gates:1}),d=await page(ctx,'driver.html');
+   await d.evaluate(()=>{localStorage.vc_settings=JSON.stringify({sim:false});localStorage.vc_orders='[]'});await d.reload();await login(d,'0901000001');
+   ok(await see(d.locator('#main'),/Xác thực khuôn mặt/)&&await d.locator('[data-take]').count()===0,'mở app nhận đơn: phải chụp ảnh khuôn mặt trước, chưa thấy đơn');
+   const P=await d.evaluate(()=>{const a=VC.facePts('D1','2026-12-21'),b=VC.facePts('D1','2026-12-21'),c=VC.facePts('D2','2026-12-21');return {a,same:a.join()===b.join(),diff:a.join()!==c.join()}});
+   ok(P.a.length===8&&P.a[0]===1&&P.a.slice(1).every((x,i,r)=>x>=2&&x<=30&&(i===0||x>r[i-1]))&&P.same&&P.diff,'mốc chụp mỗi ngày: đơn đầu tiên + 7 đơn ngẫu nhiên (2–30), riêng từng tài xế',P);
+   await snap(d,'dark');
+   ok(await see(d.locator('#fvCard'),/Ảnh quá tối\. Còn 2 lần thử/),'ảnh tối: báo lỗi, còn 2 lần thử, kèm mẹo chụp',T(await d.locator('#fvCard').innerText()).slice(0,160));
+   await snap(d,'ok');
+   ok(await until(d,()=>!document.getElementById('fvCard'))&&await d.evaluate(()=>!VC.faceNeed(VC.drivers().find(x=>x.id==='D1'))),'ảnh đạt: hết yêu cầu, nhận đơn bình thường');
+   ok(await d.evaluate(()=>{const L=VC.drivers().find(x=>x.id==='D1').fvLog;return L.length===2&&L[0].ok&&!L[1].ok&&!!L[0].pic}),'lưu ảnh từng lần chụp để NVC đối chiếu');
+   // Xong đơn đầu tiên trong ngày → chụp lại
+   await d.evaluate(o=>{localStorage.vc_orders=JSON.stringify([o])},mkO('VC800001',0.5,40000,'Ví NVC'));await d.evaluate(()=>app());
+   ok(await see(d.locator('#fvCard'),/Bạn vừa xong đơn thứ 1 hôm nay/),'xong đơn đầu tiên trong ngày: yêu cầu chụp lại');
+   await d.evaluate(()=>{for(const o of VC.drivers())if(o.id==='D1')o.on=true});
+   ok(await d.evaluate(()=>{document.querySelector('nav [data-t="new"]').click();return true})&&await d.locator('[data-take]').count()===0,'chưa chụp thì không nhận được đơn mới');
+   for(let i=0;i<3;i++)await snap(d,'dark');
+   const lk=await d.evaluate(()=>{const x=VC.drivers().find(y=>y.id==='D1');return {lock:x.fvLock&&x.fvLock.st,on:x.on,pic:!!(x.fvLock&&x.fvLock.pic)}});
+   ok(lk.lock==='Chờ duyệt'&&!lk.on&&lk.pic&&await see(d.locator('#main'),/Tạm dừng nhận đơn/),'sai 3 lần: tạm dừng nhận đơn, gửi ảnh cho NVC duyệt',lk);
+   const a=await ctx.newPage();await a.setViewportSize({width:1280,height:900});a.on('pageerror',e=>ERR.push('admin.html: '+e.message));a.on('dialog',x=>x.accept(x.defaultValue()));
+   await a.goto(U+'admin.html');await a.waitForSelector('#pw');await a.fill('#pw','matkhau1');await a.fill('#pw2','matkhau1');await a.fill('#ra','abc');await a.fill('#rpin','123456');await a.fill('#rph','0912345678');await a.fill('#rem','a@b.vn');await a.click('#pgo');await a.waitForSelector('#tabs:not(.hide)');
+   await a.click('[data-tab="drv"]');ok(await see(a.locator('#fvAdm'),/Chờ duyệt \(1\)/)&&await a.locator('#fvAdm img').count()>=2,'quản trị thấy tài xế chờ duyệt kèm ảnh không đạt và ảnh đạt gần nhất');
+   await a.click('[data-fvok="D1"]');ok(await until(a,()=>!VC.drivers().find(x=>x.id==='D1').fvLock),'quản trị bấm Đúng người: mở khoá');
+   ok(await a.evaluate(()=>VC.auditLog().some(x=>/khuôn mặt/.test(x.k||x.a||JSON.stringify(x)))),'ghi nhật ký quản trị');
+   // Xe dùng chung: cá nhân 1 tài xế, hộ/công ty tối đa 2
+   const add=async(n,ph,pl,own)=>{await a.fill('#dn',n);await a.fill('#dp',ph);await a.fill('#dpl',pl);await a.selectOption('#dow',own);await a.click('#dadd');await a.waitForTimeout(300);return T(await a.locator('#de').innerText().catch(()=>''))};
+   ok(/chỉ 1 tài xế/.test(await add('Tú','0901999001','59-X1 234.56','canhan')),'xe cá nhân kinh doanh đã có tài xế: không thêm người thứ hai');
+   await a.fill('#de','').catch(()=>{});
+   await add('Hà','0901999002','51K-999.99','cty');await add('Lâm','0901999003','51K-999.99','cty');
+   ok(/tối đa 2 tài xế/.test(await add('Phong','0901999004','51K-999.99','cty')),'xe công ty: tối đa 2 tài xế');
+   ok(await a.evaluate(()=>VC.drivers().filter(x=>VC.plateK(x.plate)==='51K99999').length===2),'đã có 2 tài xế dùng chung xe công ty');
+   await ctx.close()}
+
+  // ===== Tài khoản tài xế =====
+  {const ctx=await nc({...phone,__gates:1}),d=await page(ctx,'driver.html');
+   const go=async L=>{await d.evaluate(L=>{localStorage.vc_settings=JSON.stringify({sim:false});localStorage.vc_orders=JSON.stringify(L);const D=VC.drivers();const x=D.find(y=>y.id==='D1');x.settle=[];x.on=true;VC.saveDrivers(D)},L);await d.reload();await d.waitForTimeout(1200)};
+   await go([mkO('VC810001',1,300000,'Tiền mặt')]);await login(d,'0901000001');
+   await d.evaluate(()=>{const k='vc_fv_D1_'+VC.dKey(Date.now());sessionStorage.setItem(k,'1');const D=VC.drivers(),x=D.find(y=>y.id==='D1');x.fv={day:VC.dKey(Date.now()),ok:[1],fails:0};VC.saveDrivers(D)});await d.evaluate(()=>app());
+   const s1=await d.evaluate(()=>VC.debtState(VC.drivers().find(x=>x.id==='D1')));
+   ok(s1.bal===60000&&!s1.lock&&await d.locator('#debtCard').count()===0,'chuyến tiền mặt 300.000 đ: nợ NVC 60.000 đ hoa hồng, dưới hạn mức nên vẫn nhận đơn',s1);
+   await d.evaluate(o=>{const L=JSON.parse(localStorage.vc_orders);L.push(o);localStorage.vc_orders=JSON.stringify(L)},mkO('VC810002',0.5,100000,'Ví NVC'));
+   ok((await d.evaluate(()=>VC.debtState(VC.drivers().find(x=>x.id==='D1')).bal))===-20000,'chuyến trả qua app tự trừ vào nợ: 60.000 − 80.000 = số dư 20.000 đ');
+   await d.evaluate(o=>{const L=JSON.parse(localStorage.vc_orders);L.push(o);localStorage.vc_orders=JSON.stringify(L)},mkO('VC810003',0.2,1500000,'Tiền mặt'));await d.evaluate(()=>app());
+   ok(await see(d.locator('#debtCard'),/vượt hạn mức 200\.000/)&&await d.locator('#debtCard img[alt*="QR"]').count()===1,'nợ 280.000 đ vượt hạn mức 200.000 đ: tạm dừng nhận đơn, hiện mã QR chuyển khoản');
+   await d.click('#debtCard [data-pay]');await d.click('#payDone');await d.waitForTimeout(400);
+   ok(await see(d.locator('#debtCard'),/Đang chờ NVC xác nhận 280\.000/),'tài xế báo đã chuyển: vẫn khoá tới khi NVC xác nhận');
+   const sid=await d.evaluate(()=>VC.drivers().find(x=>x.id==='D1').settle[0].id);
+   await d.evaluate(sid=>VC.setSettle('D1',sid,x=>{x.st='Đã xác nhận'}),sid);await d.evaluate(()=>app());
+   ok(await until(d,()=>!document.getElementById('debtCard')),'NVC xác nhận đã nhận tiền: nhận đơn lại');
+   // Sang ngày mới còn nợ hôm trước → khoá
+   await go([mkO('VC820001',30,200000,'Tiền mặt')]);
+   const s2=await d.evaluate(()=>VC.debtState(VC.drivers().find(x=>x.id==='D1')));
+   ok(s2.stale&&s2.lock&&s2.old===40000&&await see(d.locator('#debtCard'),/từ hôm trước/),'sang ngày mới còn nợ 40.000 đ hôm trước: tạm dừng nhận đơn',s2);
+   // Số dư dương → rút về ngân hàng
+   await go([mkO('VC830001',2,500000,'Ví NVC')]);
+   await d.click('nav [data-t="earn"]');ok(await see(d.locator('#main'),/Số dư tài khoản/)&&await d.locator('[data-wd]').count()===1,'chuyến trả qua app: số dư 400.000 đ, có nút Rút về ngân hàng');
+   await d.click('[data-wd]');await d.fill('#wdB','Vietcombank');await d.fill('#wdN','12');await d.click('#wdGo');
+   ok(/số tài khoản/i.test(T(await d.locator('#wdE').innerText())),'số tài khoản sai: báo lỗi');
+   await d.fill('#wdN','0123456789');await d.fill('#wdA','500000');await d.click('#wdGo');ok(/có thể rút là 400\.000/.test(T(await d.locator('#wdE').innerText())),'không rút quá số dư');
+   await d.fill('#wdA','300000');await d.click('#wdGo');await d.waitForTimeout(400);
+   const w=await d.evaluate(()=>{const x=VC.drivers().find(y=>y.id==='D1');return {s:x.settle[0],S:VC.debtState(x),bank:x.bank}});
+   ok(w.s.st==='Chờ duyệt rút'&&w.s.a===-300000&&w.S.avail===100000&&w.bank.chuTk==='MINH','gửi yêu cầu rút 300.000 đ: chờ NVC duyệt, còn rút được 100.000 đ',w);
+   ok(await d.evaluate(()=>VC.wdReview('D1',VC.drivers().find(x=>x.id==='D1').settle[0].id,true))&&(await d.evaluate(()=>VC.ledger('D1').bal))===-100000,'NVC duyệt: trừ vào số dư còn 100.000 đ');
+   // Hai tài xế cùng xe: mỗi lúc một người nhận đơn
+   await d.evaluate(()=>{const D=VC.drivers();D.find(x=>x.id==='D1').own={loai:'ho'};D.push({id:'D90',n:'Tú',ph:'0901999009',plate:'59-X1 234.56',veh:'bike',on:false,lock:false,own:{loai:'ho'}});VC.saveDrivers(D);localStorage.removeItem(VC.K.dsess)});
+   await d.reload();await d.waitForTimeout(800);await login(d,'0901999009');
+   await d.evaluate(()=>{document.getElementById('onSw').checked=true;document.getElementById('onSw').dispatchEvent(new Event('change'))});await d.waitForTimeout(300);
+   ok(/đang được tài xế Minh dùng/.test(T(await d.locator('.toast').innerText().catch(()=>'')))&&!(await d.evaluate(()=>VC.drivers().find(x=>x.id==='D90').on)),'xe hộ kinh doanh 2 tài xế: Minh đang nhận đơn thì Tú chưa bật được');
+   await ctx.close()}
+};

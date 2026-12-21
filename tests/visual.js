@@ -28,7 +28,7 @@ async function check(p,name){await p.waitForTimeout(400);const png=await p.scree
     await p.screenshot({path:`${OUT}/anh-khac-${name}-o.png`});await p.evaluate(()=>document.getElementById('visMark')?.remove())}}
 
 (async()=>{const br=await chromium.launch(),ERR=[];
-  const ctx=async vp=>{const c=await br.newContext({viewport:vp,deviceScaleFactor:1,reducedMotion:'reduce',colorScheme:'light',locale:'vi-VN',timezoneId:'Asia/Ho_Chi_Minh'});
+  const ctx=async vp=>{const c=await br.newContext({viewport:vp,deviceScaleFactor:1,reducedMotion:'reduce',colorScheme:'light',locale:'vi-VN',timezoneId:'Asia/Ho_Chi_Minh'});await require('./gates-off.js')(c);
     await c.route(/tile\.openstreetmap\.org|img\.vietqr\.io/,r=>r.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4/+IOAAVNAqRW9JQaAAAAAElFTkSuQmCC','base64')}));
     await c.addInitScript(()=>{try{for(const k of ['vc_tour_c','vc_tour_d'])if(!localStorage.getItem(k))localStorage.setItem(k,'1')}catch(e){}
       addEventListener('DOMContentLoaded',()=>{const s=document.createElement('style');s.textContent='*{font-family:"DejaVu Sans","Liberation Sans",sans-serif!important;caret-color:transparent!important}';document.head.appendChild(s)})});
