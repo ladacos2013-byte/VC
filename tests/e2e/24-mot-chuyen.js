@@ -15,6 +15,10 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,T})=>{
   // Đang chờ tài xế: mọi trang luôn hiện mã lên xe kèm lời nhắc đừng huỷ
   const rb=async()=>(await c.locator('#rideBar').isVisible())?T(await c.locator('#rideBar').innerText()):'';
   ok(!(await rb()),'đang tìm tài xế: chưa hiện thanh nhắc');
+  await c.evaluate(()=>track('VC500001'));await c.waitForTimeout(600);
+  ok(!SAFE.test(await c.locator('#otpBox').innerText())&&/4321/.test(await c.locator('#otpBox').innerText()),'đang tìm tài xế: trang chuyến có mã lên xe, chưa có câu nhắc');
+  await c.click('[data-act="cancel"]');await c.waitForTimeout(300);ok(!SAFE.test(await c.locator('#shBody').innerText()),'đang tìm tài xế: bấm Huỷ chưa có câu nhắc');
+  await c.click('#crN');await c.waitForTimeout(300);await c.click('nav [data-v="vBook"]');await c.waitForTimeout(300);
   await c.evaluate(()=>VC.updOrder('VC500001',o=>{o.s=1;o.dId='D2';o.drv=['Hùng','59-X2','0901000002','D2']}));await c.waitForTimeout(1800);
   let t=await rb();ok(SAFE.test(t)&&/Mã lên xe/.test(t)&&/4321/.test(t),'tài xế đã nhận chuyến: trang đặt xe luôn hiện mã lên xe 4321 và "Vì sự an toàn của bạn đừng hủy chuyến, cảm ơn."',t);
   await c.click('nav [data-v="vOrders"]');await c.waitForTimeout(300);ok(/4321/.test(await rb()),'trang Đơn hàng: vẫn hiện');
@@ -30,11 +34,13 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,T})=>{
   ok(/Bạn đang có 1 chuyến chưa xong/.test(sh)&&/VC500001/.test(sh),'đã có 1 chuyến chưa xong: không đặt được chuyến chở người thứ hai',sh.slice(0,120));
   ok(await c.evaluate(A=>VC.orders().filter(o=>o.uid===A&&VC.rideOpen(o)).length,A)===1,'vẫn chỉ có 1 chuyến');
   await c.click('#orY');await c.waitForTimeout(500);ok(/VC500001/.test(await c.locator('body').innerText()),'bấm Xem chuyến mở đúng chuyến đang có');
-  // Khách đang chờ tài xế: cảnh báo đừng huỷ
-  ok(SAFE.test(await c.locator('#otpBox').innerText()),'đang chờ tài xế: hiện "Vì sự an toàn của bạn đừng hủy chuyến, cảm ơn."');
+  // Tài xế đã nhận chuyến, khách đang chờ: cảnh báo đừng huỷ
+  await c.evaluate(()=>VC.updOrder('VC500001',o=>{o.s=1;o.dId='D2';o.drv=['Hùng','59-X2','0901000002','D2']}));await c.waitForTimeout(1800);
+  ok(SAFE.test(await c.locator('#otpBox').innerText()),'tài xế đã nhận chuyến: trang chuyến hiện "Vì sự an toàn của bạn đừng hủy chuyến, cảm ơn."');
   await c.click('[data-act="cancel"]');await c.waitForTimeout(300);
   ok(SAFE.test(await c.locator('#shBody').innerText())&&await c.locator('#crY').count()===1,'bấm Huỷ: nhắc lại cảnh báo, khách vẫn huỷ được nếu muốn');
   await c.click('#crN');await c.waitForTimeout(300);
+  await c.evaluate(()=>VC.updOrder('VC500001',o=>{o.s=0;delete o.dId;delete o.drv}));
   ok(await c.evaluate(A=>{const o={id:'X',uid:A,kind:'ride',manual:true,s:0,at:Date.now()+5*3600e3};return !VC.rideOpen({...o,cancel:{t:1}})&&VC.rideOpen(o)},A),'chuyến hẹn giờ cũng tính là chưa xong, chuyến đã huỷ thì không');
   // Tài xế Minh (D1, xe máy) nhận chuyến
   const d=await page(ctx,'driver.html');await d.fill('#ph','0901000001');await d.click('#go');await d.waitForTimeout(300);await d.fill('#otp',await d.textContent('#demoOtp'));await d.waitForTimeout(1500);
