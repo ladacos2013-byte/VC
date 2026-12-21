@@ -36,7 +36,7 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,T})=>{
   await c.click('#orY');await c.waitForTimeout(500);ok(/VC500001/.test(await c.locator('body').innerText()),'bấm Xem chuyến mở đúng chuyến đang có');
   // Tài xế đã nhận chuyến, khách đang chờ: cảnh báo đừng huỷ
   await c.evaluate(()=>VC.updOrder('VC500001',o=>{o.s=1;o.dId='D2';o.drv=['Hùng','59-X2','0901000002','D2']}));await c.waitForTimeout(1800);
-  ok(SAFE.test(await c.locator('#otpBox').innerText()),'tài xế đã nhận chuyến: trang chuyến hiện "Vì sự an toàn của bạn đừng hủy chuyến, cảm ơn."');
+  ok(await until(c,()=>/Vì sự an toàn của bạn đừng hủy chuyến/.test(document.querySelector('#otpBox').textContent),null,6000),'tài xế đã nhận chuyến: trang chuyến hiện "Vì sự an toàn của bạn đừng hủy chuyến, cảm ơn."');
   await c.click('[data-act="cancel"]');await c.waitForTimeout(300);
   ok(SAFE.test(await c.locator('#shBody').innerText())&&await c.locator('#crY').count()===1,'bấm Huỷ: nhắc lại cảnh báo, khách vẫn huỷ được nếu muốn');
   await c.click('#crN');await c.waitForTimeout(300);
@@ -56,6 +56,7 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,T})=>{
   // Trả chuyến: được trước khi đến điểm đón, không được sau khi bấm Đã đến điểm đón
   await d.click('[data-t="run"]');await d.waitForTimeout(400);
   ok(await d.locator('[data-drop="VC500001"]').count()===1,'chưa đến điểm đón: còn nút Trả chuyến');
+  ok(await d.evaluate(()=>{const c=document.querySelector('#tr_VC500001'),b=c&&c.querySelector('.board');return !!b&&/Hỏi khách mã lên xe/.test(b.textContent)&&!!(b.compareDocumentPosition(c.querySelector('.steps'))&Node.DOCUMENT_POSITION_FOLLOWING)}),'ô hỏi mã lên xe nằm trên cùng thẻ chuyến');
   await d.click('[data-arr="VC500001"]');await d.waitForTimeout(500);
   ok(await d.locator('[data-drop="VC500001"]').count()===0&&/không trả chuyến được/.test(await d.locator('#main').innerText()),'đã đến điểm đón: hết nút Trả chuyến');
   await d.evaluate(()=>{const b=document.createElement('button');b.dataset.drop='VC500001';document.getElementById('main').append(b);b.click();b.remove()});await d.waitForTimeout(400);
@@ -65,6 +66,8 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,T})=>{
   ok(await d.locator('[data-drop="VC500001"]').count()===0&&!!(await d.evaluate(()=>VC.drvBusy('D1'))),'khách đã lên xe: vẫn đang bận, không trả chuyến');
   await d.evaluate(()=>VC.updOrder('VC500001',o=>{o.s=4;o.ts=[...o.ts,Date.now(),Date.now()]}));await d.waitForTimeout(400);
   ok(!(await d.evaluate(()=>VC.drvBusy('D1'))),'kết thúc chuyến: hết bận');
+  await d.click('[data-t="run"]');await d.waitForTimeout(400);
+  ok(await d.evaluate(()=>{const m=document.querySelector('#main');return !!document.querySelector('#crCard')&&m.lastElementChild.id==='crCard'}),'thẻ Chấm điểm khách nằm dưới cùng tab Chuyến đang chạy');
   // Chuyến hẹn còn xa không làm tài xế bận
   ok(!(await d.evaluate(()=>VC.drvBusy('D1',[{id:'Y',dId:'D1',kind:'ride',manual:true,s:1,at:Date.now()+5*3600e3}]))),'nhận trước chuyến hẹn còn xa: vẫn nhận được cuốc khác');
   // Thông báo đơn mới có nút Nhận / Bỏ qua

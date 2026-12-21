@@ -338,9 +338,9 @@ function app(){
        ${sim?'<div class="note">App khách đang bật <b>Tài xế mô phỏng</b> nên đơn tự chạy, không về đây. Tắt ở app khách: Tài khoản › Cài đặt › Chạy thử.</div>':''}</div>`);
   }
   if(tab==='run'){
-    m.innerHTML=CW.map(cashCard).join('')+crCards(mine)+(act.length?`<button class="btn1" id="driveB" style="width:100%;margin:0 0 10px">🚗 Chế độ lái xe: nút to, đọc to điểm đến</button>`:'')+`<button class="btn2" id="scanBtn" style="width:100%;margin:0 0 12px">📷 Quét mã QR trên gói hàng</button>`+stopsCard(d,all)+alongCard(d,all)+(act.length?act.map(trip).join(''):`<div class="card" style="text-align:center"><h2>Không có chuyến nào</h2><p class="mute">Nhận đơn ở tab Đơn mới.</p></div>`);
+    m.innerHTML=CW.map(cashCard).join('')+(act.length?`<button class="btn1" id="driveB" style="width:100%;margin:0 0 10px">🚗 Chế độ lái xe: nút to, đọc to điểm đến</button>`:'')+`<button class="btn2" id="scanBtn" style="width:100%;margin:0 0 12px">📷 Quét mã QR trên gói hàng</button>`+stopsCard(d,all)+alongCard(d,all)+(act.length?act.map(trip).join(''):`<div class="card" style="text-align:center"><h2>Không có chuyến nào</h2><p class="mute">Nhận đơn ở tab Đơn mới.</p></div>`)+crCards(mine);
   }
-  if(tab==='earn')m.innerHTML=crCards(mine)+claimCard(d,all)+goalCard(d)+moneyTab(d)+monthCard(d,VC.ordersAll());
+  if(tab==='earn')m.innerHTML=claimCard(d,all)+goalCard(d)+moneyTab(d)+monthCard(d,VC.ordersAll())+crCards(mine);
   if(tab==='me'){
     m.innerHTML=`<div class="card"><h2>${esc(d.n)}</h2><div class="row"><span class="mute">Số điện thoại</span><span>${esc(showPh(d.ph))}</span></div>
      <div class="row"><span class="mute">Xe</span><span>${esc(VN[d.veh]||d.veh)} · ${esc(d.plate)}</span></div><div class="row"><span class="mute">Đánh giá</span><span>★ ${String(ds.rate).replace('.',',')} · ${ds.trips} chuyến</span></div></div>
@@ -680,13 +680,14 @@ function rideExtras(o){const L=(o.lines||[]).slice(1).filter(l=>l[1]>0&&!/^Mã |
 function rideTrip(o){
   const s=stage(o),ph=o.rp||o.sp||'',last=o.drops[o.drops.length-1],T=VC.isTow(o);
   const bot=T&&(s===2||s===3)?`<div class="box" style="margin-top:10px"><h3>🎫 Phí BOT theo vé</h3><p class="mute" style="margin:0 0 8px">Qua trạm thu phí thì nhập số tiền trên vé. Bạn nhận đủ, không tính hoa hồng.${o.bot?` Đã nhập: <b>${fmt(o.bot)}</b>.`:''}</p><div class="inrow"><input class="otpin" style="min-height:46px;letter-spacing:0" inputmode="numeric" placeholder="Ví dụ 35000" id="bt_${o.id}" aria-label="Phí BOT"><button class="btn2" data-bot="${esc(o.id)}" style="width:auto;min-height:46px">Thêm phí</button></div></div>`:'';
-  const act=s===1?`${cashNote(o,s)}<div class="box" style="margin-top:10px"><h3><i style="background:var(--blue)"></i>Hỏi khách mã lên xe</h3><p class="mute" style="margin:0 0 8px">Khách thấy mã 4 số trong app. Đúng mã mới bắt đầu chuyến, tránh đón nhầm người.</p>
-      <div class="inrow"><input class="otpin" style="min-height:46px" maxlength="4" inputmode="numeric" placeholder="Mã" id="bd_${o.id}" aria-label="Mã lên xe"><button class="btn1" data-board="${esc(o.id)}" style="width:auto;min-height:46px">${T?'Bắt đầu cứu hộ':'Đón khách'}</button></div></div>
-`
+  // Hỏi mã lên xe: đặt trên cùng thẻ chuyến cho tài xế thấy ngay khi đến điểm đón
+  const board=s===1?`<div class="box board" style="margin:10px 0"><h3><i style="background:var(--blue)"></i>Hỏi khách mã lên xe</h3><p class="mute" style="margin:0 0 8px">Khách thấy mã 4 số trong app. Đúng mã mới bắt đầu chuyến, tránh đón nhầm người.</p>
+      <div class="inrow"><input class="otpin" style="min-height:46px" maxlength="4" inputmode="numeric" placeholder="Mã" id="bd_${o.id}" aria-label="Mã lên xe"><button class="btn1" data-board="${esc(o.id)}" style="width:auto;min-height:46px">${T?'Bắt đầu cứu hộ':'Đón khách'}</button></div></div>`:'';
+  const act=s===1?cashNote(o,s)
    :s===2?`${bot}<button class="btn1" data-step="${esc(o.id)}" style="margin-top:10px">${T?'Đã đưa xe lên sàn, bắt đầu chở':'Bắt đầu chuyến đi'}</button>`
    :`${o.drops.map((a,k)=>`<div class="note"><b>${o.drops.length>1?'Điểm đến '+(k+1):'Điểm đến'}:</b> ${esc(a)}<div style="margin-top:6px"><a class="btn2" href="${navLink(a,(o.gp||[])[k+1])}" target="_blank" rel="noopener">Chỉ đường</a></div></div>`).join('')}
       ${bot}${cashNote(o,s)}<button class="btn1" data-step="${esc(o.id)}" style="margin-top:10px">${T?'Đã giao xe tại gara':'Kết thúc chuyến, khách đã xuống xe'}</button>`;
-  return `<div class="card" id="tr_${esc(o.id)}"${scanAttr(o)}><div class="row" style="flex-wrap:wrap;gap:4px 8px"><h2 style="margin:0">${esc(o.id)}${pendPill(o)} <span class="pill ride">${T?'🚨 Cứu hộ ô tô':'🚗 Chở khách'}</span></h2><b class="ok">+${fmt(earn(o))}</b></div>
+  return `<div class="card" id="tr_${esc(o.id)}"${scanAttr(o)}><div class="row" style="flex-wrap:wrap;gap:4px 8px"><h2 style="margin:0">${esc(o.id)}${pendPill(o)} <span class="pill ride">${T?'🚨 Cứu hộ ô tô':'🚗 Chở khách'}</span></h2><b class="ok">+${fmt(earn(o))}</b></div>${board}
    <div class="steps">${[1,2,3,4].map(k=>`<span class="${s>=k?'on':''}"></span>`).join('')}</div><b class="stt">${esc(label(o))}</b>${(q=>q?`<div style="margin-top:6px">${q}</div>`:'')(quen(o))}${pickNote(o)}
    <div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">${T?'Xe hỏng ở':'Đón khách'}</small>${esc(o.from)}<br><span class="mute">${esc(o.rn||o.sn||'')} · ${esc(showPh(ph))}</span></span><i style="background:#d9480f"></i><span><small class="cap">${T?'Gara':'Đến'}</small>${esc(last)}${o.drops.length>1?`<br><span class="mute">${o.drops.length} điểm đến</span>`:''}</span></div>
    <div class="what">${T?'🚙':'👤'} ${esc(o.what)}${o.note?` <span class="mute">· Ghi chú: ${esc(o.note)}</span>`:''}</div>${rideExtras(o)}
