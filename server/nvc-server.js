@@ -48,6 +48,9 @@ const D_ADMIN=['id','ph','lock','veh','plate','own','qLock','qLockN'];
 const D_PRIVATE=['settle','fvLog','fvHist','fvLock','fv','bank','docs','docReq','mst','mstSt','mstOkT','own','delReq','delNo','onLog','goal','goalW','miss','blkU','qLock','qLockN','cfg','base','wd','pay','debt','note'];
 const SETTLE_NEW=['Chờ xác nhận','Chờ duyệt rút'];
 const isOpen=o=>!!o&&!o.cancel&&!o.dId&&(o.s||0)===0;
+// Chuyến chở người (giống VC.rideOpen, VC.drvBusy trong app): khách 1 chuyến chưa xong; tài xế đang chạy chuyến thì không nhận thêm
+const rideOpen=o=>!!o&&o.kind==='ride'&&!o.cancel&&(o.s||0)<4;
+const rideBusy=(o,t)=>{if(!o||o.kind!=='ride'||o.cancel)return false;const s=o.s||0;return (s>=2&&s<4)||(s===1&&(!o.at||o.at-t<=30*60000))};
 
 function openDb(file){
   if(file!==':memory:')fs.mkdirSync(path.dirname(path.resolve(file)),{recursive:true});
@@ -55,6 +58,7 @@ function openDb(file){
   db.exec(`PRAGMA journal_mode=WAL;PRAGMA synchronous=NORMAL;PRAGMA busy_timeout=5000;
     CREATE TABLE IF NOT EXISTS rec(tbl TEXT NOT NULL,key TEXT NOT NULL,rec TEXT,sv INTEGER NOT NULL,by TEXT,t INTEGER,ow TEXT DEFAULT '',wo INTEGER DEFAULT 0,dh TEXT DEFAULT '',PRIMARY KEY(tbl,key));
     CREATE INDEX IF NOT EXISTS rec_sv ON rec(sv);
+    CREATE INDEX IF NOT EXISTS rec_ow ON rec(tbl,ow);
     CREATE TABLE IF NOT EXISTS otp(ph TEXT NOT NULL,role TEXT NOT NULL,h TEXT,exp INTEGER,tries INTEGER,sent INTEGER,PRIMARY KEY(ph,role));
     CREATE TABLE IF NOT EXISTS sess(h TEXT PRIMARY KEY,role TEXT,uid TEXT,t INTEGER,exp INTEGER,seen INTEGER);
     CREATE TABLE IF NOT EXISTS adm(u TEXT PRIMARY KEY,role TEXT,salt TEXT,h TEXT,off INTEGER DEFAULT 0,t INTEGER);
@@ -72,7 +76,8 @@ function makeServer(o={}){
     otpGet:q('SELECT * FROM otp WHERE ph=? AND role=?'),otpPut:q('INSERT OR REPLACE INTO otp VALUES(?,?,?,?,?,?)'),otpTry:q('UPDATE otp SET tries=tries+1 WHERE ph=? AND role=?'),otpDel:q('DELETE FROM otp WHERE ph=? AND role=?'),
     sGet:q('SELECT * FROM sess WHERE h=?'),sPut:q('INSERT INTO sess VALUES(?,?,?,?,?,?)'),sSeen:q('UPDATE sess SET seen=? WHERE h=?'),sDel:q('DELETE FROM sess WHERE h=?'),
     aGet:q('SELECT * FROM adm WHERE u=?'),aPut:q('INSERT OR REPLACE INTO adm(u,role,salt,h,off,t) VALUES(?,?,?,?,?,?)'),aAll:q('SELECT u,role,off,t FROM adm ORDER BY u'),aOff:q('UPDATE adm SET off=1 WHERE u=?'),sDelU:q("DELETE FROM sess WHERE role='a' AND uid=?"),
-    log:q('INSERT INTO log VALUES(?,?,?,?)')};
+    log:q('INSERT INTO log VALUES(?,?,?,?)'),
+    byOw:q("SELECT key,rec FROM rec WHERE tbl='orders' AND ow=? AND rec IS NOT NULL"),byDh:q("SELECT key,rec FROM rec WHERE tbl='orders' AND (','||dh||',') LIKE ? AND rec IS NOT NULL")};
   let seq=Number((q('SELECT MAX(sv) m FROM rec').get()||{}).m||0);
   const audit=(who,what,x)=>{try{S.log.run(now(),who,what,x==null?'':String(x).slice(0,500))}catch(e){}};
   const row=(t,k)=>S.get.get(t,k)||null;
@@ -124,8 +129,12 @@ function makeServer(o={}){
     if(t==='users')return v.c&&v.c===k&&(!nr||nr.ph===k)?{rec:nr}:null;
     if(t==='tickets'){if(!v.c)return null;if(cur&&cur.uid!==v.c)return null;if(nr&&nr.uid!==v.c)return null;return {rec:nr}}
     if(t==='orders'){
-      if(v.c&&(!cur||cur.uid===v.c)&&(!nr||nr.uid===v.c))return {rec:nr};
+      if(v.c&&(!cur||cur.uid===v.c)&&(!nr||nr.uid===v.c)){
+        if(!rideOpen(cur)&&rideOpen(nr)&&S.byOw.all(v.c).some(r=>r.key!==k&&rideOpen(P(r.rec))))return null; // đã có 1 chuyến chưa xong
+        return {rec:nr}}
       if(v.d&&nr){const mayEdit=cur?(cur.dId===v.d||cur.want===v.d||isOpen(cur)):nr.dId===v.d;
+        const takes=nr.dId===v.d&&(!cur||cur.dId!==v.d),t=now();
+        if(takes&&S.byDh.all('%,'+v.d+',%').some(r=>{if(r.key===k)return false;const o=P(r.rec);return o&&o.dId===v.d&&rideBusy(o,t)}))return null; // đang chở khách
         if(mayEdit&&(!nr.dId||nr.dId===v.d)&&(!cur||nr.uid===cur.uid))return {rec:nr}}
       return null}
     if(t==='drivers'){
