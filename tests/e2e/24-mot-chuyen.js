@@ -46,6 +46,11 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,T})=>{
   // Tài xế Minh (D1, xe máy) nhận chuyến
   const d=await page(ctx,'driver.html');await d.fill('#ph','0901000001');await d.click('#go');await d.waitForTimeout(300);await d.fill('#otp',await d.textContent('#demoOtp'));await d.waitForTimeout(1500);
   await d.click('[data-t="new"]');await d.waitForTimeout(300);
+  {const pm=await d.evaluate(()=>Notification.permission);
+   if(pm==='denied')ok(/Thông báo đang bị chặn/.test(await d.locator('#main').innerText()),'thông báo bị chặn: tab Đơn mới chỉ cách mở lại ngay đầu trang');
+   else ok(await d.locator('#permGo').count()===1&&/Bật thông báo để không lỡ đơn/.test(await d.locator('#main').innerText()),'chưa cho phép thông báo: tab Đơn mới nhắc bật ngay đầu trang');
+   await ctx.grantPermissions(['notifications']);await d.evaluate(()=>app());await d.waitForTimeout(200);
+   ok(await d.locator('#permGo').count()===0,'đã cho phép thông báo: hết nhắc')}
   ok(await d.evaluate(()=>{const j=document.querySelector('#main .job'),g=document.querySelector('#main .goal');return !!j&&!!g&&(!!(j.compareDocumentPosition(g)&Node.DOCUMENT_POSITION_FOLLOWING))}),'tab Đơn mới: đơn mới nằm trên thẻ mục tiêu');
   await d.click('[data-take="VC500001"]');await d.waitForTimeout(600);
   ok(await d.evaluate(()=>VC.orders().find(o=>o.id==='VC500001').dId)==='D1','tài xế nhận chuyến');
@@ -66,6 +71,7 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,T})=>{
   // Khách lên xe (nhập mã), chở xong thì nhận được cuốc mới
   await d.evaluate(()=>VC.updOrder('VC500001',o=>{o.s=2;o.ts=[...o.ts,Date.now()]}));await d.evaluate(()=>app());await d.waitForTimeout(300);
   ok(await d.locator('[data-drop="VC500001"]').count()===0&&!!(await d.evaluate(()=>VC.drvBusy('D1'))),'khách đã lên xe: vẫn đang bận, không trả chuyến');
+  ok(await d.evaluate(()=>{const c=document.querySelector('#tr_VC500001'),b=c&&c.querySelector('.startb');return !!b&&/Bắt đầu chuyến đi/.test(b.textContent)&&!!(b.compareDocumentPosition(c.querySelector('.steps'))&Node.DOCUMENT_POSITION_FOLLOWING)}),'khách đã lên xe: nút Bắt đầu chuyến đi nằm trên cùng thẻ chuyến');
   await d.evaluate(()=>VC.updOrder('VC500001',o=>{o.s=4;o.ts=[...o.ts,Date.now(),Date.now()]}));await d.waitForTimeout(400);
   ok(!(await d.evaluate(()=>VC.drvBusy('D1'))),'kết thúc chuyến: hết bận');
   await d.click('[data-t="run"]');await d.waitForTimeout(400);
