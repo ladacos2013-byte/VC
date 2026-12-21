@@ -120,8 +120,9 @@ input.bad{border-color:var(--bad)}
 .cta{width:100%;background:var(--brand);color:#fff;border:0;border-radius:16px;min-height:58px;font-weight:800;font-size:18px;display:flex;justify-content:space-between;align-items:center;padding:0 20px;box-shadow:0 8px 24px rgb(11 16 36/.25)}
 .cta:disabled{opacity:.55}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);z-index:6;padding-bottom:env(safe-area-inset-bottom,0)}
-nav .in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr)}
-nav button{background:none;border:0;min-height:64px;font-size:13px;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative}
+nav .in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav a{text-decoration:none}
+nav button,nav a{background:none;border:0;min-height:64px;font-size:13px;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative}
 nav button.on{color:var(--acc);font-weight:700}
 nav .badge{top:6px;right:calc(50% - 22px)}
 .hide{display:none!important}
@@ -480,6 +481,7 @@ details p{margin:0 0 8px;color:var(--mute)}
   <button data-v="vBook" class="on"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Đặt xe</button>
   <button data-v="vOrders"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Đơn hàng<span class="badge hide" id="runN"></span></button>
   <button data-v="vMe"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>Tài khoản</button>
+  <a href="driver.html?reg=1" id="navDrv"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 14v7M10 12H3.5M14 12h6.5"/></svg>Làm tài xế</a>
 </div></nav>
 </div>
 
@@ -1430,7 +1432,7 @@ function meRender(){
      ${tile('pay','wallet','Ví NVC',u?fmt(u.pays.wallet||0):'')}${tile('ref','ref','Giới thiệu bạn bè',u?`Mã ${esc(u.ref)}`:'')}</div>
    <button class="promo" data-act="ref"><span class="ti">${ic('gift',26)}</span><span style="flex:1"><b>Mời bạn bè, nhận ${fmt(VC.EX.gioiThieu.thuong)} vào ví</b><small>Bạn bè nhận mã giảm 20.000 đ cho đơn đầu tiên</small></span><span class="chev">›</span></button>
    <h3 class="sec">Hợp tác & Thông tin</h3><div class="card" style="padding:4px 16px"><ul class="menu">
-     ${li('','truck','Trở thành tài xế NVC','Mở app tài xế: nhận đơn, xem thu nhập','driver.html')}
+     ${li('','truck','Trở thành tài xế NVC','Đăng ký làm tài xế hoặc đăng nhập app tài xế','driver.html?reg=1')}
      ${li('recur','list','Đơn định kỳ',u?((u.recur||[]).length?`${(u.recur||[]).filter(r=>r.on).length} lịch đang chạy`:'Lặp lại đơn hằng ngày, theo thứ'):'Lặp lại đơn hằng ngày, theo thứ')}${li('mem','star','Hội viên NVC',u?(VC.memOn(u)?`Đang dùng tới ${day(u.mem.to)}`:`Giảm ${VC.EX.hoiVien.giamPhanTram}% mỗi đơn, ${fmt(VC.EX.hoiVien.gia)}/tháng`):'Giảm giá mỗi đơn')}${li('cscore','star','Điểm của bạn từ tài xế',u?(c=>c.n?`★ ${c.txt} · ${c.n} lượt chấm`:'Chưa có tài xế chấm')(VC.custScore(u.ph)):'Tài xế chấm sau mỗi chuyến')}${li('safe','shield','An toàn khi đi xe',u?`${(u.trust||[]).length} người thân nhận hành trình`:'Người thân, nút SOS')}${li('docs','doc','Điều khoản & Chính sách')}${li('company','biz','Thông tin công ty')}${li('privacy','shield','Kiểm soát quyền riêng tư','Dữ liệu NVC lưu và cách xoá')}
    </ul></div>
    <h3 class="sec">Cài đặt chung</h3><div class="card" style="padding:4px 16px"><ul class="menu">

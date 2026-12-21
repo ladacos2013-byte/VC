@@ -39,6 +39,8 @@ input:focus{border-color:var(--blue);outline:none}
 .btn1:disabled{opacity:.5}
 .btn2{background:var(--brand2);color:var(--ink);border:0;border-radius:12px;min-height:44px;padding:0 14px;font-weight:600;text-decoration:none;display:inline-grid;place-items:center}
 .btnx{background:none;border:1.5px solid var(--bad);color:var(--bad);border-radius:12px;min-height:44px;padding:0 14px;font-weight:600}
+.regv select{width:100%;font-size:16px;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);min-height:48px}.regv input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--blue)}
+.regbox{margin-top:16px;padding:14px;border-radius:14px;background:var(--bg);border:1px solid var(--line);display:grid;gap:6px;text-align:center}
 .link{background:none;border:0;color:var(--blue);font-weight:600;padding:0 4px;min-height:32px;font-size:inherit;text-decoration:underline}
 .row{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.row>span:last-child{text-align:right}
 .mute{color:var(--mute);font-size:14px}
@@ -214,6 +216,7 @@ details.how summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;
 <script src="vc-ops.js"></script>
 <script src="vc-acc.js"></script>
 <script src="vc-pwa.js"></script>
+<script src="vc-reg.js"></script>
 <script>
 {
 const {$,esc,fmt,load,save,K,FEE,stage,when,day,label,showPh,normPh,validPh,updOrder,drivers,saveDrivers,drvStats,earn,shrink,toast,otp6,applyTheme,settings,money,isCash,ledger,addSettle,qrPay,doneAt}=VC;
@@ -257,19 +260,23 @@ function closeSheet(){if($('sheet').classList.contains('hide'))return;$('sheet')
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').classList.contains('hide'))closeSheet()});
 $('shBg').onclick=closeSheet;$('shX').onclick=closeSheet;
 
-// ---- Đăng nhập tài xế
+// ---- Đăng nhập tài xế (đăng ký làm tài xế nằm ở vc-reg.js)
+const reg=VC.drvReg({$,esc,VN,login,drivers,saveDrivers,otp6,showPh,normPh,validPh});
+function noReg(p){$('er').innerHTML='Số này chưa đăng ký làm tài xế NVC. <button class="link" id="erReg">Đăng ký ngay</button>';$('erReg').onclick=()=>{reg();$('rph').value=showPh(p)}}
 function login(){
   $('nav').classList.add('hide');$('onWrap').classList.add('hide');$('who').textContent='Ứng dụng dành cho tài xế đối tác';
   $('main').innerHTML=`<div class="card"><h2>Đăng nhập tài xế</h2><p class="mute" style="margin:0">Dùng số điện thoại đã đăng ký với NVC.</p>
    <label for="ph">Số điện thoại</label><input id="ph" type="tel" inputmode="tel" placeholder="09xx xxx xxx"><div class="err" id="er"></div>
    <button class="btn1" id="go" style="margin-top:12px">Gửi mã xác nhận</button>
-   <p class="mute" style="margin:14px 0 0;text-align:center">Chưa có tài khoản? Liên hệ NVC để đăng ký làm tài xế.</p></div>`;
+   <div class="regbox"><b>Chưa là tài xế NVC?</b><span class="mute">Đăng ký trong 2 phút, NVC gọi lại để duyệt hồ sơ.</span><button class="btn2" id="toReg">Đăng ký làm tài xế</button></div></div>`;
+  $('toReg').onclick=reg;
   $('go').onclick=async()=>{const p=normPh($('ph').value),d=drivers().find(x=>x.ph===p);
     if(!validPh(p)){$('er').textContent='Số điện thoại chưa đúng.';return}
     // Máy chủ thật: máy chủ kiểm tra số đã đăng ký làm tài xế chưa rồi gửi mã
     if(VC.srv&&VC.srv.on){$('go').disabled=true;const x=await VC.srv.otp(p,'d');if(!document.body.contains($('go')))return;$('go').disabled=false;
-      if(x.err){$('er').textContent=x.msg;return}otpStep(p,null,x.demo);return}
-    if(!d){$('er').textContent='Số này chưa đăng ký làm tài xế NVC.';return}
+      if(x.err){if(x.err==='not-driver')noReg(p);else $('er').textContent=x.msg;return}otpStep(p,null,x.demo);return}
+    if(!d){noReg(p);return}
+    if(d.pend){$('er').textContent='Hồ sơ tài xế của bạn đang chờ NVC duyệt. NVC sẽ gọi cho bạn.';return}
     if(d.lock){$('er').textContent='Tài khoản tài xế đang bị khoá. Liên hệ NVC.';return}
     otpStep(p,d)};
   $('ph').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
@@ -303,7 +310,7 @@ function otpStep(p,d,demo){
 
 // ---- Khung chính
 function app(){
-  const d=meD();if(!d){login();return}
+  const d=meD();if(!d){(/[?&]reg=1/.test(location.search)?reg:login)();return}
   VC.pickSweep();
   $('nav').classList.remove('hide');$('onWrap').classList.remove('hide');$('bell').classList.remove('hide');$('help').classList.remove('hide');bellBadge();
   if(!$('tour'))VC.tour('vc_tour_d',DTOUR);
@@ -1079,7 +1086,7 @@ function dwatch(){const d=meD();if(!d)return;const all=VC.orders(),first=!localS
   if(ch||first)save(evK(d.id),ev);
 }
 setInterval(dwatch,1500);
-setInterval(()=>{const k=localStorage.getItem(K.orders)+localStorage.getItem(K.drivers);if(k!==last){last=k;if(!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))app();if(chatId){const id=chatId;const box=$('shBody').querySelector('.chat');const o=VC.orders().find(z=>z.id===id);if(box&&o){box.innerHTML=(o.chat||[]).map(m=>`<div class="msg${m.f==='d'?' me':''}">${esc(m.x)}</div>`).join('');box.scrollTop=box.scrollHeight}}}},1500);
+setInterval(()=>{const k=localStorage.getItem(K.orders)+localStorage.getItem(K.drivers);if(k!==last){last=k;if(!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)&&!$('main').querySelector('.regv'))app();if(chatId){const id=chatId;const box=$('shBody').querySelector('.chat');const o=VC.orders().find(z=>z.id===id);if(box&&o){box.innerHTML=(o.chat||[]).map(m=>`<div class="msg${m.f==='d'?' me':''}">${esc(m.x)}</div>`).join('');box.scrollTop=box.scrollHeight}}}},1500);
 last=localStorage.getItem(K.orders)+localStorage.getItem(K.drivers);
 {const q=new URLSearchParams(location.search),g=q.get('go'),a=q.get('act'),id=q.get('oid');if(g&&meD())goTo(g);else app()
   if(a&&id&&meD()){history.replaceState(null,'','driver.html');cfgP.then(()=>{const A=ordAct(id);if(!A)toast('Đơn này đã có tài xế khác nhận hoặc đã huỷ');else if(A.busy)toast('Bạn đang chạy chuyến chở khách. Kết thúc chuyến rồi mới nhận được cuốc tiếp theo.',4000);else if(a==='take'||a===A.no)doAct(a,id)})}}

@@ -861,7 +861,7 @@ function show(t){
 $('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)show(b.dataset.tab)};
 function draw(){
   const tk=tickets().filter(t=>t.st==='Mới').length,bz=Object.values(users()).filter(u=>u.biz&&u.biz.st==='pending').length;
-  const ap=VC.orders().filter(o=>(o.appeal&&o.appeal.st==='Chờ duyệt')||(o.pkRf&&o.pkRf.st==='Chờ duyệt')).length;$('nAp').classList.toggle('hide',!ap);$('nAp').textContent=ap;
+  const ap=VC.orders().filter(o=>(o.appeal&&o.appeal.st==='Chờ duyệt')||(o.pkRf&&o.pkRf.st==='Chờ duyệt')).length+drivers().filter(d=>d.pend).length;$('nAp').classList.toggle('hide',!ap);$('nAp').textContent=ap;
   $('nTk').classList.toggle('hide',!tk);$('nTk').textContent=tk;$('nCus').classList.toggle('hide',!bz);$('nCus').textContent=bz;
   $('nSec').classList.toggle('hide',!!load('vc_admin',null)?.rec);
   $('nBak').classList.toggle('hide',!bakDue());
@@ -1118,10 +1118,15 @@ function delCard(D){const R=D.filter(d=>d.delReq&&!d.del);if(!R.length)return ''
   return `<div class="card" id="delCard"><h2>Yêu cầu xoá tài khoản (${R.length})</h2><p class="hint">Đối soát hết tiền với tài xế trước. Xoá thì ẩn tên, số điện thoại, biển số và giấy tờ; chuyến cũ và số liệu thuế vẫn giữ theo mã tài xế.</p>
    ${R.map(d=>{const why=VC.drvDelBlock(d.id);return `<div class="tk"><b>${esc(d.n)}</b> · ${esc(d.id)} · <span>gửi ${when(d.delReq.t)}</span>${why?`<div class="small" style="color:var(--bad)">${esc(why)}</div>`:''}
     <div class="chips" style="margin-top:8px"><button class="btn b3 sm" data-dexp="${esc(d.id)}">Tải dữ liệu</button><button class="btn b1 sm" data-ddel="${esc(d.id)}"${why?' disabled':''}>Xoá tài khoản</button><button class="btn b2 sm" data-dkeep="${esc(d.id)}">Từ chối</button></div></div>`}).join('')}</div>`}
+// Hồ sơ tài xế tự đăng ký (app tài xế › Đăng ký làm tài xế): gọi hẹn xem giấy tờ rồi duyệt hoặc từ chối
+function regCard(R){return R.length?`<div class="card" id="regCard"><h2>🆕 Hồ sơ đăng ký tài xế (${R.length})</h2><p class="hint">Gọi cho người đăng ký, hẹn xem bản gốc CCCD, bằng lái, đăng ký xe, bảo hiểm. Duyệt xong tài xế đăng nhập được bằng số đã đăng ký. Nhớ nhập giấy tờ ở mục Giấy tờ tài xế.</p>
+  ${R.sort((a,b)=>((b.reg||{}).t||0)-((a.reg||{}).t||0)).map(d=>`<div class="tk"><b>${esc(d.n)}</b> · <a href="tel:${esc(d.ph)}">${esc(showPh(d.ph))}</a> · ${esc(VN[d.veh]||d.veh)} · ${esc(d.plate)}
+   <div class="small">${d.reg&&d.reg.t?'Đăng ký '+esc(when(d.reg.t)):''}${d.yr?` · lái xe từ ${d.yr}`:''}${d.reg&&d.reg.area?' · khu vực: '+esc(d.reg.area):''}</div>
+   <div class="chips" style="margin-top:8px"><button class="btn b1 sm" data-rgok="${esc(d.id)}">Duyệt, cho nhận đơn</button><button class="btn b3 sm" data-rgno="${esc(d.id)}">Từ chối, xoá hồ sơ</button></div></div>`).join('')}</div>`:''}
 function drv(){
-  const D=drivers(),O=VC.orders();
+  const DA=drivers(),D=DA.filter(d=>!d.pend),O=VC.orders();
   const AP=O.filter(o=>o.appeal&&o.appeal.st==='Chờ duyệt');
-  $('pDrv').innerHTML=delCard(D)+cashCardA(O)+faceCardA(D)+qualCard(D,O)+docsCard(D)+covCard(D,O)+(AP.length?`<div class="card"><h2>Kháng cáo đánh giá (${AP.length})</h2><p class="hint">Gỡ đánh giá thì không tính vào điểm tài xế. Xem ảnh lúc giao và lời khách trước khi quyết định.</p>
+  $('pDrv').innerHTML=regCard(DA.filter(d=>d.pend))+delCard(D)+cashCardA(O)+faceCardA(D)+qualCard(D,O)+docsCard(D)+covCard(D,O)+(AP.length?`<div class="card"><h2>Kháng cáo đánh giá (${AP.length})</h2><p class="hint">Gỡ đánh giá thì không tính vào điểm tài xế. Xem ảnh lúc giao và lời khách trước khi quyết định.</p>
    ${AP.map(o=>`<div class="tk"><b>${esc(o.id)} · tài xế ${esc(o.drv?.[0]||'')}</b> <span style="color:#f5a623">${'★'.repeat(o.rate.star)}</span>
     <div class="small">Khách ${esc(o.sn||'')}: ${esc((o.rate.tags||[]).join(', ')||'không chọn thẻ')}${o.rate.msg?' · “'+esc(o.rate.msg)+'”':''}</div>
     ${o.want&&o.dId===o.want?`<div class="small" style="color:#b45309;font-weight:700">⭐ Khách đã trả thêm ${fmt(o.pickFee||0)} để chọn riêng tài xế này</div>`:o.want?`<div class="small">🔄 Tài xế nhận thay ${esc(o.wantN||'tài xế khách chọn')}</div>`:''}<p style="margin:6px 0"><b>Tài xế:</b> ${esc(o.appeal.why)}</p>${o.dp?`<img src="${esc(o.dp)}" alt="Ảnh lúc giao">`:'<div class="small">Không có ảnh lúc giao</div>'}
@@ -1185,6 +1190,8 @@ $('pDrv').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   if(b.dataset.sin||b.dataset.sout){const id=b.dataset.sin||b.dataset.sout,inn=!!b.dataset.sin,L=VC.ledger(id),def=Math.abs(L.bal);
     const v=+String(prompt(inn?'Số tiền mặt tài xế nộp tại văn phòng (đ):':'Số tiền công ty đã chuyển cho tài xế (đ):',def)??'').replace(/\D/g,'');if(!v)return;
     VC.audit(inn?'Ghi nhận tài xế nộp tiền mặt':'Ghi nhận NVC trả tài xế',id,'',fmt(v));VC.addSettle(id,{a:inn?v:-v,how:inn?'Tiền mặt tại văn phòng':'Công ty chuyển khoản',st:'Đã xác nhận'});toast('Đã ghi nhận '+fmt(v));drv();return}
+  if(b.dataset.rgok){const D=drivers(),d=D.find(x=>x.id===b.dataset.rgok);if(!d)return;delete d.pend;d.lock=false;d.on=false;saveDrivers(D);VC.audit('Duyệt tài xế đăng ký',`${d.n} (${d.id}) · ${d.ph}`,'Chờ duyệt','Đã duyệt');toast('Đã duyệt '+d.n+'. Gọi báo tài xế đăng nhập.');drv();return}
+  if(b.dataset.rgno){const D=drivers(),d=D.find(x=>x.id===b.dataset.rgno);if(!d||!confirm(`Từ chối và xoá hồ sơ của ${d.n} (${showPh(d.ph)})?`))return;saveDrivers(D.filter(x=>x.id!==d.id));VC.audit('Từ chối tài xế đăng ký',`${d.n} (${d.id}) · ${d.ph}`,'Chờ duyệt','Đã xoá hồ sơ');toast('Đã xoá hồ sơ '+d.n);drv();return}
   if(b.dataset.lock){const D=drivers(),d=D.find(x=>x.id===b.dataset.lock);d.lock=!d.lock;if(d.lock)d.on=false;saveDrivers(D);VC.audit(d.lock?'Khoá tài xế':'Mở khoá tài xế',`${d.n} (${d.id})`,d.lock?'Đang hoạt động':'Đã khoá',d.lock?'Đã khoá':'Đang hoạt động');drv()}});
 
 // ===== Khách hàng =====

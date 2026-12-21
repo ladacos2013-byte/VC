@@ -6,4 +6,5 @@ VCEN.P.unshift([/^Đã gọi xe cứu hộ (\S+)$/,'Tow truck requested $1']);
 Object.assign(VCEN.D,{"Bạn đang có 1 chuyến chưa xong": "You already have a ride in progress", "Mỗi lần chỉ đặt được 1 chuyến. Chuyến này kết thúc hoặc được huỷ thì bạn đặt được chuyến mới.": "You can book only 1 ride at a time. Once this ride ends or is cancelled, you can book a new one.", "Xem chuyến": "View ride", "🛡️ Vì sự an toàn của bạn đừng hủy chuyến, cảm ơn.": "🛡️ For your safety, please don't cancel the ride. Thank you."});
 Object.assign(VCEN.D,{"Mã lên xe": "Boarding code", "Xem chuyến ›": "View ride ›"});
 VCEN.P.unshift([/^(.+) · Xem chuyến ›$/,(m,a)=>(VCEN.t(a)||a).trim()+" · View ride ›"]);
+Object.assign(VCEN.D,{"Làm tài xế": "Drive", "Đăng ký làm tài xế hoặc đăng nhập app tài xế": "Sign up to drive or log in to the driver app"});
 })();

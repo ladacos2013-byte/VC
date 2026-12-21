@@ -42,6 +42,7 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - Tài xế mô phỏng bị tắt. Mọi đơn chờ tài xế thật nhận.
 - Đổi số điện thoại khách: khách nhắn NVC, quản trị đổi giúp.
 - Trang GitHub Pages vẫn là bản chạy thử như cũ.
+- **Tài xế tự đăng ký:** app khách có mục **Làm tài xế** ở thanh dưới (link thẳng: `https://nvc68.com/driver.html?reg=1`). Người đăng ký điền họ tên, số điện thoại (xác nhận bằng mã), loại xe, biển số. Hồ sơ hiện ở trang quản lý › tab **Tài xế** › *Hồ sơ đăng ký tài xế*: gọi hẹn xem giấy tờ rồi bấm **Duyệt** (tài xế đăng nhập được) hoặc **Từ chối** (xoá hồ sơ). Xem nhanh trên VPS: `journalctl -u nvc | grep 'ĐĂNG KÝ'`.
 - **Thông báo đẩy cho tài xế:** khi có đơn mới đang chờ nhận, máy chủ báo tới điện thoại tài xế đang bật nhận đơn, đúng loại xe, cả khi app chạy nền hoặc màn hình tắt. Tài xế cần bấm **Bật thông báo** trong app (tab Đơn mới) một lần.
   - Android (Chrome): chạy ngay. iPhone: phải **thêm app vào Màn hình chính** (Chia sẻ › Thêm vào MH chính), iOS 16.4 trở lên, rồi mở app từ biểu tượng đó và bật thông báo.
   - Khoá ký thông báo tạo một lần, lưu trong file dữ liệu. VPS cần ra được Internet tới máy chủ thông báo của Google, Mozilla, Apple (mặc định đã được).

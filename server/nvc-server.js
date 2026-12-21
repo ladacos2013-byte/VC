@@ -228,15 +228,16 @@ function makeServer(o={}){
   // ---- Đăng nhập bằng mã OTP (khách, tài xế) hoặc tên + mật khẩu (quản trị)
   function otpSend(b,ip){
     const ph=normPh(b&&b.ph),role=b&&b.role;
-    if(role!=='c'&&role!=='d')return [400,{err:'role'}];
+    if(role!=='c'&&role!=='d'&&role!=='r')return [400,{err:'role'}];
     if(!validPh(ph))return [400,{err:'ph'}];
-    if(role==='d'){const d=driverByPh(ph);if(!d)return [404,{err:'not-driver'}];if(d.lock)return [403,{err:'locked'}]}
+    if(role==='d'){const d=driverByPh(ph);if(!d)return [404,{err:'not-driver'}];if(d.pend)return [403,{err:'pending'}];if(d.lock)return [403,{err:'locked'}]}
+    else if(role==='r'){if(driverByPh(ph))return [409,{err:'exists'}]} // đăng ký làm tài xế: số chưa có trong danh sách tài xế
     else{const u=recOf(row('users',ph));if(u&&u.lock)return [403,{err:'locked'}]}
     const o0=S.otpGet.get(ph,role),t=now();
     if(o0&&t-o0.sent<30000)return [429,{err:'wait',wait:Math.ceil((30000-(t-o0.sent))/1000)}];
     const w=limit('ph:'+ph,6,36e5)||limit('ip:'+ip,40,36e5);if(w)return [429,{err:'wait',wait:w}];
     const code=otp6();S.otpPut.run(ph,role,sha(ph+':'+role+':'+code),t+5*60000,0,t);
-    say(`[OTP] ${role==='d'?'tài xế':'khách'} ${ph}: ${code}`);
+    say(`[OTP] ${role==='d'?'tài xế':role==='r'?'đăng ký tài xế':'khách'} ${ph}: ${code}`);
     return [200,{ok:true,exp:300,...(OTP==='show'?{demo:code}:{})}]}
   function login(b,ip){
     if(b&&b.role==='a'){const u=String(b.u||'').trim().toLowerCase(),lk=locked('a:'+u)||locked('aip:'+ip);
@@ -256,6 +257,23 @@ function makeServer(o={}){
     audit(role+':'+id,'Đăng nhập',ip);
     const w=row(role==='d'?'drivers':'users',id),own=w&&w.rec!=null?[{tbl:w.tbl,key:w.key,rec:P(w.rec),sv:w.sv}]:[];
     return [200,{tok:sessNew(role,id),role,id,own}]}
+  // Đăng ký làm tài xế: xác nhận số bằng mã OTP, lưu hồ sơ chờ quản trị duyệt (chưa đăng nhập, chưa nhận đơn được)
+  const VEHS=['bike','van','t1','t2','c4','c5','c7','c16','c29','tow']; // giống VC.VEHN (trừ xm)
+  function apply(b,ip){const ph=normPh(b&&b.ph),code=String((b&&b.code)||'').replace(/\D/g,''),str=(x,n)=>String(x==null?'':x).replace(/[<>]/g,'').trim().slice(0,n);
+    const n=str(b&&b.n,60),veh=String(b&&b.veh||''),plate=str(b&&b.plate,20),area=str(b&&b.area,80),yr=Math.floor(+(b&&b.yr)||0),Y=new Date(now()).getFullYear();
+    if(!validPh(ph))return [400,{err:'ph'}];
+    if(n.length<2||!plate||!VEHS.includes(veh)||(yr&&(yr<1970||yr>Y)))return [400,{err:'form'}];
+    const o=S.otpGet.get(ph,'r');
+    if(!o||now()>o.exp)return [400,{err:'exp'}];
+    if(o.tries>=5)return [400,{err:'tries'}];
+    if(!same(sha(ph+':r:'+code),o.h)){S.otpTry.run(ph,'r');return [400,{err:'code',left:Math.max(0,4-o.tries)}]}
+    S.otpDel.run(ph,'r');
+    const D=S.tbl.all('drivers').map(r=>P(r.rec)).filter(Boolean);
+    if(D.some(d=>d.ph===ph))return [409,{err:'exists'}];
+    const id='D'+(Math.max(0,...D.map(d=>+String(d.id).slice(1)||0))+1);
+    store('drivers',id,{id,n,ph,plate,veh,on:false,lock:true,pend:true,reg:{t:now(),...(area?{area}:{})},own:{loai:'canhan'},...(yr?{yr}:{})},'r:'+ph,null);
+    audit('r:'+ph,'Đăng ký làm tài xế',`${n} · ${veh} · ${plate} · ${ip}`);say(`[ĐĂNG KÝ] tài xế mới ${n} ${ph} (${id}) chờ duyệt`);
+    return [200,{ok:true,id}]}
   function logout(b){if(b&&b.tok)S.sDel.run(sha(b.tok));return [200,{ok:true}]}
   function me(b){const {v,bad}=viewer(b&&b.toks);return [200,{c:v.c,d:v.d,a:v.a,bad}]}
 
@@ -264,7 +282,7 @@ function makeServer(o={}){
       if(method==='GET'&&p==='/api/health')return [200,{ok:true,v:1,otp:OTP,t:now(),pk:VK.pub}];
       if(method!=='POST')return [404,{err:'not found'}];
       switch(p){case '/api/sync':return sync(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
-        case '/api/logout':return logout(b);case '/api/me':return me(b);case '/api/push':return pushSub(b)}
+        case '/api/logout':return logout(b);case '/api/me':return me(b);case '/api/push':return pushSub(b);case '/api/apply':return apply(b,ip)}
       return [404,{err:'not found'}]}
     catch(e){say('[LỖI] '+(e&&e.stack||e));return [500,{err:'server'}]}}
 
