@@ -72,7 +72,9 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,T})=>{
   await d.evaluate(()=>VC.updOrder('VC500001',o=>{o.s=2;o.ts=[...o.ts,Date.now()]}));await d.evaluate(()=>app());await d.waitForTimeout(300);
   ok(await d.locator('[data-drop="VC500001"]').count()===0&&!!(await d.evaluate(()=>VC.drvBusy('D1'))),'khách đã lên xe: vẫn đang bận, không trả chuyến');
   ok(await d.evaluate(()=>{const c=document.querySelector('#tr_VC500001'),b=c&&c.querySelector('.startb');return !!b&&/Bắt đầu chuyến đi/.test(b.textContent)&&!!(b.compareDocumentPosition(c.querySelector('.steps'))&Node.DOCUMENT_POSITION_FOLLOWING)}),'khách đã lên xe: nút Bắt đầu chuyến đi nằm trên cùng thẻ chuyến');
-  await d.evaluate(()=>VC.updOrder('VC500001',o=>{o.s=4;o.ts=[...o.ts,Date.now(),Date.now()]}));await d.waitForTimeout(400);
+  await d.evaluate(()=>VC.updOrder('VC500001',o=>{o.s=3;o.ts=[...o.ts,Date.now()]}));await d.evaluate(()=>app());await d.waitForTimeout(300);
+  ok(await d.evaluate(()=>{const c=document.querySelector('#tr_VC500001'),b=c&&c.querySelectorAll('[data-step]');return b.length===1&&b[0].classList.contains('endb')&&/Kết thúc chuyến, khách đã xuống xe/.test(b[0].textContent)&&!!(b[0].compareDocumentPosition(c.querySelector('.steps'))&Node.DOCUMENT_POSITION_FOLLOWING)}),'đang chở: nút Kết thúc chuyến nằm trên cùng thẻ chuyến (chỉ một nút)');
+  await d.evaluate(()=>VC.updOrder('VC500001',o=>{o.s=4;o.ts=[...o.ts,Date.now()]}));await d.waitForTimeout(400);
   ok(!(await d.evaluate(()=>VC.drvBusy('D1'))),'kết thúc chuyến: hết bận');
   await d.click('[data-t="run"]');await d.waitForTimeout(400);
   ok(await d.evaluate(()=>{const m=document.querySelector('#main');return !!document.querySelector('#crCard')&&m.lastElementChild.id==='crCard'}),'thẻ Chấm điểm khách nằm dưới cùng tab Chuyến đang chạy');

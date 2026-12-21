@@ -45,6 +45,7 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Thông báo đẩy cho tài xế:** khi có đơn mới đang chờ nhận, máy chủ báo tới điện thoại tài xế đang bật nhận đơn, đúng loại xe, cả khi app chạy nền hoặc màn hình tắt. Tài xế cần bấm **Bật thông báo** trong app (tab Đơn mới) một lần.
   - Android (Chrome): chạy ngay. iPhone: phải **thêm app vào Màn hình chính** (Chia sẻ › Thêm vào MH chính), iOS 16.4 trở lên, rồi mở app từ biểu tượng đó và bật thông báo.
   - Khoá ký thông báo tạo một lần, lưu trong file dữ liệu. VPS cần ra được Internet tới máy chủ thông báo của Google, Mozilla, Apple (mặc định đã được).
+  - Đơn khách chọn tài xế: lúc đầu chỉ báo tài xế được chọn. Hết giờ giữ đơn (máy chủ kiểm tra mỗi 30 giây) hoặc tài xế đó bấm **Không nhận được** thì máy chủ báo ngay các tài xế phù hợp khác.
   - Xem lỗi gửi: `journalctl -u nvc | grep PUSH`.
 
 ## Phân quyền trên máy chủ
