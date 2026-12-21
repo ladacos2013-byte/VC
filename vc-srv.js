@@ -1,0 +1,48 @@
+// NVC – nối app với máy chủ thật (server/nvc-server.js). Nạp ngay sau vc-data.js ở mọi trang.
+// Trang mở từ VPS có máy chủ (trả lời api/health) thì tự chuyển sang dữ liệu thật: lần đầu bỏ dữ liệu mẫu trên máy,
+// bật đồng bộ với máy chủ, đăng nhập lấy mã OTP từ máy chủ. Trang trên GitHub Pages hoặc máy chưa có máy chủ vẫn là bản chạy thử.
+// Mỗi vai trò (c: khách, d: tài xế, a: quản trị) có một thẻ đăng nhập riêng, lưu ở vc_srv.toks; mở nhiều app trên cùng
+// trình duyệt thì gửi kèm mọi thẻ, máy chủ cho thấy phần dữ liệu của từng vai trò.
+(()=>{const VC=window.VC;if(!VC||!VC.sync)return;
+const API=new URL('api/',location.href).href;
+const rd=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+const wr=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const cfg=()=>rd('vc_srv',{}),set=x=>wr('vc_srv',{...cfg(),...x}),on=()=>!!cfg().on,toks=()=>cfg().toks||{};
+const skip=location.protocol==='file:'||/\.github\.io$/.test(location.hostname)||rd('vc_srv_off',0);
+async function call(p,b,ms){const ac=typeof AbortController!=='undefined'?new AbortController():null,t=setTimeout(()=>ac&&ac.abort(),ms||15000);
+  try{const r=await fetch(API+p,{method:b?'POST':'GET',headers:b?{'content-type':'application/json'}:{},body:b?JSON.stringify(b):undefined,cache:'no-store',signal:ac&&ac.signal});
+    const j=await r.json().catch(()=>({}));return {code:r.status,...j}}
+  catch(e){return {code:0,err:'net'}}finally{clearTimeout(t)}}
+const SESS={c:VC.K.sess,d:VC.K.dsess};
+// Bỏ hết dữ liệu trên máy này (dữ liệu mẫu, hoặc dữ liệu của người vừa đăng xuất); máy chủ không bị xoá gì
+function wipe(){VC.sync.wipe();wr('vc_drv_v',999);try{sessionStorage.removeItem('vc_adm_ok');sessionStorage.removeItem('vc_adm_who')}catch(e){}}
+// Lần đầu thấy máy chủ: chuyển máy này sang dữ liệu thật rồi tải lại trang
+function first(h){VC.sync.disable();for(const k of Object.values(SESS))localStorage.removeItem(k);wipe();
+  set({on:true,otp:h.otp,t:Date.now(),toks:{}});VC.sync.enable(API.replace(/\/$/,''));setTimeout(()=>location.reload(),50)}
+async function detect(){if(skip)return false;const h=await call('health',null,6000);if(h.code!==200||h.ok!==true)return false;
+  if(!on()){first(h);return true}set({otp:h.otp,seen:Date.now()});return true}
+// Thẻ hết hạn hoặc bị thu hồi: đăng xuất vai trò đó trên máy này
+function drop(roles){const T={...toks()};let ch=false;for(const r of roles||[])if(T[r]){delete T[r];ch=true;if(SESS[r])localStorage.removeItem(SESS[r])}
+  if(!ch)return;set({toks:T});setTimeout(()=>{wipe();location.reload()},0)}
+if(on()){
+  VC.sync.iv=3000;
+  VC.sync.send=async body=>{const r=await call('sync',{...body,toks:toks()},30000);if(r.code!==200)throw new Error(r.code?'http '+r.code:'network');if(r.bad&&r.bad.length)drop(r.bad);return r};
+  if(!VC.sync.status().on)VC.sync.enable(API.replace(/\/$/,''));else setTimeout(()=>VC.sync.now(),0);
+}
+const ERR={ph:'Số điện thoại chưa đúng.','not-driver':'Số này chưa đăng ký làm tài xế NVC.',locked:'Tài khoản đang bị khoá. Liên hệ NVC.',
+  wait:'Bạn gửi mã nhiều quá. Chờ một lát rồi thử lại.',exp:'Mã đã hết hạn. Bấm Gửi lại mã.',tries:'Nhập sai quá 5 lần. Bấm Gửi lại mã để nhận mã mới.',
+  code:'Mã chưa đúng.',pw:'Tên đăng nhập hoặc mật khẩu chưa đúng.',off:'Tài khoản quản trị này đã bị khoá.',net:'Chưa kết nối được máy chủ NVC. Kiểm tra mạng rồi thử lại.',server:'Máy chủ NVC đang lỗi. Thử lại sau ít phút.'};
+const msg=r=>r.err==='wait'&&r.wait?`Chờ ${r.wait} giây rồi gửi lại mã.`:r.err==='code'&&r.left!=null?`Mã chưa đúng, còn ${r.left} lần thử.`:r.err==='locked'&&r.min?`Nhập sai quá nhiều lần. Thử lại sau ${r.min} phút.`:ERR[r.err]||ERR.server;
+// Gửi mã OTP: trả về {ok, demo (mã hiện trên màn hình khi máy chủ chưa gửi SMS)} hoặc {err, msg}
+async function otp(ph,role){const r=await call('otp',{ph,role});return r.ok?{ok:true,demo:r.demo||''}:{err:r.err||'server',msg:msg(r)}}
+// Đăng nhập: lưu thẻ, nhận ngay hồ sơ của mình, lấy lại dữ liệu mình được thấy
+async function login(b){const r=await call('login',b);if(!r.tok)return {err:r.err||'server',msg:msg(r)};
+  set({toks:{...toks(),[r.role]:r.tok}});VC.sync.take(r.own);VC.sync.restart();VC.sync.now();return {ok:true,id:r.id,ar:r.ar}}
+const verify=(ph,code,role)=>login({ph,code,role});
+const admin=(u,pw)=>login({role:'a',u,pw});
+// Đăng xuất một vai trò: gửi nốt thay đổi, huỷ thẻ trên máy chủ, xoá dữ liệu trên máy này (các vai trò khác lấy lại sau)
+async function logout(role){const tok=toks()[role];if(!tok)return;try{await VC.sync.now()}catch(e){}
+  const T={...toks()};delete T[role];set({toks:T});call('logout',{tok},5000);wipe();VC.sync.restart();VC.sync.now()}
+VC.srv={get on(){return on()},api:API,otp,verify,admin,logout,detect,has:r=>!!toks()[r],get showOtp(){return cfg().otp!=='log'}};
+detect();
+})();

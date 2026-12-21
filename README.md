@@ -11,7 +11,8 @@ App đặt xe giao hàng VC (bản chạy thử, trang tĩnh chạy trên GitHub
 | `gia-cuoc.json` | | Bảng giá cước |
 
 ## Lưu ý bản chạy thử
-- Chưa có máy chủ: dữ liệu nằm trong bộ nhớ trình duyệt. 3 trang chỉ thấy dữ liệu của nhau khi mở trên **cùng một trình duyệt**.
+- Trên GitHub Pages chưa có máy chủ: dữ liệu nằm trong bộ nhớ trình duyệt. 3 trang chỉ thấy dữ liệu của nhau khi mở trên **cùng một trình duyệt**.
+- Trên VPS có máy chủ NVC (`server/`, cách cài ở `server/HUONG-DAN.md`): 3 app tự dùng dữ liệu chung trên máy chủ, đăng nhập bằng mã OTP do máy chủ tạo, mỗi người chỉ thấy phần dữ liệu của mình.
 - Mã OTP hiện sẵn trên màn hình, chưa gửi SMS thật. Thanh toán, nạp ví, liên kết ví là mô phỏng.
 - Muốn thử app tài xế: trong app khách vào Tài khoản › Cài đặt › Chạy thử, tắt **Tài xế mô phỏng**, đặt đơn, rồi mở `driver.html` (tài xế mẫu: 0901 000 001 xe máy, …002 xe van, …003 xe tải 1 tấn, …004 xe tải 2 tấn).
 - Điều khoản và chính sách là bản nháp, cần luật sư rà soát trước khi phát hành.

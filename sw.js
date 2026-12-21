@@ -1,6 +1,6 @@
 // Giúp app mở được cả khi mạng yếu: lưu sẵn các file chính của app.
-const CACHE = 'vc-v112';
-const FILES = ['./', './index.html', './vc-core.js', './en.js', './en-d.js', './vc-print.js','./vc-map.js', './vc-ops.js', './vc-acc.js', './vc-data.js', './vc-pwa.js', './en-c.js', './en-p.js', './driver.html', './track.html', './manifest.webmanifest', './manifest-driver.webmanifest', './icon-192.png', './icon-512.png'];
+const CACHE = 'vc-v113';
+const FILES = ['./', './index.html', './vc-core.js', './en.js', './en-d.js', './vc-print.js','./vc-map.js', './vc-ops.js', './vc-acc.js', './vc-data.js', './vc-srv.js', './vc-pwa.js', './en-c.js', './en-p.js', './driver.html', './track.html', './manifest.webmanifest', './manifest-driver.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
   // Lần đầu cài thì dùng ngay; có bản cũ đang chạy thì chờ người dùng bấm "Tải lại" (vc-pwa.js gửi {t:'skip'})
@@ -13,6 +13,7 @@ self.addEventListener('activate', e => {
 // Ưu tiên bản mới trên mạng; mất mạng thì dùng bản đã lưu.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  if (new URL(e.request.url).pathname.includes('/api/')) return; // máy chủ NVC: luôn hỏi trực tiếp, không lưu sẵn
   e.respondWith(
     fetch(e.request).then(r => {
       const copy = r.clone();

@@ -79,6 +79,9 @@ jobs:
         run: node tests/unit.js
       - name: Kiểm tra chất lượng trang (truy cập, tốc độ, kích thước)
         run: node tests/quality.js
+      # Máy chủ thật (server/nvc-server.js): quy tắc đăng nhập, phân quyền, giành đơn; 3 trình duyệt dùng chung một máy chủ
+      - name: Kiểm thử máy chủ NVC
+        run: node tests/server.js
       # So ảnh màn hình với ảnh mẫu (tests/anh-mau.json). Lỗi thì ảnh chụp và ảnh đánh dấu ô khác nằm trong artifact anh-khac-mau
       - name: So ảnh màn hình với ảnh mẫu
         if: always()

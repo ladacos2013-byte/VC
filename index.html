@@ -485,6 +485,7 @@ details p{margin:0 0 8px;color:var(--mute)}
 
 <script src="vc-core.js"></script>
 <script src="vc-data.js"></script>
+<script src="vc-srv.js"></script>
 <script src="vc-pwa.js"></script>
 <script>
 {
@@ -798,7 +799,7 @@ function payLabel(x,bal){const en=settings().lang==='en';
   const m=x==='Ví NVC'?(en?'NVC Wallet':'Ví NVC')+(bal!=null?` (${en?'balance':'số dư'} ${fmt(bal)})`:''):x==='Tiền mặt'&&en?'Cash':x==='Chuyển khoản'&&en?'Bank transfer':x;
   return (en?'Sender pays – ':'Người gửi trả – ')+m}
 function payOpts(){
-  const u=me(),p=u?.pays||{},multi=multiDrop(),o=['Tiền mặt','Ví NVC',...(p.links||[]),...(p.cards||[]).map(c=>c.n),'Chuyển khoản',...(multi||ride()?[]:['Người nhận trả'])];
+  const u=me(),p=u?.pays||{},multi=multiDrop(),o=VC.srv&&VC.srv.on?['Tiền mặt','Chuyển khoản',...(multi||ride()?[]:['Người nhận trả'])]:['Tiền mặt','Ví NVC',...(p.links||[]),...(p.cards||[]).map(c=>c.n),'Chuyển khoản',...(multi||ride()?[]:['Người nhận trả'])];
   if(u&&VC.bizOf(u.ph)&&!VC.bizLock(VC.bizOf(u.ph).ph))o.push('Công nợ doanh nghiệp');st.payMulti=multi+'|'+st.svc; // đơn nhiều điểm: không rõ người nhận nào trả nên bỏ "Người nhận trả"
   if(multi&&!ride()&&$('pay').value==='Người nhận trả'&&$('pay').dataset.touched)toast('Đơn nhiều điểm giao không dùng "Người nhận trả". Đã chuyển sang người gửi trả tiền mặt.',3500);
   const cur=$('pay').dataset.touched?$('pay').value:(p.def||'Tiền mặt');
@@ -928,16 +929,24 @@ function loginPhone(why,ph){
 }
 // Bước nhập mã. Bản chạy thử chưa gửi SMS thật nên hiện sẵn mã trên màn hình.
 function otpStep(ph,title,onOk,onBack){
-  const o={code:otp6(),exp:Date.now()+5*60000,tries:0,sent:Date.now()},keepCb=shClose;
+  const SV=!!(VC.srv&&VC.srv.on),o={code:SV?'':otp6(),exp:Date.now()+5*60000,tries:0,sent:Date.now()},keepCb=shClose;
   sheet(`<h2 id="shT">${esc(title)}</h2><p class="mute" style="margin:0">Mã 6 số đã gửi qua SMS tới <b>${esc(showPh(ph))}</b>. <button class="link" id="otpBack">Đổi số</button></p>
-   <div class="note">Bản chạy thử chưa gửi SMS thật. Mã của bạn là <b id="demoOtp">${o.code}</b></div>
+   <div class="note" id="otpNote">${SV?'Đang gửi mã…':`Bản chạy thử chưa gửi SMS thật. Mã của bạn là <b id="demoOtp">${o.code}</b>`}</div>
    <label for="otpIn">Mã xác nhận</label><input id="otpIn" class="otpin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="······">
    <div class="err" id="otpErr"></div><button class="btn1" id="otpGo" style="margin-top:12px">Xác nhận</button>
    <button class="link" id="otpRe" style="margin-top:10px" disabled></button>`,r=>{
     const re=r.querySelector('#otpRe'),err=r.querySelector('#otpErr'),inp=r.querySelector('#otpIn');
     const tick=()=>{const s=30-Math.floor((Date.now()-o.sent)/1000);re.disabled=s>0;re.textContent=s>0?`Gửi lại mã sau ${s} giây`:'Gửi lại mã'};tick();shTimer=setInterval(tick,1000);
-    re.onclick=()=>{o.code=otp6();o.sent=Date.now();o.exp=Date.now()+5*60000;o.tries=0;r.querySelector('#demoOtp').textContent=o.code;err.textContent='';inp.value='';toast('Đã gửi mã mới');tick()};
-    const go=()=>{const v=inp.value.replace(/\D/g,'');
+    const note=r.querySelector('#otpNote');
+    // Máy chủ thật: máy chủ tạo và kiểm tra mã. Máy chủ chạy thử chưa gửi SMS thì trả mã về để hiện trên màn hình
+    const ask=async again=>{const x=await VC.srv.otp(ph,'c');if(x.err){note.textContent=x.msg;return}
+      note.innerHTML=x.demo?`Máy chủ chạy thử chưa gửi SMS thật. Mã của bạn là <b id="demoOtp">${esc(x.demo)}</b>`:`Mã 6 số đã gửi qua SMS tới ${esc(showPh(ph))}.`;if(again)toast('Đã gửi mã mới')};
+    if(SV)ask(false);
+    re.onclick=()=>{o.sent=Date.now();o.exp=Date.now()+5*60000;o.tries=0;err.textContent='';inp.value='';tick();if(SV){ask(true);return}o.code=otp6();r.querySelector('#demoOtp').textContent=o.code;toast('Đã gửi mã mới')};
+    let wait=false;
+    const go=async()=>{const v=inp.value.replace(/\D/g,'');
+      if(SV){if(wait||v.length!==6){if(!wait)err.textContent='Nhập đủ 6 số.';return}wait=true;const x=await VC.srv.verify(ph,v,'c');wait=false;
+        if(x.err){err.textContent=x.msg;inp.classList.add('bad');return}clearInterval(shTimer);onOk();return}
       if(Date.now()>o.exp){err.textContent='Mã đã hết hạn. Bấm Gửi lại mã.';return}
       if(o.tries>=5){err.textContent='Nhập sai quá 5 lần. Bấm Gửi lại mã để nhận mã mới.';return}
       if(v!==o.code){o.tries++;err.textContent=`Mã chưa đúng, còn ${5-o.tries} lần thử.`;inp.classList.add('bad');return}
@@ -979,6 +988,7 @@ function loginDone(ph,isNew){
 function logout(){
   const u=me();if(u)updUser(u.ph,x=>{x.devices=(x.devices||[]).filter(d=>d.id!==DEV)});
   localStorage.removeItem(K.sess);st.promo='';st.sOv=null;$('pay').dataset.touched='';refreshAll();show('vMe');toast('Đã đăng xuất');
+  if(VC.srv&&VC.srv.on)VC.srv.logout('c').then(()=>{orders=VC.orders();refreshAll()});
 }
 function refreshAll(){rcvRender();stopsRender();chips();senderRender();payOpts();promoChips();render();badges();if(view==='vMe')meRender();if(view==='vOrders')list()}
 
@@ -1816,6 +1826,7 @@ function cardSheet(){
 }
 function changePhone(){
   const u=me();
+  if(VC.srv&&VC.srv.on){sheet(`<h2 id="shT">Đổi số điện thoại</h2><p class="mute">Số hiện tại: ${esc(showPh(u.ph))}. Để giữ nguyên đơn hàng và ưu đãi, NVC đổi số giúp bạn. Nhắn Hỗ trợ trong app hoặc gọi tổng đài, nhân viên sẽ xác minh rồi đổi sang số mới.</p><button class="btn1" id="cpOk" style="margin-top:12px">Đã hiểu</button>`,r=>{r.querySelector('#cpOk').onclick=()=>closeSheet()});return}
   sheet(`<h2 id="shT">Đổi số điện thoại</h2><p class="mute" style="margin:0">Số hiện tại: ${esc(showPh(u.ph))}. NVC gửi mã xác nhận tới số mới.</p>
    <label for="cpN">Số mới</label><input id="cpN" type="tel" inputmode="tel"><div class="err" id="cpE"></div><button class="btn1" id="cpGo" style="margin-top:12px">Gửi mã</button>`,r=>{
     r.querySelector('#cpGo').onclick=()=>{const n=normPh(r.querySelector('#cpN').value);
@@ -1839,7 +1850,8 @@ function delAccount(){
     if(!r.querySelector('#daY'))return;
     r.querySelector('#daY').onclick=()=>{if(r.querySelector('#daT').value.trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')!=='XOA'){toast('Gõ XOÁ để xác nhận');return}
       const e=VC.userDelete(u.ph);if(e){toast(e,4000);return}
-      orders=VC.orders();localStorage.removeItem(K.sess);closeSheet(true);refreshAll();show('vMe');toast('Đã xoá tài khoản')}});
+      orders=VC.orders();localStorage.removeItem(K.sess);closeSheet(true);refreshAll();show('vMe');toast('Đã xoá tài khoản');
+      if(VC.srv&&VC.srv.on)VC.srv.logout('c').then(()=>{orders=VC.orders();refreshAll()})}});
 }
 // Vị trí: chọn địa điểm mẫu gần nhất (bản thật dùng bản đồ và tìm địa chỉ)
 function locate(onlyCheck){
