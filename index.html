@@ -212,7 +212,7 @@ label.addBtn{display:grid;place-items:center;cursor:pointer}
 .etab .ei svg{width:28px;height:28px}
 .etab .lb{display:block;font-size:14px;font-weight:700}
 .etab .big{font-size:36px;font-weight:800;line-height:1.1;color:var(--ec);letter-spacing:-.5px}
-.etab .day{font-size:16px;font-weight:700;color:var(--ec);margin-left:4px}
+.etab .day{font-size:16px;font-weight:700;color:var(--ink);margin-left:4px}
 .etab .sub{display:block;font-size:14px;font-weight:600;margin-top:2px;color:var(--ink)}
 .etab.sm{padding:10px 12px;gap:10px;margin:6px 0 0;grid-column:1/-1}.etab.sm .ei{width:36px;height:36px}.etab.sm .ei svg{width:20px;height:20px}.etab.sm .big{font-size:24px}.etab.sm .day{font-size:14px}.etab.sm .lb,.etab.sm .sub{font-size:13px}
 .svc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
@@ -1051,6 +1051,12 @@ function confirmBook(u){
 
 // ====== Theo dõi đơn ======
 let timer=null,cur=null,paintKey='';
+// Máy chủ thật: mời khách bật thông báo đẩy để biết tài xế nhận đơn, đến nơi, giao xong cả khi đã thoát app
+function pushNote(s){const V=VC.srv;if(!V||!V.on||!V.has('c')||!V.canPush()||s<-1||s>=4||V.pushFor('c'))return '';
+  return Notification.permission==='denied'?'<div class="note" id="pcNote" style="margin:0 0 10px">🔕 Thông báo đang bị chặn nên bạn chỉ biết tin khi mở app. Mở cài đặt trình duyệt › Thông báo, cho phép trang NVC.</div>'
+   :'<div class="note" id="pcNote" style="margin:0 0 10px">🔔 <b>Bật thông báo</b> để biết khi tài xế nhận đơn, đã đến nơi, giao xong, kể cả khi bạn thoát app. <button class="btn2" id="pcGo" style="margin-top:8px;width:100%">Bật thông báo</button></div>'}
+document.addEventListener('click',async e=>{if(!e.target.closest('#pcGo'))return;const p=await Notification.requestPermission();
+  if(p!=='granted'){toast('Bạn chưa cho phép thông báo');return}const ok=await VC.srv.pushSub();toast(ok?'Đã bật thông báo đơn hàng':'Chưa bật được, thử lại sau');if(ok)$('pcNote')?.remove()});
 function track(id,from){
   orders=VC.orders();cur=orders.find(o=>o.id===id);if(!cur)return;
   show('vTrack',null,()=>{show(from||'vOrders')});clearInterval(timer);paintKey='';paint();timer=setInterval(paint,500);
@@ -1094,7 +1100,7 @@ function paint(){
   if(key===paintKey)return;paintKey=key;
   {const rm=$('rmap'),real=VC.geoOk(o)&&s!==-2;rm.classList.toggle('hide',!real);document.querySelector('#vTrack .track').classList.toggle('hide',real);
    if(real)rm.innerHTML=VC.orderMap(o)+(s>=1&&s<4?`<p class="mute" style="font-size:12px;margin:4px 0 0">Vị trí tài xế là ước tính, cập nhật mỗi phút.</p>`:'')}
-  {const h=etaHtml(VC.etaBig(o))+waitNote(o,s)+safeBox(o,s)+claimNote(o),eb=$('etaBox');if(eb._h!==h||eb._id!==o.id){eb.innerHTML=h;eb._h=h;eb._id=o.id;safeBind(o)}}
+  {const h=pushNote(s)+etaHtml(VC.etaBig(o))+waitNote(o,s)+safeBox(o,s)+claimNote(o),eb=$('etaBox');if(eb._h!==h||eb._id!==o.id){eb.innerHTML=h;eb._h=h;eb._id=o.id;safeBind(o)}}
   $('steps').innerHTML=s===-2?`<li class="cx">Đã huỷ${o.cancel.by?' bởi '+esc(o.cancel.by):''}: ${esc(o.cancel.why||'')}${o.pkKeep?`<div class="mute" style="font-weight:400">NVC giữ ${fmt(o.pkKeep)} phí chọn tài xế để bù cho tài xế ${esc(o.wantN||'')} đã ${o.at?'xác nhận lịch':'nhận đơn'}, phần còn lại đã hoàn.</div>`:''}</li>`:
     SS.map((x,i)=>`<li class="${i<s||s===STEPS.length-1?'done':i===s?'now':''}">${stepName(o,i)}${o.ts&&o.ts[i]&&i<=s?` <span class="mute">· ${when(o.ts[i]).slice(0,5)}</span>`:''}</li>`).join('');
   const d=$('drv');
@@ -1896,7 +1902,7 @@ function notify(u,ti,b,kind){
   updUser(u.ph,x=>{x.inbox=[{t:Date.now(),ti,b,rd:false},...(x.inbox||[])].slice(0,50)});
   const S=settings();if(kind==='order'&&!S.notiOrder)return;if(kind==='promo'&&!S.notiPromo)return;
   if(!VC.quietNow())beep();if(document.visibilityState==='visible')banner(ti,b);ringBell();
-  const oid=(String(ti).match(/\b(VC\d{4,})\b/)||[])[1];VC.sysNotify(ti,b,oid?'index.html?o='+oid:'index.html')
+  const oid=(String(ti).match(/\b(VC\d{4,})\b/)||[])[1];VC.sysNotify(ti,b,oid?'index.html?o='+oid:'index.html',false,null,oid&&kind==='order'?'c'+oid:'') // cùng nhãn với thông báo đẩy của máy chủ: không hiện trùng
 }
 function watch(){
   const u=me();badges();if(!u)return;VC.refSweep();VC.memSweep();VC.retainSweep();VC.bizRemind();VC.recurSweep();VC.claimSweep();if(!u.seen||Date.now()-u.seen>864e5)updUser(u.ph,x=>{x.seen=Date.now()});orders=VC.orders();if(cur)cur=orders.find(x=>x.id===cur.id)||cur;const sn=load(K.seen,{});let ch=false;

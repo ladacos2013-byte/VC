@@ -37,24 +37,28 @@ const msg=r=>r.err==='wait'&&r.wait?`Chờ ${r.wait} giây rồi gửi lại mã
 async function otp(ph,role){const r=await call('otp',{ph,role});return r.ok?{ok:true,demo:r.demo||''}:{err:r.err||'server',msg:msg(r)}}
 // Đăng nhập: lưu thẻ, nhận ngay hồ sơ của mình, lấy lại dữ liệu mình được thấy
 async function login(b){const r=await call('login',b);if(!r.tok)return {err:r.err||'server',msg:msg(r)};
-  set({toks:{...toks(),[r.role]:r.tok}});VC.sync.take(r.own);VC.sync.restart();VC.sync.now();if(r.role==='d')pushSub();return {ok:true,id:r.id,ar:r.ar}}
+  set({toks:{...toks(),[r.role]:r.tok}});VC.sync.take(r.own);VC.sync.restart();VC.sync.now();pushSub();return {ok:true,id:r.id,ar:r.ar}}
 // Thông báo đẩy cho tài xế: máy chủ báo đơn mới tới điện thoại cả khi app chạy nền hoặc màn hình tắt (cần cho phép thông báo)
 const u8=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
 const canPush=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
-async function pushSub(){try{const tok=toks().d,pk=cfg().pk;if(!on()||!tok||!pk||!canPush()||Notification.permission!=='granted')return false;
-  const reg=await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();
+// Mỗi vai trò đang đăng nhập trên máy (tài xế, khách, quản trị) đăng ký nhận thông báo của mình; trang chưa có service worker thì đăng ký luôn
+const pushR=()=>({...(cfg().push&&!cfg().pushR?{d:cfg().push}:{}),...(cfg().pushR||{})});
+async function pushSub(){try{const T=toks(),pk=cfg().pk,R=['d','c','a'].filter(r=>T[r]);if(!on()||!pk||!R.length||!canPush()||Notification.permission!=='granted')return false;
+  const W=navigator.serviceWorker;if(!(await W.getRegistration()))await W.register('sw.js');const reg=await W.ready;let s=await reg.pushManager.getSubscription();
   if(s&&cfg().pk0&&cfg().pk0!==pk){await s.unsubscribe();s=null} // máy chủ đổi khoá: đăng ký lại
   s=s||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(pk)});
-  const r=await call('push',{toks:{d:tok},sub:s.toJSON()});if(r.ok)set({push:s.endpoint,pk0:pk});return !!r.ok}catch(e){return false}}
+  const P={};let ok=false;for(const r of R){const x=await call('push',{toks:{[r]:T[r]},role:r,sub:s.toJSON()});if(x.ok){P[r]=s.endpoint;ok=true}}
+  set({push:null,pushR:P,pk0:pk});return ok}catch(e){return false}}
 const verify=(ph,code,role)=>login({ph,code,role});
 // Gửi hồ sơ đăng ký làm tài xế (kèm mã OTP vai trò 'r'): máy chủ lưu hồ sơ chờ quản trị duyệt
 async function apply(b){const r=await call('apply',b);return r.ok?{ok:true,id:r.id}:{err:r.err||'server',msg:msg(r)}}
 const admin=(u,pw)=>login({role:'a',u,pw});
 // Đăng xuất một vai trò: gửi nốt thay đổi, huỷ thẻ trên máy chủ, xoá dữ liệu trên máy này (các vai trò khác lấy lại sau)
 async function logout(role){const tok=toks()[role];if(!tok)return;try{await VC.sync.now()}catch(e){}
-  if(role==='d'&&cfg().push){call('push',{toks:{d:tok},off:cfg().push},5000);set({push:null})}
+  {const P=pushR();if(P[role]){call('push',{toks:{[role]:tok},role,off:P[role]},5000);delete P[role];set({push:null,pushR:P})}}
   const T={...toks()};delete T[role];set({toks:T});call('logout',{tok},5000);wipe();VC.sync.restart();VC.sync.now()}
 VC.srv={get on(){return on()},api:API,otp,verify,apply,admin,logout,detect,pushSub,has:r=>!!toks()[r],get showOtp(){return cfg().otp!=='log'},
-  get pushOn(){return !!cfg().push&&canPush()&&Notification.permission==='granted'}};
+  get pushOn(){return pushFor('d')},pushFor,canPush};
+function pushFor(r){return !!pushR()[r]&&canPush()&&Notification.permission==='granted'}
 detect();
 })();

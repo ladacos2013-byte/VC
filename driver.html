@@ -40,7 +40,7 @@ input:focus{border-color:var(--blue);outline:none}
 .btn2{background:var(--brand2);color:var(--ink);border:0;border-radius:12px;min-height:44px;padding:0 14px;font-weight:600;text-decoration:none;display:inline-grid;place-items:center}
 .btnx{background:none;border:1.5px solid var(--bad);color:var(--bad);border-radius:12px;min-height:44px;padding:0 14px;font-weight:600}
 .regv select{width:100%;font-size:16px;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);min-height:48px}.regv input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--blue)}
-.rpics{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rpic{display:grid;justify-items:center;gap:2px;margin:0;padding:10px 6px;border:1.5px dashed var(--line);border-radius:12px;text-align:center;cursor:pointer;font-weight:400}.rpic.on{border-style:solid;border-color:var(--ok)}.rpic img{width:100%;height:84px;object-fit:cover;border-radius:8px}.rpi{font-size:30px;line-height:84px}.rpic b{font-size:14px}.rpic small{font-size:12px;color:var(--mute)}
+.rpics{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rpic[for=rp_av]{grid-column:1/-1}.rpic[for=rp_av] img{width:120px;height:150px}.rpic{display:grid;justify-items:center;gap:2px;margin:0;padding:10px 6px;border:1.5px dashed var(--line);border-radius:12px;text-align:center;cursor:pointer;font-weight:400}.rpic.on{border-style:solid;border-color:var(--ok)}.rpic img{width:100%;height:84px;object-fit:cover;border-radius:8px}.rpi{font-size:30px;line-height:84px}.rpic b{font-size:14px}.rpic small{font-size:12px;color:var(--mute)}
 .regbox{margin-top:16px;padding:14px;border-radius:14px;background:var(--bg);border:1px solid var(--line);display:grid;gap:6px;text-align:center}
 .link{background:none;border:0;color:var(--blue);font-weight:600;padding:0 4px;min-height:32px;font-size:inherit;text-decoration:underline}
 .row{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.row>span:last-child{text-align:right}
@@ -143,7 +143,7 @@ details.how summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;
 .etab .ei{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--ec);color:#fff;font-size:24px}
 .etab .lb{display:block;font-size:14px;font-weight:700}
 .etab .big{font-size:34px;font-weight:800;line-height:1.1;color:var(--ec);letter-spacing:-.5px}
-.etab .day{font-size:16px;font-weight:700;color:var(--ec);margin-left:4px}
+.etab .day{font-size:16px;font-weight:700;color:var(--ink);margin-left:4px}
 .etab .sub{display:block;font-size:14px;font-weight:600;margin-top:2px}
 .etab.sm{padding:8px 12px;gap:10px}.etab.sm .ei{width:36px;height:36px;font-size:18px}.etab.sm .big{font-size:24px}.etab.sm .lb,.etab.sm .sub{font-size:13px}
 .etag{display:inline-block;font-size:12px;font-weight:800;padding:2px 9px;border-radius:99px;margin-left:4px}
@@ -218,6 +218,7 @@ details.how summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;
 <script src="vc-acc.js"></script>
 <script src="vc-pwa.js"></script>
 <script src="vc-reg.js"></script>
+<script src="vc-ring.js"></script>
 <script>
 {
 const {$,esc,fmt,load,save,K,FEE,stage,when,day,label,showPh,normPh,validPh,updOrder,drivers,saveDrivers,drvStats,earn,shrink,toast,otp6,applyTheme,settings,money,isCash,ledger,addSettle,qrPay,doneAt}=VC;
@@ -780,7 +781,7 @@ function trip(o){
 }
 // Cài đặt thông báo trên máy này: loại tin, giờ yên lặng, quyền hiện thông báo; ngôn ngữ
 function notiCard(){const S=settings(),np=('Notification' in window)?Notification.permission:'unsupported',sw=(k,t,sub)=>`<label class="row" style="align-items:center;gap:10px;cursor:pointer"><span>${t}${sub?`<br><small class="mute">${sub}</small>`:''}</span><input type="checkbox" data-dset="${k}"${S[k]!==false?' checked':''} style="width:22px;height:22px"></label>`;
-  return `<div class="card" id="dNoti"><h2 style="margin:0 0 6px">🔔 Thông báo</h2>${sw('dNotiNew','Đơn mới','Khi có đơn hợp loại xe của bạn')}${sw('dNotiMsg','Tin nhắn của khách')}${sw('sound','Âm thanh và rung')}
+  return `<div class="card" id="dNoti"><h2 style="margin:0 0 6px">🔔 Thông báo</h2>${sw('dNotiNew','Đơn mới','Khi có đơn hợp loại xe của bạn')}${sw('dNotiMsg','Tin nhắn của khách')}${sw('sound','Âm thanh và rung')}${sw('ring','Chuông báo đơn mới','Kêu to, lặp lại tới khi bạn bấm Nhận hoặc Bỏ qua (tối đa 30 giây)')}<button class="btn2" id="dRing" style="width:100%;margin:6px 0">🔔 Nghe thử chuông</button>
    <div class="row" style="align-items:center"><span>Thông báo trên máy<br><small class="mute">${{granted:'Đã cho phép',denied:'Đã chặn, mở lại trong cài đặt trình duyệt',default:'Chưa cho phép',unsupported:'Trình duyệt này không hỗ trợ'}[np]}</small></span>${np==='default'?'<button class="btn2" id="dPerm">Cho phép</button>':''}</div>
    <label for="dQuiet">Giờ yên lặng</label><select id="dQuiet" data-dset="quiet" style="width:100%">${[['','Tắt'],['22-6','22:00 – 6:00'],['23-6','23:00 – 6:00'],['0-6','0:00 – 6:00']].map(([v,t])=>`<option value="${v}"${(S.quiet||'')===v?' selected':''}>${t}</option>`).join('')}</select>
    <p class="mute" style="font-size:13px;margin:4px 0 0">Trong giờ yên lặng app không kêu, không rung, không hiện thông báo trên máy. Tin vẫn vào chuông 🔔.</p>
@@ -980,9 +981,9 @@ function bellBadge(){const d=meD();if(!d)return;const n=load(ibK(d.id),[]).filte
 function dnotify(d,ti,b,go,kind,oid){
   save(ibK(d.id),[{t:Date.now(),ti,b,go,rd:false},...load(ibK(d.id),[])].slice(0,50));
   const S=settings();if((kind==='new'&&S.dNotiNew===false)||(kind==='msg'&&S.dNotiMsg===false)){bellBadge();return}
-  if(!VC.quietNow()){beep();if(S.sound!==false)try{navigator.vibrate?.([120,60,120])}catch(e){}}
-  if(document.visibilityState==='visible')banner(ti,b,go,oid);ringBell();bellBadge();
   const A=oid&&ordAct(oid);
+  if(!VC.quietNow()){if(kind==='new'&&A&&!A.busy&&S.ring!==false&&S.sound!==false)VC.ring.start(()=>!!ordAct(oid));else{beep();if(S.sound!==false)try{navigator.vibrate?.([120,60,120])}catch(e){}}}
+  if(document.visibilityState==='visible')banner(ti,b,go,oid);ringBell();bellBadge();
   if(!(kind==='new'&&VC.srv&&VC.srv.pushOn)) // máy chủ đã đẩy thông báo đơn mới tới điện thoại: không báo trùng
   VC.sysNotify(ti,b,'driver.html'+(go?'?go='+encodeURIComponent(go):'')+(A&&!A.busy?'&oid='+encodeURIComponent(oid):''),false,A&&!A.busy?[{action:A.no,title:A.noT},{action:'take',title:A.yesT}]:null);
 }

@@ -1,9 +1,9 @@
 // App tài xế (driver.html): màn đăng ký làm tài xế. driver.html gọi VC.drvReg({...}) và nhận lại hàm reg() mở màn đăng ký.
 VC.drvReg=({$,esc,VN,login,drivers,saveDrivers,otp6,showPh,normPh,validPh,shrink,toast})=>{
 // Ảnh giấy tờ chụp lúc đăng ký: NVC xem trước trên trang quản lý (chỉ quản trị và chính tài xế thấy)
-const PICS=[['cf','CCCD mặt trước'],['cb','CCCD mặt sau'],['bl','Bằng lái xe'],['dk','Đăng ký xe (cà vẹt)']];
+const PICS=[['av','Ảnh chân dung'],['cf','CCCD mặt trước'],['cb','CCCD mặt sau'],['bl','Bằng lái xe'],['dk','Đăng ký xe (cà vẹt)']];
 let pics={};
-const picBox=([k,n])=>`<label class="rpic${pics[k]?' on':''}" for="rp_${k}">${pics[k]?`<img src="${esc(pics[k])}" alt="${esc(n)}">`:'<span class="rpi" aria-hidden="true">📷</span>'}<b>${esc(n)}</b><small>${pics[k]?'Bấm để chụp lại':'Bấm để chụp'}</small><input type="file" accept="image/*" id="rp_${k}" data-rp="${k}" class="hide"></label>`;
+const picBox=([k,n])=>`<label class="rpic${pics[k]?' on':''}" for="rp_${k}">${pics[k]?`<img src="${esc(pics[k])}" alt="${esc(n)}">`:'<span class="rpi" aria-hidden="true">📷</span>'}<b>${esc(n)}</b><small>${pics[k]?'Bấm để chụp lại':'Bấm để chụp'}</small><input type="file" accept="image/*"${k==='av'?' capture="user"':''} id="rp_${k}" data-rp="${k}" class="hide"></label>`;
 // ---- Đăng ký làm tài xế: điền hồ sơ, xác nhận số bằng mã OTP, chờ NVC duyệt (gọi hẹn xem giấy tờ) rồi mới đăng nhập được
 function reg(){
   if(location.search)history.replaceState(null,'','driver.html');
@@ -16,7 +16,7 @@ function reg(){
    <label for="rpl">Biển số xe</label><input id="rpl" maxlength="20" placeholder="59-X1 123.45" autocapitalize="characters">
    <label for="ryr">Lái xe từ năm <span class="mute">(không bắt buộc)</span></label><input id="ryr" type="number" inputmode="numeric" min="1970" max="${Y}" placeholder="2015">
    <label for="rar">Khu vực muốn chạy <span class="mute">(không bắt buộc)</span></label><input id="rar" maxlength="80" placeholder="Quận 1, Bình Thạnh…">
-   <label style="margin-top:14px">Ảnh giấy tờ</label><p class="mute" style="margin:0 0 8px;font-size:14px">Chụp rõ, đủ 4 góc, không loá. NVC xem trước để duyệt nhanh, chỉ NVC thấy ảnh này.</p>
+   <label style="margin-top:14px">Ảnh giấy tờ</label><p class="mute" style="margin:0 0 8px;font-size:14px"><b>Ảnh chân dung</b> chụp như ảnh thẻ: nhìn thẳng, rõ mặt, không đeo kính râm, khẩu trang, mũ; đứng trước nền sáng. Giấy tờ chụp rõ, đủ 4 góc, không loá. Chỉ NVC thấy các ảnh này.</p>
    <div class="rpics" id="rpics">${PICS.map(picBox).join('')}</div>
    <label class="chk" style="display:flex;gap:8px;align-items:flex-start;margin-top:12px"><input type="checkbox" id="rok" style="margin-top:2px"><span>Tôi cam kết thông tin đúng sự thật và đồng ý cho NVC kiểm tra giấy tờ, lý lịch lái xe.</span></label>
    <div class="err" id="er"></div>
@@ -70,5 +70,12 @@ return reg};
 VC.regCard=(R,{esc,showPh,when,VN})=>R.length?`<div class="card" id="regCard"><h2>🆕 Hồ sơ đăng ký tài xế (${R.length})</h2><p class="hint">Bấm ảnh để phóng to. Kiểm tra tên, hạng bằng lái, biển số khớp hồ sơ; ảnh chưa rõ thì hẹn xem bản gốc. Duyệt xong tài xế đăng nhập được.</p>
   ${R.sort((a,b)=>((b.reg||{}).t||0)-((a.reg||{}).t||0)).map(d=>`<div class="tk"><b>${esc(d.n)}</b> · <a href="tel:${esc(d.ph)}">${esc(showPh(d.ph))}</a> · ${esc(VN[d.veh]||d.veh)} · ${esc(d.plate)}
    <div class="small">${d.reg&&d.reg.t?'Đăng ký '+esc(when(d.reg.t)):''}${d.yr?` · lái xe từ ${d.yr}`:''}${d.reg&&d.reg.area?' · khu vực: '+esc(d.reg.area):''}</div>
-   ${(P=>P.some(([k])=>(d.regPic||{})[k])?`<div class="rgpics">${P.map(([k,n])=>(d.regPic||{})[k]?`<figure><img class="rgpic" src="${esc(d.regPic[k])}" alt="${n} của ${esc(d.n)}"><figcaption class="small">${n}</figcaption></figure>`:`<figure><div class="small rgno">Thiếu ảnh</div>${n}</figure>`).join('')}</div>`:'<div class="small">Không kèm ảnh, hẹn xem bản gốc.</div>')([['cf','CCCD mặt trước'],['cb','CCCD mặt sau'],['bl','Bằng lái'],['dk','Cà vẹt xe']])}
+   ${(P=>P.some(([k])=>(d.regPic||{})[k])?`<div class="rgpics">${P.map(([k,n])=>(d.regPic||{})[k]?`<figure><img class="rgpic" src="${esc(d.regPic[k])}" alt="${n} của ${esc(d.n)}"><figcaption class="small">${n}</figcaption></figure>`:`<figure><div class="small rgno">Thiếu ảnh</div>${n}</figure>`).join('')}</div>`:'<div class="small">Không kèm ảnh, hẹn xem bản gốc.</div>')([['av','Chân dung'],['cf','CCCD mặt trước'],['cb','CCCD mặt sau'],['bl','Bằng lái'],['dk','Cà vẹt xe']])}
    <div class="chips" style="margin-top:8px"><button class="btn b1 sm" data-rgok="${esc(d.id)}">Duyệt, cho nhận đơn</button><button class="btn b3 sm" data-rgno="${esc(d.id)}">Từ chối, xoá hồ sơ</button></div></div>`).join('')}</div>`:'';
+// Trang quản lý: thấy hồ sơ tài xế mới (đồng bộ từ máy chủ hoặc cùng trình duyệt) thì báo ngay
+VC.regWatch=fn=>{let seen=null;setInterval(()=>{const L=VC.drivers().filter(d=>d.pend).map(d=>d.id);if(seen){const nw=L.filter(x=>!seen.includes(x));if(nw.length)fn(nw)}seen=L},4000)};
+// Máy chủ thật: quản trị bật thông báo đẩy trên máy này để biết có tài xế đăng ký cả khi đã đóng trang
+VC.admPush=()=>{const V=VC.srv;if(!V||!V.on||!V.has('a')||!V.canPush()||V.pushFor('a'))return '';const no=Notification.permission==='denied';
+  return `<div class="card" id="apNote"><b>🔔 Thông báo cho quản trị</b><p class="hint">${no?'Trình duyệt đang chặn thông báo. Mở cài đặt trang web, cho phép Thông báo.':'Bật để máy này báo ngay khi có tài xế mới đăng ký, kể cả khi đã đóng trang.'}</p>${no?'':'<button class="btn b1 sm" id="apGo">Bật thông báo</button>'}</div>`};
+document.addEventListener('click',async e=>{if(!e.target.closest('#apGo'))return;const p=await Notification.requestPermission();if(p!=='granted')return;
+  const ok=await VC.srv.pushSub();if(ok){const n=document.getElementById('apNote');if(n)n.remove()}VC.toast(ok?'Đã bật thông báo quản trị':'Chưa bật được, thử lại sau')});

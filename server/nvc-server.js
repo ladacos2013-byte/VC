@@ -113,7 +113,7 @@ function makeServer(o={}){
       const to=x.to||(Array.isArray(x.drops)?x.drops[x.drops.length-1]:'')||'';
       pushTo(d.id,{title:me?`⭐ Khách chọn bạn cho ${ride?'chuyến':'đơn'} xa`:x.tow?'Có chuyến cứu hộ mới':ride?'Có chuyến chở khách mới':'Có đơn mới',
         body:(busy?'Bạn đang chở khách: chỉ để biết. ':'')+`${x.from||''} → ${to}${x.km?` · ${String(x.km).replace('.',',')} km`:''}`,
-        url:'driver.html?go=new&oid='+encodeURIComponent(x.id),tag:'o'+x.id,
+        url:'driver.html?go=new&oid='+encodeURIComponent(x.id),tag:'o'+x.id,icon:'icon-d-192.png',vib:busy?null:[600,250,600,250,600,250,600,250,1000],
         acts:busy?null:[{action:me?'nowant':'skip',title:me?'Không nhận được':'Bỏ qua'},{action:'take',title:ride?'Nhận chuyến':'Nhận đơn'}]})}}}
   // Quét đơn hết giờ giữ cho tài xế được chọn mà chưa ai nhận: mở cho tài xế khác (chạy mỗi 30 giây khi máy chủ bật)
   function holdSweep(){const t=now(),L=[];
@@ -122,13 +122,29 @@ function makeServer(o={}){
       L.push(x)}
     if(L.length)try{pushNew(L,true)}catch(e){say('[PUSH] '+(e&&e.message||e))}
     return L.length}
-  function pushSub(b){const {v}=viewer(b&&b.toks);if(!v.d)return [401,{err:'login'}];
-    if(b.off){const r=S.pAll.all().find(x=>x.ep===String(b.off));if(r&&r.did===v.d)S.pDel.run(r.ep);return [200,{ok:true}]}
+  // Đăng ký nhận thông báo đẩy: tài xế (did = mã tài xế), khách ('c:'+SĐT), quản trị ('a:'+tên). Một máy có thể nhận cho nhiều vai trò.
+  function pushSub(b){const {v}=viewer(b&&b.toks),role=b&&b.role||'d',who=role==='d'?v.d:role==='c'?(v.c&&'c:'+v.c):role==='a'?(v.a&&'a:'+v.a.u):null;
+    if(!who)return [401,{err:'login'}];
+    if(b.off){const off=String(b.off);for(const r of S.pAll.all())if(r.did===who&&(r.ep===off||r.ep===who+' '+off))S.pDel.run(r.ep);return [200,{ok:true}]}
     if(!PUSH.okSub(b.sub))return [400,{err:'sub'}];
-    const ep=String(b.sub.endpoint),old=S.pAll.all().find(x=>x.ep===ep);
-    S.pPut.run(ep,v.d,J({endpoint:ep,keys:{p256dh:b.sub.keys.p256dh,auth:b.sub.keys.auth}}),now());
-    if(!old)for(const r of S.pOf.all(v.d).slice(5))S.pDel.run(r.ep); // mỗi tài xế giữ 5 máy gần nhất
+    const ep=String(b.sub.endpoint),key=who+' '+ep,old=S.pAll.all().find(x=>x.ep===key);
+    {const leg=S.pAll.all().find(x=>x.ep===ep);if(leg&&leg.did===who)S.pDel.run(ep)} // bản cũ lưu theo địa chỉ máy
+    S.pPut.run(key,who,J({endpoint:ep,keys:{p256dh:b.sub.keys.p256dh,auth:b.sub.keys.auth}}),now());
+    if(!old)for(const r of S.pOf.all(who).slice(5))S.pDel.run(r.ep); // mỗi người giữ 5 máy gần nhất
     return [200,{ok:true}]}
+  // Báo quản trị (mọi tài khoản quản trị đã bật thông báo)
+  function pushAdm(data){if(o.push===false)return;for(const w of new Set(S.pAll.all().map(r=>r.did).filter(x=>String(x).startsWith('a:'))))pushTo(w,{icon:'icon-192.png',...data})}
+  // Báo khách khi đơn đổi trạng thái do người khác (tài xế, quản trị) làm
+  function custMsg(a,b){const R=b.kind==='ride',T=b.tow,W=R?'chuyến':'đơn',nm=(b.drv&&b.drv[0])||'Tài xế',code=(b.otp||[])[0],s0=a.s||0,s1=b.s||0;
+    if(b.cancel&&!a.cancel)return [`${R?'Chuyến':'Đơn'} ${b.id} đã huỷ`,'Mở app NVC để xem chi tiết.'];
+    if(b.dId&&!a.dId)return [`${nm} đã nhận ${W} ${b.id}`,R?`${b.drv&&b.drv[1]?'Xe '+b.drv[1]+'. ':''}Tài xế đang đến đón bạn.${code?' Mã lên xe: '+code:''}`:'Tài xế đang đến lấy hàng.'];
+    if(!b.dId&&a.dId)return [`Tài xế đã trả ${W} ${b.id}`,'NVC đang tìm tài xế khác cho bạn.'];
+    if(b.arr&&!a.arr)return [R||T?`${nm} đã đến điểm đón`:`${nm} đã đến điểm lấy hàng`,R&&code?`Mã lên xe của bạn: ${code}`:'Ra gặp tài xế giúp NVC nhé.'];
+    if(s1!==s0){if(s1===4)return [R?'Chuyến đi đã kết thúc':T?'Đã giao xe tới gara':`Đơn ${b.id} đã giao thành công`,'Cảm ơn bạn. Chấm điểm tài xế trong app.'];
+      if(!R&&!T&&s1===2)return [`Tài xế đã lấy hàng ${b.id}`,'Đơn đang trên đường giao.'];
+      if(!R&&!T&&s1===3)return [`Đơn ${b.id} đang được giao`,'Người nhận chuẩn bị nhận hàng.']}
+    return null}
+  function pushCust(L){if(o.push===false)return;for(const [a,b] of L){const m=custMsg(a,b);if(m&&b.uid)pushTo('c:'+b.uid,{title:m[0],body:m[1],url:'index.html?o='+encodeURIComponent(b.id),tag:'c'+b.id,icon:'icon-192.png'})}}
 
   // ---- Giới hạn số lần thử (trong bộ nhớ, khởi động lại máy chủ thì xoá)
   const RL=new Map();
@@ -199,7 +215,7 @@ function makeServer(o={}){
   function sync(b){
     if(!b||!Array.isArray(b.changes))return [400,{error:'bad request'}];
     const {v,bad}=viewer(b.toks),who=v.a?'a:'+v.a.u:v.d?'d:'+v.d:v.c?'c:'+v.c:'khách vãng lai';
-    const ok=[],conflicts=[],rejected=[],mine=new Set(),fresh=[],rel=[];
+    const ok=[],conflicts=[],rejected=[],mine=new Set(),fresh=[],rel=[],cev=[];
     db.exec('BEGIN');
     try{for(const c of b.changes.slice(0,3000)){
       if(!c||!TBL.includes(c.tbl)||c.key==null)continue;const t=c.tbl,k=String(c.key);if(!k||k.length>100)continue;
@@ -212,6 +228,7 @@ function makeServer(o={}){
       if(!nr&&!w){ok.push({tbl:t,key:k,sv:0});continue}
       const g=canWrite(v,t,k,nr,cur);
       if(!g){back();audit(who,'Không cho sửa',t+' '+k);continue}
+      if(t==='orders'&&cur&&g.rec&&g.rec.uid&&v.c!==g.rec.uid)cev.push([cur,g.rec]); // khách không tự báo mình
       if(t==='orders'&&isOpen(g.rec)){const x=g.rec,tn=now();
         if(!isOpen(cur)||(held(x,tn)&&x.want!==cur.want))fresh.push(x); // đơn mới đang chờ nhận (hoặc khách chọn lại tài xế): báo sau khi lưu xong
         else if(held(cur,tn)&&!held(x,tn)&&!S.kvGet.get(relKey(cur)))rel.push(cur.want===x.want?x:{...x,want:cur.want}) } // tài xế được chọn bấm không nhận: mở cho người khác
@@ -220,6 +237,7 @@ function makeServer(o={}){
       db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}
     if(fresh.length)try{pushNew(fresh)}catch(e){say('[PUSH] '+(e&&e.message||e))}
     if(rel.length)try{pushNew(rel,true)}catch(e){say('[PUSH] '+(e&&e.message||e))}
+    if(cev.length)try{pushCust(cev)}catch(e){say('[PUSH] '+(e&&e.message||e))}
     const since=Math.max(0,+b.since||0),LIM=5000,L=S.since.all(since,LIM),changes=[];
     for(const w of L){if(mine.has(w.tbl+'\t'+w.key))continue;const r=vis(v,w.tbl,w.key,recOf(w),w);if(r!==undefined)changes.push({tbl:w.tbl,key:w.key,rec:r,sv:w.sv})}
     const more=L.length===LIM,cursor=more?L[L.length-1].sv:seq;
@@ -258,14 +276,14 @@ function makeServer(o={}){
     const w=row(role==='d'?'drivers':'users',id),own=w&&w.rec!=null?[{tbl:w.tbl,key:w.key,rec:P(w.rec),sv:w.sv}]:[];
     return [200,{tok:sessNew(role,id),role,id,own}]}
   // Đăng ký làm tài xế: xác nhận số bằng mã OTP, lưu hồ sơ chờ quản trị duyệt (chưa đăng nhập, chưa nhận đơn được)
-  const VEHS=['bike','van','t1','t2','c4','c5','c7','c16','c29','tow']; // giống VC.VEHN (trừ xm)
+  const VEHN={bike:'Xe máy',van:'Xe van',t1:'Xe tải 1 tấn',t2:'Xe tải 2 tấn',c4:'Ô tô 4 chỗ',c5:'Ô tô 5 chỗ',c7:'Ô tô 7 chỗ',c16:'Xe 16 chỗ',c29:'Xe 29 chỗ',tow:'Xe cứu hộ'},VEHS=Object.keys(VEHN); // giống VC.VEHN (trừ xm)
   function apply(b,ip){const ph=normPh(b&&b.ph),code=String((b&&b.code)||'').replace(/\D/g,''),str=(x,n)=>String(x==null?'':x).replace(/[<>]/g,'').trim().slice(0,n);
     const n=str(b&&b.n,60),veh=String(b&&b.veh||''),plate=str(b&&b.plate,20),area=str(b&&b.area,80),yr=Math.floor(+(b&&b.yr)||0),Y=new Date(now()).getFullYear();
     if(!validPh(ph))return [400,{err:'ph'}];
     if(n.length<2||!plate||!VEHS.includes(veh)||(yr&&(yr<1970||yr>Y)))return [400,{err:'form'}];
-    // Ảnh giấy tờ: CCCD 2 mặt, bằng lái, cà vẹt; ảnh JPEG/PNG đã thu nhỏ trên máy (mỗi ảnh dưới 1,5 MB)
+    // Ảnh hồ sơ: chân dung kiểu ảnh thẻ, CCCD 2 mặt, bằng lái, cà vẹt; ảnh JPEG/PNG đã thu nhỏ trên máy (mỗi ảnh dưới 1,5 MB)
     const pin=(b&&b.pics)||{},pics={};
-    for(const k of ['cf','cb','bl','dk']){const u=pin[k];if(typeof u!=='string'||u.length>1.5e6||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u))return [400,{err:'pics'}];pics[k]=u}
+    for(const k of ['av','cf','cb','bl','dk']){const u=pin[k];if(typeof u!=='string'||u.length>1.5e6||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u))return [400,{err:'pics'}];pics[k]=u}
     const o=S.otpGet.get(ph,'r');
     if(!o||now()>o.exp)return [400,{err:'exp'}];
     if(o.tries>=5)return [400,{err:'tries'}];
@@ -276,6 +294,7 @@ function makeServer(o={}){
     const id='D'+(Math.max(0,...D.map(d=>+String(d.id).slice(1)||0))+1);
     store('drivers',id,{id,n,ph,plate,veh,on:false,lock:true,pend:true,reg:{t:now(),...(area?{area}:{})},regPic:pics,own:{loai:'canhan'},...(yr?{yr}:{})},'r:'+ph,null);
     audit('r:'+ph,'Đăng ký làm tài xế',`${n} · ${veh} · ${plate} · ${ip}`);say(`[ĐĂNG KÝ] tài xế mới ${n} ${ph} (${id}) chờ duyệt`);
+    try{pushAdm({title:'🆕 Tài xế mới đăng ký',body:`${n} · ${VEHN[veh]||veh} · ${plate}. Xem ảnh giấy tờ và duyệt hồ sơ.`,url:'admin.html?tab=drv',tag:'reg'+id})}catch(e){say('[PUSH] '+(e&&e.message||e))}
     return [200,{ok:true,id}]}
   function logout(b){if(b&&b.tok)S.sDel.run(sha(b.tok));return [200,{ok:true}]}
   function me(b){const {v,bad}=viewer(b&&b.toks);return [200,{c:v.c,d:v.d,a:v.a,bad}]}
