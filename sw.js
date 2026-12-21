@@ -1,5 +1,5 @@
 // Giúp app mở được cả khi mạng yếu: lưu sẵn các file chính của app.
-const CACHE = 'vc-v117';
+const CACHE = 'vc-v118';
 const FILES = ['./', './index.html', './vc-core.js', './en.js', './en-d.js', './vc-print.js','./vc-map.js', './vc-ops.js', './vc-acc.js', './vc-data.js', './vc-srv.js', './vc-pwa.js', './en-c.js', './en-p.js', './driver.html', './track.html', './manifest.webmanifest', './manifest-driver.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));

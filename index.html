@@ -1935,8 +1935,8 @@ function watch(){
   for(const p of promos().filter(p=>p.on!==false&&p.push)){const k='p'+p.code;if(!sn[k]){sn[k]=1;ch=true;notify(u,`Ưu đãi mới: ${p.code}`,p.d||'','promo')}}
   if(ch)save(K.seen,{...load(K.seen,{}),...sn});
 }
-// Khách đang chờ tài xế đến đón: luôn hiện mã lên xe và lời nhắc đừng huỷ ở đầu mọi trang (trang theo dõi chuyến đó đã có sẵn)
-function rideBar(){const el=$('rideBar'),u=me(),x=u&&VC.custRide(u.ph),s=x?stage(x):-9,on=!!x&&x.otp&&s>=-1&&s<2&&!(view==='vTrack'&&cur&&cur.id===x.id);
+// Tài xế đã nhận chuyến, khách đang chờ đón: luôn hiện mã lên xe và lời nhắc đừng huỷ ở đầu mọi trang (trang theo dõi chuyến đó đã có sẵn)
+function rideBar(){const el=$('rideBar'),u=me(),x=u&&VC.custRide(u.ph),s=x?stage(x):-9,on=!!x&&!!x.dId&&x.otp&&s>=-1&&s<2&&!(view==='vTrack'&&cur&&cur.id===x.id);
   el.classList.toggle('hide',!on);if(!on){el.dataset.k='';return}const k=x.id+x.otp[0]+s;if(el.dataset.k===k)return;el.dataset.k=k;
   el.innerHTML=`<div class="rt">🛡️ Vì sự an toàn của bạn đừng hủy chuyến, cảm ơn.<br><span style="font-weight:400">${esc(stepName(x,Math.max(0,s)))} · Xem chuyến ›</span></div><div class="rc"><small>Mã lên xe</small><b>${esc(x.otp[0])}</b></div>`;
   el.onclick=()=>track(x.id)}
