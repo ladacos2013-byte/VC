@@ -1,0 +1,56 @@
+// Mục 24. Chở người: khách 1 chuyến chưa xong, cảnh báo đừng huỷ chuyến, tài xế đang chở khách không nhận cuốc mới,
+// đã đến điểm đón không trả chuyến được.
+// Chạy qua tests/e2e.js (ONLY=24 để chạy riêng mục này).
+module.exports=async({b,nc,page,phone,ok,see,until,shot,T})=>{
+  console.log('24. Một chuyến chở người mỗi lần');
+  const ctx=await nc(phone),c=await page(ctx,'index.html');
+  const A='0909123456',SAFE=/Vì sự an toàn của bạn đừng hủy chuyến, cảm ơn\./;
+  await c.evaluate(A=>{localStorage.vc_settings=JSON.stringify({sim:false});
+    localStorage.vc_users=JSON.stringify({[A]:{ph:A,n:'Nguyễn Văn A',t:Date.now(),ref:'VC123456',saved:[],pays:{wallet:0,links:[],cards:[],def:'Tiền mặt',tx:[]},vouchers:[],inbox:[],chat:[],fav:[]}});
+    localStorage.setItem(VC.K.sess,JSON.stringify(A));
+    const mk=(id,o)=>({id,t:Date.now()-6e5,uid:A,sn:'Nguyễn Văn A',sp:A,rn:'Nguyễn Văn A',rp:A,from:'Chợ Bến Thành, Quận 1',to:'Nhà thờ Đức Bà, Quận 1',drops:['Nhà thờ Đức Bà, Quận 1'],
+      kind:'ride',pax:1,what:'1 người',vid:'xm',veh:'Xe máy',km:2.1,pay:'Tiền mặt',manual:true,s:0,ts:[Date.now()-6e5],chat:[],otp:['4321'],total:25000,sub:25000,lines:[['Cước xe máy',25000]],...o});
+    localStorage.vc_orders=JSON.stringify([mk('VC500001',{}),mk('VC500002',{uid:'0912000000',sp:'0912000000',sn:'Khách B',otp:['1111']})])},A);
+  await c.reload();await c.waitForTimeout(1500);
+  // Đặt chuyến thứ hai: bị chặn
+  await c.locator('[data-svc="ride"]').first().click();await c.waitForTimeout(400);
+  await c.fill('#from','Chợ Bến Thành, Quận 1');await c.fill('#to','Nhà thờ Đức Bà, Quận 1');await c.locator('#to').blur();await c.waitForTimeout(300);
+  await c.click('#go');await c.waitForTimeout(600);
+  const sh=T(await c.locator('#shBody').innerText().catch(()=>''));
+  ok(/Bạn đang có 1 chuyến chưa xong/.test(sh)&&/VC500001/.test(sh),'đã có 1 chuyến chưa xong: không đặt được chuyến chở người thứ hai',sh.slice(0,120));
+  ok(await c.evaluate(A=>VC.orders().filter(o=>o.uid===A&&VC.rideOpen(o)).length,A)===1,'vẫn chỉ có 1 chuyến');
+  await c.click('#orY');await c.waitForTimeout(500);ok(/VC500001/.test(await c.locator('body').innerText()),'bấm Xem chuyến mở đúng chuyến đang có');
+  // Khách đang chờ tài xế: cảnh báo đừng huỷ
+  ok(SAFE.test(await c.locator('#otpBox').innerText()),'đang chờ tài xế: hiện "Vì sự an toàn của bạn đừng hủy chuyến, cảm ơn."');
+  await c.click('[data-act="cancel"]');await c.waitForTimeout(300);
+  ok(SAFE.test(await c.locator('#shBody').innerText())&&await c.locator('#crY').count()===1,'bấm Huỷ: nhắc lại cảnh báo, khách vẫn huỷ được nếu muốn');
+  await c.click('#crN');await c.waitForTimeout(300);
+  ok(await c.evaluate(A=>{const o={id:'X',uid:A,kind:'ride',manual:true,s:0,at:Date.now()+5*3600e3};return !VC.rideOpen({...o,cancel:{t:1}})&&VC.rideOpen(o)},A),'chuyến hẹn giờ cũng tính là chưa xong, chuyến đã huỷ thì không');
+  // Tài xế Minh (D1, xe máy) nhận chuyến
+  const d=await page(ctx,'driver.html');await d.fill('#ph','0901000001');await d.click('#go');await d.waitForTimeout(300);await d.fill('#otp',await d.textContent('#demoOtp'));await d.waitForTimeout(1500);
+  await d.click('[data-t="new"]');await d.waitForTimeout(300);
+  await d.click('[data-take="VC500001"]');await d.waitForTimeout(600);
+  ok(await d.evaluate(()=>VC.orders().find(o=>o.id==='VC500001').dId)==='D1','tài xế nhận chuyến');
+  await d.click('[data-t="new"]');await d.waitForTimeout(400);
+  const nw=T(await d.locator('#main').innerText());
+  ok(/Bạn đang chạy chuyến VC500001/.test(nw)&&/Cuốc mới chỉ hiện để bạn biết/.test(nw),'đang chạy chuyến: cuốc mới chỉ hiện thông báo',nw.slice(0,160));
+  ok(await d.locator('[data-take="VC500002"]').count()===0&&/Đang chở khách/.test(nw),'không có nút nhận cuốc mới');
+  await d.evaluate(()=>{const b=document.createElement('button');b.dataset.take='VC500002';document.body.append(b);b.click();b.remove()});await d.waitForTimeout(400);
+  ok(!(await d.evaluate(()=>VC.orders().find(o=>o.id==='VC500002').dId)),'bấm nhận bằng cách khác cũng bị chặn');
+  // Trả chuyến: được trước khi đến điểm đón, không được sau khi bấm Đã đến điểm đón
+  await d.click('[data-t="run"]');await d.waitForTimeout(400);
+  ok(await d.locator('[data-drop="VC500001"]').count()===1,'chưa đến điểm đón: còn nút Trả chuyến');
+  await d.click('[data-arr="VC500001"]');await d.waitForTimeout(500);
+  ok(await d.locator('[data-drop="VC500001"]').count()===0&&/không trả chuyến được/.test(await d.locator('#main').innerText()),'đã đến điểm đón: hết nút Trả chuyến');
+  await d.evaluate(()=>{const b=document.createElement('button');b.dataset.drop='VC500001';document.body.append(b);b.click();b.remove()});await d.waitForTimeout(400);
+  ok(await d.evaluate(()=>VC.orders().find(o=>o.id==='VC500001').dId)==='D1','bấm trả chuyến bằng cách khác cũng bị chặn');
+  // Khách lên xe (nhập mã), chở xong thì nhận được cuốc mới
+  await d.evaluate(()=>VC.updOrder('VC500001',o=>{o.s=2;o.ts=[...o.ts,Date.now()]}));await d.evaluate(()=>app());await d.waitForTimeout(300);
+  ok(await d.locator('[data-drop="VC500001"]').count()===0&&!!(await d.evaluate(()=>VC.drvBusy('D1'))),'khách đã lên xe: vẫn đang bận, không trả chuyến');
+  await d.evaluate(()=>VC.updOrder('VC500001',o=>{o.s=4;o.ts=[...o.ts,Date.now(),Date.now()]}));await d.waitForTimeout(400);
+  ok(!(await d.evaluate(()=>VC.drvBusy('D1'))),'kết thúc chuyến: hết bận');
+  // Chuyến hẹn còn xa không làm tài xế bận
+  ok(!(await d.evaluate(()=>VC.drvBusy('D1',[{id:'Y',dId:'D1',kind:'ride',manual:true,s:1,at:Date.now()+5*3600e3}]))),'nhận trước chuyến hẹn còn xa: vẫn nhận được cuốc khác');
+  // Khách: chuyến xong thì đặt được chuyến mới
+  ok(await c.evaluate(A=>!VC.custRide(A),A),'chuyến cũ xong: khách đặt được chuyến mới');
+  await ctx.close()};

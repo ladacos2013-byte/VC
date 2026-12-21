@@ -169,7 +169,7 @@ label.addBtn{display:grid;place-items:center;cursor:pointer}
 .order .ob{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
 .btn2{background:var(--brand2);color:var(--ink);border:0;border-radius:12px;min-height:44px;padding:0 14px;font-weight:600}
 .btnsos{background:#c92a2a;color:#fff;border:0;border-radius:12px;min-height:44px;padding:0 14px;font-weight:700}.btnsos:active{transform:scale(.98)}
-.safe{margin-top:12px}.sosOn{background:light-dark(#fff1f0,#3b1414);color:light-dark(#9b1c1c,#ffb4b4);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:14px;font-weight:600}.sosOn a{color:inherit}
+.safe{margin-top:12px}.nocx{background:light-dark(#fff4e5,#3a2a10);color:light-dark(#8a4b00,#ffd08a);border-radius:12px;padding:10px 12px;margin:0 0 10px;font-weight:600;text-align:center}.sosOn{background:light-dark(#fff1f0,#3b1414);color:light-dark(#9b1c1c,#ffb4b4);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:14px;font-weight:600}.sosOn a{color:inherit}
 .btn1{background:var(--brand);color:#fff;border:0;border-radius:12px;min-height:50px;padding:0 16px;font-weight:700;width:100%}
 .btn1:disabled{opacity:.55}
 .btnx{background:none;border:1.5px solid var(--bad);color:var(--bad);border-radius:12px;min-height:46px;padding:0 14px;font-weight:600;width:100%}
@@ -994,6 +994,8 @@ function refreshAll(){rcvRender();stopsRender();chips();senderRender();payOpts()
 
 // ====== Đặt đơn ======
 const DTEXT=['Dạ em nhận được rồi ạ.','Em đang tới, khoảng vài phút nữa ạ.','Vâng, em sẽ gọi trước khi đến ạ.','Dạ em hiểu rồi, anh chị yên tâm.'];
+function oneRide(x){sheet(`<h2 id="shT">Bạn đang có 1 chuyến chưa xong</h2><p class="mute"><b>${esc(x.id)}</b> · <span>${esc(stepName(x,Math.max(0,stage(x))))}</span><br>Mỗi lần chỉ đặt được 1 chuyến. Chuyến này kết thúc hoặc được huỷ thì bạn đặt được chuyến mới.</p>
+   <div class="g3" style="margin-top:12px"><button class="btn2" id="orN">Đóng</button><button class="btn1" id="orY">Xem chuyến</button></div>`,r=>{r.querySelector('#orN').onclick=()=>closeSheet();r.querySelector('#orY').onclick=()=>{closeSheet(true);track(x.id)}})}
 function book(){
   const c=calc();if(!c)return;
   if(tow()&&!$('carP').value.trim()){toast('Nhập biển số xe cần cứu hộ');$('carP').focus();return}
@@ -1010,6 +1012,8 @@ function book(){
 }
 function confirmBook(u){
   if(u.lock){toast('Tài khoản đang bị tạm khoá. Liên hệ hỗ trợ NVC.');return}
+  // Chở người: mỗi khách 1 chuyến chưa xong (kể cả chuyến hẹn giờ). Xong hoặc huỷ chuyến đó mới đặt chuyến mới
+  if(ride()){const x=VC.custRide(u.ph);if(x){oneRide(x);return}}
   orders=VC.orders();const c=calc();if(!c)return;
   if($('pay').value==='Công nợ doanh nghiệp'){const b=me()&&VC.bizOf(me().ph);if(!b||VC.bizLock(b.ph)){toast('Công nợ doanh nghiệp đang quá hạn thanh toán, đặt trả sau tạm dừng. Chọn cách trả khác.',4000);return}}
   if(st.promo&&c.perr){toast(`Mã ${st.promo}: ${c.perr}`);$('promo').focus();return}
@@ -1155,7 +1159,7 @@ function paint(){
     qb.querySelectorAll('[data-copy]').forEach(x=>x.onclick=async()=>{try{await navigator.clipboard.writeText(x.dataset.copy);toast('Đã sao chép '+x.dataset.copy)}catch(e){toast(x.dataset.copy)}})}
   else qb.classList.add('hide');
   const ob=$('otpBox');
-  if(R){if(o.otp&&s>=-1&&s<2){ob.classList.remove('hide');ob.innerHTML=`<h2>Mã lên xe</h2><div class="otpbig">${esc(o.otp[0])}</div><p class="mute" style="margin:0;text-align:center">Đọc mã này cho tài xế khi lên xe. Tài xế chỉ bắt đầu chuyến khi đúng mã, giúp bạn lên đúng xe, đúng người.</p>`}else ob.classList.add('hide')}
+  if(R){if(o.otp&&s>=-1&&s<2){ob.classList.remove('hide');ob.innerHTML=`<div class="nocx" role="note">🛡️ Vì sự an toàn của bạn đừng hủy chuyến, cảm ơn.</div><h2>Mã lên xe</h2><div class="otpbig">${esc(o.otp[0])}</div><p class="mute" style="margin:0;text-align:center">Đọc mã này cho tài xế khi lên xe. Tài xế chỉ bắt đầu chuyến khi đúng mã, giúp bạn lên đúng xe, đúng người.</p>`}else ob.classList.add('hide')}
   else if(o.otp&&!o.ret&&s>=-1&&s<STEPS.length-1){const multi=o.drops.length>1,nd=o.drops.filter((_,i)=>o.okd?.[i]||o.nok?.[i]).length;
     ob.classList.remove('hide');ob.innerHTML=`<h2>${multi?`Mã nhận hàng · ${nd}/${o.drops.length} điểm xong`:'Mã nhận hàng'}</h2><p class="mute" style="margin:0 0 8px">Gửi mã cho người nhận. Tài xế chỉ hoàn tất đơn khi người nhận đọc đúng mã, tránh giao nhầm người.</p>`+
     (multi&&o.seq?'<p class="mute" style="margin:0 0 6px;font-size:13px">🧭 Tài xế đã sắp xếp thứ tự giao cho đường ngắn nhất.</p>':'')+
@@ -1200,6 +1204,7 @@ function chatSheet(id){
 function cancelSheet(o){
   const R=VC.isRide(o)?['Đổi ý, không đi nữa','Đặt sai điểm đón hoặc điểm đến','Chờ tài xế quá lâu','Tài xế yêu cầu huỷ','Lý do khác']:['Đổi ý, không cần gửi nữa','Đặt sai địa chỉ hoặc thông tin','Chờ tài xế quá lâu','Tài xế yêu cầu huỷ','Lý do khác'];
   sheet(`<h2 id="shT">Huỷ ${VC.isRide(o)?'chuyến':'đơn'} ${esc(o.id)}?</h2><p class="mute" style="margin:0 0 6px">Cho NVC biết lý do để phục vụ tốt hơn.</p>
+   ${VC.isRide(o)&&stage(o)<2?'<div class="nocx" role="alert">🛡️ Vì sự an toàn của bạn đừng hủy chuyến, cảm ơn.</div>':''}
    ${R.map((x,i)=>`<label class="radio"><input type="radio" name="cr" value="${esc(x)}"${i===0?' checked':''}>${esc(x)}</label>`).join('')}
    <textarea id="crT" placeholder="Ghi thêm (không bắt buộc)" aria-label="Ghi thêm lý do"></textarea>
    ${(pc=>pc.keep?`<div class="note" style="background:color-mix(in srgb,#f08c00 16%,transparent)">⭐ Tài xế ${esc(o.wantN||'bạn chọn')} đã ${o.at?'xác nhận lịch':'nhận'} ${VC.isRide(o)?'chuyến':'đơn'} này. Huỷ bây giờ NVC hoàn ${VC.pickCfg().huyHoanPhanTram}% phí chọn tài xế (${fmt(pc.back)}), giữ lại ${fmt(pc.keep)} để bù cho tài xế đã giữ lịch cho bạn.</div>`:o.want&&o.pickFee&&!o.pickRef?`<div class="note">Tài xế ${esc(o.wantN||'bạn chọn')} chưa nhận nên phí chọn tài xế được hoàn đủ.</div>`:'')(VC.pickCancel(o))}

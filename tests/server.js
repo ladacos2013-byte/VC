@@ -58,6 +58,20 @@ function rules(){console.log('1. Quy tắc máy chủ');
   const fx=r.ok[0].rec;ok(fx&&fx.ph==='0901000001'&&fx.veh==='bike'&&fx.on===true,'tài xế bật nhận đơn được, không tự đổi số điện thoại, loại xe',fx);
   ok(fx.settle.find(x=>x.id==='s1').st==='Chờ xác nhận'&&fx.settle.find(x=>x.id==='s0'),'tài xế không tự xác nhận khoản trả nợ, không xoá được khoản cũ',fx.settle);
   r=sync({d:t1},[{tbl:'drivers',key:'D2',rec:{id:'D2',n:'X'},base:S.dump().tables.drivers.D2._sv}]);ok(r.rejected.length===1,'tài xế không sửa được hồ sơ tài xế khác');
+  // Chở người: khách 1 chuyến chưa xong, tài xế đang chở khách không nhận thêm
+  const R=(id,o)=>({tbl:'orders',key:id,rec:{id,uid:'0909123456',kind:'ride',manual:true,s:0,total:25000,...o},base:0}),sv=k=>S.dump().tables.orders[k]._sv;
+  ok(sync({c:tc},[R('R1')]).ok.length===1,'khách đặt chuyến chở người');
+  r=sync({c:tc},[R('R2'),{tbl:'orders',key:'VC2',rec:{id:'VC2',uid:'0909123456',s:0,manual:true,total:30000},base:0}]);
+  ok(r.rejected.length===1&&r.rejected[0].key==='R2'&&r.ok.length===1,'chuyến chưa xong thì không đặt được chuyến thứ hai, đơn giao hàng vẫn được',r.rejected.map(x=>x.key));
+  ok(sync({d:t1},[{...R('R1',{s:1,dId:'D1'}),base:sv('R1')}]).ok.length===1,'tài xế Minh nhận chuyến chở người');
+  r=sync({d:t1},[{tbl:'orders',key:'VC2',rec:{id:'VC2',uid:'0909123456',s:1,dId:'D1',manual:true,total:30000},base:sv('VC2')}]);
+  ok(r.rejected.length===1&&!S.dump().tables.orders.VC2.dId,'đang chạy chuyến chở người thì không nhận được cuốc khác');
+  ok(sync({d:t1},[{...R('R1',{s:4,dId:'D1'}),base:sv('R1')}]).ok.length===1,'tài xế kết thúc chuyến');
+  ok(sync({d:t1},[{tbl:'orders',key:'VC2',rec:{id:'VC2',uid:'0909123456',s:1,dId:'D1',manual:true,total:30000},base:sv('VC2')}]).ok.length===1,'kết thúc chuyến rồi thì nhận được cuốc tiếp theo');
+  ok(sync({c:tc},[R('R3',{at:t+5*3600e3})]).ok.length===1,'chuyến cũ xong thì khách đặt được chuyến mới (hẹn giờ)');
+  ok(sync({d:t2},[{...R('R3',{at:t+5*3600e3,s:1,dId:'D2'}),base:sv('R3')}]).ok.length===1,'tài xế Hùng nhận trước chuyến hẹn còn xa');
+  sync({c:tc},[{tbl:'orders',key:'VC3',rec:{id:'VC3',uid:'0909123456',s:0,manual:true,total:30000},base:0}]);
+  ok(sync({d:t2},[{tbl:'orders',key:'VC3',rec:{id:'VC3',uid:'0909123456',s:1,dId:'D2',manual:true,total:30000},base:sv('VC3')}]).ok.length===1,'chuyến hẹn còn xa không làm tài xế bận');
   // Thẻ hết hạn, khoá tài khoản
   ok(sync({c:'sai'},[]).bad[0]==='c','thẻ không đúng thì máy chủ báo để app đăng xuất');
   S.admOff('ketoan');ok(A('login',{role:'a',u:'ketoan',pw:'matkhau456'})[0]===403,'khoá tài khoản quản trị thì không đăng nhập được nữa');
