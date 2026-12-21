@@ -169,7 +169,8 @@ label.addBtn{display:grid;place-items:center;cursor:pointer}
 .order .ob{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
 .btn2{background:var(--brand2);color:var(--ink);border:0;border-radius:12px;min-height:44px;padding:0 14px;font-weight:600}
 .btnsos{background:#c92a2a;color:#fff;border:0;border-radius:12px;min-height:44px;padding:0 14px;font-weight:700}.btnsos:active{transform:scale(.98)}
-.safe{margin-top:12px}.nocx{background:light-dark(#fff4e5,#3a2a10);color:light-dark(#8a4b00,#ffd08a);border-radius:12px;padding:10px 12px;margin:0 0 10px;font-weight:600;text-align:center}.sosOn{background:light-dark(#fff1f0,#3b1414);color:light-dark(#9b1c1c,#ffb4b4);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:14px;font-weight:600}.sosOn a{color:inherit}
+.safe{margin-top:12px}.rbar{position:sticky;top:0;z-index:5;margin:0 0 12px;display:flex;align-items:center;gap:10px;background:light-dark(#fff4e5,#3a2a10);color:light-dark(#8a4b00,#ffd08a);border-radius:14px;padding:10px 12px;box-shadow:0 6px 18px rgb(11 16 36/.12);cursor:pointer}.rbar .rt{flex:1;min-width:0;font-weight:600;font-size:14px;line-height:1.35}.rbar .rc{flex:none;text-align:center;background:light-dark(#fff,#2a1d08);border-radius:10px;padding:4px 10px}.rbar .rc small{display:block;font-size:11px;font-weight:600}.rbar .rc b{font-size:22px;letter-spacing:3px}
+.nocx{background:light-dark(#fff4e5,#3a2a10);color:light-dark(#8a4b00,#ffd08a);border-radius:12px;padding:10px 12px;margin:0 0 10px;font-weight:600;text-align:center}.sosOn{background:light-dark(#fff1f0,#3b1414);color:light-dark(#9b1c1c,#ffb4b4);border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:14px;font-weight:600}.sosOn a{color:inherit}
 .btn1{background:var(--brand);color:#fff;border:0;border-radius:12px;min-height:50px;padding:0 16px;font-weight:700;width:100%}
 .btn1:disabled{opacity:.55}
 .btnx{background:none;border:1.5px solid var(--bad);color:var(--bad);border-radius:12px;min-height:46px;padding:0 14px;font-weight:600;width:100%}
@@ -330,6 +331,7 @@ details p{margin:0 0 8px;color:var(--mute)}
 </header>
 
 <main>
+<div id="rideBar" class="rbar hide" role="note"></div>
 <!-- ĐẶT ĐƠN -->
 <section id="vBook">
   <div class="svc" id="svc" role="tablist" aria-label="Chọn dịch vụ">
@@ -886,6 +888,7 @@ function show(v,title,bk,keep){
   $('hTitle').textContent=title||(v==='vBook'&&ride()?'Bạn muốn đi đâu?':TITLES[v]);
   backFn=bk||null;$('hBack').classList.toggle('hide',!bk);
   if(v==='vOrders') list();
+  rideBar();
   if(v==='vMe') meRender();
   if(!keep)scrollTo(0,0);
 }
@@ -1932,7 +1935,12 @@ function watch(){
   for(const p of promos().filter(p=>p.on!==false&&p.push)){const k='p'+p.code;if(!sn[k]){sn[k]=1;ch=true;notify(u,`Ưu đãi mới: ${p.code}`,p.d||'','promo')}}
   if(ch)save(K.seen,{...load(K.seen,{}),...sn});
 }
-function badges(){
+// Khách đang chờ tài xế đến đón: luôn hiện mã lên xe và lời nhắc đừng huỷ ở đầu mọi trang (trang theo dõi chuyến đó đã có sẵn)
+function rideBar(){const el=$('rideBar'),u=me(),x=u&&VC.custRide(u.ph),s=x?stage(x):-9,on=!!x&&x.otp&&s>=-1&&s<2&&!(view==='vTrack'&&cur&&cur.id===x.id);
+  el.classList.toggle('hide',!on);if(!on){el.dataset.k='';return}const k=x.id+x.otp[0]+s;if(el.dataset.k===k)return;el.dataset.k=k;
+  el.innerHTML=`<div class="rt">🛡️ Vì sự an toàn của bạn đừng hủy chuyến, cảm ơn.<br><span style="font-weight:400">${esc(stepName(x,Math.max(0,s)))} · Xem chuyến ›</span></div><div class="rc"><small>Mã lên xe</small><b>${esc(x.otp[0])}</b></div>`;
+  el.onclick=()=>track(x.id)}
+function badges(){rideBar();
   const u=me(),n=unread(u);$('bellN').classList.toggle('hide',!n);$('bellN').textContent=n>9?'9+':n;
   const r=u?orders.filter(o=>o.uid===u.ph&&(s=>s>=-1&&s<4)(stage(o))).length:0;$('runN').classList.toggle('hide',!r);$('runN').textContent=r;
 }

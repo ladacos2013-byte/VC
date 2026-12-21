@@ -12,6 +12,13 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,T})=>{
       kind:'ride',pax:1,what:'1 người',vid:'xm',veh:'Xe máy',km:2.1,pay:'Tiền mặt',manual:true,s:0,ts:[Date.now()-6e5],chat:[],otp:['4321'],total:25000,sub:25000,lines:[['Cước xe máy',25000]],...o});
     localStorage.vc_orders=JSON.stringify([mk('VC500001',{}),mk('VC500002',{uid:'0912000000',sp:'0912000000',sn:'Khách B',otp:['1111']})])},A);
   await c.reload();await c.waitForTimeout(1500);
+  // Đang chờ tài xế: mọi trang luôn hiện mã lên xe kèm lời nhắc đừng huỷ
+  const rb=async()=>(await c.locator('#rideBar').isVisible())?T(await c.locator('#rideBar').innerText()):'';
+  let t=await rb();ok(SAFE.test(t)&&/Mã lên xe/.test(t)&&/4321/.test(t),'trang đặt xe: luôn hiện mã lên xe 4321 và "Vì sự an toàn của bạn đừng hủy chuyến, cảm ơn."',t);
+  await c.click('nav [data-v="vOrders"]');await c.waitForTimeout(300);ok(/4321/.test(await rb()),'trang Đơn hàng: vẫn hiện');
+  await c.click('nav [data-v="vMe"]');await c.waitForTimeout(300);ok(/4321/.test(await rb()),'trang Tài khoản: vẫn hiện');
+  await c.click('#rideBar');await c.waitForTimeout(600);ok(await c.evaluate(()=>!document.querySelector('#vTrack').classList.contains('hide')&&/VC500001/.test(document.querySelector('#vTrack').textContent))&&!(await rb()),'bấm vào thanh nhắc: mở chuyến (trang chuyến đã có mã, không lặp lại)');
+  await c.click('nav [data-v="vBook"]');await c.waitForTimeout(300);
   // Đặt chuyến thứ hai: bị chặn
   await c.locator('[data-svc="ride"]').first().click();await c.waitForTimeout(400);
   await c.fill('#from','Chợ Bến Thành, Quận 1');await c.fill('#to','Nhà thờ Đức Bà, Quận 1');await c.locator('#to').blur();await c.waitForTimeout(300);
@@ -65,6 +72,7 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,T})=>{
   await d.goto(d.url().replace(/driver\.html.*/,'driver.html')+'?go=new&oid=VC500004&act=take');await d.waitForTimeout(1500);
   ok(await d.evaluate(()=>VC.orders().find(o=>o.id==='VC500004').dId)==='D1'&&!(await d.evaluate(()=>/act=/.test(location.search))),'bấm Nhận trên thông báo điện thoại: mở app và nhận luôn');
   await d.evaluate(()=>VC.updOrder('VC500004',o=>{o.s=4}));
+  await c.waitForTimeout(1800);ok(!(await rb()),'khách đã lên xe / chuyến xong: thanh nhắc tự ẩn');
   // Khách: chuyến xong thì đặt được chuyến mới
   ok(await c.evaluate(A=>!VC.custRide(A),A),'chuyến cũ xong: khách đặt được chuyến mới');
   await ctx.close()};
