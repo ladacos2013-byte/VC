@@ -1,0 +1,102 @@
+# Máy chủ NVC trên VPS
+
+Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên điện thoại của khách, tài xế thấy đơn trên điện thoại của tài xế, quản trị thấy mọi đơn trên máy tính.
+
+- Chương trình: `server/nvc-server.js`. Chỉ cần Node.js 22, không cài thêm gói nào.
+- Dữ liệu: một file SQLite ở `/var/lib/nvc/nvc.db`. Mỗi ngày tự sao lưu vào `/var/lib/nvc/sao-luu`, giữ 14 ngày gần nhất.
+- Nginx vẫn phát trang web như cũ. Chỉ các đường dẫn bắt đầu bằng `/api/` được chuyển vào máy chủ NVC.
+
+## Cài lần đầu
+
+1. Đăng nhập VPS như mọi lần:
+   ```
+   ssh root@<địa chỉ VPS>
+   ```
+2. Chờ VPS tự lấy bản mới (tối đa 5 phút) hoặc chạy ngay `nvc-update`. Kiểm tra đã có file:
+   ```
+   ls /var/www/nvc/server
+   ```
+   Thấy `cai-dat.sh nvc-server.js …` là được.
+3. Chạy cài đặt:
+   ```
+   bash /var/www/nvc/server/cai-dat.sh
+   ```
+   Script làm lần lượt:
+   - cài Node.js 22;
+   - tạo tài khoản hệ thống `nvc` và thư mục dữ liệu;
+   - chạy máy chủ như một dịch vụ, tự bật lại khi lỗi hoặc khi VPS khởi động lại;
+   - nối `/api/` trong nginx (bản cấu hình cũ được lưu ở `/etc/nginx/default.truoc-nvc`);
+   - sửa `nvc-update` để mỗi lần cập nhật thì khởi động lại máy chủ.
+
+   Cuối cùng script hỏi **mật khẩu quản trị** cho tài khoản `chu`. Gõ 2 lần, chữ không hiện trên màn hình là bình thường.
+4. Mở `https://nvc68.com/api/health`. Thấy `{"ok":true,...}` là máy chủ đã chạy.
+5. Mở `https://nvc68.com/admin.html` và đăng nhập tên `chu` với mật khẩu vừa đặt.
+6. Vào tab **Tài xế** và thêm từng tài xế thật. Máy chủ mới không có tài xế mẫu nào. Tài xế chỉ đăng nhập được khi số điện thoại đã được thêm ở đây.
+
+## Điều gì thay đổi khi máy chủ chạy
+
+- Trang nào mở từ nvc68.com sẽ tự nhận ra máy chủ. Lần đầu, trang **xoá dữ liệu chạy thử trên máy đó** (đơn mẫu, tài xế mẫu), rồi lấy dữ liệu thật từ máy chủ.
+- **Mã OTP do máy chủ tạo.** Chưa có SMS nên mã vẫn hiện trên màn hình (chế độ `NVC_OTP=show`). Nghĩa là ai biết số điện thoại cũng đăng nhập được, nên chỉ dùng để chạy thử với người quen. Khi nối SMS (giai đoạn 3) sẽ tắt chế độ này.
+  - Muốn giấu mã khỏi màn hình ngay bây giờ: sửa `/etc/nvc/nvc.env` thành `NVC_OTP=log`, rồi chạy `systemctl restart nvc`. Mã lúc đó chỉ xem được trên VPS bằng `journalctl -u nvc -f`, và bạn tự đọc mã cho người cần đăng nhập.
+- **Thanh toán:** chỉ còn Tiền mặt, Chuyển khoản, Người nhận trả. Ví NVC, thẻ, ví liên kết vẫn là mô phỏng nên tạm ẩn cho tới khi nối PayOS.
+- Tài xế mô phỏng bị tắt. Mọi đơn chờ tài xế thật nhận.
+- Đổi số điện thoại khách: khách nhắn NVC, quản trị đổi giúp.
+- Trang GitHub Pages vẫn là bản chạy thử như cũ.
+
+## Phân quyền trên máy chủ
+
+| Ai | Thấy | Sửa được |
+|---|---|---|
+| Khách | Hồ sơ, đơn, yêu cầu hỗ trợ của mình; mã khuyến mãi; thông tin công khai của tài xế | Hồ sơ, đơn, yêu cầu hỗ trợ của mình |
+| Tài xế | Hồ sơ đầy đủ của mình; đơn của mình; đơn đang chờ nhận; thông tin công khai của tài xế khác | Hồ sơ của mình (trừ số điện thoại, xe, khoá, chủ xe); đơn của mình; nhận đơn đang chờ |
+| Quản trị | Mọi thứ | Mọi thứ |
+
+Thêm vài quy tắc riêng:
+- Hai tài xế bấm nhận cùng một đơn thì người bấm trước được nhận. Đơn biến mất khỏi máy người còn lại.
+- Tài xế không tự xác nhận được khoản trả nợ, không tự mở khoá ảnh khuôn mặt đang chờ duyệt.
+- Khách không thấy tài khoản ngân hàng, giấy tờ, ảnh khuôn mặt, đối soát của tài xế.
+
+## Lệnh hay dùng (trên VPS)
+
+| Việc | Lệnh |
+|---|---|
+| Xem máy chủ có chạy không | `systemctl status nvc` |
+| Xem nhật ký (cả mã OTP) | `journalctl -u nvc -f` (thoát: Ctrl+C) |
+| Khởi động lại | `systemctl restart nvc` |
+| Đặt lại mật khẩu quản trị | `nvc quan-tri chu chu` |
+| Thêm nhân viên (kế toán `kt`, chăm sóc khách `cs`, điều phối `dp`) | `nvc quan-tri lan kt` |
+| Khoá tài khoản nhân viên | `nvc khoa-quan-tri lan` |
+| Danh sách tài khoản quản trị | `nvc ds-quan-tri` |
+| Sao lưu ngay | `nvc sao-luu` |
+| Xem các bản sao lưu | `ls -lh /var/lib/nvc/sao-luu` |
+
+### Khôi phục từ bản sao lưu
+
+```
+systemctl stop nvc
+cp /var/lib/nvc/sao-luu/nvc-2026-12-20.db /var/lib/nvc/nvc.db
+rm -f /var/lib/nvc/nvc.db-wal /var/lib/nvc/nvc.db-shm
+chown nvc:nvc /var/lib/nvc/nvc.db
+systemctl start nvc
+```
+
+Nên tải bản sao lưu về máy tính định kỳ, phòng khi VPS hỏng:
+
+```
+scp root@<địa chỉ VPS>:/var/lib/nvc/sao-luu/*.db .
+```
+
+### Tạm tắt máy chủ
+
+```
+systemctl stop nvc
+```
+
+Các máy đã chuyển sang dữ liệu thật vẫn mở được app. Thay đổi nằm chờ trên máy, bật máy chủ lại thì tự gửi lên.
+
+## Chưa làm, để các đợt sau
+
+- Ảnh (lấy hàng, giao hàng, khuôn mặt) vẫn chỉ nằm trên máy chụp. Quản trị chưa xem được ảnh chụp ở máy tài xế.
+- Trang theo dõi đơn cho người nhận (`track.html`) mở trên máy khác vẫn dùng thông tin gói trong link, chưa cập nhật trực tiếp.
+- Tiền (giá cước, hoa hồng, công nợ, hoàn tiền) vẫn do app tính. Máy chủ mới kiểm tra ai được sửa gì, chưa tự tính lại tiền.
+- SMS OTP, bản đồ, PayOS, thông báo đẩy, gọi ẩn số, eKYC: giai đoạn 3.

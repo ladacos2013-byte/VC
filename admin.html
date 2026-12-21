@@ -224,6 +224,7 @@ details summary{cursor:pointer;color:var(--brand);font-weight:600;margin-top:8px
 
 <script src="vc-core.js"></script>
 <script src="vc-data.js"></script>
+<script src="vc-srv.js"></script>
 <script src="vc-ops.js"></script>
 <script src="vc-acc.js"></script>
 <script>
@@ -434,9 +435,29 @@ const ROLES={owner:{n:'Chủ',tabs:null},kt:{n:'Kế toán',tabs:['dash','drv','
   cs:{n:'Chăm sóc khách',tabs:['dash','ord','cus','tk'],d:'Khiếu nại, bồi thường, SOS, khách hàng, đơn hàng'},dp:{n:'Điều phối',tabs:['dash','ord','disp','drv','rep'],d:'Đơn hàng, bảng điều phối, gán và đổi tài xế, ca trực'}};
 const whoA=()=>{try{return JSON.parse(sessionStorage.getItem('vc_adm_who')||'null')}catch(e){return null}};
 const setWho=w=>sessionStorage.setItem('vc_adm_who',JSON.stringify(w));
-const myRole=()=>{const w=whoA();if(!w||w.id==='owner')return 'owner';const x=(load('vc_admin',null)?.staff||[]).find(z=>z.id===w.id);return x&&!x.off&&ROLES[x.role]?x.role:null};
+const myRole=()=>{const w=whoA();if(!w||w.id==='owner')return 'owner';if(w.srv)return ROLES[w.role]?w.role:null;const x=(load('vc_admin',null)?.staff||[]).find(z=>z.id===w.id);return x&&!x.off&&ROLES[x.role]?x.role:null};
 const can=t=>{const r=myRole();return r==='owner'||!!(r&&ROLES[r].tabs.includes(t))};
+// Máy chủ thật: đăng nhập bằng tài khoản quản trị trên máy chủ (tạo bằng lệnh node server/nvc-server.js quan-tri <tên>)
+const SRVR={chu:'owner',kt:'kt',cs:'cs',dp:'dp'};
+function srvGate(){
+  $('gate').classList.remove('hide');$('tabs').classList.add('hide');$('qsW').classList.add('hide');$('logout').classList.add('hide');$('bell').classList.add('hide');$('ibox')?.remove();document.querySelectorAll('main').forEach(m=>m.classList.add('hide'));
+  $('hT').textContent='Trang quản lý';$('hP').textContent='Đăng nhập bằng tài khoản quản trị trên máy chủ NVC.';
+  $('gate').innerHTML=`<div class="card"><h2>Đăng nhập quản trị</h2>
+   <label for="pu" style="margin-top:10px">Tên đăng nhập</label><input id="pu" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Ví dụ: chu">
+   ${pwf('pw','Mật khẩu','current-password')}
+   <div class="err" id="pe"></div><button class="btn b1" id="pgo" style="width:100%;margin-top:12px">Vào trang quản lý</button>
+   <p class="small" style="margin:10px 0 0">Tài khoản quản trị được tạo trên máy chủ (VPS). Quên mật khẩu: chạy lại lệnh tạo tài khoản trên VPS để đặt mật khẩu mới (xem server/HUONG-DAN.md).</p></div>`;
+  let busy=false;
+  const go=async()=>{if(busy)return;const u=$('pu').value.trim().toLowerCase(),p=$('pw').value;if(!u||!p){$('pe').textContent='Nhập tên đăng nhập và mật khẩu.';return}
+    busy=true;$('pgo').disabled=true;const r=await VC.srv.admin(u,p);busy=false;$('pgo').disabled=false;
+    if(r.err){$('pe').textContent=r.msg;return}
+    const role=SRVR[r.ar]||'owner';if(!load('vc_admin',null))save('vc_admin',{srv:1,staff:[]});
+    setWho(role==='owner'?{id:'owner',n:'Chủ tài khoản',role:'owner',rn:'Chủ',u:r.id}:{id:'srv:'+r.id,n:r.id,role,rn:ROLES[role].n,srv:1});
+    sessionStorage.setItem('vc_adm_ok','1');open()};
+  $('pgo').onclick=go;$('gate').onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')go()};
+}
 function gate(){
+  if(VC.srv&&VC.srv.on)return srvGate();
   const A=load('vc_admin',null);
   $('gate').classList.remove('hide');$('tabs').classList.add('hide');$('qsW').classList.add('hide');$('logout').classList.add('hide');$('bell').classList.add('hide');$('ibox')?.remove();document.querySelectorAll('main').forEach(m=>m.classList.add('hide'));
   $('hT').textContent='Trang quản lý';$('hP').textContent=A?'Nhập mật khẩu quản trị.':'Lần đầu dùng: tạo tài khoản quản trị cho máy này.';
@@ -559,7 +580,7 @@ function open(){
   if(myRole()==='owner'&&!load('vc_admin',null)?.rec){tab='sec';setTimeout(()=>toast('Hãy cài cách lấy lại mật khẩu quản trị'),300)}show(tab);$('bell').classList.remove('hide');bellBadge();
   setTimeout(()=>{if(typeof awatch==='function')awatch()},0); // bắt đầu theo dõi ngay sau khi đăng nhập, không chờ lượt quét 2 giây
 }
-$('logout').onclick=()=>{sessionStorage.removeItem('vc_adm_ok');sessionStorage.removeItem('vc_adm_who');$('whoAmI').classList.add('hide');gate()};
+$('logout').onclick=()=>{sessionStorage.removeItem('vc_adm_ok');sessionStorage.removeItem('vc_adm_who');$('whoAmI').classList.add('hide');gate();if(VC.srv&&VC.srv.on)VC.srv.logout('a')};
 
 // ===== Chuyển tab =====
 const TT={disp:['Điều phối','Đơn chờ lâu chưa có tài xế, đơn sắp trễ hoặc đã trễ, tài xế rảnh gần điểm lấy. Gán hoặc đổi tài xế ngay tại đây.'],log:['Nhật ký thao tác','Ai đã làm gì, lúc nào, giá trị trước và sau. Dùng để đối soát khi có tranh chấp.'],dash:['Tổng quan','Số liệu từ dữ liệu trên trình duyệt này (bản chạy thử chưa có máy chủ).'],ord:['Đơn hàng','Theo dõi, gán tài xế, huỷ đơn.'],drv:['Tài xế','Thêm, khoá tài xế, xem thu nhập và đánh giá.'],
@@ -594,7 +615,7 @@ function syncCard(){const S=VC.sync.status(),T=syncTxt();
   return `<div class="card" id="syncCard"><h2>🔄 Đồng bộ với máy chủ</h2><p class="hint">Gửi mọi thay đổi (đơn, khách, tài xế, khiếu nại, khuyến mãi) lên máy chủ và nhận thay đổi từ máy khác. Mất mạng thì thay đổi nằm chờ trong hàng đợi, có mạng lại tự gửi. Hai nơi cùng sửa một bản ghi thì gộp theo từng mục và ghi vào nhật ký dưới đây. Ảnh chưa được gửi lên máy chủ.</p>
    <p id="syncSt" class="sst ${T.c}" role="status">${esc(T.t)}</p>
    <label for="syncUrl">Địa chỉ máy chủ</label><input id="syncUrl" inputmode="url" autocomplete="off" placeholder="https://may-chu.vi-du.vn" value="${esc(S.url)}"${S.on?' disabled':''}>
-   <div class="chips" style="margin-top:8px">${S.on?'<button class="btn b1 sm" id="syncNow">Đồng bộ ngay</button><button class="btn b3 sm" id="syncOff">Tắt đồng bộ</button>':'<button class="btn b1 sm" id="syncOn">Bật đồng bộ</button>'}</div>
+   <div class="chips" style="margin-top:8px">${S.on?'<button class="btn b1 sm" id="syncNow">Đồng bộ ngay</button>'+(VC.srv&&VC.srv.on?'':'<button class="btn b3 sm" id="syncOff">Tắt đồng bộ</button>'):'<button class="btn b1 sm" id="syncOn">Bật đồng bộ</button>'}</div>
    <details style="margin-top:8px"><summary>Nhật ký đồng bộ (${S.log.length})</summary>${S.log.length?`<ul class="slog">${S.log.slice(0,20).map(x=>`<li><span class="small">${esc(when(x.t))}</span> ${esc(syncLog(x))}</li>`).join('')}</ul>`:'<p class="small">Chưa có lần nào hai nơi cùng sửa một bản ghi.</p>'}</details></div>`}
 function syncBind(){const go=async()=>{const r=await VC.sync.now();syncDraw();if(r&&r.err)toast('Chưa gửi được: '+(VC.sync.status().err==='net'?'mất mạng, thay đổi vẫn nằm chờ':'máy chủ chưa nhận'))};
   if($('syncOn'))$('syncOn').onclick=async()=>{const u=$('syncUrl').value.trim();if(!/^https?:\/\/[^\s]+$/.test(u)){toast('Nhập địa chỉ máy chủ bắt đầu bằng http:// hoặc https://');$('syncUrl').focus();return}
@@ -1353,7 +1374,7 @@ setInterval(awatch,2000);awatch();
 addEventListener('storage',()=>{if(sessionStorage.getItem('vc_adm_ok')&&tab!=='price'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))draw()});
 setInterval(()=>{if(sessionStorage.getItem('vc_adm_ok')&&(tab==='dash'||tab==='ord'||tab==='disp')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))draw()},4000);
 
-sessionStorage.getItem('vc_adm_ok')&&load('vc_admin',null)?open():gate();
+sessionStorage.getItem('vc_adm_ok')&&load('vc_admin',null)&&(!VC.srv||!VC.srv.on||VC.srv.has('a'))?open():gate();
 {const en=VC.settings().lang==='en',b=$('langB');b.textContent=en?'VI':'EN';b.lang=en?'vi':'en';b.setAttribute('aria-label',en?'VI: Tiếng Việt':'EN: English');b.setAttribute('data-raw','');b.onclick=()=>{VC.setSetting('lang',en?'vi':'en');location.reload()}}
 VC.loadEn('en-a.js');
 }

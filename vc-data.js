@@ -72,12 +72,16 @@ async function run(){if(!on())return {off:true};if(!lead())return {follower:true
   try{r=await sync.send({client:c.client,since:+rd('vc_sync_cur',0)||0,changes:ch});if(!r||!Array.isArray(r.ok))throw new Error('bad reply')}
   catch(e){const off=typeof navigator!=='undefined'&&navigator.onLine===false;st({err:off||/fetch|network|Failed/i.test(e.message)?'net':'srv',msg:String(e.message).slice(0,120),n:Object.keys(Q()).length});return {err:e.message}}
   const q=Q(),kn=KN();let nc=0;
-  for(const a of r.ok){const i=rid(a.tbl,a.key);kn[i]=a.sv;const e=q[i];if(!e)continue;
+  for(const a of r.ok){const i=rid(a.tbl,a.key);kn[i]=a.sv;const e=q[i];
+    if(a.rec!==undefined&&(!e||e.t===sent[i]))apply(a.tbl,a.key,a.rec); // máy chủ sửa lại vài trường (trường chỉ quản trị được đổi)
+    if(!e)continue;
     if(e.t===sent[i])delete q[i];else e.prev=(q0[i]||{}).rec??e.prev} // sửa thêm trong lúc gửi: gửi tiếp lần sau
+  // Máy chủ không cho sửa (không phải đơn, hồ sơ của mình, hoặc đơn đã có tài xế khác nhận): bỏ thay đổi, lấy bản máy chủ
+  for(const s of r.rejected||[]){const i=rid(s.tbl,s.key);kn[i]=s.sv;delete q[i];apply(s.tbl,s.key,s.rec);log({tbl:s.tbl,key:s.key,keep:'server',x:'denied'})}
   for(const s of r.conflicts||[]){nc++;clash(q,kn,s)}
   for(const s of r.changes||[]){const i=rid(s.tbl,s.key);if((kn[i]||0)>=s.sv)continue;if(q[i]){nc++;clash(q,kn,s)}else{kn[i]=s.sv;apply(s.tbl,s.key,s.rec)}}
   put('vc_sync_q',q);put('vc_sync_known',kn);put('vc_sync_cur',r.cursor||0);
-  const n=Object.keys(q).length;st({ok:Date.now(),err:'',msg:'',n,sent:ch.length,got:(r.changes||[]).length,nc});if(n&&nc)soon(300);
+  const n=Object.keys(q).length;st({ok:Date.now(),err:'',msg:'',n,sent:ch.length,got:(r.changes||[]).length,nc});if((n&&nc)||r.more)soon(300);
   return {sent:ch.length,got:(r.changes||[]).length,conflicts:nc,left:n}}
 let st0=0;const soon=(ms)=>{clearTimeout(st0);st0=setTimeout(()=>{if(on())now_()},ms||800)};
 // Bật: đưa mọi bản ghi máy này lên hàng đợi (máy chủ đã có thì gộp), nhận dữ liệu máy khác
@@ -88,8 +92,15 @@ function enable(url,client){const old=cfg(),same=old.url===url;
   put('vc_sync_q',{...q,...Q()});st({err:'',n:Object.keys(Q()).length});return now_()}
 function disable(){put('vc_sync',{...cfg(),on:false});put('vc_sync_q',{});put('vc_sync_known',{});put('vc_sync_cur',0);st({n:0,err:''})}
 const status=()=>{const c=cfg(),s=rd('vc_sync_st',{});return {on:!!c.on,url:c.url||'',client:c.client||'',pending:Object.keys(Q()).length,ok:s.ok||0,try:s.try||0,err:s.err||'',msg:s.msg||'',log:rd('vc_sync_log',[])}};
-const sync={enable,disable,now:now_,status,send,merge,quietly,tables:Object.keys(T)};
-try{setInterval(()=>{if(on())now_()},5000);addEventListener('online',()=>{if(on())now_()})}catch(e){}
+// Nhận một loạt bản ghi máy chủ gửi ngoài lần đồng bộ (ví dụ hồ sơ của mình ngay khi đăng nhập)
+function take(L){const q=Q(),kn=KN();for(const s of L||[]){const i=rid(s.tbl,s.key);if((kn[i]||0)>=s.sv)continue;if(q[i])clash(q,kn,s);else{kn[i]=s.sv;apply(s.tbl,s.key,s.rec)}}put('vc_sync_q',q);put('vc_sync_known',kn)}
+// Lấy lại từ đầu mọi bản ghi máy này được thấy (sau khi đăng nhập thêm vai trò)
+const restart=()=>put('vc_sync_cur',0);
+// Xoá dữ liệu đồng bộ trên máy này (đăng xuất trên máy dùng chung); không gửi lệnh xoá lên máy chủ
+function wipe(){quietly(()=>{for(const [t,[sk]] of Object.entries(T))put(sk,t==='users'?{}:[])});put('vc_sync_q',{});put('vc_sync_known',{});put('vc_sync_cur',0);AR.clear()}
+const sync={enable,disable,now:now_,status,send,merge,quietly,take,restart,wipe,iv:5000,tables:Object.keys(T)};
+try{const tk=()=>setTimeout(()=>{if(on())now_();tk()},sync.iv||5000);tk();
+  addEventListener('online',()=>{if(on())now_()});addEventListener('visibilitychange',()=>{if(on()&&!document.hidden)now_()})}catch(e){}
 
 // ===== Cất đơn cũ =====
 const MON=30.44*864e5,idb=(()=>{try{return typeof indexedDB!=='undefined'&&!!indexedDB}catch(e){return false}})();let db=null;

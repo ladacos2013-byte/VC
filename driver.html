@@ -209,6 +209,7 @@ details.how summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;
 
 <script src="vc-core.js"></script>
 <script src="vc-data.js"></script>
+<script src="vc-srv.js"></script>
 <script src="vc-ops.js"></script>
 <script src="vc-acc.js"></script>
 <script src="vc-pwa.js"></script>
@@ -255,8 +256,11 @@ function login(){
    <label for="ph">Số điện thoại</label><input id="ph" type="tel" inputmode="tel" placeholder="09xx xxx xxx"><div class="err" id="er"></div>
    <button class="btn1" id="go" style="margin-top:12px">Gửi mã xác nhận</button>
    <p class="mute" style="margin:14px 0 0;text-align:center">Chưa có tài khoản? Liên hệ NVC để đăng ký làm tài xế.</p></div>`;
-  $('go').onclick=()=>{const p=normPh($('ph').value),d=drivers().find(x=>x.ph===p);
+  $('go').onclick=async()=>{const p=normPh($('ph').value),d=drivers().find(x=>x.ph===p);
     if(!validPh(p)){$('er').textContent='Số điện thoại chưa đúng.';return}
+    // Máy chủ thật: máy chủ kiểm tra số đã đăng ký làm tài xế chưa rồi gửi mã
+    if(VC.srv&&VC.srv.on){$('go').disabled=true;const x=await VC.srv.otp(p,'d');if(!document.body.contains($('go')))return;$('go').disabled=false;
+      if(x.err){$('er').textContent=x.msg;return}otpStep(p,null,x.demo);return}
     if(!d){$('er').textContent='Số này chưa đăng ký làm tài xế NVC.';return}
     if(d.lock){$('er').textContent='Tài khoản tài xế đang bị khoá. Liên hệ NVC.';return}
     otpStep(p,d)};
@@ -264,18 +268,23 @@ function login(){
 }
 // Bước nhập mã: hết hạn sau 5 phút, sai 5 lần phải gửi mã mới, gửi lại sau 30 giây. Bản chạy thử chưa gửi SMS thật nên hiện sẵn mã.
 let otpT=0;
-function otpStep(p,d){
-  const o={code:otp6(),exp:Date.now()+5*60000,tries:0,sent:Date.now()};
+function otpStep(p,d,demo){
+  const SV=!d,o={code:SV?'':otp6(),exp:Date.now()+5*60000,tries:0,sent:Date.now()};
   $('main').innerHTML=`<div class="card"><h2>Nhập mã xác nhận</h2><p class="mute" style="margin:0">Mã 6 số đã gửi qua SMS tới <b>${esc(showPh(p))}</b>. <button class="link" id="back">Đổi số</button></p>
-   <div class="note">Bản chạy thử chưa gửi SMS thật. Mã của bạn là <b id="demoOtp">${o.code}</b></div>
+   <div class="note" id="otpNote">${SV?(demo?`Máy chủ chạy thử chưa gửi SMS thật. Mã của bạn là <b id="demoOtp">${esc(demo)}</b>`:`Mã 6 số đã gửi qua SMS tới ${esc(showPh(p))}.`):`Bản chạy thử chưa gửi SMS thật. Mã của bạn là <b id="demoOtp">${o.code}</b>`}</div>
    <label for="otp">Mã 6 số</label><input id="otp" class="otpin" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="······"><div class="err" id="er"></div>
    <button class="btn1" id="ok" style="margin-top:12px">Xác nhận</button>
    <div style="text-align:center;margin-top:8px"><button class="link" id="re" disabled></button></div>
    <p class="mute" style="margin:12px 0 0;text-align:center;font-size:14px">Mất số điện thoại hoặc không nhận được mã? Liên hệ NVC để đổi số đăng ký.</p></div>`;
   const re=$('re'),er=$('er'),inp=$('otp');clearInterval(otpT);
   const tick=()=>{if(!document.body.contains(re)){clearInterval(otpT);return}const t=30-Math.floor((Date.now()-o.sent)/1000);re.disabled=t>0;re.textContent=t>0?`Gửi lại mã sau ${t} giây`:'Gửi lại mã'};tick();otpT=setInterval(tick,1000);
-  re.onclick=()=>{o.code=otp6();o.sent=Date.now();o.exp=Date.now()+5*60000;o.tries=0;$('demoOtp').textContent=o.code;er.textContent='';inp.value='';toast('Đã gửi mã mới');tick()};
-  const ok=()=>{const v=inp.value.replace(/\D/g,'');
+  re.onclick=async()=>{o.sent=Date.now();o.exp=Date.now()+5*60000;o.tries=0;er.textContent='';inp.value='';tick();
+    if(SV){const x=await VC.srv.otp(p,'d');if(x.err){er.textContent=x.msg;return}$('otpNote').innerHTML=x.demo?`Máy chủ chạy thử chưa gửi SMS thật. Mã của bạn là <b id="demoOtp">${esc(x.demo)}</b>`:`Mã 6 số đã gửi qua SMS tới ${esc(showPh(p))}.`;toast('Đã gửi mã mới');return}
+    o.code=otp6();$('demoOtp').textContent=o.code;toast('Đã gửi mã mới')};
+  let wait=false;
+  const ok=async()=>{const v=inp.value.replace(/\D/g,'');
+    if(SV){if(wait)return;if(v.length!==6){er.textContent='Nhập đủ 6 số.';return}wait=true;const x=await VC.srv.verify(p,v,'d');wait=false;
+      if(x.err){er.textContent=x.msg;return}clearInterval(otpT);save(K.dsess,x.id);const me=drivers().find(z=>z.id===x.id);toast('Chào '+(me?me.n:'bạn'));app();return}
     if(Date.now()>o.exp){er.textContent='Mã đã hết hạn. Bấm Gửi lại mã.';return}
     if(o.tries>=5){er.textContent='Nhập sai quá 5 lần. Bấm Gửi lại mã để nhận mã mới.';return}
     if(v!==o.code){o.tries++;er.textContent=o.tries>=5?'Nhập sai quá 5 lần. Bấm Gửi lại mã để nhận mã mới.':`Mã chưa đúng, còn ${5-o.tries} lần thử.`;return}
@@ -346,7 +355,7 @@ ${d.delNo&&!d.delReq?`<div class="note" style="margin-bottom:8px">NVC chưa xoá
       <button class="btn2" id="myExp" style="width:100%">Tải dữ liệu của tôi</button>
       ${d.delReq?`<div class="note" id="delSt" style="margin-top:8px">Đã gửi yêu cầu xoá tài khoản lúc ${when(d.delReq.t)}. NVC sẽ đối soát rồi xoá.</div><button class="btn2" id="delUn" style="width:100%;margin-top:8px">Rút lại yêu cầu xoá</button>`:'<button class="btn2" id="delAsk" style="width:100%;margin-top:8px;color:var(--bad)">Yêu cầu xoá tài khoản</button>'}</div>
      <button class="btnx" id="out" style="width:100%">Đăng xuất</button>`;
-    $('out').onclick=()=>{setOn(false);localStorage.removeItem(K.dsess);login()};
+    $('out').onclick=()=>{setOn(false);localStorage.removeItem(K.dsess);login();if(VC.srv&&VC.srv.on)VC.srv.logout('d')};
     m.querySelectorAll('[data-dset]').forEach(el=>el.onchange=()=>{const k=el.dataset.dset;VC.setSetting(k,el.type==='checkbox'?el.checked:el.value);if(k==='lang'){location.reload();return}if(k==='big'||k==='still')applyTheme();toast('Đã lưu')});
     $('dPerm')&&($('dPerm').onclick=async()=>{const r=await Notification.requestPermission();app();if(r==='granted')toast('Đã bật thông báo')});
     $('dTest')&&($('dTest').onclick=()=>{VC.sysNotify('NVC Tài xế: thử thông báo','Thông báo trên máy đã hoạt động.','driver.html',true);toast('Đã gửi thông báo thử')});

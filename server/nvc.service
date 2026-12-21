@@ -1,0 +1,20 @@
+[Unit]
+Description=May chu NVC (du lieu chung cho app khach, tai xe, quan tri)
+After=network.target
+
+[Service]
+EnvironmentFile=/etc/nvc/nvc.env
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning /var/www/nvc/server/nvc-server.js
+WorkingDirectory=/var/lib/nvc
+User=nvc
+Group=nvc
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/nvc
+
+[Install]
+WantedBy=multi-user.target

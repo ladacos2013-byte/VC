@@ -1,0 +1,116 @@
+// Kiểm thử máy chủ thật (server/nvc-server.js). Chạy: node tests/server.js (không cần mở máy chủ trước).
+// Phần 1: quy tắc máy chủ (đăng nhập OTP, quản trị, ai thấy và sửa được gì, giành đơn, đối soát, giới hạn thử).
+// Phần 2: chạy máy chủ thật phát luôn các trang, mở 3 trình duyệt riêng (khách, tài xế, quản trị) như 3 máy khác nhau:
+//   app tự nhận máy chủ, bỏ dữ liệu mẫu; khách đặt đơn, tài xế ở máy khác thấy và nhận, khách thấy tài xế đã nhận, giao xong.
+const {makeServer,listen}=require('../server/nvc-server.js');
+let pass=0,fail=0;const ok=(c,m,x)=>{if(c){pass++;console.log('  ✓ '+m)}else{fail++;console.log('  ✗ '+m+(x!==undefined?' → '+JSON.stringify(x):''))}};
+const fs=require('fs'),os=require('os'),path=require('path');
+
+function rules(){console.log('1. Quy tắc máy chủ');
+  let t=1e12;const S=makeServer({otp:'show',now:()=>t}),A=(p,b,ip='1.1.1.1')=>S.api('POST','/api/'+p,b,ip),sync=(toks,changes,since=0)=>A('sync',{toks,changes,since})[1];
+  ok(S.api('GET','/api/health')[1].ok===true,'máy chủ trả lời health');
+  S.admSet('chu','matkhau123','chu');S.admSet('ketoan','matkhau456','kt');
+  let [c,r]=A('login',{role:'a',u:'chu',pw:'matkhau123'});ok(c===200&&r.tok&&r.ar==='chu','quản trị đăng nhập đúng mật khẩu');const ta=r.tok;
+  ok(A('login',{role:'a',u:'ketoan',pw:'matkhau456'})[1].ar==='kt','nhân viên kế toán đăng nhập, máy chủ báo đúng vai trò');
+  ok(A('login',{role:'a',u:'chu',pw:'sai'})[0]===401,'sai mật khẩu quản trị thì không vào được');
+  for(let i=0;i<5;i++)A('login',{role:'a',u:'ketoan',pw:'x'},'2.2.2.2');ok(A('login',{role:'a',u:'ketoan',pw:'matkhau456'},'3.3.3.3')[0]===429,'sai 5 lần thì khoá tạm, đúng mật khẩu cũng chờ');
+  t+=6*60000;ok(A('login',{role:'a',u:'ketoan',pw:'matkhau456'},'3.3.3.3')[0]===200,'hết 5 phút thì đăng nhập lại được');
+  r=sync({a:ta},[{tbl:'drivers',key:'D1',rec:{id:'D1',n:'Minh',ph:'0901000001',veh:'bike',plate:'59-X1',lock:false,bank:{no:'123'},settle:[{id:'s0',a:50000,st:'Đã xác nhận'}]},base:0},
+    {tbl:'drivers',key:'D2',rec:{id:'D2',n:'Hùng',ph:'0901000002',veh:'bike',plate:'51-H2',lock:false},base:0},{tbl:'drivers',key:'D3',rec:{id:'D3',n:'Lan',ph:'0901000003',veh:'bike',lock:true},base:0},
+    {tbl:'promos',key:'GIAM10',rec:{code:'GIAM10',pct:10},base:0}]);
+  ok(r.ok.length===4,'quản trị thêm tài xế và mã khuyến mãi');
+  // OTP
+  ok(A('otp',{ph:'0909999999',role:'d'})[0]===404,'số chưa đăng ký tài xế thì không gửi mã tài xế');
+  ok(A('otp',{ph:'0901000003',role:'d'})[0]===403,'tài xế bị khoá thì không gửi mã');
+  ok(A('otp',{ph:'123',role:'c'})[0]===400,'số điện thoại sai thì báo lỗi');
+  [c,r]=A('otp',{ph:'0909123456',role:'c'});ok(c===200&&/^\d{6}$/.test(r.demo),'gửi mã OTP cho khách (chạy thử: trả mã để hiện trên màn hình)');let code=r.demo;
+  ok(A('otp',{ph:'0909123456',role:'c'})[0]===429,'gửi lại mã trước 30 giây thì phải chờ');
+  ok(A('login',{ph:'0909123456',code:code==='000000'?'111111':'000000',role:'c'})[1].err==='code','sai mã thì không vào được');
+  [c,r]=A('login',{ph:'0909123456',code,role:'c'});ok(c===200&&r.tok&&r.id==='0909123456','đúng mã thì khách đăng nhập');const tc=r.tok;
+  ok(A('login',{ph:'0909123456',code,role:'c'})[0]===400,'mã đã dùng không dùng lại được');
+  t+=31000;[c,r]=A('otp',{ph:'0909123456',role:'c'});for(let i=0;i<5;i++)A('login',{ph:'0909123456',code:'999999'===r.demo?'888888':'999999',role:'c'});
+  ok(A('login',{ph:'0909123456',code:r.demo,role:'c'})[1].err==='tries','sai mã 5 lần thì mã bị huỷ');
+  t+=31000;[c,r]=A('otp',{ph:'0909123456',role:'c'});t+=6*60000;ok(A('login',{ph:'0909123456',code:r.demo,role:'c'})[1].err==='exp','mã quá 5 phút thì hết hạn');
+  const dl=ph=>{const x=A('otp',{ph,role:'d'})[1];return A('login',{ph,code:x.demo,role:'d'})[1]};
+  r=dl('0901000001');ok(r.id==='D1'&&r.own.length===1&&r.own[0].rec.bank,'tài xế đăng nhập, nhận ngay hồ sơ đầy đủ của mình');const t1=r.tok;const t2=dl('0901000002').tok;
+  // Khách
+  r=sync({c:tc},[{tbl:'users',key:'0909123456',rec:{ph:'0909123456',n:'Nguyễn Văn A'},base:0},{tbl:'orders',key:'VC1',rec:{id:'VC1',uid:'0909123456',s:0,manual:true,total:50000},base:0},
+    {tbl:'promos',key:'FREE',rec:{code:'FREE',pct:100},base:0},{tbl:'users',key:'0912000000',rec:{ph:'0912000000',n:'Người khác'},base:0},{tbl:'orders',key:'VC9',rec:{id:'VC9',uid:'0912000000'},base:0}]);
+  ok(r.ok.length===2&&r.rejected.length===3,'khách chỉ ghi được hồ sơ và đơn của mình (không tạo khuyến mãi, không sửa người khác)',{ok:r.ok.length,rej:r.rejected.map(x=>x.key)});
+  const D=r.changes.filter(x=>x.tbl==='drivers');ok(D.length===3&&D.every(x=>!x.rec.bank&&!x.rec.settle),'khách thấy tài xế nhưng không thấy ngân hàng, đối soát');
+  ok(r.changes.some(x=>x.key==='GIAM10'),'khách thấy mã khuyến mãi');
+  const anon=sync({},[]);ok(!anon.changes.some(x=>x.tbl==='users'||x.tbl==='orders')&&anon.changes.some(x=>x.tbl==='drivers'),'chưa đăng nhập: không thấy đơn, khách hàng');
+  const vs=r.ok.find(x=>x.key==='VC1').sv;
+  // Tài xế giành đơn
+  const r1=sync({d:t1},[]),r2=sync({d:t2},[]);
+  ok(r1.changes.some(x=>x.key==='VC1')&&r2.changes.some(x=>x.key==='VC1'),'hai tài xế đều thấy đơn đang chờ');
+  ok(!r1.changes.some(x=>x.tbl==='users'),'tài xế không thấy danh sách khách hàng');
+  ok(r1.changes.find(x=>x.key==='D2').rec.bank===undefined&&r1.changes.find(x=>x.key==='D1').rec.bank,'tài xế thấy đủ hồ sơ của mình, không thấy ngân hàng tài xế khác');
+  r=sync({d:t1},[{tbl:'orders',key:'VC1',rec:{id:'VC1',uid:'0909123456',s:1,dId:'D1',manual:true,total:50000},base:vs}],r1.cursor);ok(r.ok.length===1,'tài xế Minh nhận đơn trước');
+  r=sync({d:t2},[{tbl:'orders',key:'VC1',rec:{id:'VC1',uid:'0909123456',s:1,dId:'D2',manual:true},base:vs}],r2.cursor);
+  ok(r.conflicts.length===1&&r.conflicts[0].rec===null,'tài xế Hùng nhận muộn: đơn biến khỏi máy Hùng, không cướp được đơn');
+  ok(S.dump().tables.orders.VC1.dId==='D1','đơn vẫn thuộc tài xế nhận trước');
+  r=sync({d:t2},[{tbl:'orders',key:'VC1',rec:{id:'VC1',uid:'0909123456',s:1,dId:'D2'},base:S.dump().tables.orders.VC1._sv}]);ok(r.rejected.length===1&&r.rejected[0].rec===null,'gửi lại với số phiên bản mới cũng bị từ chối');
+  r=sync({c:tc},[],0);ok(r.changes.find(x=>x.key==='VC1').rec.dId==='D1','khách thấy tài xế đã nhận đơn');
+  // Hồ sơ tài xế: không tự mở khoá, không tự xác nhận đối soát
+  const sv1=S.dump().tables.drivers.D1._sv;
+  r=sync({d:t1},[{tbl:'drivers',key:'D1',rec:{id:'D1',n:'Minh',ph:'0999999999',veh:'van',plate:'59-X1',lock:false,on:true,settle:[{id:'s1',a:900000,st:'Đã xác nhận'}]},base:sv1}]);
+  const fx=r.ok[0].rec;ok(fx&&fx.ph==='0901000001'&&fx.veh==='bike'&&fx.on===true,'tài xế bật nhận đơn được, không tự đổi số điện thoại, loại xe',fx);
+  ok(fx.settle.find(x=>x.id==='s1').st==='Chờ xác nhận'&&fx.settle.find(x=>x.id==='s0'),'tài xế không tự xác nhận khoản trả nợ, không xoá được khoản cũ',fx.settle);
+  r=sync({d:t1},[{tbl:'drivers',key:'D2',rec:{id:'D2',n:'X'},base:S.dump().tables.drivers.D2._sv}]);ok(r.rejected.length===1,'tài xế không sửa được hồ sơ tài xế khác');
+  // Thẻ hết hạn, khoá tài khoản
+  ok(sync({c:'sai'},[]).bad[0]==='c','thẻ không đúng thì máy chủ báo để app đăng xuất');
+  S.admOff('ketoan');ok(A('login',{role:'a',u:'ketoan',pw:'matkhau456'})[0]===403,'khoá tài khoản quản trị thì không đăng nhập được nữa');
+  // Lưu bền, sao lưu
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'nvc-')),f=path.join(dir,'nvc.db');
+  {const X=makeServer({file:f});X.admSet('chu','matkhau123');X.sync({toks:{a:X.api('POST','/api/login',{role:'a',u:'chu',pw:'matkhau123'},'')[1].tok},changes:[{tbl:'promos',key:'A1',rec:{code:'A1'},base:0}]});
+    const b=X.backup(path.join(dir,'sao-luu'));ok(fs.existsSync(b),'sao lưu ra file');X.db.close()}
+  {const X=makeServer({file:f});ok(X.dump().tables.promos.A1&&X.dump().seq===1,'khởi động lại máy chủ vẫn còn dữ liệu');X.db.close()}
+  fs.rmSync(dir,{recursive:true,force:true})}
+
+async function browser(){console.log('2. Ba máy dùng chung máy chủ thật');
+  const {chromium}=require('playwright');
+  const L=await listen({port:0,static:path.join(__dirname,'..'),otp:'show'}),U=`http://127.0.0.1:${L.port}/`,S=L.S;
+  S.admSet('chu','matkhau123','chu');
+  const b=await chromium.launch(),E=[];
+  const ctx=async()=>{const c=await b.newContext({viewport:{width:390,height:844}});await require('./gates-off.js')(c);await c.addInitScript(()=>{for(const k of ['vc_tour_c','vc_tour_d'])localStorage.setItem(k,'1')});return c};
+  const pg=async(f,w)=>{const c=await ctx(),p=await c.newPage();p.on('pageerror',e=>E.push(f+': '+e.message));await p.goto(U+f);await p.waitForTimeout(w||2500);return p};
+  const until=(p,fn,arg,ms=12000)=>p.waitForFunction(fn,arg,{timeout:ms,polling:200}).then(()=>true,()=>false);
+  try{
+    // Quản trị: đăng nhập tài khoản máy chủ, thêm tài xế (máy chủ chưa có tài xế mẫu nào)
+    const a=await pg('admin.html');
+    ok(await a.evaluate(()=>VC.srv.on&&VC.drivers().length===0&&VC.orders().length===0),'trang quản trị tự nhận máy chủ, bỏ dữ liệu mẫu');
+    await a.fill('#pu','chu');await a.fill('#pw','sai-mat-khau');await a.click('#pgo');ok(await until(a,()=>/chưa đúng/.test(document.querySelector('#pe').textContent)),'sai mật khẩu máy chủ thì báo lỗi');
+    await a.fill('#pw','matkhau123');await a.click('#pgo');ok(await until(a,()=>!document.querySelector('#gate')||document.querySelector('#gate').classList.contains('hide')),'quản trị đăng nhập bằng tài khoản máy chủ');
+    await a.evaluate(()=>{const D=VC.drivers();D.push({id:'D1',n:'Minh',ph:'0901000001',plate:'59-X1 234.56',veh:'bike',on:true,lock:false,yr:2016});VC.saveDrivers(D)});
+    ok(await until(a,()=>VC.sync.status().pending===0),'tài xế quản trị thêm đã lên máy chủ');ok(!!S.dump().tables.drivers.D1,'máy chủ có tài xế mới');
+    // Tài xế
+    const d=await pg('driver.html');
+    ok(await d.evaluate(()=>VC.srv.on&&VC.settings().sim===false),'app tài xế nhận máy chủ');
+    await d.fill('#ph','0901000002');await d.click('#go');ok(await until(d,()=>/chưa đăng ký/.test(document.querySelector('#er').textContent)),'số chưa đăng ký thì máy chủ báo chưa là tài xế');
+    await d.fill('#ph','0901000001');await d.click('#go');await d.waitForSelector('#demoOtp');await d.fill('#otp',await d.textContent('#demoOtp'));
+    ok(await until(d,()=>/Minh/.test(document.querySelector('#who').textContent)),'tài xế đăng nhập bằng mã máy chủ gửi');
+    // Khách đặt đơn
+    const c=await pg('index.html');ok(await until(c,()=>VC.srv.on&&VC.drivers().length===1&&!VC.drivers()[0].bank),'app khách thấy tài xế từ máy chủ');
+    ok(await c.evaluate(()=>![...document.querySelectorAll('#pay option')].some(o=>o.value==='Ví NVC')),'chạy thật: chưa cho trả bằng Ví NVC (ví còn là mô phỏng)');
+    await c.fill('#rn0','Trần B');await c.fill('#rp0','0912345678');await c.click('#go');await c.waitForTimeout(400);
+    await c.fill('#lgPh','0909123456');await c.click('#lgGo');await c.waitForSelector('#demoOtp');await c.fill('#otpIn',await c.textContent('#demoOtp'));
+    await c.waitForSelector('#suN',{timeout:8000}).catch(()=>{});if(await c.locator('#suN').count()){await c.fill('#suN','Nguyễn Văn A');await c.click('#suGo')}
+    ok(await until(c,()=>VC.orders().length===1&&VC.sync.status().pending===0),'khách đặt đơn, đơn lên máy chủ');
+    const id=await c.evaluate(()=>VC.orders()[0].id);ok(S.dump().tables.orders[id]&&S.dump().tables.users['0909123456'],'máy chủ có đơn và hồ sơ khách');
+    // Tài xế ở máy khác thấy đơn mới và nhận
+    await d.click('[data-t="new"]').catch(()=>{});
+    ok(await until(d,id=>!!document.querySelector(`[data-take="${id}"]`),id,15000),'tài xế ở máy khác thấy đơn mới');
+    await d.click(`[data-take="${id}"]`);ok(await until(c,id=>VC.stage(VC.orders().find(x=>x.id===id))===1,id,15000),'khách thấy tài xế đã nhận đơn');
+    await d.click('[data-t="run"]').catch(()=>{});
+    await d.click(`[data-step="${id}"]`);await d.waitForTimeout(400);await d.click(`[data-step="${id}"]`);await d.waitForTimeout(400);
+    const otp=await c.evaluate(id=>VC.orders().find(x=>x.id===id).otp[0],id);await d.fill(`#c_${id}_0`,otp);await d.click('[data-chk]');await d.waitForTimeout(300);await d.click(`[data-step="${id}"]`).catch(()=>{});
+    ok(await until(c,id=>VC.stage(VC.orders().find(x=>x.id===id))===4,id,15000),'tài xế giao xong, khách thấy đơn hoàn tất');
+    ok(await until(a,id=>VC.orders().some(x=>x.id===id&&VC.stage(x)===4),id,15000),'quản trị thấy đơn hoàn tất');
+    // Đăng xuất: xoá dữ liệu trên máy, máy chủ vẫn giữ
+    await c.evaluate(()=>VC.srv.logout('c'));ok(await until(c,()=>VC.orders().length===0&&!VC.srv.has('c')),'khách đăng xuất: máy này không còn đơn của khách');
+    ok(!!S.dump().tables.orders[id],'máy chủ vẫn giữ đơn');
+  }finally{await b.close();await L.close()}
+  ok(E.length===0,'không có lỗi JavaScript trên trang',E)}
+
+(async()=>{rules();if(!process.env.NO_BROWSER)await browser();console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});

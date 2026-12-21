@@ -1,0 +1,270 @@
+#!/usr/bin/env node
+// Máy chủ NVC (giai đoạn 2): giữ dữ liệu chung cho app khách, app tài xế và trang quản trị.
+// Chỉ cần Node.js 22.13 trở lên, không cần cài thêm gói nào. Dữ liệu nằm trong một file SQLite.
+//
+// Chạy:      node server/nvc-server.js
+// Cấu hình (biến môi trường, trên VPS đặt trong /etc/nvc/nvc.env):
+//   NVC_PORT=8780          cổng máy chủ lắng nghe (chỉ trong máy, nginx chuyển /api/ vào đây)
+//   NVC_HOST=127.0.0.1
+//   NVC_DB=/var/lib/nvc/nvc.db       file dữ liệu
+//   NVC_BACKUP=/var/lib/nvc/sao-luu  thư mục sao lưu hằng ngày (giữ 14 bản gần nhất)
+//   NVC_OTP=show           show: hiện mã OTP trên màn hình (chạy thử, chưa có SMS) · log: chỉ ghi vào nhật ký máy chủ
+//   NVC_STATIC=            thư mục trang web để máy chủ tự phát (chỉ dùng khi thử trên máy, VPS để nginx phát)
+// Lệnh quản trị:
+//   node server/nvc-server.js quan-tri <tên> [chu|kt|cs|dp]   tạo tài khoản quản trị hoặc đổi mật khẩu
+//   node server/nvc-server.js khoa-quan-tri <tên>             khoá tài khoản quản trị
+//   node server/nvc-server.js ds-quan-tri                      xem danh sách tài khoản quản trị
+//   node server/nvc-server.js sao-luu                          sao lưu ngay
+//
+// API (mọi đường dẫn bắt đầu bằng /api/, gửi và nhận JSON):
+//   GET  /api/health                      máy chủ còn chạy không
+//   POST /api/otp   {ph, role:'c'|'d'}    gửi mã đăng nhập 6 số (c: khách, d: tài xế đã được NVC thêm)
+//   POST /api/login {ph, code, role}      đổi mã lấy thẻ đăng nhập (tok) · quản trị: {role:'a', u, pw}
+//   POST /api/logout {tok}
+//   POST /api/me    {toks:{c,d,a}}        thẻ nào còn dùng được
+//   POST /api/sync  {toks, client, since, changes}   đồng bộ (giao thức ở tests/mock-server.js), thêm:
+//        rejected:[{tbl,key,rec,sv}]  bản ghi không được phép sửa: máy gửi bỏ thay đổi, lấy bản máy chủ
+//        ok[].rec                     máy chủ sửa lại vài trường (ví dụ trường chỉ quản trị được đổi)
+//        bad:['c'|'d'|'a']            thẻ hết hạn hoặc không đúng: máy gửi đăng xuất vai trò đó
+// Phân quyền: khách thấy và sửa hồ sơ, đơn, yêu cầu hỗ trợ của mình; tài xế thấy đơn của mình và đơn đang chờ nhận,
+// sửa hồ sơ của mình (trừ khoá, số điện thoại, xe, chủ xe, đối soát đã xác nhận); quản trị thấy và sửa mọi thứ.
+// Khách thấy thông tin công khai của tài xế (không có ngân hàng, giấy tờ, ảnh khuôn mặt, đối soát).
+'use strict';
+const http=require('http'),crypto=require('crypto'),fs=require('fs'),path=require('path');
+{const ew=process.emitWarning;process.emitWarning=function(w,...a){const t=typeof a[0]==='string'?a[0]:a[0]&&a[0].type;if(t==='ExperimentalWarning'&&/SQLite/i.test(String(w)))return;return ew.call(process,w,...a)}}
+let DatabaseSync;try{({DatabaseSync}=require('node:sqlite'))}catch(e){console.error('Cần Node.js 22.13 trở lên (có sẵn node:sqlite). Bản đang chạy: '+process.version);process.exit(1)}
+
+const TBL=['orders','users','drivers','tickets','promos'],KF={orders:'id',users:'ph',drivers:'id',tickets:'id',promos:'code'};
+const J=JSON.stringify,P=s=>{try{return s==null?null:JSON.parse(s)}catch(e){return null}};
+const sha=s=>crypto.createHash('sha256').update(String(s)).digest('hex');
+const tokNew=()=>crypto.randomBytes(32).toString('base64url');
+const otp6=()=>String(crypto.randomInt(0,1e6)).padStart(6,'0');
+const normPh=p=>{p=String(p||'').replace(/\D/g,'');if(p.startsWith('84')&&p.length===11)p='0'+p.slice(2);return p};
+const validPh=p=>/^0(3|5|7|8|9)\d{8}$/.test(p);
+const DAY=864e5,TTL={c:180*DAY,d:180*DAY,a:7*DAY};
+const ROLES=['chu','kt','cs','dp'];
+// Trường hồ sơ tài xế chỉ quản trị được đổi; trường khách không được thấy
+const D_ADMIN=['id','ph','lock','veh','plate','own','qLock','qLockN'];
+const D_PRIVATE=['settle','fvLog','fvHist','fvLock','fv','bank','docs','docReq','mst','mstSt','mstOkT','own','delReq','delNo','onLog','goal','goalW','miss','blkU','qLock','qLockN','cfg','base','wd','pay','debt','note'];
+const SETTLE_NEW=['Chờ xác nhận','Chờ duyệt rút'];
+const isOpen=o=>!!o&&!o.cancel&&!o.dId&&(o.s||0)===0;
+
+function openDb(file){
+  if(file!==':memory:')fs.mkdirSync(path.dirname(path.resolve(file)),{recursive:true});
+  const db=new DatabaseSync(file);
+  db.exec(`PRAGMA journal_mode=WAL;PRAGMA synchronous=NORMAL;PRAGMA busy_timeout=5000;
+    CREATE TABLE IF NOT EXISTS rec(tbl TEXT NOT NULL,key TEXT NOT NULL,rec TEXT,sv INTEGER NOT NULL,by TEXT,t INTEGER,ow TEXT DEFAULT '',wo INTEGER DEFAULT 0,dh TEXT DEFAULT '',PRIMARY KEY(tbl,key));
+    CREATE INDEX IF NOT EXISTS rec_sv ON rec(sv);
+    CREATE TABLE IF NOT EXISTS otp(ph TEXT NOT NULL,role TEXT NOT NULL,h TEXT,exp INTEGER,tries INTEGER,sent INTEGER,PRIMARY KEY(ph,role));
+    CREATE TABLE IF NOT EXISTS sess(h TEXT PRIMARY KEY,role TEXT,uid TEXT,t INTEGER,exp INTEGER,seen INTEGER);
+    CREATE TABLE IF NOT EXISTS adm(u TEXT PRIMARY KEY,role TEXT,salt TEXT,h TEXT,off INTEGER DEFAULT 0,t INTEGER);
+    CREATE TABLE IF NOT EXISTS log(t INTEGER,who TEXT,what TEXT,x TEXT);`);
+  return db}
+
+const pwHash=(pw,salt)=>crypto.scryptSync(String(pw),salt,32,{N:16384,r:8,p:1}).toString('hex');
+const same=(a,b)=>{a=Buffer.from(String(a));b=Buffer.from(String(b));return a.length===b.length&&crypto.timingSafeEqual(a,b)};
+
+function makeServer(o={}){
+  const db=o.db||openDb(o.file||':memory:'),now=o.now||Date.now,OTP=o.otp||'show',say=o.log||(()=>{});
+  const q=s=>db.prepare(s);
+  const S={get:q('SELECT * FROM rec WHERE tbl=? AND key=?'),put:q('INSERT OR REPLACE INTO rec(tbl,key,rec,sv,by,t,ow,wo,dh) VALUES(?,?,?,?,?,?,?,?,?)'),
+    since:q('SELECT * FROM rec WHERE sv>? ORDER BY sv LIMIT ?'),tbl:q('SELECT key,rec FROM rec WHERE tbl=? AND rec IS NOT NULL'),
+    otpGet:q('SELECT * FROM otp WHERE ph=? AND role=?'),otpPut:q('INSERT OR REPLACE INTO otp VALUES(?,?,?,?,?,?)'),otpTry:q('UPDATE otp SET tries=tries+1 WHERE ph=? AND role=?'),otpDel:q('DELETE FROM otp WHERE ph=? AND role=?'),
+    sGet:q('SELECT * FROM sess WHERE h=?'),sPut:q('INSERT INTO sess VALUES(?,?,?,?,?,?)'),sSeen:q('UPDATE sess SET seen=? WHERE h=?'),sDel:q('DELETE FROM sess WHERE h=?'),
+    aGet:q('SELECT * FROM adm WHERE u=?'),aPut:q('INSERT OR REPLACE INTO adm(u,role,salt,h,off,t) VALUES(?,?,?,?,?,?)'),aAll:q('SELECT u,role,off,t FROM adm ORDER BY u'),aOff:q('UPDATE adm SET off=1 WHERE u=?'),sDelU:q("DELETE FROM sess WHERE role='a' AND uid=?"),
+    log:q('INSERT INTO log VALUES(?,?,?,?)')};
+  let seq=Number((q('SELECT MAX(sv) m FROM rec').get()||{}).m||0);
+  const audit=(who,what,x)=>{try{S.log.run(now(),who,what,x==null?'':String(x).slice(0,500))}catch(e){}};
+  const row=(t,k)=>S.get.get(t,k)||null;
+  const recOf=r=>r&&r.rec!=null?P(r.rec):null;
+  const driverByPh=ph=>{for(const r of S.tbl.all('drivers')){const d=P(r.rec);if(d&&d.ph===ph)return d}return null};
+
+  // ---- Giới hạn số lần thử (trong bộ nhớ, khởi động lại máy chủ thì xoá)
+  const RL=new Map();
+  function limit(k,n,ms){const t=now(),a=(RL.get(k)||[]).filter(x=>t-x<ms);if(a.length>=n){RL.set(k,a);return Math.ceil((ms-(t-a[0]))/1000)}a.push(t);RL.set(k,a);return 0}
+  const fails=new Map();
+  const locked=k=>{const f=fails.get(k);return f&&f.u>now()?Math.ceil((f.u-now())/60000):0};
+  const failed=k=>{const f=fails.get(k)||{n:0,u:0};f.n++;if(f.n>=5){f.n=0;f.u=now()+5*60000}fails.set(k,f)};
+
+  // ---- Thẻ đăng nhập
+  function sessNew(role,uid){const tok=tokNew(),t=now();S.sPut.run(sha(tok),role,uid,t,t+TTL[role],t);return tok}
+  function viewer(toks){const v={c:null,d:null,a:null},bad=[];if(!toks||typeof toks!=='object')return {v,bad};
+    for(const role of ['c','d','a']){const tok=toks[role];if(!tok)continue;const h=sha(tok),s=S.sGet.get(h);
+      if(!s||s.role!==role||s.exp<now()){bad.push(role);continue}
+      if(role==='d'){const d=recOf(row('drivers',s.uid));if(!d){bad.push(role);continue}}
+      if(role==='a'){const a=S.aGet.get(s.uid);if(!a||a.off){bad.push(role);continue}v.a={u:a.u,role:a.role};}
+      else v[role]=s.uid;
+      if(now()-s.seen>36e5)S.sSeen.run(now(),h)}
+    return {v,bad}}
+
+  // ---- Ai được thấy bản ghi nào. Trả về bản ghi để gửi, null = báo xoá ở máy đó, undefined = không gửi
+  const pub=d=>{if(!d)return d;const x={...d};for(const f of D_PRIVATE)delete x[f];return x};
+  function vis(v,t,k,r,w){
+    if(v.a)return r;
+    if(t==='promos')return r;
+    if(t==='drivers')return v.d===k?r:pub(r);
+    if(t==='users')return v.c&&v.c===k?r:undefined;
+    if(t==='tickets'){if(v.c&&(r?r.uid===v.c:w&&w.ow===v.c))return r;return undefined}
+    if(t==='orders'){
+      if(r&&((v.c&&r.uid===v.c)||(v.d&&(r.dId===v.d||r.want===v.d||isOpen(r)))))return r;
+      if(!r&&v.c&&w&&w.ow===v.c)return null;
+      if(v.d&&w&&(w.wo||String(w.dh||'').split(',').includes(v.d)))return null; // đơn đã có người khác nhận hoặc bị chuyển đi
+      return undefined}
+    return undefined}
+
+  // ---- Ai được sửa bản ghi nào. Trả về {rec} (có thể đã sửa lại vài trường) hoặc null = không cho
+  function fixSettle(nl,cl){const C=new Map((Array.isArray(cl)?cl:[]).filter(x=>x&&x.id).map(x=>[x.id,x])),out=[],seen=new Set();
+    for(const x of Array.isArray(nl)?nl:[]){if(!x||typeof x!=='object')continue;if(x.id&&C.has(x.id)){if(!seen.has(x.id))out.push(C.get(x.id));seen.add(x.id);continue}
+      out.push(SETTLE_NEW.includes(x.st)?x:{...x,st:'Chờ xác nhận'});if(x.id)seen.add(x.id)}
+    for(const [id,x] of C)if(!seen.has(id))out.push(x);
+    return out}
+  function canWrite(v,t,k,nr,cur){
+    if(v.a)return {rec:nr};
+    if(t==='promos')return null;
+    if(t==='users')return v.c&&v.c===k&&(!nr||nr.ph===k)?{rec:nr}:null;
+    if(t==='tickets'){if(!v.c)return null;if(cur&&cur.uid!==v.c)return null;if(nr&&nr.uid!==v.c)return null;return {rec:nr}}
+    if(t==='orders'){
+      if(v.c&&(!cur||cur.uid===v.c)&&(!nr||nr.uid===v.c))return {rec:nr};
+      if(v.d&&nr){const mayEdit=cur?(cur.dId===v.d||cur.want===v.d||isOpen(cur)):nr.dId===v.d;
+        if(mayEdit&&(!nr.dId||nr.dId===v.d)&&(!cur||nr.uid===cur.uid))return {rec:nr}}
+      return null}
+    if(t==='drivers'){
+      if(!v.d||v.d!==k||!cur||!nr)return null;
+      const x={...nr};for(const f of D_ADMIN){if(f in cur)x[f]=cur[f];else delete x[f]}
+      if(cur.fvLock&&cur.fvLock.st==='Chờ duyệt')x.fvLock=cur.fvLock; // chờ quản trị duyệt ảnh khuôn mặt: tài xế không tự mở khoá
+      if(cur.settle||x.settle)x.settle=fixSettle(x.settle,cur.settle); // đối soát: tài xế chỉ thêm yêu cầu mới, không tự xác nhận
+      return {rec:x}}
+    return null}
+
+  function store(t,k,rec,by,old){const sv=++seq,ow=rec&&t!=='promos'&&t!=='drivers'?String(t==='users'?k:rec.uid||''):(old&&old.ow)||'';
+    const wo=t==='orders'?((old&&old.wo)||(isOpen(rec)?1:0)):0;
+    const dh=t==='orders'?[...new Set([...String((old&&old.dh)||'').split(','),rec&&rec.dId||''].filter(Boolean))].join(','):'';
+    S.put.run(t,k,rec==null?null:J(rec),sv,by,now(),ow,wo,dh);return sv}
+
+  function sync(b){
+    if(!b||!Array.isArray(b.changes))return [400,{error:'bad request'}];
+    const {v,bad}=viewer(b.toks),who=v.a?'a:'+v.a.u:v.d?'d:'+v.d:v.c?'c:'+v.c:'khách vãng lai';
+    const ok=[],conflicts=[],rejected=[],mine=new Set();
+    db.exec('BEGIN');
+    try{for(const c of b.changes.slice(0,3000)){
+      if(!c||!TBL.includes(c.tbl)||c.key==null)continue;const t=c.tbl,k=String(c.key);if(!k||k.length>100)continue;
+      const w=row(t,k),cur=recOf(w);
+      const back=()=>{const r=w?vis(v,t,k,cur,w):undefined;rejected.push({tbl:t,key:k,rec:r===undefined?null:r,sv:w?w.sv:0})};
+      if(w&&w.sv!==(+c.base||0)){const r=vis(v,t,k,cur,w);if(r===undefined)back();else conflicts.push({tbl:t,key:k,rec:r,sv:w.sv});continue}
+      if(!w&&c.base&&c.rec==null){ok.push({tbl:t,key:k,sv:0});continue}
+      const nr=c.rec==null?null:c.rec;
+      if(nr&&(typeof nr!=='object'||Array.isArray(nr)||String(nr[KF[t]])!==k)){back();continue}
+      if(!nr&&!w){ok.push({tbl:t,key:k,sv:0});continue}
+      const g=canWrite(v,t,k,nr,cur);
+      if(!g){back();audit(who,'Không cho sửa',t+' '+k);continue}
+      const sv=store(t,k,g.rec,who,w),fixed=J(g.rec)!==J(nr);
+      ok.push(fixed?{tbl:t,key:k,sv,rec:g.rec}:{tbl:t,key:k,sv});mine.add(t+'\t'+k)}
+      db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}
+    const since=Math.max(0,+b.since||0),LIM=5000,L=S.since.all(since,LIM),changes=[];
+    for(const w of L){if(mine.has(w.tbl+'\t'+w.key))continue;const r=vis(v,w.tbl,w.key,recOf(w),w);if(r!==undefined)changes.push({tbl:w.tbl,key:w.key,rec:r,sv:w.sv})}
+    const more=L.length===LIM,cursor=more?L[L.length-1].sv:seq;
+    return [200,{ok,conflicts,rejected,changes,cursor,more,bad}]}
+
+  // ---- Đăng nhập bằng mã OTP (khách, tài xế) hoặc tên + mật khẩu (quản trị)
+  function otpSend(b,ip){
+    const ph=normPh(b&&b.ph),role=b&&b.role;
+    if(role!=='c'&&role!=='d')return [400,{err:'role'}];
+    if(!validPh(ph))return [400,{err:'ph'}];
+    if(role==='d'){const d=driverByPh(ph);if(!d)return [404,{err:'not-driver'}];if(d.lock)return [403,{err:'locked'}]}
+    else{const u=recOf(row('users',ph));if(u&&u.lock)return [403,{err:'locked'}]}
+    const o0=S.otpGet.get(ph,role),t=now();
+    if(o0&&t-o0.sent<30000)return [429,{err:'wait',wait:Math.ceil((30000-(t-o0.sent))/1000)}];
+    const w=limit('ph:'+ph,6,36e5)||limit('ip:'+ip,40,36e5);if(w)return [429,{err:'wait',wait:w}];
+    const code=otp6();S.otpPut.run(ph,role,sha(ph+':'+role+':'+code),t+5*60000,0,t);
+    say(`[OTP] ${role==='d'?'tài xế':'khách'} ${ph}: ${code}`);
+    return [200,{ok:true,exp:300,...(OTP==='show'?{demo:code}:{})}]}
+  function login(b,ip){
+    if(b&&b.role==='a'){const u=String(b.u||'').trim().toLowerCase(),lk=locked('a:'+u)||locked('aip:'+ip);
+      if(lk)return [429,{err:'locked',min:lk}];
+      const a=S.aGet.get(u);
+      if(!a||!same(pwHash(b.pw||'',a.salt),a.h)){failed('a:'+u);failed('aip:'+ip);audit(ip,'Quản trị đăng nhập sai',u);return [401,{err:'pw'}]}
+      if(a.off)return [403,{err:'off'}];
+      fails.delete('a:'+u);audit('a:'+u,'Quản trị đăng nhập',ip);return [200,{tok:sessNew('a',u),role:'a',id:u,ar:a.role}]}
+    const ph=normPh(b&&b.ph),role=b&&b.role,code=String((b&&b.code)||'').replace(/\D/g,'');
+    if(role!=='c'&&role!=='d')return [400,{err:'role'}];
+    const o=S.otpGet.get(ph,role);
+    if(!o||now()>o.exp)return [400,{err:'exp'}];
+    if(o.tries>=5)return [400,{err:'tries'}];
+    if(!same(sha(ph+':'+role+':'+code),o.h)){S.otpTry.run(ph,role);return [400,{err:'code',left:Math.max(0,4-o.tries)}]}
+    S.otpDel.run(ph,role);
+    let id=ph;if(role==='d'){const d=driverByPh(ph);if(!d)return [404,{err:'not-driver'}];if(d.lock)return [403,{err:'locked'}];id=d.id}
+    audit(role+':'+id,'Đăng nhập',ip);
+    const w=row(role==='d'?'drivers':'users',id),own=w&&w.rec!=null?[{tbl:w.tbl,key:w.key,rec:P(w.rec),sv:w.sv}]:[];
+    return [200,{tok:sessNew(role,id),role,id,own}]}
+  function logout(b){if(b&&b.tok)S.sDel.run(sha(b.tok));return [200,{ok:true}]}
+  function me(b){const {v,bad}=viewer(b&&b.toks);return [200,{c:v.c,d:v.d,a:v.a,bad}]}
+
+  function api(method,p,b,ip){
+    try{
+      if(method==='GET'&&p==='/api/health')return [200,{ok:true,v:1,otp:OTP,t:now()}];
+      if(method!=='POST')return [404,{err:'not found'}];
+      switch(p){case '/api/sync':return sync(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
+        case '/api/logout':return logout(b);case '/api/me':return me(b)}
+      return [404,{err:'not found'}]}
+    catch(e){say('[LỖI] '+(e&&e.stack||e));return [500,{err:'server'}]}}
+
+  // ---- Tài khoản quản trị (dùng từ dòng lệnh)
+  function admSet(u,pw,role){u=String(u||'').trim().toLowerCase();if(!/^[a-z0-9._-]{2,30}$/.test(u))throw new Error('Tên đăng nhập chỉ gồm chữ thường không dấu, số, dấu chấm, gạch (2–30 ký tự).');
+    if(String(pw||'').length<8)throw new Error('Mật khẩu ít nhất 8 ký tự.');role=ROLES.includes(role)?role:'chu';
+    const salt=crypto.randomBytes(16).toString('hex');S.aPut.run(u,role,salt,pwHash(pw,salt),0,now());audit('dòng lệnh','Đặt tài khoản quản trị',u+' '+role);return u}
+  function admOff(u){u=String(u||'').toLowerCase();S.aOff.run(u);S.sDelU.run(u)}
+  function backup(dir,keep=14){fs.mkdirSync(dir,{recursive:true});const d=new Date(now()),f=path.join(dir,`nvc-${d.toISOString().slice(0,10)}.db`);
+    try{fs.unlinkSync(f)}catch(e){}db.exec(`VACUUM INTO '${f.replace(/'/g,"''")}'`);
+    const L=fs.readdirSync(dir).filter(x=>/^nvc-\d{4}-\d\d-\d\d\.db$/.test(x)).sort();for(const x of L.slice(0,Math.max(0,L.length-keep)))fs.unlinkSync(path.join(dir,x));return f}
+  function clean(){const t=now();db.exec(`DELETE FROM otp WHERE exp<${t-36e5};DELETE FROM sess WHERE exp<${t};DELETE FROM log WHERE t<${t-365*DAY}`)}
+  const dump=()=>{const o={};for(const t of TBL)o[t]={};for(const w of q('SELECT * FROM rec').all())if(w.rec!=null)o[w.tbl][w.key]={...P(w.rec),_sv:w.sv};return {seq,tables:o}};
+  return {api,sync,admSet,admOff,admList:()=>S.aAll.all(),backup,clean,dump,db,pub}}
+
+// ---- Phát trang tĩnh khi thử trên máy (NVC_STATIC)
+const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};
+function serveStatic(dir,req,res){let p;try{p=decodeURIComponent(new URL(req.url,'http://x').pathname)}catch(e){res.writeHead(400);return res.end()}
+  if(p.endsWith('/'))p+='index.html';const f=path.join(dir,path.normalize(p).replace(/^(\.\.[/\\])+/,''));
+  if(!f.startsWith(path.resolve(dir))){res.writeHead(403);return res.end()}
+  fs.readFile(f,(e,buf)=>{if(e){res.writeHead(404,{'content-type':'text/plain'});return res.end('not found')}
+    res.writeHead(200,{'content-type':MIME[path.extname(f)]||'application/octet-stream','cache-control':'no-cache'});res.end(buf)})}
+
+function listen(o={}){
+  const S=o.server||makeServer(o),port=o.port??8780,host=o.host||'127.0.0.1',dir=o.static?path.resolve(o.static):null;
+  const srv=http.createServer((req,res)=>{
+    const u=req.url.split('?')[0];
+    if(!u.startsWith('/api/')){if(dir&&req.method==='GET')return serveStatic(dir,req,res);res.writeHead(404);return res.end()}
+    const ra=req.socket.remoteAddress||'',ip=/^(::ffff:)?127\.|^::1$/.test(ra)&&req.headers['x-real-ip']?String(req.headers['x-real-ip']):ra;
+    const out=([c,j])=>{res.writeHead(c,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});res.end(J(j))};
+    if(req.method==='GET')return out(S.api('GET',u,null,ip));
+    let n=0;const B=[];
+    req.on('data',d=>{n+=d.length;if(n>8e6){out([413,{err:'too big'}]);req.destroy();return}B.push(d)});
+    req.on('end',()=>{if(res.headersSent)return;let b;try{b=JSON.parse(Buffer.concat(B).toString('utf8')||'{}')}catch(e){return out([400,{err:'bad json'}])}out(S.api(req.method,u,b,ip))})});
+  return new Promise(r=>srv.listen(port,host,()=>r({srv,S,port:srv.address().port,close:()=>new Promise(z=>srv.close(z))})))}
+
+module.exports={makeServer,listen,openDb,normPh};
+
+// ---- Dòng lệnh
+if(require.main===module){
+  const E=process.env,file=E.NVC_DB||path.join(__dirname,'..','.nvc-data','nvc.db'),bdir=E.NVC_BACKUP||path.join(path.dirname(file),'sao-luu');
+  const [cmd,...A]=process.argv.slice(2);
+  const ask=(q,hide)=>new Promise(r=>{const rl=require('readline').createInterface({input:process.stdin,output:process.stdout,terminal:true});
+    if(hide){rl._writeToOutput=s=>{if(s.startsWith(q))process.stdout.write(q);else if(/[\r\n]/.test(s))process.stdout.write('\n')}}
+    rl.question(q,a=>{rl.close();r(a)})});
+  (async()=>{
+    if(cmd==='quan-tri'){if(!A[0]){console.log('Cách dùng: node server/nvc-server.js quan-tri <tên> [chu|kt|cs|dp]');process.exit(1)}
+      const S=makeServer({file});const p1=E.NVC_PW||await ask('Mật khẩu mới (ít nhất 8 ký tự): ',true),p2=E.NVC_PW||await ask('Nhập lại mật khẩu: ',true);
+      if(p1!==p2){console.log('Hai lần nhập chưa khớp.');process.exit(1)}
+      try{console.log('Đã lưu tài khoản quản trị: '+S.admSet(A[0],p1,A[1]||'chu'))}catch(e){console.log(e.message);process.exit(1)}return}
+    if(cmd==='khoa-quan-tri'){makeServer({file}).admOff(A[0]||'');console.log('Đã khoá '+A[0]);return}
+    if(cmd==='ds-quan-tri'){for(const a of makeServer({file}).admList())console.log(`${a.u}\t${a.role}\t${a.off?'đã khoá':'đang dùng'}`);return}
+    if(cmd==='sao-luu'){console.log('Đã sao lưu: '+makeServer({file}).backup(bdir));return}
+    if(cmd){console.log('Lệnh chưa đúng. Xem hướng dẫn ở đầu file server/nvc-server.js');process.exit(1)}
+    const otp=E.NVC_OTP==='log'?'log':'show',S=makeServer({file,otp,log:s=>console.log(new Date().toISOString(),s)});
+    const L=await listen({server:S,port:+E.NVC_PORT||8780,host:E.NVC_HOST||'127.0.0.1',static:E.NVC_STATIC||null});
+    console.log(`Máy chủ NVC chạy ở http://${E.NVC_HOST||'127.0.0.1'}:${L.port} · dữ liệu: ${file} · mã OTP: ${otp==='show'?'hiện trên màn hình (chạy thử)':'chỉ ghi nhật ký'}`);
+    if(!S.admList().length)console.log('Chưa có tài khoản quản trị. Tạo bằng: node server/nvc-server.js quan-tri chu');
+    const daily=()=>{try{S.clean();console.log('Đã sao lưu: '+S.backup(bdir))}catch(e){console.log('[LỖI] Sao lưu: '+e.message)}};
+    setTimeout(daily,60e3);setInterval(daily,DAY);
+    const stop=()=>{L.close().then(()=>{try{S.db.close()}catch(e){}process.exit(0)})};process.on('SIGTERM',stop);process.on('SIGINT',stop);
+  })();
+}
