@@ -82,6 +82,8 @@ async function browser(){console.log('2. Ba máy dùng chung máy chủ thật')
     ok(await a.evaluate(()=>VC.srv.on&&VC.drivers().length===0&&VC.orders().length===0),'trang quản trị tự nhận máy chủ, bỏ dữ liệu mẫu');
     await a.fill('#pu','chu');await a.fill('#pw','sai-mat-khau');await a.click('#pgo');ok(await until(a,()=>/chưa đúng/.test(document.querySelector('#pe').textContent)),'sai mật khẩu máy chủ thì báo lỗi');
     await a.fill('#pw','matkhau123');await a.click('#pgo');ok(await until(a,()=>!document.querySelector('#gate')||document.querySelector('#gate').classList.contains('hide')),'quản trị đăng nhập bằng tài khoản máy chủ');
+    ok(await a.evaluate(()=>document.querySelector('#pSec').classList.contains('hide')),'đăng nhập xong không tự nhảy sang tab Bảo mật');
+    await a.evaluate(()=>{const b=[...document.querySelectorAll('#tabs button')].find(x=>/Bảo mật/.test(x.textContent));b&&b.click()});ok(await until(a,()=>/Tài khoản quản trị trên máy chủ/.test(document.querySelector('#pSec').textContent)&&!document.querySelector('#sgo1')),'tab Bảo mật: chỉ hướng dẫn tài khoản máy chủ, không còn ô mật khẩu cũ');
     await a.evaluate(()=>{const D=VC.drivers();D.push({id:'D1',n:'Minh',ph:'0901000001',plate:'59-X1 234.56',veh:'bike',on:true,lock:false,yr:2016});VC.saveDrivers(D)});
     ok(await until(a,()=>VC.sync.status().pending===0),'tài xế quản trị thêm đã lên máy chủ');ok(!!S.dump().tables.drivers.D1,'máy chủ có tài xế mới');
     // Tài xế

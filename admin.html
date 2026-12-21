@@ -537,6 +537,15 @@ function newPw(){
 }
 // ===== Tab Bảo mật: đổi mật khẩu, cài thông tin lấy lại =====
 function secPage(){const P=$('pSec');if(P.dataset.on)return;P.dataset.on='1';const A=load('vc_admin',null),R=A?.rec;
+  // Máy chủ thật: tài khoản quản trị nằm trên máy chủ, mật khẩu và nhân viên đặt bằng lệnh trên VPS
+  if(VC.srv&&VC.srv.on){const w=whoA()||{};P.innerHTML=`<div class="card"><h2>🔐 Tài khoản quản trị trên máy chủ</h2>
+   <p style="margin:0">Bạn đang đăng nhập bằng tài khoản <b>${esc(w.u||w.n||'')}</b>. Mật khẩu và tài khoản nhân viên lưu trên máy chủ NVC, không lưu trên trình duyệt này.</p>
+   <p class="hint">Đổi mật khẩu, thêm hay khoá nhân viên: đăng nhập VPS rồi chạy lệnh dưới đây. Chi tiết ở server/HUONG-DAN.md.</p>
+   <div class="scroll"><table class="tbl"><thead><tr><th>Việc</th><th>Lệnh trên VPS</th></tr></thead><tbody>
+    <tr><td>Đổi mật khẩu chủ tài khoản</td><td><code>nvc quan-tri chu chu</code></td></tr>
+    <tr><td>Thêm nhân viên (kế toán kt, chăm sóc khách cs, điều phối dp)</td><td><code>nvc quan-tri lan kt</code></td></tr>
+    <tr><td>Khoá nhân viên</td><td><code>nvc khoa-quan-tri lan</code></td></tr>
+    <tr><td>Xem danh sách tài khoản</td><td><code>nvc ds-quan-tri</code></td></tr></tbody></table></div></div>`;return}
   P.innerHTML=`${R?'':'<div class="card"><div class="anote warn" style="margin:0"><b>Chưa cài cách lấy lại mật khẩu.</b> Nếu quên mật khẩu bạn sẽ không vào lại được. Hãy điền phần bên dưới.</div></div>'}
    <div class="card"><h2>Đổi mật khẩu</h2>${pwf('scur','Mật khẩu hiện tại','current-password')}${pwf('snew','Mật khẩu mới','new-password')}${pwf('snew2','Nhập lại mật khẩu mới','new-password')}
     <div class="err" id="se1"></div><button class="btn b1" id="sgo1" style="margin-top:12px">Đổi mật khẩu</button></div>
@@ -577,7 +586,7 @@ function open(){
   {const w=whoA(),r=myRole();$('whoAmI').textContent=r==='owner'?'Chủ tài khoản':`${w.n} · ${ROLES[r].n}`;$('whoAmI').classList.remove('hide')}
   if(!can(tab))tab=Object.keys(PAGES).find(can)||'dash';
   $('gate').classList.add('hide');$('tabs').classList.remove('hide');$('qsW').classList.remove('hide');$('logout').classList.remove('hide');$('pSec').dataset.on='';
-  if(myRole()==='owner'&&!load('vc_admin',null)?.rec){tab='sec';setTimeout(()=>toast('Hãy cài cách lấy lại mật khẩu quản trị'),300)}show(tab);$('bell').classList.remove('hide');bellBadge();
+  if(myRole()==='owner'&&!load('vc_admin',null)?.rec&&!(VC.srv&&VC.srv.on)){tab='sec';setTimeout(()=>toast('Hãy cài cách lấy lại mật khẩu quản trị'),300)}show(tab);$('bell').classList.remove('hide');bellBadge();
   setTimeout(()=>{if(typeof awatch==='function')awatch()},0); // bắt đầu theo dõi ngay sau khi đăng nhập, không chờ lượt quét 2 giây
 }
 $('logout').onclick=()=>{sessionStorage.removeItem('vc_adm_ok');sessionStorage.removeItem('vc_adm_who');$('whoAmI').classList.add('hide');gate();if(VC.srv&&VC.srv.on)VC.srv.logout('a')};
