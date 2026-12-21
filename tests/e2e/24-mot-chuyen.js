@@ -35,14 +35,14 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,T})=>{
   const nw=T(await d.locator('#main').innerText());
   ok(/Bạn đang chạy chuyến VC500001/.test(nw)&&/Cuốc mới chỉ hiện để bạn biết/.test(nw),'đang chạy chuyến: cuốc mới chỉ hiện thông báo',nw.slice(0,160));
   ok(await d.locator('[data-take="VC500002"]').count()===0&&/Đang chở khách/.test(nw),'không có nút nhận cuốc mới');
-  await d.evaluate(()=>{const b=document.createElement('button');b.dataset.take='VC500002';document.body.append(b);b.click();b.remove()});await d.waitForTimeout(400);
+  await d.evaluate(()=>{const b=document.createElement('button');b.dataset.take='VC500002';document.getElementById('main').append(b);b.click();b.remove()});await d.waitForTimeout(400);
   ok(!(await d.evaluate(()=>VC.orders().find(o=>o.id==='VC500002').dId)),'bấm nhận bằng cách khác cũng bị chặn');
   // Trả chuyến: được trước khi đến điểm đón, không được sau khi bấm Đã đến điểm đón
   await d.click('[data-t="run"]');await d.waitForTimeout(400);
   ok(await d.locator('[data-drop="VC500001"]').count()===1,'chưa đến điểm đón: còn nút Trả chuyến');
   await d.click('[data-arr="VC500001"]');await d.waitForTimeout(500);
   ok(await d.locator('[data-drop="VC500001"]').count()===0&&/không trả chuyến được/.test(await d.locator('#main').innerText()),'đã đến điểm đón: hết nút Trả chuyến');
-  await d.evaluate(()=>{const b=document.createElement('button');b.dataset.drop='VC500001';document.body.append(b);b.click();b.remove()});await d.waitForTimeout(400);
+  await d.evaluate(()=>{const b=document.createElement('button');b.dataset.drop='VC500001';document.getElementById('main').append(b);b.click();b.remove()});await d.waitForTimeout(400);
   ok(await d.evaluate(()=>VC.orders().find(o=>o.id==='VC500001').dId)==='D1','bấm trả chuyến bằng cách khác cũng bị chặn');
   // Khách lên xe (nhập mã), chở xong thì nhận được cuốc mới
   await d.evaluate(()=>VC.updOrder('VC500001',o=>{o.s=2;o.ts=[...o.ts,Date.now()]}));await d.evaluate(()=>app());await d.waitForTimeout(300);
@@ -51,6 +51,20 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,T})=>{
   ok(!(await d.evaluate(()=>VC.drvBusy('D1'))),'kết thúc chuyến: hết bận');
   // Chuyến hẹn còn xa không làm tài xế bận
   ok(!(await d.evaluate(()=>VC.drvBusy('D1',[{id:'Y',dId:'D1',kind:'ride',manual:true,s:1,at:Date.now()+5*3600e3}]))),'nhận trước chuyến hẹn còn xa: vẫn nhận được cuốc khác');
+  // Thông báo đơn mới có nút Nhận / Bỏ qua
+  const mk=(id)=>d.evaluate(id=>{const L=VC.orders();L.unshift({...L.find(o=>o.id==='VC500002'),id,t:Date.now(),uid:'0913000000',sp:'0913000000'});VC.saveOrders(L)},id);
+  await d.evaluate(()=>VC.cashOkSet('VC500001','Tài xế'));
+  await mk('VC500003');
+  ok(await until(d,()=>!!document.querySelector('.nbn [data-na="take"]'),null,8000),'thông báo chuyến mới có nút Nhận chuyến và Bỏ qua');
+  ok(/Nhận chuyến/.test(await d.locator('.nbn').innerText())&&await d.locator('.nbn [data-na="skip"]').count()===1,'nút ghi "Nhận chuyến", "Bỏ qua"');
+  await d.click('.nbn [data-na="take"]');await d.waitForTimeout(600);
+  ok(await d.evaluate(()=>VC.orders().find(o=>o.id==='VC500003').dId)==='D1','bấm Nhận chuyến ngay trên thông báo: nhận được chuyến');
+  await mk('VC500004');
+  ok(await until(d,()=>/đang chở khách/.test(document.querySelector('.nbn')?.textContent||''),null,8000)&&await d.locator('.nbn [data-na]').count()===0,'đang chở khách: thông báo chỉ để biết, không có nút nhận');
+  await d.evaluate(()=>{VC.updOrder('VC500003',o=>{o.s=4});VC.cashOkSet('VC500003','Tài xế')});
+  await d.goto(d.url().replace(/driver\.html.*/,'driver.html')+'?go=new&oid=VC500004&act=take');await d.waitForTimeout(1500);
+  ok(await d.evaluate(()=>VC.orders().find(o=>o.id==='VC500004').dId)==='D1'&&!(await d.evaluate(()=>/act=/.test(location.search))),'bấm Nhận trên thông báo điện thoại: mở app và nhận luôn');
+  await d.evaluate(()=>VC.updOrder('VC500004',o=>{o.s=4}));
   // Khách: chuyến xong thì đặt được chuyến mới
   ok(await c.evaluate(A=>!VC.custRide(A),A),'chuyến cũ xong: khách đặt được chuyến mới');
   await ctx.close()};
