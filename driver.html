@@ -171,6 +171,7 @@ details.how summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;
 @keyframes nbIn{from{transform:translate(-50%,-130%)}to{transform:translate(-50%,0)}}@keyframes nbOut{to{transform:translate(-50%,-130%);opacity:0}}
 .nbn .ni,.inbox .ni{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:color-mix(in srgb,var(--nc,var(--blue)) 16%,transparent)}
 .nbn b{display:block;font-size:16px;font-weight:800;line-height:1.3}.nbn span{display:block;font-size:14px;color:var(--mute);margin-top:2px;line-height:1.4}
+.nbn .nba{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-top:10px}.nbn .nba button{min-height:44px;font-size:15px;margin:0}.nbn .nbz{color:var(--ink);font-weight:600}
 .nbn .nx{flex:none;background:none;border:0;color:var(--mute);font-size:22px;width:32px;height:32px;margin:-6px -4px 0 0;cursor:pointer}
 .inbox{display:flex;gap:12px;padding:12px;border-radius:14px;margin-bottom:8px;border:1px solid var(--line);border-left:5px solid var(--nc,var(--line));cursor:pointer}
 .inbox b{display:block;font-size:16px;font-weight:700;line-height:1.35}.inbox .bd{font-size:15px;margin-top:2px}.inbox .tm{font-size:13px;color:var(--mute);margin-top:4px}
@@ -216,7 +217,7 @@ details.how summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;
 <script>
 {
 const {$,esc,fmt,load,save,K,FEE,stage,when,day,label,showPh,normPh,validPh,updOrder,drivers,saveDrivers,drvStats,earn,shrink,toast,otp6,applyTheme,settings,money,isCash,ledger,addSettle,qrPay,doneAt}=VC;
-let CTY=VC.CTY0;fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j)VC.setPick(j.chonTaiXe);if(j&&j.congTy)CTY=j.congTy}).catch(()=>{});
+let CTY=VC.CTY0;const cfgP=fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j){VC.setPick(j.chonTaiXe);VC.setEx&&VC.setEx(j)}if(j&&j.congTy)CTY=j.congTy}).catch(()=>{});
 applyTheme();
 let tab='new',chatId=null,per='today',mk=VC.monthKey(Date.now());const mapOpen=new Set();
 const skip=new Set(JSON.parse(sessionStorage.getItem('vc_skip')||'[]'));
@@ -943,22 +944,27 @@ let actx=null;
 function beep(){if(settings().sound===false)return;try{actx=actx||new AudioContext();const g=actx.createGain(),o=actx.createOscillator();o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.15)}catch(e){}}
 function goTo(go){if(!go)return;if(go.startsWith('chat:')){tab='run';app();chat(go.slice(5));return}tab=go;app();scrollTo(0,0)}
 let bnT=0;
-function banner(ti,b,go){
+// Nút nhận / bỏ qua ngay trên thông báo đơn mới: bấm như nút trên thẻ đơn (cùng các bước kiểm tra)
+function ordAct(id){const d=meD(),o=VC.orders().find(x=>x.id===id);if(!d||!o||o.cancel||o.dId||(o.s||0)!==0||!d.on)return null;
+  if(VC.drvBusy(d.id))return {busy:true};const me=o.want===d.id&&VC.wantLeft(o)>0;return {no:me?'nowant':'skip',noT:me?'Không nhận được':'Bỏ qua',yesT:VC.isRide(o)?'Nhận chuyến':'Nhận đơn'}}
+function doAct(k,id){const b=document.createElement("button");b.hidden=true;b.dataset[k]=id;$("main").append(b);b.click();b.remove()}
+function banner(ti,b,go,oid){
   document.querySelectorAll('.nbn,.toast').forEach(x=>x.remove());clearTimeout(bnT);
-  const [ic,c]=nkind(ti),el=document.createElement('div');el.className='nbn';el.style.setProperty('--nc',c);el.setAttribute('role','alert');
-  el.innerHTML=`<span class="ni" aria-hidden="true">${ic}</span><div style="flex:1"><b>${esc(ti)}</b>${b?`<span>${esc(b)}</span>`:''}</div><button class="nx" aria-label="Đóng">×</button>`;
+  const [ic,c]=nkind(ti),el=document.createElement('div'),A=oid&&ordAct(oid);el.className='nbn';el.style.setProperty('--nc',c);el.setAttribute('role','alert');
+  el.innerHTML=`<span class="ni" aria-hidden="true">${ic}</span><div style="flex:1;min-width:0"><b>${esc(ti)}</b>${b?`<span>${esc(b)}</span>`:''}${A?A.busy?'<span class="nbz">🚗 Bạn đang chở khách: kết thúc chuyến rồi mới nhận được cuốc tiếp theo.</span>':`<div class="nba"><button class="btn2" data-na="${A.no}">${A.noT}</button><button class="btn1" data-na="take">${A.yesT}</button></div>`:''}</div><button class="nx" aria-label="Đóng">×</button>`;
   const close=()=>{el.classList.add('out');setTimeout(()=>el.remove(),250)};
-  el.onclick=e=>{close();if(!e.target.closest('.nx'))goTo(go)};
-  document.body.append(el);bnT=setTimeout(close,7000);
+  el.onclick=e=>{close();const a=e.target.closest('[data-na]');if(a){doAct(a.dataset.na,oid);return}if(!e.target.closest('.nx'))goTo(go)};
+  document.body.append(el);bnT=setTimeout(close,A&&!A.busy?20000:7000);
 }
 function ringBell(){const e=$('bell');e.classList.remove('ring');void e.offsetWidth;e.classList.add('ring')}
 function bellBadge(){const d=meD();if(!d)return;const n=load(ibK(d.id),[]).filter(x=>!x.rd).length;$('bellN').classList.toggle('hide',!n);$('bellN').textContent=n>9?'9+':n}
-function dnotify(d,ti,b,go,kind){
+function dnotify(d,ti,b,go,kind,oid){
   save(ibK(d.id),[{t:Date.now(),ti,b,go,rd:false},...load(ibK(d.id),[])].slice(0,50));
   const S=settings();if((kind==='new'&&S.dNotiNew===false)||(kind==='msg'&&S.dNotiMsg===false)){bellBadge();return}
   if(!VC.quietNow()){beep();if(S.sound!==false)try{navigator.vibrate?.([120,60,120])}catch(e){}}
-  if(document.visibilityState==='visible')banner(ti,b,go);ringBell();bellBadge();
-  VC.sysNotify(ti,b,'driver.html'+(go?'?go='+encodeURIComponent(go):''));
+  if(document.visibilityState==='visible')banner(ti,b,go,oid);ringBell();bellBadge();
+  const A=oid&&ordAct(oid);
+  VC.sysNotify(ti,b,'driver.html'+(go?'?go='+encodeURIComponent(go):'')+(A&&!A.busy?'&oid='+encodeURIComponent(oid):''),false,A&&!A.busy?[{action:A.no,title:A.noT},{action:'take',title:A.yesT}]:null);
 }
 function inbox(){const d=meD();if(!d)return;const L=load(ibK(d.id),[]);
   sheet(`<h2>Thông báo</h2>${L.map((x,i)=>{const [ic,c]=nkind(x.ti);return `<div class="inbox${x.rd?'':' new'}" style="--nc:${c}" data-ib="${i}"><span class="ni" aria-hidden="true">${ic}</span><div style="flex:1"><b>${esc(x.ti)}${x.rd?'':'<span class="nw">MỚI</span>'}</b>${x.b?`<div class="bd">${esc(x.b)}</div>`:''}<div class="tm">${when(x.t)}</div></div></div>`}).join('')||'<p class="mute">Chưa có thông báo.</p>'}`,r=>{
@@ -1023,7 +1029,7 @@ function dwatch(){const d=meD();if(!d)return;const all=VC.orders(),first=!localS
   const once=(k,v,f)=>{if(ev[k]===v)return;const had=k in ev;ev[k]=v;ch=true;if(!first&&f)f(had)};
   // Đơn mới đúng loại xe, khi đang nhận đơn
   if(d.on)for(const o of all.filter(o=>o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0&&VC.canSee(d,o)&&!skip.has(o.id)))
-    once('p'+o.id,1,()=>dnotify(d,o.want===d.id&&VC.wantLeft(o)>0?`⭐ Khách chọn bạn cho ${VC.isRide(o)?'chuyến':'đơn'} xa +${fmt(earn(o))}`:VC.isRide(o)?`Có chuyến chở khách mới +${fmt(earn(o))}`:`Có đơn mới +${fmt(earn(o))}`,`${VC.drvPos(d,all)&&VC.geoOk(o)?'Cách bạn khoảng '+String(Math.round(VC.hav(VC.drvPos(d,all),o.gp[0])*10)/10).replace('.',',')+' km · ':''}${o.from} → ${o.to} · ${String(o.km).replace('.',',')} km`,'new','new'));
+    once('p'+o.id,1,()=>dnotify(d,o.want===d.id&&VC.wantLeft(o)>0?`⭐ Khách chọn bạn cho ${VC.isRide(o)?'chuyến':'đơn'} xa +${fmt(earn(o))}`:VC.isRide(o)?`Có chuyến chở khách mới +${fmt(earn(o))}`:`Có đơn mới +${fmt(earn(o))}`,`${VC.drvPos(d,all)&&VC.geoOk(o)?'Cách bạn khoảng '+String(Math.round(VC.hav(VC.drvPos(d,all),o.gp[0])*10)/10).replace('.',',')+' km · ':''}${o.from} → ${o.to} · ${String(o.km).replace('.',',')} km`,'new','new',o.id));
   // Chất lượng: tạm khoá vì trả nhiều đơn; bị trừ bồi thường hàng
   if(d.qLock)once('ql',d.qLock,()=>dnotify(d,`Tạm khoá nhận đơn tới ${when(d.qLock)}`,`Bạn đã trả ${d.qLockN||''} đơn đã nhận trong 7 ngày.`,'me'));
   for(const o of all.filter(o=>o.drv&&o.drv[3]===d.id&&o.claim&&!o.claim.dx&&VC.CLAIM_OPEN.includes(o.claim.st)))once('cn'+o.id,1,()=>dnotify(d,`Khách yêu cầu bồi thường · đơn ${o.id}`,`${o.claim.kind}, khai ${fmt(o.claim.val)}. Gửi giải trình ở tab Tiền.`,'earn'));
@@ -1063,7 +1069,8 @@ function dwatch(){const d=meD();if(!d)return;const all=VC.orders(),first=!localS
 setInterval(dwatch,1500);
 setInterval(()=>{const k=localStorage.getItem(K.orders)+localStorage.getItem(K.drivers);if(k!==last){last=k;if(!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))app();if(chatId){const id=chatId;const box=$('shBody').querySelector('.chat');const o=VC.orders().find(z=>z.id===id);if(box&&o){box.innerHTML=(o.chat||[]).map(m=>`<div class="msg${m.f==='d'?' me':''}">${esc(m.x)}</div>`).join('');box.scrollTop=box.scrollHeight}}}},1500);
 last=localStorage.getItem(K.orders)+localStorage.getItem(K.drivers);
-{const g=new URLSearchParams(location.search).get('go');if(g&&meD())goTo(g);else app()}
+{const q=new URLSearchParams(location.search),g=q.get('go'),a=q.get('act'),id=q.get('oid');if(g&&meD())goTo(g);else app()
+  if(a&&id&&meD()){history.replaceState(null,'','driver.html');cfgP.then(()=>{const A=ordAct(id);if(!A)toast('Đơn này đã có tài xế khác nhận hoặc đã huỷ');else if(A.busy)toast('Bạn đang chạy chuyến chở khách. Kết thúc chuyến rồi mới nhận được cuốc tiếp theo.',4000);else if(a==='take'||a===A.no)doAct(a,id)})}}
 VC.loadEn('en-d.js');
 addEventListener('vc-install',()=>{if(tab==='me'&&meD())app()});setTimeout(flushPend,600);
 // Lối vào kín cho quản trị viên: chạm 5 lần liên tiếp vào chữ NVC ở đầu trang (mỗi lần cách nhau dưới 1,5 giây)
