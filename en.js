@@ -76,7 +76,7 @@ const P=[
  [/^Thành viên từ (.+)$/,'Member since $1'],[/^· hạn (.+)$/,'· expires $1'],[/^Hạn (\d.+)$/,'Expires $1'],
  [/^🎂 NVC tặng mã giảm (.+) đúng ngày sinh nhật của bạn\.$/,'🎂 NVC gives you $1 off on your birthday.'],
  [/^Mua gói bằng Ví NVC \(số dư (.+)\)$/,'Buy with NVC Wallet (balance $1)'],[/^cước mỗi đơn, tối đa (.+) một đơn$/,'on every fare, up to $1 per order'],
- [/^NVC giao hàng · phiên bản (.+)$/,'NVC Delivery · version $1'],
+ [/^NVC giao hàng · phiên bản (.+)$/,'NVC Delivery · version $1'],[/^Người vận chuyển 68 · phiên bản (.+)$/,'NVC68 Carrier · version $1'],
  [/^(\d+) người thân nhận hành trình$/,(m,n)=>`${n} trusted contact${n==='1'?'':'s'}`],[/^Tài xế đã chặn \((\d+)\)$/,'Blocked drivers ($1)'],[/^Bạn bè đã mời \((\d+)\)$/,'Invited friends ($1)'],[/^Nhân viên dùng chung \((\d+)\)$/,'Shared staff ($1)'],
  [/^Công nợ tháng (\d+)$/,'Credit for month $1'],[/^(\d+) đơn trả sau của cả công ty · hạn thanh toán ngày (.+)$/,'$1 pay-later orders for the whole company · due $2'],
  [/^(.+) – (.+) · đổi ›$/,(m,a,b)=>`${st(a)} – ${st(b)} · change ›`],

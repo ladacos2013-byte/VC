@@ -87,5 +87,13 @@ function vehAddErr(plate,loai,list){const A=(list||drivers()).filter(x=>!x.del&&
 // Tài xế khác cùng xe đang nhận đơn hoặc đang chạy chuyến: không bật nhận đơn được
 function vehBusy(d,list){const O=VC.orders();return sameVeh(d,list).find(x=>x.on||O.some(o=>o.dId===x.id&&!o.cancel&&(s=>s>=1&&s<4)(stage(o))))||null}
 
-Object.assign(VC,{facePts,faceNeed,faceBlocked,faceCheck,faceSubmit,faceReview,FACE_TIPS,doneToday,debtState,debtBlocked,wdReq,wdReview,OWN,ownOf,vehMax,sameVeh,vehAddErr,vehBusy,plateK});
+// ===== "Đã nhận đủ tiền?": kết thúc chuyến có thu tiền mặt → tài xế bấm Đã nhận mới nhận được chuyến tiếp =====
+// Đơn trả hết qua app không hỏi. Tài xế báo sự cố thì NVC xác nhận thay (cashOk.by = 'NVC').
+const cashDue=o=>VC.money(o).cash;
+function cashMark(id){let r=false;VC.updOrder(id,o=>{if(stage(o)===4&&!o.cashAsk&&cashDue(o)>0){o.cashAsk=Date.now();r=true}});return r}
+const cashWait=(id,list)=>(list||VC.orders()).filter(o=>o.dId===id&&o.cashAsk&&!o.cashOk&&stage(o)===4).sort((a,b)=>a.cashAsk-b.cashAsk);
+function cashOkSet(id,by,note){let r=false;VC.updOrder(id,o=>{if(o.cashAsk&&!o.cashOk){o.cashOk={t:Date.now(),by:by||'Tài xế',...(note?{note}:{})};if(o.cashRep)o.cashRep.st='Đã xử lý';r=true}});
+  if(r&&by==='NVC')audit('Xác nhận thay tài xế đã nhận tiền','Đơn '+id,'Chờ tài xế xác nhận','Đã nhận',note||'');return r}
+function cashReport(id,why){let r=false;VC.updOrder(id,o=>{if(o.cashAsk&&!o.cashOk){o.cashRep={t:Date.now(),why:String(why||'').slice(0,300),st:'Chờ xử lý'};r=true}});return r}
+Object.assign(VC,{cashDue,cashMark,cashWait,cashOkSet,cashReport,facePts,faceNeed,faceBlocked,faceCheck,faceSubmit,faceReview,FACE_TIPS,doneToday,debtState,debtBlocked,wdReq,wdReview,OWN,ownOf,vehMax,sameVeh,vehAddErr,vehBusy,plateK});
 })();
