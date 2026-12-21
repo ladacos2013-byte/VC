@@ -192,13 +192,17 @@ function apply(){console.log('4. Đăng ký làm tài xế');
   S.admSet('chu','matkhau123');const ta=A('login',{role:'a',u:'chu',pw:'matkhau123'})[1].tok;
   sync({a:ta},[{tbl:'drivers',key:'D1',rec:{id:'D1',n:'Minh',ph:'0901000001',veh:'bike',on:true},base:0}]);
   ok(A('otp',{ph:'0901000001',role:'r'})[0]===409,'số đã là tài xế thì không đăng ký lại');
-  const F={ph:'0907777777',n:'Trần Văn Bình',veh:'c4',plate:'51A-123.45',yr:2015,area:'Bình Thạnh'};
+  const J='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==',F={ph:'0907777777',n:'Trần Văn Bình',veh:'c4',plate:'51A-123.45',yr:2015,area:'Bình Thạnh',pics:{cf:J,cb:J,bl:J,dk:J}};
   ok(A('apply',{...F,code:'000000'})[0]===400,'chưa gửi mã thì không gửi hồ sơ được');
   const c=A('otp',{ph:F.ph,role:'r'})[1].demo;ok(/^\d{6}$/.test(c),'gửi mã xác nhận số đăng ký');
   ok(A('apply',{...F,veh:'tauthuy',code:c})[0]===400&&A('apply',{...F,n:'',code:c})[0]===400,'thiếu tên hoặc loại xe lạ bị từ chối');
+  ok(A('apply',{...F,pics:{cf:J,cb:J,bl:J},code:c})[1].err==='pics'&&A('apply',{...F,pics:{...F.pics,dk:'javascript:alert(1)'},code:c})[1].err==='pics','thiếu ảnh giấy tờ hoặc ảnh không hợp lệ thì không nhận');
   ok(A('apply',{...F,code:c==='111111'?'222222':'111111'})[1].err==='code','sai mã thì không nhận hồ sơ');
   const r=A('apply',{...F,n:'<b>Trần Văn Bình</b>',code:c});ok(r[0]===200&&r[1].id==='D2','đúng mã: lưu hồ sơ tài xế mới',r);
   const d=S.dump().tables.drivers.D2;ok(d&&d.pend&&d.lock&&!d.on&&d.ph===F.ph&&d.n==='bTrần Văn Bình/b'&&d.reg.area==='Bình Thạnh'&&d.yr===2015,'hồ sơ chờ duyệt, đang khoá, bỏ ký tự HTML',d);
+  ok(d.regPic&&d.regPic.cf===J&&d.regPic.dk===J,'lưu đủ 4 ảnh giấy tờ cho quản trị xem');
+  {const x=A('otp',{ph:'0909123456',role:'c'})[1],tc=A('login',{ph:'0909123456',code:x.demo,role:'c'})[1].tok,R=A('sync',{toks:{c:tc},changes:[],since:0})[1].changes.find(z=>z.tbl==='drivers'&&z.key==='D2');
+   ok(!R||(R.rec&&!R.rec.regPic&&!R.rec.reg),'khách không thấy ảnh giấy tờ của tài xế',R&&Object.keys(R.rec||{}))}
   ok(A('apply',{...F,code:c})[0]!==200,'dùng lại mã cũ không tạo hồ sơ thứ hai');
   ok(A('otp',{ph:F.ph,role:'d'})[1].err==='pending','chưa duyệt: không đăng nhập app tài xế được');
   sync({a:ta},[{tbl:'drivers',key:'D2',rec:{...d,_sv:undefined,pend:undefined,lock:false},base:d._sv}]);

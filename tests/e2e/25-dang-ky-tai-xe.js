@@ -10,6 +10,10 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,seed,T,ERR})=>{
   ok(await d.evaluate(()=>location.search==='')&&await d.locator('#nav').isHidden(),'địa chỉ gọn lại, chưa hiện các tab của tài xế');
   await d.click('#rgo');ok(/họ và tên/i.test(await d.locator('#er').innerText()),'bỏ trống: nhắc nhập họ tên');
   await d.fill('#rn','Trần Văn Bình');await d.fill('#rph','0907777777');await d.selectOption('#rveh','c4');await d.fill('#rpl','51a-123.45');await d.fill('#ryr','2015');await d.fill('#rar','Bình Thạnh');
+  await d.click('#rgo');ok(/Chụp thêm: CCCD mặt trước, CCCD mặt sau, Bằng lái xe, Đăng ký xe/.test(await d.locator('#er').innerText()),'chưa chụp giấy tờ: nhắc chụp đủ 4 ảnh');
+  const IMG=require('path').join(__dirname,'..','..','icon-512.png');
+  for(const k of ['cf','cb','bl','dk'])await d.setInputFiles('#rp_'+k,IMG);await d.waitForTimeout(500);
+  ok(await d.locator('.rpic.on img').count()===4,'chụp xong: hiện 4 ảnh xem trước');
   await d.click('#rgo');ok(/đồng ý/.test(await d.locator('#er').innerText()),'chưa đánh dấu cam kết: nhắc đồng ý');
   await d.check('#rok');await d.click('#rgo');await d.waitForTimeout(300);
   const code=await d.locator('#demoOtp').innerText();ok(/^\d{6}$/.test(code),'xác nhận số điện thoại bằng mã 6 số');
@@ -17,7 +21,7 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,seed,T,ERR})=>{
   await d.fill('#otp',code);await d.waitForTimeout(400);
   ok(await d.locator('#regDone').isVisible()&&/CCCD/.test(await d.locator('#regDone').innerText()),'gửi xong: báo NVC gọi lại, dặn mang giấy tờ');
   const r=await d.evaluate(()=>VC.drivers().find(x=>x.ph==='0907777777'));
-  ok(r&&r.pend&&r.lock&&!r.on&&r.veh==='c4'&&r.plate==='51A-123.45'&&r.yr===2015&&r.reg.area==='Bình Thạnh','lưu hồ sơ chờ duyệt (đang khoá, chưa nhận đơn)',r);
+  ok(r&&r.pend&&r.lock&&!r.on&&r.veh==='c4'&&r.plate==='51A-123.45'&&r.yr===2015&&r.reg.area==='Bình Thạnh'&&['cf','cb','bl','dk'].every(k=>/^data:image\/jpeg/.test(r.regPic[k])),'lưu hồ sơ chờ duyệt kèm 4 ảnh giấy tờ (đang khoá, chưa nhận đơn)',{...r,regPic:Object.keys(r.regPic||{})});
   ok(await d.evaluate(()=>!VC.pickList('c4').some(p=>p.d.ph==='0907777777')),'chưa duyệt: khách không chọn được tài xế này');
   await d.click('#toLogin');await d.fill('#ph','0907777777');await d.click('#go');
   ok(/chờ NVC duyệt/.test(await d.locator('#er').innerText()),'chưa duyệt: đăng nhập báo hồ sơ đang chờ duyệt');
@@ -30,6 +34,8 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,seed,T,ERR})=>{
   ok(await a.locator('#nAp').isVisible(),'tab Tài xế có số hồ sơ chờ duyệt');
   await a.click('[data-tab="drv"]');await a.waitForTimeout(400);
   const rc=T(await a.locator('#regCard').innerText());ok(/Hồ sơ đăng ký tài xế \(1\)/.test(rc)&&/Trần Văn Bình/.test(rc)&&/51A-123\.45/.test(rc)&&/Bình Thạnh/.test(rc),'quản trị thấy hồ sơ đăng ký',rc);
+  ok(await a.locator('#regCard img.rgpic').count()===4,'quản trị xem trước 4 ảnh giấy tờ');
+  await a.locator('#regCard img.rgpic').first().click();ok(await a.locator('#regCard img.rgpic.big').count()===1,'bấm ảnh: phóng to để đọc');
   ok(await a.locator('#dr_'+r.id).count()===0,'hồ sơ chưa duyệt chưa nằm trong bảng tài xế');
   await shot(a,'25-duyet-tai-xe');
   await a.click(`[data-rgok="${r.id}"]`);await a.waitForTimeout(400);

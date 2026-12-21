@@ -48,7 +48,7 @@ const DAY=864e5,TTL={c:180*DAY,d:180*DAY,a:7*DAY};
 const ROLES=['chu','kt','cs','dp'];
 // Trường hồ sơ tài xế chỉ quản trị được đổi; trường khách không được thấy
 const D_ADMIN=['id','ph','lock','veh','plate','own','qLock','qLockN'];
-const D_PRIVATE=['settle','fvLog','fvHist','fvLock','fv','bank','docs','docReq','mst','mstSt','mstOkT','own','delReq','delNo','onLog','goal','goalW','miss','blkU','qLock','qLockN','cfg','base','wd','pay','debt','note'];
+const D_PRIVATE=['reg','regPic','settle','fvLog','fvHist','fvLock','fv','bank','docs','docReq','mst','mstSt','mstOkT','own','delReq','delNo','onLog','goal','goalW','miss','blkU','qLock','qLockN','cfg','base','wd','pay','debt','note'];
 const SETTLE_NEW=['Chờ xác nhận','Chờ duyệt rút'];
 const isOpen=o=>!!o&&!o.cancel&&!o.dId&&(o.s||0)===0;
 // Chuyến chở người (giống VC.rideOpen, VC.drvBusy trong app): khách 1 chuyến chưa xong; tài xế đang chạy chuyến thì không nhận thêm
@@ -263,6 +263,9 @@ function makeServer(o={}){
     const n=str(b&&b.n,60),veh=String(b&&b.veh||''),plate=str(b&&b.plate,20),area=str(b&&b.area,80),yr=Math.floor(+(b&&b.yr)||0),Y=new Date(now()).getFullYear();
     if(!validPh(ph))return [400,{err:'ph'}];
     if(n.length<2||!plate||!VEHS.includes(veh)||(yr&&(yr<1970||yr>Y)))return [400,{err:'form'}];
+    // Ảnh giấy tờ: CCCD 2 mặt, bằng lái, cà vẹt; ảnh JPEG/PNG đã thu nhỏ trên máy (mỗi ảnh dưới 1,5 MB)
+    const pin=(b&&b.pics)||{},pics={};
+    for(const k of ['cf','cb','bl','dk']){const u=pin[k];if(typeof u!=='string'||u.length>1.5e6||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u))return [400,{err:'pics'}];pics[k]=u}
     const o=S.otpGet.get(ph,'r');
     if(!o||now()>o.exp)return [400,{err:'exp'}];
     if(o.tries>=5)return [400,{err:'tries'}];
@@ -271,7 +274,7 @@ function makeServer(o={}){
     const D=S.tbl.all('drivers').map(r=>P(r.rec)).filter(Boolean);
     if(D.some(d=>d.ph===ph))return [409,{err:'exists'}];
     const id='D'+(Math.max(0,...D.map(d=>+String(d.id).slice(1)||0))+1);
-    store('drivers',id,{id,n,ph,plate,veh,on:false,lock:true,pend:true,reg:{t:now(),...(area?{area}:{})},own:{loai:'canhan'},...(yr?{yr}:{})},'r:'+ph,null);
+    store('drivers',id,{id,n,ph,plate,veh,on:false,lock:true,pend:true,reg:{t:now(),...(area?{area}:{})},regPic:pics,own:{loai:'canhan'},...(yr?{yr}:{})},'r:'+ph,null);
     audit('r:'+ph,'Đăng ký làm tài xế',`${n} · ${veh} · ${plate} · ${ip}`);say(`[ĐĂNG KÝ] tài xế mới ${n} ${ph} (${id}) chờ duyệt`);
     return [200,{ok:true,id}]}
   function logout(b){if(b&&b.tok)S.sDel.run(sha(b.tok));return [200,{ok:true}]}

@@ -40,6 +40,7 @@ input:focus{border-color:var(--blue);outline:none}
 .btn2{background:var(--brand2);color:var(--ink);border:0;border-radius:12px;min-height:44px;padding:0 14px;font-weight:600;text-decoration:none;display:inline-grid;place-items:center}
 .btnx{background:none;border:1.5px solid var(--bad);color:var(--bad);border-radius:12px;min-height:44px;padding:0 14px;font-weight:600}
 .regv select{width:100%;font-size:16px;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);min-height:48px}.regv input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--blue)}
+.rpics{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rpic{display:grid;justify-items:center;gap:2px;margin:0;padding:10px 6px;border:1.5px dashed var(--line);border-radius:12px;text-align:center;cursor:pointer;font-weight:400}.rpic.on{border-style:solid;border-color:var(--ok)}.rpic img{width:100%;height:84px;object-fit:cover;border-radius:8px}.rpi{font-size:30px;line-height:84px}.rpic b{font-size:14px}.rpic small{font-size:12px;color:var(--mute)}
 .regbox{margin-top:16px;padding:14px;border-radius:14px;background:var(--bg);border:1px solid var(--line);display:grid;gap:6px;text-align:center}
 .link{background:none;border:0;color:var(--blue);font-weight:600;padding:0 4px;min-height:32px;font-size:inherit;text-decoration:underline}
 .row{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.row>span:last-child{text-align:right}
@@ -261,7 +262,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').classList.contai
 $('shBg').onclick=closeSheet;$('shX').onclick=closeSheet;
 
 // ---- Đăng nhập tài xế (đăng ký làm tài xế nằm ở vc-reg.js)
-const reg=VC.drvReg({$,esc,VN,login,drivers,saveDrivers,otp6,showPh,normPh,validPh});
+const reg=VC.drvReg({$,esc,VN,login,drivers,saveDrivers,otp6,showPh,normPh,validPh,shrink,toast});
 function noReg(p){$('er').innerHTML='Số này chưa đăng ký làm tài xế NVC. <button class="link" id="erReg">Đăng ký ngay</button>';$('erReg').onclick=()=>{reg();$('rph').value=showPh(p)}}
 function login(){
   $('nav').classList.add('hide');$('onWrap').classList.add('hide');$('who').textContent='Ứng dụng dành cho tài xế đối tác';
