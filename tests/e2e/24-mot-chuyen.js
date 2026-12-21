@@ -17,6 +17,7 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,T})=>{
   ok(!(await rb()),'đang tìm tài xế: chưa hiện thanh nhắc');
   await c.evaluate(()=>track('VC500001'));await c.waitForTimeout(600);
   ok(!SAFE.test(await c.locator('#otpBox').innerText())&&/4321/.test(await c.locator('#otpBox').innerText()),'đang tìm tài xế: trang chuyến có mã lên xe, chưa có câu nhắc');
+  ok(await c.evaluate(()=>document.querySelector('#vTrack').firstElementChild.id==='otpBox'),'mã lên xe nằm trên cùng trang theo dõi chuyến');
   await c.click('[data-act="cancel"]');await c.waitForTimeout(300);ok(!SAFE.test(await c.locator('#shBody').innerText()),'đang tìm tài xế: bấm Huỷ chưa có câu nhắc');
   await c.click('#crN');await c.waitForTimeout(300);await c.click('nav [data-v="vBook"]');await c.waitForTimeout(300);
   await c.evaluate(()=>VC.updOrder('VC500001',o=>{o.s=1;o.dId='D2';o.drv=['Hùng','59-X2','0901000002','D2']}));await c.waitForTimeout(1800);
