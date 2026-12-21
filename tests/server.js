@@ -129,4 +129,45 @@ async function browser(){console.log('2. Ba máy dùng chung máy chủ thật')
   }finally{await b.close();await L.close()}
   ok(E.length===0,'không có lỗi JavaScript trên trang',E)}
 
-(async()=>{rules();if(!process.env.NO_BROWSER)await browser();console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});
+// Thông báo đẩy: giả làm điện thoại (khoá p256dh + auth), giải mã nội dung máy chủ gửi, kiểm tra chữ ký VAPID
+async function push(){console.log('3. Thông báo đẩy đơn mới tới điện thoại tài xế');
+  const crypto=require('crypto'),PU=require('../server/nvc-push.js'),hk=(a,b,c,n)=>Buffer.from(crypto.hkdfSync('sha256',b,a,c,n));
+  const phone=()=>{const e=crypto.createECDH('prime256v1');e.generateKeys();const auth=crypto.randomBytes(16);
+    return {e,auth,sub:{endpoint:'https://fcm.googleapis.com/fcm/send/'+crypto.randomBytes(8).toString('hex'),keys:{p256dh:e.getPublicKey().toString('base64url'),auth:auth.toString('base64url')}}}};
+  const dec=(ph,buf)=>{const salt=buf.subarray(0,16),n=buf[20],as=buf.subarray(21,21+n),ct=buf.subarray(21+n),ua=ph.e.getPublicKey();
+    const ikm=hk(ph.auth,ph.e.computeSecret(as),Buffer.concat([Buffer.from('WebPush: info\0'),ua,as]),32);
+    const d=crypto.createDecipheriv('aes-128-gcm',hk(salt,ikm,Buffer.from('Content-Encoding: aes128gcm\0'),16),hk(salt,ikm,Buffer.from('Content-Encoding: nonce\0'),12));
+    d.setAuthTag(ct.subarray(ct.length-16));const pt=Buffer.concat([d.update(ct.subarray(0,ct.length-16)),d.final()]);return JSON.parse(pt.subarray(0,pt.length-1).toString())};
+  let t=1e12,code=201;const got=[],log=[];
+  const S=makeServer({otp:'show',now:()=>t,pushLog:log,pushFetch:async(u,o)=>{got.push({u,o});return {status:code}}}),A=(p,b)=>S.api('POST','/api/'+p,b,'1.1.1.1'),sync=(toks,changes)=>A('sync',{toks,changes,since:0})[1];
+  const pk=S.api('GET','/api/health')[1].pk;ok(PU.ub(pk).length===65,'máy chủ có khoá công khai VAPID cho app');
+  S.admSet('chu','matkhau123');const ta=A('login',{role:'a',u:'chu',pw:'matkhau123'})[1].tok;
+  sync({a:ta},[{tbl:'drivers',key:'D1',rec:{id:'D1',n:'Minh',ph:'0901000001',veh:'bike',on:true},base:0},{tbl:'drivers',key:'D2',rec:{id:'D2',n:'Hùng',ph:'0901000002',veh:'c4',on:true},base:0},
+    {tbl:'drivers',key:'D3',rec:{id:'D3',n:'Tú',ph:'0901000003',veh:'bike',on:false},base:0}]);
+  const dl=ph=>{const x=A('otp',{ph,role:'d'})[1];return A('login',{ph,code:x.demo,role:'d'})[1].tok};
+  const P1=phone(),P2=phone(),P3=phone(),t1=dl('0901000001'),t2=dl('0901000002'),t3=dl('0901000003');
+  ok(A('push',{toks:{d:t1},sub:P1.sub})[1].ok&&A('push',{toks:{d:t2},sub:P2.sub})[1].ok&&A('push',{toks:{d:t3},sub:P3.sub})[1].ok,'tài xế đăng ký nhận thông báo đẩy');
+  ok(A('push',{toks:{},sub:P1.sub})[0]===401,'chưa đăng nhập tài xế thì không đăng ký được');
+  ok(A('push',{toks:{d:t1},sub:{...P1.sub,endpoint:'https://127.0.0.1/x'}})[0]===400,'địa chỉ nhận lạ (không phải máy chủ thông báo của trình duyệt) bị từ chối');
+  const x=A('otp',{ph:'0909123456',role:'c'})[1],tc=A('login',{ph:'0909123456',code:x.demo,role:'c'})[1].tok;
+  sync({c:tc},[{tbl:'orders',key:'VC7',rec:{id:'VC7',uid:'0909123456',kind:'ride',vid:'xm',manual:true,s:0,from:'Chợ Bến Thành',to:'Nhà thờ Đức Bà',km:2.1},base:0}]);
+  await Promise.all(log);
+  ok(got.length===1&&got[0].u===P1.sub.endpoint,'khách đặt chuyến xe máy: chỉ báo tài xế xe máy đang bật nhận đơn',got.map(g=>g.u));
+  const m=dec(P1,Buffer.from(got[0].o.body));
+  ok(m.title==='Có chuyến chở khách mới'&&/Chợ Bến Thành → Nhà thờ Đức Bà · 2,1 km/.test(m.body)&&/oid=VC7/.test(m.url),'điện thoại giải mã được nội dung: chuyến mới, điểm đón, điểm đến',m);
+  ok(m.acts&&m.acts.map(a=>a.action).join()==='skip,take'&&m.acts[1].title==='Nhận chuyến','thông báo có nút Bỏ qua và Nhận chuyến');
+  const H=got[0].o.headers,[,jw,kk]=H.authorization.match(/^vapid t=([^,]+), k=(.+)$/)||[],[h,c,sg]=jw.split('.');
+  const pubKey=crypto.createPublicKey({key:{kty:'EC',crv:'P-256',x:PU.ub(pk).subarray(1,33).toString('base64url'),y:PU.ub(pk).subarray(33).toString('base64url')},format:'jwk'});
+  ok(kk===pk&&crypto.verify('sha256',Buffer.from(h+'.'+c),{key:pubKey,dsaEncoding:'ieee-p1363'},PU.ub(sg))&&JSON.parse(PU.ub(c)).aud==='https://fcm.googleapis.com'&&H['content-encoding']==='aes128gcm'&&H.urgency==='high','chữ ký VAPID đúng, gửi gấp');
+  // Tài xế đang chở khách: chỉ để biết, không có nút nhận
+  sync({d:t1},[{tbl:'orders',key:'VC7',rec:{id:'VC7',uid:'0909123456',kind:'ride',vid:'xm',manual:true,s:2,dId:'D1',from:'Chợ Bến Thành',to:'Nhà thờ Đức Bà',km:2.1},base:S.dump().tables.orders.VC7._sv}]);
+  got.length=0;sync({c:tc},[{tbl:'orders',key:'VC8',rec:{id:'VC8',uid:'0909123456',vid:'xm',manual:true,s:0,from:'A',to:'B'},base:0}]);await Promise.all(log);
+  const m2=dec(P1,Buffer.from(got[0].o.body));ok(m2.title==='Có đơn mới'&&!m2.acts&&/chỉ để biết/.test(m2.body),'đang chở khách: thông báo chỉ để biết, không có nút nhận',m2);
+  ok(got.length===1,'sửa đơn đã có (không phải đơn mới) thì không báo lại');
+  // Máy đã huỷ nhận thông báo (410): máy chủ xoá địa chỉ
+  code=410;got.length=0;sync({c:tc},[{tbl:'orders',key:'VC9',rec:{id:'VC9',uid:'0909123456',vid:'xm',manual:true,s:0,from:'A',to:'B'},base:0}]);await Promise.all(log);
+  code=201;got.length=0;sync({c:tc},[{tbl:'orders',key:'VC10',rec:{id:'VC10',uid:'0909123456',vid:'xm',manual:true,s:0,from:'A',to:'B'},base:0}]);await Promise.all(log);
+  ok(got.length===0,'điện thoại đã huỷ nhận (410): máy chủ bỏ địa chỉ đó, không gửi nữa');
+  ok(A('push',{toks:{d:t2},off:P2.sub.endpoint})[1].ok&&!S.db.prepare('SELECT 1 FROM push WHERE ep=?').get(P2.sub.endpoint),'tài xế đăng xuất: huỷ nhận thông báo trên máy chủ');
+  {const X=makeServer({});ok(X.vapid!==S.vapid,'mỗi máy chủ có khoá riêng');X.db.close()}}
+(async()=>{rules();await push();if(!process.env.NO_BROWSER)await browser();console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});

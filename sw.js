@@ -1,5 +1,5 @@
 // Giúp app mở được cả khi mạng yếu: lưu sẵn các file chính của app.
-const CACHE = 'vc-v123';
+const CACHE = 'vc-v124';
 const FILES = ['./', './index.html', './vc-core.js', './en.js', './en-d.js', './vc-print.js','./vc-map.js', './vc-ops.js', './vc-acc.js', './vc-data.js', './vc-srv.js', './vc-pwa.js', './en-c.js', './en-p.js', './driver.html', './track.html', './manifest.webmanifest', './manifest-driver.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
@@ -21,6 +21,16 @@ self.addEventListener('fetch', e => {
       return r;
     }).catch(() => caches.match(e.request))
   );
+});
+// Thông báo đẩy từ máy chủ NVC (đơn mới cho tài xế): hiện cả khi app đóng hoặc màn hình tắt
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: 'NVC', body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'NVC', {
+    body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag || undefined, renotify: !!d.tag,
+    requireInteraction: !!d.acts, vibrate: [200, 100, 200, 100, 200], actions: d.acts || [],
+    data: { url: new URL(d.url || './', self.registration.scope).href }
+  }));
 });
 // Bấm vào thông báo: mở lại trang của app (đơn hàng, chuyến) hoặc mở tab mới
 self.addEventListener('notificationclick', e => {

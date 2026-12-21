@@ -18,9 +18,9 @@ const SESS={c:VC.K.sess,d:VC.K.dsess};
 function wipe(){VC.sync.wipe();wr('vc_drv_v',999);try{sessionStorage.removeItem('vc_adm_ok');sessionStorage.removeItem('vc_adm_who')}catch(e){}}
 // Lần đầu thấy máy chủ: chuyển máy này sang dữ liệu thật rồi tải lại trang
 function first(h){VC.sync.disable();for(const k of Object.values(SESS))localStorage.removeItem(k);wipe();
-  set({on:true,otp:h.otp,t:Date.now(),toks:{}});VC.sync.enable(API.replace(/\/$/,''));setTimeout(()=>location.reload(),50)}
+  set({on:true,otp:h.otp,pk:h.pk,t:Date.now(),toks:{}});VC.sync.enable(API.replace(/\/$/,''));setTimeout(()=>location.reload(),50)}
 async function detect(){if(skip)return false;const h=await call('health',null,6000);if(h.code!==200||h.ok!==true)return false;
-  if(!on()){first(h);return true}set({otp:h.otp,seen:Date.now()});return true}
+  if(!on()){first(h);return true}set({otp:h.otp,pk:h.pk,seen:Date.now()});pushSub();return true}
 // Thẻ hết hạn hoặc bị thu hồi: đăng xuất vai trò đó trên máy này
 function drop(roles){const T={...toks()};let ch=false;for(const r of roles||[])if(T[r]){delete T[r];ch=true;if(SESS[r])localStorage.removeItem(SESS[r])}
   if(!ch)return;set({toks:T});setTimeout(()=>{wipe();location.reload()},0)}
@@ -37,12 +37,22 @@ const msg=r=>r.err==='wait'&&r.wait?`Chờ ${r.wait} giây rồi gửi lại mã
 async function otp(ph,role){const r=await call('otp',{ph,role});return r.ok?{ok:true,demo:r.demo||''}:{err:r.err||'server',msg:msg(r)}}
 // Đăng nhập: lưu thẻ, nhận ngay hồ sơ của mình, lấy lại dữ liệu mình được thấy
 async function login(b){const r=await call('login',b);if(!r.tok)return {err:r.err||'server',msg:msg(r)};
-  set({toks:{...toks(),[r.role]:r.tok}});VC.sync.take(r.own);VC.sync.restart();VC.sync.now();return {ok:true,id:r.id,ar:r.ar}}
+  set({toks:{...toks(),[r.role]:r.tok}});VC.sync.take(r.own);VC.sync.restart();VC.sync.now();if(r.role==='d')pushSub();return {ok:true,id:r.id,ar:r.ar}}
+// Thông báo đẩy cho tài xế: máy chủ báo đơn mới tới điện thoại cả khi app chạy nền hoặc màn hình tắt (cần cho phép thông báo)
+const u8=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
+const canPush=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+async function pushSub(){try{const tok=toks().d,pk=cfg().pk;if(!on()||!tok||!pk||!canPush()||Notification.permission!=='granted')return false;
+  const reg=await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();
+  if(s&&cfg().pk0&&cfg().pk0!==pk){await s.unsubscribe();s=null} // máy chủ đổi khoá: đăng ký lại
+  s=s||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(pk)});
+  const r=await call('push',{toks:{d:tok},sub:s.toJSON()});if(r.ok)set({push:s.endpoint,pk0:pk});return !!r.ok}catch(e){return false}}
 const verify=(ph,code,role)=>login({ph,code,role});
 const admin=(u,pw)=>login({role:'a',u,pw});
 // Đăng xuất một vai trò: gửi nốt thay đổi, huỷ thẻ trên máy chủ, xoá dữ liệu trên máy này (các vai trò khác lấy lại sau)
 async function logout(role){const tok=toks()[role];if(!tok)return;try{await VC.sync.now()}catch(e){}
+  if(role==='d'&&cfg().push){call('push',{toks:{d:tok},off:cfg().push},5000);set({push:null})}
   const T={...toks()};delete T[role];set({toks:T});call('logout',{tok},5000);wipe();VC.sync.restart();VC.sync.now()}
-VC.srv={get on(){return on()},api:API,otp,verify,admin,logout,detect,has:r=>!!toks()[r],get showOtp(){return cfg().otp!=='log'}};
+VC.srv={get on(){return on()},api:API,otp,verify,admin,logout,detect,pushSub,has:r=>!!toks()[r],get showOtp(){return cfg().otp!=='log'},
+  get pushOn(){return !!cfg().push&&canPush()&&Notification.permission==='granted'}};
 detect();
 })();

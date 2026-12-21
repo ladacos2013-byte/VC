@@ -42,6 +42,10 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - Tài xế mô phỏng bị tắt. Mọi đơn chờ tài xế thật nhận.
 - Đổi số điện thoại khách: khách nhắn NVC, quản trị đổi giúp.
 - Trang GitHub Pages vẫn là bản chạy thử như cũ.
+- **Thông báo đẩy cho tài xế:** khi có đơn mới đang chờ nhận, máy chủ báo tới điện thoại tài xế đang bật nhận đơn, đúng loại xe, cả khi app chạy nền hoặc màn hình tắt. Tài xế cần bấm **Bật thông báo** trong app (tab Đơn mới) một lần.
+  - Android (Chrome): chạy ngay. iPhone: phải **thêm app vào Màn hình chính** (Chia sẻ › Thêm vào MH chính), iOS 16.4 trở lên, rồi mở app từ biểu tượng đó và bật thông báo.
+  - Khoá ký thông báo tạo một lần, lưu trong file dữ liệu. VPS cần ra được Internet tới máy chủ thông báo của Google, Mozilla, Apple (mặc định đã được).
+  - Xem lỗi gửi: `journalctl -u nvc | grep PUSH`.
 
 ## Phân quyền trên máy chủ
 
@@ -99,4 +103,4 @@ Các máy đã chuyển sang dữ liệu thật vẫn mở được app. Thay đ
 - Ảnh (lấy hàng, giao hàng, khuôn mặt) vẫn chỉ nằm trên máy chụp. Quản trị chưa xem được ảnh chụp ở máy tài xế.
 - Trang theo dõi đơn cho người nhận (`track.html`) mở trên máy khác vẫn dùng thông tin gói trong link, chưa cập nhật trực tiếp.
 - Tiền (giá cước, hoa hồng, công nợ, hoàn tiền) vẫn do app tính. Máy chủ mới kiểm tra ai được sửa gì, chưa tự tính lại tiền.
-- SMS OTP, bản đồ, PayOS, thông báo đẩy, gọi ẩn số, eKYC: giai đoạn 3.
+- SMS OTP, bản đồ, PayOS, gọi ẩn số, eKYC: giai đoạn 3. Thông báo đẩy mới có cho tài xế (đơn mới); khách chưa có.

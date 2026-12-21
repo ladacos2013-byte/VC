@@ -9,6 +9,7 @@
 //   NVC_DB=/var/lib/nvc/nvc.db       file dữ liệu
 //   NVC_BACKUP=/var/lib/nvc/sao-luu  thư mục sao lưu hằng ngày (giữ 14 bản gần nhất)
 //   NVC_OTP=show           show: hiện mã OTP trên màn hình (chạy thử, chưa có SMS) · log: chỉ ghi vào nhật ký máy chủ
+//   NVC_SITE=https://nvc68.com  địa chỉ trang, gửi kèm thông báo đẩy để máy chủ thông báo của trình duyệt biết ai gửi
 //   NVC_STATIC=            thư mục trang web để máy chủ tự phát (chỉ dùng khi thử trên máy, VPS để nginx phát)
 // Lệnh quản trị:
 //   node server/nvc-server.js quan-tri <tên> [chu|kt|cs|dp]   tạo tài khoản quản trị hoặc đổi mật khẩu
@@ -22,6 +23,8 @@
 //   POST /api/login {ph, code, role}      đổi mã lấy thẻ đăng nhập (tok) · quản trị: {role:'a', u, pw}
 //   POST /api/logout {tok}
 //   POST /api/me    {toks:{c,d,a}}        thẻ nào còn dùng được
+//   POST /api/push  {toks:{d}, sub}       tài xế đăng ký nhận thông báo đẩy (đơn mới) · {toks:{d}, off:endpoint} để huỷ
+//        khoá công khai VAPID nằm ở /api/health (pk). Đơn mới đang chờ nhận: máy chủ báo tới tài xế đang bật nhận đơn, đúng loại xe.
 //   POST /api/sync  {toks, client, since, changes}   đồng bộ (giao thức ở tests/mock-server.js), thêm:
 //        rejected:[{tbl,key,rec,sv}]  bản ghi không được phép sửa: máy gửi bỏ thay đổi, lấy bản máy chủ
 //        ok[].rec                     máy chủ sửa lại vài trường (ví dụ trường chỉ quản trị được đổi)
@@ -30,7 +33,7 @@
 // sửa hồ sơ của mình (trừ khoá, số điện thoại, xe, chủ xe, đối soát đã xác nhận); quản trị thấy và sửa mọi thứ.
 // Khách thấy thông tin công khai của tài xế (không có ngân hàng, giấy tờ, ảnh khuôn mặt, đối soát).
 'use strict';
-const http=require('http'),crypto=require('crypto'),fs=require('fs'),path=require('path');
+const http=require('http'),crypto=require('crypto'),fs=require('fs'),path=require('path'),PUSH=require('./nvc-push.js');
 {const ew=process.emitWarning;process.emitWarning=function(w,...a){const t=typeof a[0]==='string'?a[0]:a[0]&&a[0].type;if(t==='ExperimentalWarning'&&/SQLite/i.test(String(w)))return;return ew.call(process,w,...a)}}
 let DatabaseSync;try{({DatabaseSync}=require('node:sqlite'))}catch(e){console.error('Cần Node.js 22.13 trở lên (có sẵn node:sqlite). Bản đang chạy: '+process.version);process.exit(1)}
 
@@ -62,7 +65,9 @@ function openDb(file){
     CREATE TABLE IF NOT EXISTS otp(ph TEXT NOT NULL,role TEXT NOT NULL,h TEXT,exp INTEGER,tries INTEGER,sent INTEGER,PRIMARY KEY(ph,role));
     CREATE TABLE IF NOT EXISTS sess(h TEXT PRIMARY KEY,role TEXT,uid TEXT,t INTEGER,exp INTEGER,seen INTEGER);
     CREATE TABLE IF NOT EXISTS adm(u TEXT PRIMARY KEY,role TEXT,salt TEXT,h TEXT,off INTEGER DEFAULT 0,t INTEGER);
-    CREATE TABLE IF NOT EXISTS log(t INTEGER,who TEXT,what TEXT,x TEXT);`);
+    CREATE TABLE IF NOT EXISTS log(t INTEGER,who TEXT,what TEXT,x TEXT);
+    CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY,v TEXT);
+    CREATE TABLE IF NOT EXISTS push(ep TEXT PRIMARY KEY,did TEXT,sub TEXT,t INTEGER);`);
   return db}
 
 const pwHash=(pw,salt)=>crypto.scryptSync(String(pw),salt,32,{N:16384,r:8,p:1}).toString('hex');
@@ -77,12 +82,39 @@ function makeServer(o={}){
     sGet:q('SELECT * FROM sess WHERE h=?'),sPut:q('INSERT INTO sess VALUES(?,?,?,?,?,?)'),sSeen:q('UPDATE sess SET seen=? WHERE h=?'),sDel:q('DELETE FROM sess WHERE h=?'),
     aGet:q('SELECT * FROM adm WHERE u=?'),aPut:q('INSERT OR REPLACE INTO adm(u,role,salt,h,off,t) VALUES(?,?,?,?,?,?)'),aAll:q('SELECT u,role,off,t FROM adm ORDER BY u'),aOff:q('UPDATE adm SET off=1 WHERE u=?'),sDelU:q("DELETE FROM sess WHERE role='a' AND uid=?"),
     log:q('INSERT INTO log VALUES(?,?,?,?)'),
+    kvGet:q('SELECT v FROM kv WHERE k=?'),kvPut:q('INSERT OR REPLACE INTO kv VALUES(?,?)'),
+    pPut:q('INSERT OR REPLACE INTO push VALUES(?,?,?,?)'),pDel:q('DELETE FROM push WHERE ep=?'),pAll:q('SELECT * FROM push'),pOf:q('SELECT ep FROM push WHERE did=? ORDER BY t DESC'),
     byOw:q("SELECT key,rec FROM rec WHERE tbl='orders' AND ow=? AND rec IS NOT NULL"),byDh:q("SELECT key,rec FROM rec WHERE tbl='orders' AND (','||dh||',') LIKE ? AND rec IS NOT NULL")};
   let seq=Number((q('SELECT MAX(sv) m FROM rec').get()||{}).m||0);
   const audit=(who,what,x)=>{try{S.log.run(now(),who,what,x==null?'':String(x).slice(0,500))}catch(e){}};
   const row=(t,k)=>S.get.get(t,k)||null;
   const recOf=r=>r&&r.rec!=null?P(r.rec):null;
   const driverByPh=ph=>{for(const r of S.tbl.all('drivers')){const d=P(r.rec);if(d&&d.ph===ph)return d}return null};
+
+  // ---- Thông báo đẩy: khoá VAPID tạo một lần; đơn mới đang chờ nhận thì báo tới điện thoại tài xế (cả khi app tắt)
+  const VK=P((S.kvGet.get('vapid')||{}).v)||(k=>{S.kvPut.run('vapid',J(k));return k})(PUSH.vapidKeys());
+  const pushOpt={jwk:VK.jwk,pub:VK.pub,site:o.site,fetch:o.pushFetch,now};
+  const sent=o.pushLog||null; // kiểm thử: giữ lại lời hứa gửi để chờ xong
+  function pushTo(did,data){for(const r of S.pAll.all()){if(r.did!==did)continue;const sub=P(r.sub);if(!sub)continue;
+    const p=PUSH.send(sub,data,pushOpt).then(c=>{if(c===404||c===410)S.pDel.run(r.ep);else if(c>=400)say(`[PUSH] ${did}: lỗi ${c}`)},e=>say(`[PUSH] ${did}: ${e&&e.message||e}`));
+    if(sent)sent.push(p)}}
+  function pushNew(L){if(o.push===false)return;const D=S.tbl.all('drivers').map(r=>P(r.rec)).filter(Boolean),has=new Set(S.pAll.all().map(r=>r.did)),t=now();
+    for(const x of L)for(const d of D){if(!has.has(d.id)||!d.on||d.lock)continue;
+      if(!(x.vid===d.veh||(x.vid==='xm'&&d.veh==='bike')))continue; // đúng loại xe (giống VC.canTake)
+      if((x.want&&x.want!==d.id&&!x.wantNo)||(d.blkU||[]).includes(x.uid))continue;
+      const ride=x.kind==='ride',me=x.want===d.id,busy=S.byDh.all('%,'+d.id+',%').some(r=>{const z=P(r.rec);return z&&z.dId===d.id&&rideBusy(z,t)});
+      const to=x.to||(Array.isArray(x.drops)?x.drops[x.drops.length-1]:'')||'';
+      pushTo(d.id,{title:me?`⭐ Khách chọn bạn cho ${ride?'chuyến':'đơn'} xa`:x.tow?'Có chuyến cứu hộ mới':ride?'Có chuyến chở khách mới':'Có đơn mới',
+        body:(busy?'Bạn đang chở khách: chỉ để biết. ':'')+`${x.from||''} → ${to}${x.km?` · ${String(x.km).replace('.',',')} km`:''}`,
+        url:'driver.html?go=new&oid='+encodeURIComponent(x.id),tag:'o'+x.id,
+        acts:busy?null:[{action:me?'nowant':'skip',title:me?'Không nhận được':'Bỏ qua'},{action:'take',title:ride?'Nhận chuyến':'Nhận đơn'}]})}}
+  function pushSub(b){const {v}=viewer(b&&b.toks);if(!v.d)return [401,{err:'login'}];
+    if(b.off){const r=S.pAll.all().find(x=>x.ep===String(b.off));if(r&&r.did===v.d)S.pDel.run(r.ep);return [200,{ok:true}]}
+    if(!PUSH.okSub(b.sub))return [400,{err:'sub'}];
+    const ep=String(b.sub.endpoint),old=S.pAll.all().find(x=>x.ep===ep);
+    S.pPut.run(ep,v.d,J({endpoint:ep,keys:{p256dh:b.sub.keys.p256dh,auth:b.sub.keys.auth}}),now());
+    if(!old)for(const r of S.pOf.all(v.d).slice(5))S.pDel.run(r.ep); // mỗi tài xế giữ 5 máy gần nhất
+    return [200,{ok:true}]}
 
   // ---- Giới hạn số lần thử (trong bộ nhớ, khởi động lại máy chủ thì xoá)
   const RL=new Map();
@@ -153,7 +185,7 @@ function makeServer(o={}){
   function sync(b){
     if(!b||!Array.isArray(b.changes))return [400,{error:'bad request'}];
     const {v,bad}=viewer(b.toks),who=v.a?'a:'+v.a.u:v.d?'d:'+v.d:v.c?'c:'+v.c:'khách vãng lai';
-    const ok=[],conflicts=[],rejected=[],mine=new Set();
+    const ok=[],conflicts=[],rejected=[],mine=new Set(),fresh=[];
     db.exec('BEGIN');
     try{for(const c of b.changes.slice(0,3000)){
       if(!c||!TBL.includes(c.tbl)||c.key==null)continue;const t=c.tbl,k=String(c.key);if(!k||k.length>100)continue;
@@ -166,9 +198,11 @@ function makeServer(o={}){
       if(!nr&&!w){ok.push({tbl:t,key:k,sv:0});continue}
       const g=canWrite(v,t,k,nr,cur);
       if(!g){back();audit(who,'Không cho sửa',t+' '+k);continue}
+      if(t==='orders'&&isOpen(g.rec)&&!isOpen(cur))fresh.push(g.rec); // đơn mới đang chờ nhận: báo tài xế sau khi lưu xong
       const sv=store(t,k,g.rec,who,w),fixed=J(g.rec)!==J(nr);
       ok.push(fixed?{tbl:t,key:k,sv,rec:g.rec}:{tbl:t,key:k,sv});mine.add(t+'\t'+k)}
       db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}
+    if(fresh.length)try{pushNew(fresh)}catch(e){say('[PUSH] '+(e&&e.message||e))}
     const since=Math.max(0,+b.since||0),LIM=5000,L=S.since.all(since,LIM),changes=[];
     for(const w of L){if(mine.has(w.tbl+'\t'+w.key))continue;const r=vis(v,w.tbl,w.key,recOf(w),w);if(r!==undefined)changes.push({tbl:w.tbl,key:w.key,rec:r,sv:w.sv})}
     const more=L.length===LIM,cursor=more?L[L.length-1].sv:seq;
@@ -210,10 +244,10 @@ function makeServer(o={}){
 
   function api(method,p,b,ip){
     try{
-      if(method==='GET'&&p==='/api/health')return [200,{ok:true,v:1,otp:OTP,t:now()}];
+      if(method==='GET'&&p==='/api/health')return [200,{ok:true,v:1,otp:OTP,t:now(),pk:VK.pub}];
       if(method!=='POST')return [404,{err:'not found'}];
       switch(p){case '/api/sync':return sync(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
-        case '/api/logout':return logout(b);case '/api/me':return me(b)}
+        case '/api/logout':return logout(b);case '/api/me':return me(b);case '/api/push':return pushSub(b)}
       return [404,{err:'not found'}]}
     catch(e){say('[LỖI] '+(e&&e.stack||e));return [500,{err:'server'}]}}
 
@@ -227,7 +261,7 @@ function makeServer(o={}){
     const L=fs.readdirSync(dir).filter(x=>/^nvc-\d{4}-\d\d-\d\d\.db$/.test(x)).sort();for(const x of L.slice(0,Math.max(0,L.length-keep)))fs.unlinkSync(path.join(dir,x));return f}
   function clean(){const t=now();db.exec(`DELETE FROM otp WHERE exp<${t-36e5};DELETE FROM sess WHERE exp<${t};DELETE FROM log WHERE t<${t-365*DAY}`)}
   const dump=()=>{const o={};for(const t of TBL)o[t]={};for(const w of q('SELECT * FROM rec').all())if(w.rec!=null)o[w.tbl][w.key]={...P(w.rec),_sv:w.sv};return {seq,tables:o}};
-  return {api,sync,admSet,admOff,admList:()=>S.aAll.all(),backup,clean,dump,db,pub}}
+  return {api,sync,admSet,admOff,admList:()=>S.aAll.all(),backup,clean,dump,db,pub,pushSent:sent,vapid:VK.pub}}
 
 // ---- Phát trang tĩnh khi thử trên máy (NVC_STATIC)
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};
@@ -268,7 +302,7 @@ if(require.main===module){
     if(cmd==='ds-quan-tri'){for(const a of makeServer({file}).admList())console.log(`${a.u}\t${a.role}\t${a.off?'đã khoá':'đang dùng'}`);return}
     if(cmd==='sao-luu'){console.log('Đã sao lưu: '+makeServer({file}).backup(bdir));return}
     if(cmd){console.log('Lệnh chưa đúng. Xem hướng dẫn ở đầu file server/nvc-server.js');process.exit(1)}
-    const otp=E.NVC_OTP==='log'?'log':'show',S=makeServer({file,otp,log:s=>console.log(new Date().toISOString(),s)});
+    const otp=E.NVC_OTP==='log'?'log':'show',S=makeServer({file,otp,site:E.NVC_SITE||'https://nvc68.com',log:s=>console.log(new Date().toISOString(),s)});
     const L=await listen({server:S,port:+E.NVC_PORT||8780,host:E.NVC_HOST||'127.0.0.1',static:E.NVC_STATIC||null});
     console.log(`Máy chủ NVC chạy ở http://${E.NVC_HOST||'127.0.0.1'}:${L.port} · dữ liệu: ${file} · mã OTP: ${otp==='show'?'hiện trên màn hình (chạy thử)':'chỉ ghi nhật ký'}`);
     if(!S.admList().length)console.log('Chưa có tài khoản quản trị. Tạo bằng: node server/nvc-server.js quan-tri chu');
