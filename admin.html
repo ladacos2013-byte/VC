@@ -1067,6 +1067,13 @@ function docsCard(D){const Q=[],X=[],S=[],N=[];D.forEach(d=>VC.docState(d).forEa
    <h3>Đã hết hạn, đang tạm khoá nhận đơn (${X.length})</h3>${X.map(({d,x})=>`<div class="drow">${nm(d)} <span class="pill bad">${esc(x.n)} hết hạn ${-x.days} ngày</span></div>`).join('')||'<p class="small">Không có.</p>'}
    <h3>Sắp hết hạn trong 30 ngày (${S.length})</h3>${S.map(({d,x})=>`<div class="drow">${nm(d)} <span class="pill wait">${esc(x.n)} còn ${x.days} ngày · ${esc(dmy(x.exp))}</span></div>`).join('')||'<p class="small">Không có.</p>'}
    ${N.length?`<p class="small" style="margin-top:8px">${[...new Set(N)].length} tài xế chưa khai báo đủ giấy tờ.</p>`:''}</div>`}
+// ===== "Đã nhận đủ tiền?": chuyến tiền mặt tài xế chưa bấm Đã nhận (quá 30 phút) hoặc đã báo sự cố → NVC xác nhận thay =====
+function cashCardA(O){const now=Date.now(),L=O.filter(o=>o.cashAsk&&!o.cashOk&&(o.cashRep||now-o.cashAsk>18e5)).sort((a,b)=>!!b.cashRep-!!a.cashRep||a.cashAsk-b.cashAsk);if(!L.length)return '';
+  return `<div class="card" id="cashAdm"><h2>💵 Chuyến chờ tài xế xác nhận đã nhận tiền (${L.length})</h2><p class="hint">Tài xế chưa bấm "Đã nhận" thì chưa nhận được chuyến tiếp. Gọi khách và tài xế kiểm tra, xong thì xác nhận thay tài xế.</p>
+   ${L.map(o=>`<div class="tk"><b>${esc(o.id)} · tài xế ${esc(o.drv?.[0]||'')}</b> · ${fmt(VC.cashDue(o))} <span class="small">kết thúc ${esc(when(o.cashAsk))}</span>
+    ${o.cashRep?`<p style="margin:6px 0"><span class="pill bad">Tài xế báo sự cố</span> ${esc(o.cashRep.why)}</p>`:'<div class="small">Tài xế chưa bấm Đã nhận quá 30 phút.</div>'}
+    <div class="small">Khách ${esc(o.sn||'')} · ${esc(showPh(o.uid||o.sp||''))}</div>
+    <div class="chips" style="margin-top:6px"><button class="btn b1 sm" data-cashadm="${esc(o.id)}">Xác nhận thay tài xế</button></div></div>`).join('')}</div>`}
 // ===== Xác thực khuôn mặt: tài xế bị khoá chờ duyệt, ảnh gần đây để kiểm tra ngẫu nhiên =====
 function faceCardA(D){const C=VC.EX.xacThuc,Q=D.filter(d=>d.fvLock&&d.fvLock.st==='Chờ duyệt'),R=D.flatMap(d=>(d.fvLog||[]).slice(0,3).map(x=>({d,x}))).sort((a,b)=>b.x.t-a.x.t).slice(0,12);
   if(!C.bat&&!Q.length&&!R.length)return '';
@@ -1084,7 +1091,7 @@ function delCard(D){const R=D.filter(d=>d.delReq&&!d.del);if(!R.length)return ''
 function drv(){
   const D=drivers(),O=VC.orders();
   const AP=O.filter(o=>o.appeal&&o.appeal.st==='Chờ duyệt');
-  $('pDrv').innerHTML=delCard(D)+faceCardA(D)+qualCard(D,O)+docsCard(D)+covCard(D,O)+(AP.length?`<div class="card"><h2>Kháng cáo đánh giá (${AP.length})</h2><p class="hint">Gỡ đánh giá thì không tính vào điểm tài xế. Xem ảnh lúc giao và lời khách trước khi quyết định.</p>
+  $('pDrv').innerHTML=delCard(D)+cashCardA(O)+faceCardA(D)+qualCard(D,O)+docsCard(D)+covCard(D,O)+(AP.length?`<div class="card"><h2>Kháng cáo đánh giá (${AP.length})</h2><p class="hint">Gỡ đánh giá thì không tính vào điểm tài xế. Xem ảnh lúc giao và lời khách trước khi quyết định.</p>
    ${AP.map(o=>`<div class="tk"><b>${esc(o.id)} · tài xế ${esc(o.drv?.[0]||'')}</b> <span style="color:#f5a623">${'★'.repeat(o.rate.star)}</span>
     <div class="small">Khách ${esc(o.sn||'')}: ${esc((o.rate.tags||[]).join(', ')||'không chọn thẻ')}${o.rate.msg?' · “'+esc(o.rate.msg)+'”':''}</div>
     ${o.want&&o.dId===o.want?`<div class="small" style="color:#b45309;font-weight:700">⭐ Khách đã trả thêm ${fmt(o.pickFee||0)} để chọn riêng tài xế này</div>`:o.want?`<div class="small">🔄 Tài xế nhận thay ${esc(o.wantN||'tài xế khách chọn')}</div>`:''}<p style="margin:6px 0"><b>Tài xế:</b> ${esc(o.appeal.why)}</p>${o.dp?`<img src="${esc(o.dp)}" alt="Ảnh lúc giao">`:'<div class="small">Không có ảnh lúc giao</div>'}
@@ -1112,6 +1119,7 @@ function drv(){
      <td><button class="btn ${d.lock?'b2':'b3'} sm" data-lock="${d.id}">${d.lock?'Mở khoá':'Khoá'}</button></td></tr>`}).join('')}</tbody></table></div></div>`;
 }
 $('pDrv').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.cashadm){const note=prompt('Ghi chú (lưu trong nhật ký):','Đã gọi khách và tài xế, tiền đã đủ');if(note===null)return;VC.cashOkSet(b.dataset.cashadm,'NVC',note);toast('Đã xác nhận thay tài xế');drv();return}
   if(b.dataset.fvok||b.dataset.fvno){const ok=!!b.dataset.fvok,id=b.dataset.fvok||b.dataset.fvno,note=ok?'':prompt('Ghi chú (lưu trong nhật ký):','Người trong ảnh không phải tài xế đăng ký');if(note===null)return;VC.faceReview(id,ok,note);toast(ok?'Đã mở khoá, tài xế chụp lại khi nhận đơn':'Đã khoá tài khoản tài xế');draw();return}
   if(b.dataset.wdok||b.dataset.wdno){const ok=!!b.dataset.wdok,[id,sid]=(b.dataset.wdok||b.dataset.wdno).split('|'),note=ok?'':prompt('Lý do (tài xế sẽ thấy):','Thông tin tài khoản chưa đúng');if(note===null)return;VC.wdReview(id,sid,ok,note);toast(ok?'Đã duyệt, nhớ chuyển khoản cho tài xế':'Đã từ chối');drv();return}
   if(b.dataset.qun){const A=drivers(),d=A.find(x=>x.id===b.dataset.qun);if(d){VC.audit('Mở khoá tài xế (trả nhiều đơn)',`${d.n} (${d.id})`,`Khoá tới ${when(d.qLock||0)}`,'Mở khoá');d.qLock=0;d.drops=[];saveDrivers(A)}toast('Đã mở khoá cho tài xế');draw();return}
@@ -1329,6 +1337,7 @@ function awatch(){if(!sessionStorage.getItem('vc_adm_ok'))return;
   for(const d of drivers())for(const k in (d.docReq||{}))once('dq'+d.id+k+d.docReq[k].t,1,()=>anotify(`Tài xế ${d.n} gửi giấy tờ mới`,`${(VC.DOCS.find(x=>x[0]===k)||[,''])[1]} · hạn ${d.docReq[k].exp}. Duyệt ở tab Tài xế.`,'drv'));
   for(const t of tickets())once('t'+t.id,1,()=>anotify(`Khiếu nại mới ${t.id}`,`${t.type||''}${t.oid?' · đơn '+t.oid:''}: ${t.text||''}`,'tk'));
   for(const u of Object.values(users()))if(u.biz&&u.biz.st==='pending')once('b'+u.ph+(u.biz.t||''),1,()=>anotify(`Đăng ký doanh nghiệp: ${u.biz.name||u.n}`,`${u.n} · ${showPh(u.ph)} chờ duyệt.`,'cus'));
+  for(const o of VC.orders())if(o.cashRep&&!o.cashOk)once('cr'+o.id+o.cashRep.t,1,()=>anotify(`Tài xế ${o.drv?.[0]||''} báo sự cố tiền · đơn ${o.id}`,`${o.cashRep.why}. Xác nhận thay ở tab Tài xế.`,'drv'));
   for(const d of drivers()){if(d.fvLock&&d.fvLock.st==='Chờ duyệt')once('fv'+d.id+d.fvLock.t,1,()=>anotify(`Tài xế ${d.n} xác thực khuôn mặt không đạt`,`Sai ${d.fvLock.n||''} lần, đã tạm dừng nhận đơn. Xem ảnh ở tab Tài xế.`,'drv'));
     for(const x of (d.settle||[]))if(x.st==='Chờ duyệt rút')once('w'+x.id,1,()=>anotify(`Tài xế ${d.n} xin rút ${fmt(-x.a)}`,`${x.note||''}. Duyệt ở tab Tài xế › Đối soát.`,'drv'))}
   for(const d of drivers())for(const x of (d.settle||[]))if(x.st==='Chờ xác nhận')once('s'+x.id,1,()=>anotify(`Tài xế ${d.n} báo đã nộp ${fmt(x.a)}`,`${x.how||''}. Kiểm tra sao kê rồi xác nhận.`,'drv'));

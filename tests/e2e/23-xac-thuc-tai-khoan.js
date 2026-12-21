@@ -35,9 +35,14 @@ module.exports=async({nc,page,phone,ok,see,until,T,U,ERR})=>{
    await a.click('[data-tab="drv"]');ok(await see(a.locator('#fvAdm'),/Chờ duyệt \(1\)/)&&await a.locator('#fvAdm img').count()>=2,'quản trị thấy tài xế chờ duyệt kèm ảnh không đạt và ảnh đạt gần nhất');
    await a.click('[data-fvok="D1"]');ok(await until(a,()=>!VC.drivers().find(x=>x.id==='D1').fvLock),'quản trị bấm Đúng người: mở khoá');
    ok(await a.evaluate(()=>VC.auditLog().some(x=>/khuôn mặt/.test(x.k||x.a||JSON.stringify(x)))),'ghi nhật ký quản trị');
+   // Tài xế báo sự cố tiền → quản trị xác nhận thay
+   await a.evaluate(o=>{const L=VC.orders();L.push({...o,cashAsk:Date.now()-6e4,cashRep:{t:Date.now(),why:'Khách trả thiếu 20.000 đ',st:'Chờ xử lý'}});VC.saveOrders(L)},mkO('VC800009',0.3,90000,'Tiền mặt'));
+   await a.click('[data-tab="dash"]').catch(()=>{});await a.click('[data-tab="drv"]');
+   ok(await see(a.locator('#cashAdm'),/Khách trả thiếu 20\.000/),'quản trị thấy chuyến tài xế báo sự cố tiền');
+   await a.click('[data-cashadm="VC800009"]');ok(await until(a,()=>(VC.orders().find(x=>x.id==='VC800009').cashOk||{}).by==='NVC'),'quản trị xác nhận thay tài xế: tài xế nhận chuyến tiếp được');await a.waitForTimeout(800);await a.click('[data-tab="drv"]');await a.waitForSelector('#dn');
    // Xe dùng chung: cá nhân 1 tài xế, hộ/công ty tối đa 2
    const add=async(n,ph,pl,own)=>{await a.fill('#dn',n);await a.fill('#dp',ph);await a.fill('#dpl',pl);await a.selectOption('#dow',own);await a.click('#dadd');await a.waitForTimeout(300);return T(await a.locator('#de').innerText().catch(()=>''))};
-   ok(/chỉ 1 tài xế/.test(await add('Tú','0901999001','59-X1 234.56','canhan')),'xe cá nhân kinh doanh đã có tài xế: không thêm người thứ hai');
+   {const e1=await add('Tú','0901999001','59-X1 234.56','canhan');ok(/chỉ 1 tài xế/.test(e1),'xe cá nhân kinh doanh đã có tài xế: không thêm người thứ hai',e1)}
    await a.fill('#de','').catch(()=>{});
    await add('Hà','0901999002','51K-999.99','cty');await add('Lâm','0901999003','51K-999.99','cty');
    ok(/tối đa 2 tài xế/.test(await add('Phong','0901999004','51K-999.99','cty')),'xe công ty: tối đa 2 tài xế');

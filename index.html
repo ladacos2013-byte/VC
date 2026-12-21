@@ -1421,7 +1421,7 @@ function meRender(){
    </ul></div>`+
    (u?`<div class="card" style="padding:4px 16px"><ul class="menu">${li('logout','out','Đăng xuất')}</ul></div>
     <div style="text-align:center;margin:4px 0 20px"><button class="link" data-act="delacc" style="color:var(--bad);font-size:14px">Xoá tài khoản</button></div>`:'')+
-   `<p class="mute" style="text-align:center;font-size:13px">NVC giao hàng · phiên bản ${VC.VERSION}</p>`;
+   `<p class="mute" style="text-align:center;font-size:13px">Người vận chuyển 68 · phiên bản ${VC.VERSION}</p>`;
 }
 function pgTier(){const u=me(),T=tier(u);return ['Hạng thành viên',`<div class="hero"><span class="pill" style="background:#fff;color:${T.t[2]}">Hạng ${T.t[0]}</span><div class="big" style="margin-top:6px">${T.p} điểm đã tích</div>
    <div class="prog"><i style="width:${T.pct}%"></i></div><p style="margin:8px 0 0;font-size:14px">${T.nx?`Còn ${T.nx[1]-T.p} điểm nữa lên hạng ${T.nx[0]}`:'Bạn đang ở hạng cao nhất'}</p></div>
