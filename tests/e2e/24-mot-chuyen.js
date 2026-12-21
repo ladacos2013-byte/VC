@@ -46,6 +46,7 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,T})=>{
   // Tài xế Minh (D1, xe máy) nhận chuyến
   const d=await page(ctx,'driver.html');await d.fill('#ph','0901000001');await d.click('#go');await d.waitForTimeout(300);await d.fill('#otp',await d.textContent('#demoOtp'));await d.waitForTimeout(1500);
   await d.click('[data-t="new"]');await d.waitForTimeout(300);
+  ok(await d.evaluate(()=>{const j=document.querySelector('#main .job'),g=document.querySelector('#main .goal');return !!j&&!!g&&(!!(j.compareDocumentPosition(g)&Node.DOCUMENT_POSITION_FOLLOWING))}),'tab Đơn mới: đơn mới nằm trên thẻ mục tiêu');
   await d.click('[data-take="VC500001"]');await d.waitForTimeout(600);
   ok(await d.evaluate(()=>VC.orders().find(o=>o.id==='VC500001').dId)==='D1','tài xế nhận chuyến');
   await d.click('[data-t="new"]');await d.waitForTimeout(400);
