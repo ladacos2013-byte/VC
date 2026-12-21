@@ -187,4 +187,21 @@ async function push(){console.log('3. Thông báo đẩy đơn mới tới đi�
   got.length=0;t+=6*60000;ok(S.holdSweep()===0&&got.length===0,'đơn đã mở sớm thì hết giờ giữ không báo lại');
   got.length=0;sync({c:tc},[{tbl:'orders',key:'VC13',rec:W('VC13',{wantT:t-60*60000,kind:''}),base:0}]);ok(S.holdSweep()===0,'đơn hết giờ giữ đã lâu (máy chủ từng tắt) thì không báo dồn');
   {const X=makeServer({});ok(X.vapid!==S.vapid,'mỗi máy chủ có khoá riêng');X.db.close()}}
-(async()=>{rules();await push();if(!process.env.NO_BROWSER)await browser();console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});
+function apply(){console.log('4. Đăng ký làm tài xế');
+  let t=Date.now();const S=makeServer({otp:'show',now:()=>t,push:false}),A=(p,b)=>S.api('POST','/api/'+p,b,'1.1.1.1'),sync=(toks,changes)=>A('sync',{toks,changes,since:0})[1];
+  S.admSet('chu','matkhau123');const ta=A('login',{role:'a',u:'chu',pw:'matkhau123'})[1].tok;
+  sync({a:ta},[{tbl:'drivers',key:'D1',rec:{id:'D1',n:'Minh',ph:'0901000001',veh:'bike',on:true},base:0}]);
+  ok(A('otp',{ph:'0901000001',role:'r'})[0]===409,'số đã là tài xế thì không đăng ký lại');
+  const F={ph:'0907777777',n:'Trần Văn Bình',veh:'c4',plate:'51A-123.45',yr:2015,area:'Bình Thạnh'};
+  ok(A('apply',{...F,code:'000000'})[0]===400,'chưa gửi mã thì không gửi hồ sơ được');
+  const c=A('otp',{ph:F.ph,role:'r'})[1].demo;ok(/^\d{6}$/.test(c),'gửi mã xác nhận số đăng ký');
+  ok(A('apply',{...F,veh:'tauthuy',code:c})[0]===400&&A('apply',{...F,n:'',code:c})[0]===400,'thiếu tên hoặc loại xe lạ bị từ chối');
+  ok(A('apply',{...F,code:c==='111111'?'222222':'111111'})[1].err==='code','sai mã thì không nhận hồ sơ');
+  const r=A('apply',{...F,n:'<b>Trần Văn Bình</b>',code:c});ok(r[0]===200&&r[1].id==='D2','đúng mã: lưu hồ sơ tài xế mới',r);
+  const d=S.dump().tables.drivers.D2;ok(d&&d.pend&&d.lock&&!d.on&&d.ph===F.ph&&d.n==='bTrần Văn Bình/b'&&d.reg.area==='Bình Thạnh'&&d.yr===2015,'hồ sơ chờ duyệt, đang khoá, bỏ ký tự HTML',d);
+  ok(A('apply',{...F,code:c})[0]!==200,'dùng lại mã cũ không tạo hồ sơ thứ hai');
+  ok(A('otp',{ph:F.ph,role:'d'})[1].err==='pending','chưa duyệt: không đăng nhập app tài xế được');
+  sync({a:ta},[{tbl:'drivers',key:'D2',rec:{...d,_sv:undefined,pend:undefined,lock:false},base:d._sv}]);
+  t+=60000;const x=A('otp',{ph:F.ph,role:'d'})[1];ok(!!x.demo&&!!A('login',{ph:F.ph,code:x.demo,role:'d'})[1].tok,'quản trị duyệt xong: tài xế đăng nhập được');
+  S.db.close()}
+(async()=>{rules();await push();apply();if(!process.env.NO_BROWSER)await browser();console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});
