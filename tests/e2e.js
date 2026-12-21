@@ -9,7 +9,7 @@ const U=process.env.VC_URL||'http://localhost:8765/';
 let fail=0,pass=0;
 // Mục lỗi: chụp màn hình mọi trang đang mở vào FAIL_SHOTS (GitHub lưu thành artifact) để xem lỗi ngay
 // PART=1 chạy mục 1–8, 16, 18, 19; PART=2 chạy mục 9–15 và 17 (GitHub chạy 2 phần song song cho nhanh); không đặt PART thì chạy hết
-const PART=process.env.PART,ONLY=process.env.ONLY,RUN=n=>ONLY?ONLY.split(',').includes(String(n)):!PART||(PART==='1'?n<=8||n===16||n===18||n===19||n===20||n===21:(n>=9&&n<16)||n===17||n===22); // ONLY=16 chạy riêng một mục
+const PART=process.env.PART,ONLY=process.env.ONLY,RUN=n=>ONLY?ONLY.split(',').includes(String(n)):!PART||(PART==='1'?n<=8||n===16||n===18||n===19||n===20||n===21:(n>=9&&n<16)||n===17||n===22||n===23); // ONLY=16 chạy riêng một mục
 const FS=process.env.FAIL_SHOTS||process.env.SHOTS,PEND=[];let BR=null;
 if(process.env.FAIL_SHOTS)require('fs').mkdirSync(process.env.FAIL_SHOTS,{recursive:true});
 const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;console.log('  ✗ '+msg+(extra!==undefined?' → '+JSON.stringify(extra):''));
@@ -40,7 +40,7 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
 
 (async()=>{const b=await chromium.launch();BR=b;const ERR=[];
   // Ô bản đồ OpenStreetMap: kiểm thử không tải từ máy chủ thật, trả ô màu nền thay thế
-  {const _nc=b.newContext.bind(b),TILE=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4/+IOAAVNAqRW9JQaAAAAAElFTkSuQmCC','base64');b.newContext=async o=>{const c=await _nc(o);await c.route(/tile\.openstreetmap\.org/,r=>r.fulfill({status:200,contentType:'image/png',body:TILE}));return c}}
+  {const _nc=b.newContext.bind(b),TILE=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4/+IOAAVNAqRW9JQaAAAAAElFTkSuQmCC','base64');b.newContext=async o=>{const g=o&&o.__gates;if(g){o={...o};delete o.__gates}const c=await _nc(o);await c.route(/tile\.openstreetmap\.org/,r=>r.fulfill({status:200,contentType:'image/png',body:TILE}));if(!g)await require('./gates-off.js')(c);return c}}
   // Đã xem hướng dẫn lần đầu (trừ mục kiểm thử riêng phần hướng dẫn) để hộp hướng dẫn không che các nút
   const nc=async o=>{const c=await b.newContext(o);await c.addInitScript(()=>{try{for(const k of ['vc_tour_c','vc_tour_d'])if(!localStorage.getItem(k))localStorage.setItem(k,'1')}catch(e){}});return c};
   const page=async(ctx,f)=>{const p=await ctx.newPage();p.on('pageerror',e=>ERR.push(f+': '+e.message));await p.goto(U+f);await p.waitForTimeout(1800);return p};

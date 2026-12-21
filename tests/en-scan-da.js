@@ -29,7 +29,7 @@ function extra(){const now=Date.now(),A='0909123456',M=['Minh','59-X1 234.56','0
   VC.saveOrders(L);const DR=VC.drivers();DR.find(d=>d.id==='D1').on=true;VC.saveDrivers(DR);
   localStorage.setItem(VC.K.set,JSON.stringify({...VC.settings(),lang:'en',sim:false}));localStorage.setItem(VC.K.dsess,JSON.stringify('D1'));localStorage.vc_tour_d='1'}
 async function scanDA(b,U,shot){const out={},add=(scr,L)=>L.forEach(x=>{(out[x]=out[x]||[]).includes(scr)||out[x].push(scr)});
- const ctx=await b.newContext({viewport:{width:390,height:844}});const p=await ctx.newPage();p.on('pageerror',e=>console.log('ERR',e.message));
+ const ctx=await b.newContext({viewport:{width:390,height:844}});await require('./gates-off.js')(ctx);const p=await ctx.newPage();p.on('pageerror',e=>console.log('ERR',e.message));
  await p.goto(U+'driver.html');await p.evaluate(seed);await p.evaluate(extra);await p.reload();await p.waitForTimeout(1500);
  const sc=async n=>{await p.waitForTimeout(500);add(n,await scanPage(p))},cs=async()=>{await p.evaluate(()=>typeof closeSheet==='function'&&closeSheet()).catch(()=>{});await p.keyboard.press('Escape').catch(()=>{})};
  for(const t of ['new','run','earn','me']){await p.click(`[data-t="${t}"]`).catch(()=>{});await sc('tab:'+t);if(t==='earn'&&shot)await shot(p,'56-tai-xe-tieng-anh')}

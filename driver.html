@@ -210,6 +210,7 @@ details.how summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;
 <script src="vc-core.js"></script>
 <script src="vc-data.js"></script>
 <script src="vc-ops.js"></script>
+<script src="vc-acc.js"></script>
 <script src="vc-pwa.js"></script>
 <script>
 {
@@ -305,9 +306,12 @@ function app(){
   if(tab==='new'){
     if(VC.docBlocked(d)){m.innerHTML=docNote(d);return}
     if(VC.qLocked(d)){const q=VC.qScore(d);m.innerHTML=`<div class="card" style="text-align:center"><h2>⛔ Tạm khoá nhận đơn tới ${esc(when(d.qLock))}</h2><p class="mute">Bạn đã trả ${d.qLockN||q.n7} đơn đã nhận trong 7 ngày. Khách bị chờ lâu khi tài xế trả đơn, nên NVC tạm dừng nhận đơn mới ${VC.EX.chatLuong.khoaGio} giờ. Hết giờ khoá bạn nhận đơn lại bình thường.</p><button class="btn2" data-t2="me">Xem điểm chất lượng</button></div>`;return}
+    {const S=VC.debtState(d);if(S.lock){m.innerHTML=debtCard(d,S);return}}
+    {const F=VC.faceNeed(d);if(F&&F.lock){m.innerHTML=faceCard(d,F);return}}
     if(!d.on){const W=VC.work(d),sg=VC.surge().p,rs=d.rest&&d.rest.until;
       m.innerHTML=`<div class="card" style="text-align:center" id="offCard">${W.rest?`<h2>☕ Đang nghỉ giữa ca</h2><p class="mute">Nghỉ tới ${when(W.rest).slice(0,5)} (còn ${Math.max(1,Math.ceil((W.rest-Date.now())/6e4))} phút). Uống nước, vươn vai, nghỉ mắt cho an toàn.</p>`:rs?`<h2>Hết giờ nghỉ</h2><p class="mute">Bạn đã nghỉ đủ ${VC.EX.taiXe.nghiPhut} phút. Sẵn sàng thì bật nhận đơn lại.</p>`:'<h2>Bạn đang nghỉ</h2><p class="mute">Bật công tắc ở góc trên để bắt đầu nhận đơn.</p>'}
        ${sg?`<p class="surgeD">⚡ Đang nhiều đơn: cước tăng ${sg}%, thu nhập mỗi chuyến cao hơn.</p>`:''}<button class="btn1" id="turnOn">${W.rest?'Bật nhận đơn ngay':'Bật nhận đơn'}</button></div>`;$('turnOn').onclick=()=>setOn(true);return}
+    {const F=VC.faceNeed(d);if(F){m.innerHTML=faceCard(d,F);return}}
     const sim=settings().sim;
     m.innerHTML=docNote(d)+restNote(d)+netNote()+goalCard(d)+(act.length?`<div class="note" style="margin:0 0 12px">Bạn đang có ${act.length} chuyến chạy. <button class="btn2" data-t2="run">Xem</button></div>`:'')+
      (pool.length?pool.map(o=>`<div class="job${forMe(o)?' pick':''}">${o.want&&o.want!==d.id?`<div class="note" style="margin:0 0 8px">🔄 Khách từng chọn tài xế ${esc(o.wantN||'khác')} nhưng tài xế đó bận. ${isCash(o)?'Khách không phải trả phí chọn tài xế':'Phí chọn tài xế đã hoàn cho khách'}, cước như thường. Nhận ngay để khách không phải chờ.</div>`:''}${forMe(o)?`<div class="pickb">⭐ <b>Khách chọn bạn</b> cho ${VC.isRide(o)?'chuyến':'đơn'} xa ${String(o.km).replace('.',',')} km<small>${o.pickFee?`Khách trả thêm ${fmt(o.pickFee)} để chọn bạn (đã gồm trong cước). `:''}${o.pickDisc?`🎁 Khách quen được NVC giảm ${fmt(o.pickDisc)}, bạn vẫn hưởng đủ ${fmt(VC.vnd((o.pickFee+o.pickDisc)*(1-VC.pickCut(o))))}. `:''}${o.at?`Khách đặt lịch ${VC.isRide(o)?'đón':'lấy hàng'} lúc <b>${esc(when(o.at))}</b>. Giữ riêng cho bạn tới ${esc(when((o.wantT||o.t)+(o.wantMin||0)*60000))}, bấm “Xác nhận lịch” để khách yên tâm.`:`Đơn giữ riêng cho bạn thêm ${VC.wantLeft(o)} phút.`} Không nhận được thì bấm “Không nhận được” để NVC tìm tài xế khác ngay.</small></div>`:''}<div class="row"><span class="fee">+${fmt(earn(o))}</span><span class="mute">${String(o.km).replace('.',',')} km · ${esc(o.veh)}</span></div><span class="perkm">${perKm(o)}</span> 
@@ -380,14 +384,16 @@ function moneyTab(d){
   const rf=S('rf'),nRet=P.filter(o=>o.ret).length,fee=S('fee'),pks=P.reduce((a,o)=>a+VC.pickShare(o),0),wfs=S('wf'),tip=S('tip'),cd=S('cd'),KC=(L.kc||[]).filter(o=>o.cancel.t>=a&&o.cancel.t<b),kcs=KC.reduce((s,o)=>s+VC.pkKeepShare(o),0),inc=fee+tip+cd+kcs,cash=S('cash'),cod=S('cod'),hold=cash,net=hold-inc;
   const nCash=P.filter(isCash).length,nCod=P.filter(o=>o.cod).length,km=P.reduce((s,o)=>s+(o.km||0),0);
   const bal=L.bal,left=bal-L.wait; // số còn lại sau khi trừ khoản đang chờ xác nhận
-  const hero=bal>0?`<div class="hero owe"><div class="lb">Bạn cần nộp cho công ty</div><div class="amt">${fmt(bal)}</div>
-      <p>Là tiền cước khách trả tiền mặt bạn đang giữ, đã trừ phần thu nhập của bạn.</p>
+  const DS=VC.debtState(d);
+  const hero=bal>0?`<div class="hero owe"><div class="lb">Bạn đang nợ NVC</div><div class="amt">${fmt(bal)}</div>
+      <p>Hoa hồng của các chuyến khách trả tiền mặt, đã tự trừ thu nhập từ chuyến khách trả qua app. ${DS.lim>0?`Hạn mức nợ ${fmt(DS.lim)}. `:''}Vượt hạn mức${VC.EX.taiKhoan.khoaQuaNgay?' hoặc sang ngày mới còn nợ':''} thì tạm dừng nhận đơn tới khi NVC nhận được tiền.</p>
       ${L.wait>0?`<p style="margin-top:6px">⏳ Đang chờ công ty xác nhận ${fmt(L.wait)} bạn đã nộp.${left>0?` Còn phải nộp ${fmt(left)}.`:''}</p>`:''}
-      <div class="hb">${left>0?`<button class="w" data-pay="1">Nộp tiền</button>`:''}<button data-how="1">Cách tính</button></div></div>`
-   :bal<0?`<div class="hero get"><div class="lb">Công ty cần trả cho bạn</div><div class="amt">${fmt(-bal)}</div>
-      <p>Thu nhập của bạn từ các đơn khách trả qua app (ví, chuyển khoản, thẻ) và tiền bo. Công ty chuyển vào tài khoản của bạn khi đối soát.</p>
+      <div class="hb">${left>0?`<button class="w" data-pay="1">Chuyển khoản trả nợ</button>`:''}<button data-how="1">Cách tính</button></div></div>`
+   :bal<0?`<div class="hero get"><div class="lb">Số dư tài khoản</div><div class="amt">${fmt(-bal)}</div>
+      <p>Thu nhập từ các chuyến khách trả qua app (ví, chuyển khoản, thẻ) và tiền bo, đã trừ hoa hồng chuyến tiền mặt. Rút về ngân hàng, NVC duyệt rồi chuyển.</p>
+      ${DS.wd?`<p style="margin-top:6px">⏳ Đang chờ NVC duyệt rút ${fmt(DS.wd)}.</p>`:''}
       ${L.wait<0?`<p style="margin-top:6px">⏳ Công ty đã ghi nhận chuyển ${fmt(-L.wait)}, chờ bạn kiểm tra.</p>`:''}
-      <div class="hb"><button data-how="1">Cách tính</button></div></div>`
+      <div class="hb">${DS.avail>=VC.EX.taiKhoan.rutToiThieu?'<button class="w" data-wd="1">Rút về ngân hàng</button>':''}<button data-how="1">Cách tính</button></div></div>`
    :`<div class="hero even"><div class="lb">Đối soát với công ty</div><div class="amt">Đã xong ✓</div><p>Bạn và công ty không còn nợ nhau đồng nào.</p><div class="hb"><button data-how="1">Cách tính</button></div></div>`;
   const chips=`<div class="chips" style="margin-bottom:10px">${Object.entries(PER).map(([k,v])=>`<button class="chip${k===per?' on':''}" data-per="${k}">${v}</button>`).join('')}</div>`;
   const sum=`<div class="card"><div class="row" style="align-items:baseline"><h2 style="margin:0">${PER[per]}</h2><span class="mute">${P.length} chuyến${km?` · ${String(Math.round(km*10)/10).replace('.',',')} km · ${fmt(inc/Math.max(1,km))}/km`:''}</span></div>
@@ -416,8 +422,8 @@ function moneyTab(d){
       <div class="mute">${when(tDone(o))} · ${esc(o.from)} → ${esc(o.to)}</div>
       <div class="mline"><div>Bạn thu<b class="c-hold">${fmt(x.hold)}</b></div><div>Bạn được<b class="c-in">${fmt(x.inc)}</b></div><div>${x.net>0?'Nộp công ty':x.net<0?'Công ty trả':'Chênh lệch'}<b>${fmt(Math.abs(x.net))}</b></div></div>
       <div class="mute" style="font-size:13px;margin-top:4px">Phí giao ${fmt(o.total+(o.disc||0)-(o.codFee||0))}${o.disc?` (khách được giảm ${fmt(o.disc)}, công ty chịu)`:''} · bạn hưởng ${fmt(x.fee)}${x.tip?` · bo ${fmt(x.tip)}`:''}${x.cod?` · thu hộ ${fmt(x.cod)} (phí +${fmt(x.cd)} cho bạn)`:''}${x.rf?` · cước chiều về ${fmt(x.rf)} (người gửi trả tiền mặt)`:''}${o.want===d.id&&!o.pickRef&&o.pickFee?` · gồm phí khách chọn bạn ${fmt(o.pickFee)} (bạn hưởng ${fmt(VC.pickShare(o))})`:''}${o.rate?` · ★${o.rate.star}`:''}</div></div>`}).join('')}).join('')||'<p class="mute" style="margin:0">Chưa có chuyến nào trong khoảng này.</p>'}</div>`;
-  const ST={'Chờ xác nhận':'st-wait','Đã xác nhận':'st-ok','Từ chối':'st-no'};
-  const hist=`<div class="card"><h2>Lịch sử nộp / nhận tiền</h2>${L.S.map(x=>`<div class="stl"><span><b>${x.a>0?'Bạn nộp công ty':x.a<0?'Công ty trả bạn':'Chốt bảng kê'}</b><br><span class="mute">${when(x.t)} · ${esc(x.how||'')}${x.note?' · '+esc(x.note):''}</span></span>
+  const ST={'Chờ xác nhận':'st-wait','Chờ duyệt rút':'st-wait','Đã xác nhận':'st-ok','Từ chối':'st-no'};
+  const hist=`<div class="card"><h2>Lịch sử nộp / nhận tiền</h2>${L.S.map(x=>`<div class="stl"><span><b>${x.a>0?'Bạn trả NVC':x.how==='Rút về ngân hàng'?'Rút về ngân hàng':x.a<0?'NVC trả bạn':'Chốt bảng kê'}</b><br><span class="mute">${when(x.t)} · ${esc(x.how||'')}${x.note?' · '+esc(x.note):''}</span></span>
      <span style="text-align:right"><b>${fmt(Math.abs(x.a))}</b><br><span class="${ST[x.st]||''}" style="font-size:13px;font-weight:700">${esc(x.st)}</span></span></div>`).join('')||'<p class="mute" style="margin:0">Chưa có lần nộp hoặc nhận tiền nào.</p>'}</div>`;
   const WK=[0,1,2,3,4,5].map(i=>VC.weekStmt(d.id,VC.weekOf(Date.now())-i*7*864e5)).filter(r=>r.trips||r.keep||r.shift);
   const stm=`<div class="card"><div class="row" style="align-items:center"><h2 style="margin:0">🧾 Bảng kê tuần</h2>${WK.length?'<button class="btn2" id="myCsv" style="min-height:36px">⬇️ Tải CSV</button>':''}</div>
@@ -444,17 +450,17 @@ function howSheet(){sheet(`<h2>Tiền được tính thế nào?</h2>
   <div class="row" style="font-weight:800"><span>Kết quả: 100.000 − 150.000</span><span>công ty trả bạn 50.000 đ</span></div>
   <p class="mute" style="font-size:13px">300.000 đ thu hộ: bạn đưa người gửi lúc lấy hàng, thu lại của người nhận, không tính vào đây.</p>`)}
 function paySheet(d){const L=ledger(d.id),left=Math.max(0,L.bal-L.wait),b=CTY.nganHang,info=`TX ${d.id} ${d.ph}`;
-  sheet(`<h2>Nộp tiền cho công ty</h2><p class="mute" style="margin:0">Còn phải nộp <b>${fmt(left)}</b>. Chọn một cách:</p>
+  sheet(`<h2>Trả nợ cho NVC68</h2><p class="mute" style="margin:0">Còn nợ <b>${fmt(left)}</b>. Chọn một cách:</p>
    <div class="box"><h3>Cách 1 · Chuyển khoản (khuyên dùng)</h3>
-    <label for="payAmt" style="margin-top:0">Số tiền nộp</label><input id="payAmt" inputmode="numeric" value="${left}">
-    <img class="qr" id="payQr" src="${esc(qrPay(b,left,info))}" alt="Mã QR nộp tiền cho công ty">
+    <label for="payAmt" style="margin-top:0">Số tiền chuyển</label><input id="payAmt" inputmode="numeric" value="${left}">
+    <img class="qr" id="payQr" src="${esc(qrPay(b,left,info))}" alt="Mã QR chuyển khoản trả nợ cho NVC68">
     <div class="row"><span class="mute">Ngân hàng</span><span>${esc(b.ten)}</span></div>
     <div class="row"><span class="mute">Số tài khoản</span><span><b>${esc(b.soTk)}</b></span></div>
     <div class="row"><span class="mute">Chủ tài khoản</span><span>${esc(b.chuTk)}</span></div>
     <div class="row"><span class="mute">Nội dung</span><span><b>${esc(info)}</b></span></div>
     <div class="err" id="payE"></div><button class="btn1" id="payDone" style="margin-top:8px">Tôi đã chuyển khoản</button>
-    <p class="mute" style="margin:6px 0 0;font-size:13px">Công ty kiểm tra tài khoản rồi xác nhận. Trong lúc chờ, khoản này hiện là "Chờ xác nhận".</p></div>
-   <div class="box"><h3>Cách 2 · Nộp tiền mặt tại văn phòng</h3><p style="margin:0">${esc(CTY.diaChi)}</p><p class="mute" style="margin:4px 0 0">Nhân viên nhận tiền sẽ ghi nhận trên hệ thống, bạn thấy ngay trong Lịch sử.</p></div>`,r=>{
+    <p class="mute" style="margin:6px 0 0;font-size:13px">NVC kiểm tra tài khoản rồi xác nhận. Trong lúc chờ, khoản này hiện là "Chờ xác nhận". Đang tạm dừng nhận đơn vì nợ thì NVC xác nhận xong là nhận đơn lại được.</p></div>
+   <div class="box"><h3>Cách 2 · Trả tiền mặt tại văn phòng</h3><p style="margin:0">${esc(CTY.diaChi)}</p><p class="mute" style="margin:4px 0 0">Nhân viên nhận tiền sẽ ghi nhận trên hệ thống, bạn thấy ngay trong Lịch sử.</p></div>`,r=>{
     const amt=()=>+String(r.querySelector('#payAmt').value).replace(/\D/g,'')||0;
     r.querySelector('#payAmt').oninput=()=>{r.querySelector('#payQr').src=qrPay(b,amt(),info)};
     r.querySelector('#payDone').onclick=()=>{const v=amt();if(v<1000){r.querySelector('#payE').textContent='Nhập số tiền đã chuyển.';return}
@@ -697,7 +703,7 @@ function stopsCard(d,all){const A=VC.drvActive(d,all);if(A.length<2)return '';co
    ${S.length?`<div style="margin-top:8px">${VC.mapSvg([...(VC.drvPos(d,all)?[{p:VC.drvPos(d,all),k:'d',t:'🛵',title:'Vị trí của bạn (ước tính)'}]:[]),...S.map((x,i)=>({p:x.p,k:x.k===-1?'a':'b',t:String(i+1),title:(x.k===-1?'Lấy ':'Giao ')+x.id+': '+x.a}))],{line:S.map(x=>x.p),label:'Bản đồ tuyến chung'})}</div>`:''}
    <a class="btn2" id="stopsGo" href="${esc(VC.stopsLink(S))}" target="_blank" rel="noopener" style="width:100%;margin-top:8px">🗺️ Chỉ đường cả tuyến</a></div>`}
 // Đơn mới nằm gần tuyến đang chạy: đi thêm ít km, nhận thêm tiền
-function alongCard(d,all){if(!d.on||VC.docBlocked(d)||VC.qLocked(d))return '';const L=VC.alongOffers(d,all).filter(x=>VC.canSee(d,x.o)&&!skip.has(x.o.id)).slice(0,3);if(!L.length)return '';const n1=v=>String(v).replace('.',',');
+function alongCard(d,all){if(!d.on||VC.docBlocked(d)||VC.qLocked(d)||VC.faceBlocked(d)||VC.debtBlocked(d))return '';const L=VC.alongOffers(d,all).filter(x=>VC.canSee(d,x.o)&&!skip.has(x.o.id)).slice(0,3);if(!L.length)return '';const n1=v=>String(v).replace('.',',');
   return `<div class="card" id="along" style="border:2px solid var(--ok)"><h2 style="margin:0 0 6px">➕ Nhận thêm đơn dọc đường</h2><p class="mute" style="margin:0 0 6px;font-size:13px">Điểm lấy và điểm giao nằm gần tuyến bạn đang chạy. Nhận thì đơn được ghép vào tuyến chung.</p>
    ${L.map(({o,extra})=>`<div style="padding:8px 0;border-top:1px solid var(--line)"><div class="row" style="align-items:center"><b>${esc(o.id)}</b><b class="ok">+${fmt(earn(o))}</b></div>
     <div style="font-size:14px">${esc(o.from)} → ${esc(o.drops[0])}</div><div class="mute" style="font-size:13px">📦 ${esc(o.what||'')} · ${esc(o.veh||'')} · đi thêm khoảng <b>${n1(extra)} km</b></div>
@@ -766,11 +772,46 @@ function scanSheet(d){const can='BarcodeDetector' in window&&navigator.mediaDevi
    r.querySelector('#scGo').onclick=go;r.querySelector('#scIn').onkeydown=e=>{if(e.key==='Enter')go()};
    if(can)(async()=>{try{scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const v=r.querySelector('#scV');v.srcObject=scanStream;await v.play();const bd=new BarcodeDetector({formats:['qr_code']});
      const loop=async()=>{if(!scanStream||!document.body.contains(v))return scanStop();try{const c=await bd.detect(v);const id=c[0]&&VC.qrOrderId(c[0].rawValue);if(id){scanOpen(d,id);return}}catch(e){}setTimeout(loop,300)};loop()}catch(e){toast('Chưa mở được camera. Gõ mã đơn trên nhãn.')}})()})}
-function setOn(v){const a=drivers(),d=a.find(x=>x.id===load(K.dsess,null));if(d){d.on=v;VC.onLog(d,v)}if(d)saveDrivers(a);app()}
+function setOn(v){const a=drivers(),d=a.find(x=>x.id===load(K.dsess,null));
+  if(d&&v&&(F=>F&&F.lock)(VC.faceNeed(d))){toast('Đang chờ NVC duyệt ảnh khuôn mặt, chưa bật nhận đơn được',4000);$('onSw').checked=false;app();return}
+  if(d&&v){const o=VC.vehBusy(d,a);if(o){toast(`Xe ${d.plate} đang được tài xế ${o.n} dùng để nhận đơn. Mỗi lúc chỉ một tài xế lái xe.`,4500);$('onSw').checked=false;return}}
+  if(d){d.on=v;VC.onLog(d,v)}if(d)saveDrivers(a);app()}
 $('onSw').onchange=e=>setOn(e.target.checked);
+addEventListener('vc-ex',()=>{if(meD()&&!document.querySelector('.sheet.on,#sheet:not(.hide)'))app()});
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;app();scrollTo(0,0)}};
 
-$('main').addEventListener('change',e=>{if(e.target.id==='mSel'){mk=e.target.value;app()}});
+$('main').addEventListener('change',e=>{if(e.target.id==='mSel'){mk=e.target.value;app()}
+  if(e.target.id==='fvIn'){const f=e.target.files&&e.target.files[0],d=meD();if(!f||!d)return;const bt=$('fvGo');if(bt){bt.disabled=true;bt.textContent='Đang kiểm tra ảnh…'}
+    VC.shrink(f,480).then(async pic=>{const c=await VC.faceCheck(pic),R=VC.faceSubmit(d.id,pic,c.ok,c.why);fvErr=c.ok?'':c.why||'Ảnh chưa đạt';
+      toast(R.ok?'✅ Đã xác thực khuôn mặt':R.lock?'Ảnh chưa đạt '+VC.EX.xacThuc.thuLai+' lần. Tạm dừng nhận đơn, chờ NVC kiểm tra.':`${fvErr}. Còn ${R.left} lần thử.`,4000);app()},()=>{toast('Không đọc được ảnh, chụp lại');app()})}});
+// ===== Xác thực khuôn mặt và khoá vì nợ =====
+let fvErr='';
+function faceCard(d,F){const C=VC.EX.xacThuc;
+  if(F.lock){const o=VC.ownOf(d);return `<div class="card" style="text-align:center" id="fvCard"><h2>⛔ Tạm dừng nhận đơn</h2><p class="mute">Ảnh khuôn mặt chưa đạt ${C.thuLai} lần. NVC${o.ten?' và chủ xe '+esc(o.ten):''} đã nhận ảnh để kiểm tra. NVC duyệt xong là bạn nhận đơn lại được.</p><p class="mute" style="font-size:13px">Chuyến đang chạy vẫn làm tiếp bình thường.</p></div>`}
+  const left=C.thuLai-(F.fails||0);
+  return `<div class="card" id="fvCard"><h2 style="text-align:center">🙂 Xác thực khuôn mặt</h2><p class="mute" style="text-align:center">${F.why==='order'?`Bạn vừa xong đơn thứ ${F.n} hôm nay. Chụp`:'Trước khi nhận đơn, chụp'} ảnh khuôn mặt để NVC biết đúng tài xế đang lái xe.</p>
+   ${F.fails?`<div class="note dbad" role="alert">${esc(fvErr||'Ảnh chưa đạt')}. Còn ${left} lần thử.</div>`:''}
+   <ul style="margin:8px 0;padding-left:20px;font-size:14px">${VC.FACE_TIPS.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
+   <button class="btn1" id="fvGo">📷 Chụp ảnh khuôn mặt</button><input type="file" id="fvIn" accept="image/*" capture="user" class="hide" aria-label="Ảnh khuôn mặt">
+   <p class="mute" style="font-size:12px;margin:8px 0 0">Ảnh chỉ NVC xem để đối chiếu. Sai ${C.thuLai} lần thì tạm dừng nhận đơn, NVC và chủ xe được báo.</p></div>`}
+function debtCard(d,S){const b=CTY.nganHang,info=`TX ${d.id} ${d.ph}`;
+  return `<div class="card" id="debtCard"><h2 style="text-align:center">⛔ Tạm dừng nhận đơn</h2><p>${S.over?`Bạn đang nợ NVC <b>${fmt(S.bal)}</b>, vượt hạn mức ${fmt(S.lim)}.`:`Còn nợ NVC <b>${fmt(S.old)}</b> từ hôm trước.`} Chuyển khoản vào tài khoản công ty NVC68, NVC xác nhận đã nhận tiền là bạn nhận đơn lại được.</p>
+   ${S.wait>0?`<div class="note">⏳ Đang chờ NVC xác nhận ${fmt(S.wait)} bạn đã chuyển.</div>`:''}
+   <img class="qr" src="${esc(qrPay(b,S.bal-Math.max(0,S.wait),info))}" alt="Mã QR chuyển khoản trả nợ cho NVC68">
+   <div class="row"><span class="mute">Cần trả</span><span><b>${fmt(Math.max(0,S.bal-Math.max(0,S.wait)))}</b>${S.pay<S.bal?` <span class="mute">(ít nhất ${fmt(S.pay)})</span>`:''}</span></div>
+   <div class="row"><span class="mute">Ngân hàng</span><span>${esc(b.ten)}</span></div><div class="row"><span class="mute">Số tài khoản</span><span><b>${esc(b.soTk)}</b></span></div>
+   <div class="row"><span class="mute">Chủ tài khoản</span><span>${esc(b.chuTk)}</span></div><div class="row"><span class="mute">Nội dung</span><span><b>${esc(info)}</b></span></div>
+   <button class="btn1" data-pay="1" style="margin-top:8px">Tôi đã chuyển khoản</button></div>`}
+function wdSheet(d){const S=VC.debtState(d),C=VC.EX.taiKhoan,B=d.bank||{};
+  sheet(`<h2>Rút tiền về ngân hàng</h2><p class="mute" style="margin:0">Có thể rút <b>${fmt(S.avail)}</b>${S.wd?` (đang chờ duyệt ${fmt(S.wd)})`:''}. NVC duyệt rồi chuyển khoản, thường trong ngày làm việc.</p>
+   <label for="wdA">Số tiền rút</label><input id="wdA" inputmode="numeric" value="${S.avail}">
+   <label for="wdB">Ngân hàng</label><input id="wdB" value="${esc(B.ten||'')}" placeholder="Ví dụ: Vietcombank">
+   <label for="wdN">Số tài khoản</label><input id="wdN" inputmode="numeric" value="${esc(B.soTk||'')}">
+   <label for="wdC">Tên chủ tài khoản</label><input id="wdC" value="${esc(B.chuTk||d.n)}" style="text-transform:uppercase">
+   <div class="err" id="wdE"></div><button class="btn1" id="wdGo" style="margin-top:8px">Gửi yêu cầu rút</button>
+   <p class="mute" style="font-size:13px;margin:6px 0 0">Rút tối thiểu ${fmt(C.rutToiThieu)}. Tài khoản phải đứng tên bạn.</p>`,r=>{
+    r.querySelector('#wdGo').onclick=()=>{const v=+String(r.querySelector('#wdA').value).replace(/\D/g,''),err=VC.wdReq(d.id,v,{ten:r.querySelector('#wdB').value.trim(),soTk:r.querySelector('#wdN').value.replace(/\D/g,''),chuTk:r.querySelector('#wdC').value.trim()});
+      if(err){r.querySelector('#wdE').textContent=err;return}closeSheet();toast('Đã gửi yêu cầu rút '+fmt(v)+', chờ NVC duyệt',4000);app()}})}
 $('main').addEventListener('click',e=>{
   {const m=e.target.closest('[data-mv],[data-ropt]');if(m){const id=m.dataset.mv||m.dataset.ropt,o=VC.orders().find(z=>z.id===id);if(!o)return;let seq;
     if(m.dataset.ropt){const op=VC.routeOpt(o);if(!op)return;seq=op.seq}else{seq=VC.seqOf(o);const k=+m.dataset.k,d=+m.dataset.d,und=seq.filter(z=>!VC.stopDone(o,z)),i=und.indexOf(k),j=i+d;if(i<0||j<0||j>=und.length)return;
@@ -798,12 +839,15 @@ $('main').addEventListener('click',e=>{
   if(b.id==='myCsv'){const R=[0,1,2,3,4,5].map(i=>VC.weekStmt(d.id,VC.weekOf(Date.now())-i*7*864e5)).filter(r=>r.trips||r.keep),u=URL.createObjectURL(new Blob([VC.stmtCsv(R)],{type:'text/csv;charset=utf-8'})),l=document.createElement('a');
     l.href=u;l.download=`bang-ke-${d.id}.csv`;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('Đã tải bảng kê '+R.length+' tuần');return}
   if(x.pay){paySheet(d);return}
+  if(x.wd){wdSheet(d);return}
+  if(b.id==='fvGo'){$('fvIn').click();return}
   if(x.nowant){const id=x.nowant;sheet(`<h2>Vì sao bạn không nhận được?</h2><p class="mute">Khách thấy lý do này và có thể chọn tài xế khác. Không nhận đơn khách chọn nhiều lần ảnh hưởng uy tín của bạn.</p>${VC.PICK_WHY.map((w,i)=>`<button class="btn2" data-why="${i}" style="width:100%;margin-top:8px;text-align:left">${esc(w)}</button>`).join('')}`,r=>r.addEventListener('click',e=>{const b=e.target.closest('[data-why]');if(!b)return;const why=VC.PICK_WHY[+b.dataset.why];VC.drvLog(d.id,'miss',{id,why});
       updOrder(id,o=>{if(!o.dId){o.wantNo=true;o.wantWhy=why;if(!o.pickFee)o.chat=[...(o.chat||[]),{f:'d',x:`Tài xế ${d.n} không nhận được (${why.toLowerCase()}). NVC đang tìm tài xế khác cho bạn.`,t:Date.now()}]}});VC.pickSweep();
       skip.add(id);sessionStorage.setItem('vc_skip',JSON.stringify([...skip]));closeSheet();toast('Đã báo khách, đơn chuyển cho tài xế khác');app()}));return}
   if(x.skip){VC.drvLog(d.id,'miss',{id:x.skip});skip.add(x.skip);sessionStorage.setItem('vc_skip',JSON.stringify([...skip]));app();return}
   if(x.doc){docSheet(d,x.doc);return}
   if(x.sos){sosSheet(d,x.sos);return}
+  if(x.take&&(VC.faceBlocked(d)||VC.debtBlocked(d))){toast(VC.debtBlocked(d)?'Trả nợ cho NVC để nhận đơn tiếp':'Chụp ảnh khuôn mặt để nhận đơn tiếp');tab='new';app();return}
   if(x.take&&VC.qLocked(d)){toast('Bạn đang bị tạm khoá nhận đơn tới '+when(d.qLock));app();return}
   if(x.repc){repSheet(d,x.repc);return}
   if(x.rest){const a=drivers(),z=a.find(y=>y.id===d.id);VC.restStart(z);saveDrivers(a);toast(`Nghỉ ${VC.EX.taiXe.nghiPhut} phút. NVC tạm không gửi đơn mới cho bạn.`);app();return}

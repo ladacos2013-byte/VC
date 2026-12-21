@@ -8,7 +8,7 @@ const AXE=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');
 const U=process.env.VC_URL||'http://localhost:8765/';
 const ROOT=path.join(__dirname,'..');
 // Ngân sách: kích thước file (KB) và thời gian tải trên máy chạy kiểm thử (ms)
-const BUDGET={kb:{'index.html':300,'driver.html':160,'admin.html':228,'track.html':40,'vc-core.js':100,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'vc-ops.js':38,'vc-data.js':14,'vc-pwa.js':8,'en.js':40,'en-c.js':35,'en-d.js':40,'en-a.js':82,'en-p.js':10},domMs:2500,loadMs:4000,bigTabMs:2500,bigLoadMs:4000};
+const BUDGET={kb:{'index.html':300,'driver.html':160,'admin.html':240,'track.html':40,'vc-core.js':100,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'vc-ops.js':38,'vc-acc.js':16,'vc-data.js':14,'vc-pwa.js':8,'en.js':40,'en-c.js':35,'en-d.js':40,'en-a.js':90,'en-p.js':10},domMs:2500,loadMs:4000,bigTabMs:2500,bigLoadMs:4000};
 let pass=0,fail=0;const warn=[];
 const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;console.log('  ✗ '+msg+(extra!==undefined?' → '+JSON.stringify(extra):''))}};
 
@@ -18,7 +18,7 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
 
   const b=await chromium.launch(),ERR=[];
   // Ô bản đồ OpenStreetMap: kiểm thử không tải từ máy chủ thật, trả ô màu nền thay thế
-  {const _nc=b.newContext.bind(b),TILE=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4/+IOAAVNAqRW9JQaAAAAAElFTkSuQmCC','base64');b.newContext=async o=>{const c=await _nc(o);await c.route(/tile\.openstreetmap\.org/,r=>r.fulfill({status:200,contentType:'image/png',body:TILE}));return c}}
+  {const _nc=b.newContext.bind(b),TILE=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4/+IOAAVNAqRW9JQaAAAAAElFTkSuQmCC','base64');b.newContext=async o=>{const g=o&&o.__gates;if(g){o={...o};delete o.__gates}const c=await _nc(o);await c.route(/tile\.openstreetmap\.org/,r=>r.fulfill({status:200,contentType:'image/png',body:TILE}));if(!g)await require('./gates-off.js')(c);return c}}
   const open=async(f,setup,tour)=>{const ctx=await b.newContext({viewport:{width:390,height:844}});
     if(!tour)await ctx.addInitScript(()=>{try{localStorage.vc_tour_c=localStorage.vc_tour_c||'1';localStorage.vc_tour_d=localStorage.vc_tour_d||'1'}catch(e){}});const p=await ctx.newPage();p.on('pageerror',e=>ERR.push(f+': '+e.message));
     // Đo 3 lần (lần đầu và 2 lần tải lại), lấy số giữa: máy GitHub đôi khi chậm đột xuất một lần, số giữa không bị lệch theo

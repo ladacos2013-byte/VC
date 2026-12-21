@@ -16,7 +16,7 @@ const INIT=()=>{window.__xss=(n,el)=>{const c=el&&el.parentElement?el.parentElem
   const KEYS=/^vc_(orders|users|drivers|tickets|promos|audit|admin)$/,set=Storage.prototype.setItem;
   Storage.prototype.setItem=function(k,v){if(KEYS.test(k)){try{const j=JSON.parse(v);if(j&&typeof j==='object')v=JSON.stringify(k==='vc_admin'?{...j,staff:walk(j.staff||[],'staff')}:walk(j,''))}catch(e){}}return set.call(this,k,v)}};
 (async()=>{const b=await chromium.launch(),all=[];const _nc=b.newContext.bind(b);
-  b.newContext=async o=>{const c=await _nc(o);await c.route(/tile\.openstreetmap|img\.vietqr/,r=>r.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4/+IOAAVNAqRW9JQaAAAAAElFTkSuQmCC','base64')}));
+  b.newContext=async o=>{const c=await _nc(o);await require('./gates-off.js')(c);await c.route(/tile\.openstreetmap|img\.vietqr/,r=>r.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4/+IOAAVNAqRW9JQaAAAAAElFTkSuQmCC','base64')}));
     await c.addInitScript(INIT);c.on('page',p=>p.on('console',m=>{if(/^XSSHIT/.test(m.text()))all.push(m.text())}));return c};
   // 1. App khách: mọi màn hình trong bộ quét tiếng Anh, rồi trang theo dõi đơn
   {const ctx=await b.newContext({viewport:{width:390,height:844}}),p=await ctx.newPage();
