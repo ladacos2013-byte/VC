@@ -69,7 +69,7 @@ const MEDIA_K=['vc_orders','vc_users','vc_tickets'];
 const save=(k,v)=>store.set(k,MEDIA_K.includes(k)?mPack(v):v);
 const K={orders:'vc_orders',users:'vc_users',sess:'vc_session',promos:'vc_promos',drivers:'vc_drivers',tickets:'vc_tickets',set:'vc_settings',seen:'vc_seen',dev:'vc_dev',dsess:'vc_driver_session'};
 const FEE=0.2; // VC giữ 20% phí giao, tài xế nhận 80% và 100% tiền bo (số MẪU)
-const VERSION='2.9.2';
+const VERSION='2.10.0';
 
 // Trạng thái đơn
 const STEPS=['Đang tìm tài xế','Tài xế đang đến lấy hàng','Đã lấy hàng','Đang giao','Giao thành công'];
@@ -658,9 +658,9 @@ function claimSweep(now){now=now||Date.now();const N=EX.boiThuong.tuDong;if(!(N>
 // Quyền riêng tư, thời hạn lưu trữ, thu nhập tháng và thuế của tài xế nằm ở vc-ops.js (driver.html, admin.html nạp sẵn; app khách nạp khi cần)
 // ---- Thông báo hệ thống: giờ yên lặng settings().quiet = 'HH-HH' (không kêu, không rung, không hiện thông báo; vẫn lưu vào hộp thư)
 const quietNow=t=>{const q=String(settings().quiet||'').match(/^(\d{1,2})-(\d{1,2})$/);if(!q)return false;const h=new Date(t||Date.now()).getHours(),a=+q[1],b=+q[2];return a===b?false:a<b?h>=a&&h<b:h>=a||h<b};
-function sysNotify(ti,b,url,force,acts){if(!('Notification' in window)||Notification.permission!=='granted'||(!force&&(quietNow()||document.visibilityState==='visible')))return false;
+function sysNotify(ti,b,url,force,acts,tag){if(!('Notification' in window)||Notification.permission!=='granted'||(!force&&(quietNow()||document.visibilityState==='visible')))return false;
   const ic=/driver\.html/.test(location.pathname)?'icon-d-192.png':'icon-192.png'; // app tài xế có biểu tượng riêng
-  const o={body:b||'',icon:ic,badge:ic,tag:(url||'')+ti,data:{url:new URL(url||location.href,location.href).href},...(acts?{actions:acts,requireInteraction:true}:{})},plain=()=>{try{const n=new Notification(ti,o);n.onclick=()=>{focus();location.href=o.data.url;n.close()}}catch(e){}};
+  const o={body:b||'',icon:ic,badge:ic,tag:tag||(url||'')+ti,data:{url:new URL(url||location.href,location.href).href},...(acts?{actions:acts,requireInteraction:true}:{})},plain=()=>{try{const n=new Notification(ti,o);n.onclick=()=>{focus();location.href=o.data.url;n.close()}}catch(e){}};
   try{const sw=navigator.serviceWorker;(sw&&sw.getRegistration?sw.getRegistration():Promise.resolve(null)).then(r=>r?r.showNotification(ti,o):plain()).catch(plain)}catch(e){plain()}return true}
 
 // Mở trang in (nhãn, bảng kê) trong tab mới

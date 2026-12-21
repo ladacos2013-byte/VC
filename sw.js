@@ -1,6 +1,6 @@
 // Giúp app mở được cả khi mạng yếu: lưu sẵn các file chính của app.
-const CACHE = 'vc-v128';
-const FILES = ['./', './index.html', './vc-core.js', './en.js', './en-d.js', './vc-print.js','./vc-map.js', './vc-ops.js', './vc-acc.js', './vc-data.js', './vc-srv.js', './vc-pwa.js', './vc-reg.js', './en-c.js', './en-p.js', './driver.html', './track.html', './manifest.webmanifest', './manifest-driver.webmanifest', './icon-192.png', './icon-512.png', './icon-d-192.png', './apple-touch-icon-d.png'];
+const CACHE = 'vc-v129';
+const FILES = ['./', './index.html', './vc-core.js', './en.js', './en-d.js', './vc-print.js','./vc-map.js', './vc-ops.js', './vc-acc.js', './vc-data.js', './vc-srv.js', './vc-pwa.js', './vc-reg.js', './vc-ring.js', './en-c.js', './en-p.js', './driver.html', './track.html', './manifest.webmanifest', './manifest-driver.webmanifest', './icon-192.png', './icon-512.png', './icon-d-192.png', './apple-touch-icon-d.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
   // Lần đầu cài thì dùng ngay; có bản cũ đang chạy thì chờ người dùng bấm "Tải lại" (vc-pwa.js gửi {t:'skip'})
@@ -22,13 +22,13 @@ self.addEventListener('fetch', e => {
     }).catch(() => caches.match(e.request))
   );
 });
-// Thông báo đẩy từ máy chủ NVC (đơn mới cho tài xế): hiện cả khi app đóng hoặc màn hình tắt
+// Thông báo đẩy từ máy chủ NVC (đơn mới cho tài xế, trạng thái đơn cho khách, hồ sơ mới cho quản trị): hiện cả khi app đóng hoặc màn hình tắt
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: 'NVC', body: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.title || 'NVC', {
-    body: d.body || '', icon: 'icon-d-192.png', badge: 'icon-d-192.png', tag: d.tag || undefined, renotify: !!d.tag,
-    requireInteraction: !!d.acts, vibrate: [200, 100, 200, 100, 200], actions: d.acts || [],
+    body: d.body || '', icon: d.icon || 'icon-d-192.png', badge: d.icon || 'icon-d-192.png', tag: d.tag || undefined, renotify: !!d.tag,
+    requireInteraction: !!d.acts, vibrate: d.vib || [200, 100, 200, 100, 200], actions: d.acts || [],
     data: { url: new URL(d.url || './', self.registration.scope).href }
   }));
 });

@@ -85,9 +85,11 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,T})=>{
   await d.evaluate(()=>VC.cashOkSet('VC500001','Tài xế'));
   await mk('VC500003');
   ok(await until(d,()=>!!document.querySelector('.nbn [data-na="take"]'),null,8000),'thông báo chuyến mới có nút Nhận chuyến và Bỏ qua');
+  ok(await d.evaluate(()=>VC.ring.on),'có chuyến mới: chuông kêu lặp lại tới khi tài xế bấm');
   ok(/Nhận chuyến/.test(await d.locator('.nbn').innerText())&&await d.locator('.nbn [data-na="skip"]').count()===1,'nút ghi "Nhận chuyến", "Bỏ qua"');
   await d.click('.nbn [data-na="take"]');await d.waitForTimeout(600);
   ok(await d.evaluate(()=>VC.orders().find(o=>o.id==='VC500003').dId)==='D1','bấm Nhận chuyến ngay trên thông báo: nhận được chuyến');
+  ok(!(await d.evaluate(()=>VC.ring.on)),'bấm Nhận: tắt chuông');
   await mk('VC500004');
   ok(await until(d,()=>/đang chở khách/.test(document.querySelector('.nbn')?.textContent||''),null,8000)&&await d.locator('.nbn [data-na]').count()===0,'đang chở khách: thông báo chỉ để biết, không có nút nhận');
   await d.evaluate(()=>{VC.updOrder('VC500003',o=>{o.s=4});VC.cashOkSet('VC500003','Tài xế')});

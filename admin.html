@@ -586,6 +586,7 @@ function open(){
   if(!myRole()){sessionStorage.removeItem('vc_adm_ok');sessionStorage.removeItem('vc_adm_who');gate();$('pe').textContent='Tài khoản nhân viên đã bị khoá hoặc xoá.';return}
   document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.classList.toggle('hide',!can(b.dataset.tab)));
   {const w=whoA(),r=myRole();$('whoAmI').textContent=r==='owner'?'Chủ tài khoản':`${w.n} · ${ROLES[r].n}`;$('whoAmI').classList.remove('hide')}
+  {const q=new URLSearchParams(location.search).get('tab');if(q&&PAGES[q])tab=q} // bấm thông báo: mở đúng tab
   if(!can(tab))tab=Object.keys(PAGES).find(can)||'dash';
   $('gate').classList.add('hide');$('tabs').classList.remove('hide');$('qsW').classList.remove('hide');$('logout').classList.remove('hide');$('pSec').dataset.on='';
   if(myRole()==='owner'&&!load('vc_admin',null)?.rec&&!(VC.srv&&VC.srv.on)){tab='sec';setTimeout(()=>toast('Hãy cài cách lấy lại mật khẩu quản trị'),300)}show(tab);$('bell').classList.remove('hide');bellBadge();
@@ -1121,10 +1122,11 @@ function delCard(D){const R=D.filter(d=>d.delReq&&!d.del);if(!R.length)return ''
    ${R.map(d=>{const why=VC.drvDelBlock(d.id);return `<div class="tk"><b>${esc(d.n)}</b> · ${esc(d.id)} · <span>gửi ${when(d.delReq.t)}</span>${why?`<div class="small" style="color:var(--bad)">${esc(why)}</div>`:''}
     <div class="chips" style="margin-top:8px"><button class="btn b3 sm" data-dexp="${esc(d.id)}">Tải dữ liệu</button><button class="btn b1 sm" data-ddel="${esc(d.id)}"${why?' disabled':''}>Xoá tài khoản</button><button class="btn b2 sm" data-dkeep="${esc(d.id)}">Từ chối</button></div></div>`}).join('')}</div>`}
 const regCard=R=>VC.regCard(R,{esc,showPh,when,VN}); // vc-reg.js
+VC.regWatch(n=>{toast(`🆕 ${n.length} tài xế mới đăng ký, xem tab Tài xế`,5000);VC.sysNotify('🆕 Tài xế mới đăng ký','Xem ảnh giấy tờ và duyệt hồ sơ','admin.html?tab=drv',false,null,'reg');if(tab==='drv')drv()});
 function drv(){
   const DA=drivers(),D=DA.filter(d=>!d.pend),O=VC.orders();
   const AP=O.filter(o=>o.appeal&&o.appeal.st==='Chờ duyệt');
-  $('pDrv').innerHTML=regCard(DA.filter(d=>d.pend))+delCard(D)+cashCardA(O)+faceCardA(D)+qualCard(D,O)+docsCard(D)+covCard(D,O)+(AP.length?`<div class="card"><h2>Kháng cáo đánh giá (${AP.length})</h2><p class="hint">Gỡ đánh giá thì không tính vào điểm tài xế. Xem ảnh lúc giao và lời khách trước khi quyết định.</p>
+  $('pDrv').innerHTML=VC.admPush()+regCard(DA.filter(d=>d.pend))+delCard(D)+cashCardA(O)+faceCardA(D)+qualCard(D,O)+docsCard(D)+covCard(D,O)+(AP.length?`<div class="card"><h2>Kháng cáo đánh giá (${AP.length})</h2><p class="hint">Gỡ đánh giá thì không tính vào điểm tài xế. Xem ảnh lúc giao và lời khách trước khi quyết định.</p>
    ${AP.map(o=>`<div class="tk"><b>${esc(o.id)} · tài xế ${esc(o.drv?.[0]||'')}</b> <span style="color:#f5a623">${'★'.repeat(o.rate.star)}</span>
     <div class="small">Khách ${esc(o.sn||'')}: ${esc((o.rate.tags||[]).join(', ')||'không chọn thẻ')}${o.rate.msg?' · “'+esc(o.rate.msg)+'”':''}</div>
     ${o.want&&o.dId===o.want?`<div class="small" style="color:#b45309;font-weight:700">⭐ Khách đã trả thêm ${fmt(o.pickFee||0)} để chọn riêng tài xế này</div>`:o.want?`<div class="small">🔄 Tài xế nhận thay ${esc(o.wantN||'tài xế khách chọn')}</div>`:''}<p style="margin:6px 0"><b>Tài xế:</b> ${esc(o.appeal.why)}</p>${o.dp?`<img src="${esc(o.dp)}" alt="Ảnh lúc giao">`:'<div class="small">Không có ảnh lúc giao</div>'}

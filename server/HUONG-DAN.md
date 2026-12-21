@@ -42,11 +42,14 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - Tài xế mô phỏng bị tắt. Mọi đơn chờ tài xế thật nhận.
 - Đổi số điện thoại khách: khách nhắn NVC, quản trị đổi giúp.
 - Trang GitHub Pages vẫn là bản chạy thử như cũ.
-- **Tài xế tự đăng ký:** app khách có mục **Làm tài xế** ở thanh dưới (link thẳng: `https://nvc68.com/driver.html?reg=1`). Người đăng ký điền họ tên, số điện thoại (xác nhận bằng mã), loại xe, biển số. Hồ sơ hiện ở trang quản lý › tab **Tài xế** › *Hồ sơ đăng ký tài xế*: gọi hẹn xem giấy tờ rồi bấm **Duyệt** (tài xế đăng nhập được) hoặc **Từ chối** (xoá hồ sơ). Xem nhanh trên VPS: `journalctl -u nvc | grep 'ĐĂNG KÝ'`.
+- **Tài xế tự đăng ký:** app khách có mục **Làm tài xế** ở thanh dưới (link thẳng: `https://nvc68.com/driver.html?reg=1`). Người đăng ký điền họ tên, số điện thoại (xác nhận bằng mã), loại xe, biển số, chụp ảnh chân dung kiểu ảnh thẻ và ảnh CCCD 2 mặt, bằng lái, cà vẹt. Hồ sơ hiện ở trang quản lý › tab **Tài xế** › *Hồ sơ đăng ký tài xế*: gọi hẹn xem giấy tờ rồi bấm **Duyệt** (tài xế đăng nhập được) hoặc **Từ chối** (xoá hồ sơ). Xem nhanh trên VPS: `journalctl -u nvc | grep 'ĐĂNG KÝ'`.
 - **Thông báo đẩy cho tài xế:** khi có đơn mới đang chờ nhận, máy chủ báo tới điện thoại tài xế đang bật nhận đơn, đúng loại xe, cả khi app chạy nền hoặc màn hình tắt. Tài xế cần bấm **Bật thông báo** trong app (tab Đơn mới) một lần.
   - Android (Chrome): chạy ngay. iPhone: phải **thêm app vào Màn hình chính** (Chia sẻ › Thêm vào MH chính), iOS 16.4 trở lên, rồi mở app từ biểu tượng đó và bật thông báo.
   - Khoá ký thông báo tạo một lần, lưu trong file dữ liệu. VPS cần ra được Internet tới máy chủ thông báo của Google, Mozilla, Apple (mặc định đã được).
   - Đơn khách chọn tài xế: lúc đầu chỉ báo tài xế được chọn. Hết giờ giữ đơn (máy chủ kiểm tra mỗi 30 giây) hoặc tài xế đó bấm **Không nhận được** thì máy chủ báo ngay các tài xế phù hợp khác.
+  - **Khách** cũng nhận thông báo đẩy: tài xế nhận đơn, đã đến điểm đón/lấy hàng, lấy hàng, giao xong, trả đơn, huỷ. Khách bấm **Bật thông báo** trong trang theo dõi đơn.
+  - **Quản trị**: vào tab **Tài xế**, bấm **Bật thông báo** một lần trên điện thoại/máy tính của mình. Có tài xế mới đăng ký là máy báo ngay, bấm vào mở thẳng tab Tài xế.
+  - **Chuông báo đơn** (app tài xế đang mở): kêu to, lặp lại tới khi tài xế bấm Nhận/Bỏ qua, tối đa 30 giây. Tắt/bật và nghe thử ở tab Tôi › Thông báo. Khi app đóng hoặc tắt màn hình, điện thoại rung dài theo thông báo đẩy (trình duyệt không cho phát nhạc chuông riêng).
   - Xem lỗi gửi: `journalctl -u nvc | grep PUSH`.
 
 ## Phân quyền trên máy chủ

@@ -168,7 +168,7 @@ async function push(){console.log('3. Thông báo đẩy đơn mới tới đi�
   code=410;got.length=0;sync({c:tc},[{tbl:'orders',key:'VC9',rec:{id:'VC9',uid:'0909123456',vid:'xm',manual:true,s:0,from:'A',to:'B'},base:0}]);await Promise.all(log);
   code=201;got.length=0;sync({c:tc},[{tbl:'orders',key:'VC10',rec:{id:'VC10',uid:'0909123456',vid:'xm',manual:true,s:0,from:'A',to:'B'},base:0}]);await Promise.all(log);
   ok(got.length===0,'điện thoại đã huỷ nhận (410): máy chủ bỏ địa chỉ đó, không gửi nữa');
-  ok(A('push',{toks:{d:t2},off:P2.sub.endpoint})[1].ok&&!S.db.prepare('SELECT 1 FROM push WHERE ep=?').get(P2.sub.endpoint),'tài xế đăng xuất: huỷ nhận thông báo trên máy chủ');
+  ok(!!S.db.prepare("SELECT 1 FROM push WHERE did='D2'").get()&&A('push',{toks:{d:t2},off:P2.sub.endpoint})[1].ok&&!S.db.prepare("SELECT 1 FROM push WHERE did='D2'").get(),'tài xế đăng xuất: huỷ nhận thông báo trên máy chủ');
   // Khách chọn tài xế: chỉ báo tài xế được chọn; hết giờ giữ hoặc tài xế bấm không nhận thì báo tài xế khác
   sync({a:ta},[{tbl:'drivers',key:'D4',rec:{id:'D4',n:'Lan',ph:'0901000004',veh:'bike',on:true},base:0}]);
   sync({d:t1},[{tbl:'orders',key:'VC7',rec:{id:'VC7',uid:'0909123456',kind:'ride',vid:'xm',manual:true,s:4,dId:'D1',from:'Chợ Bến Thành',to:'Nhà thờ Đức Bà',km:2.1},base:S.dump().tables.orders.VC7._sv}]);
@@ -186,17 +186,41 @@ async function push(){console.log('3. Thông báo đẩy đơn mới tới đi�
   ok(who()==='D1','tài xế được chọn bấm không nhận: báo ngay tài xế khác',who());
   got.length=0;t+=6*60000;ok(S.holdSweep()===0&&got.length===0,'đơn đã mở sớm thì hết giờ giữ không báo lại');
   got.length=0;sync({c:tc},[{tbl:'orders',key:'VC13',rec:W('VC13',{wantT:t-60*60000,kind:''}),base:0}]);ok(S.holdSweep()===0,'đơn hết giờ giữ đã lâu (máy chủ từng tắt) thì không báo dồn');
+  // Khách nhận thông báo khi tài xế nhận đơn, lấy hàng, giao xong; khách tự sửa đơn của mình thì không báo
+  const P5=phone(),P6=phone(),dec2=(ph,g)=>dec(ph,Buffer.from(g.o.body));
+  ok(A('push',{toks:{c:tc},role:'c',sub:P5.sub})[1].ok&&A('push',{toks:{c:tc},role:'d',sub:P5.sub})[0]===401,'khách đăng ký nhận thông báo đơn (không đăng ký thay vai tài xế được)');
+  ok(A('push',{toks:{d:t1},role:'d',sub:P5.sub})[1].ok&&S.db.prepare('SELECT COUNT(*) n FROM push WHERE did IN (?,?)').get('c:0909123456','D1').n>=2,'một máy nhận thông báo cho cả khách và tài xế');
+  A('push',{toks:{d:t1},role:'d',off:P5.sub.endpoint});
+  const G=x=>({id:'VC20',uid:'0909123456',vid:'xm',s:0,from:'A',to:'B',km:3,otp:['5678'],...x}),cs=()=>got.filter(g=>g.u===P5.sub.endpoint).map(g=>dec2(P5,g));
+  got.length=0;sync({c:tc},[{tbl:'orders',key:'VC20',rec:G(),base:0}]);await Promise.all(log);ok(cs().length===0,'khách tự đặt đơn: không tự báo mình');
+  const sv=()=>S.dump().tables.orders.VC20._sv;
+  sync({d:t1},[{tbl:'orders',key:'VC20',rec:G({s:1,dId:'D1',drv:['Minh','59X1-123.45','0901000001','D1']}),base:sv()}]);await Promise.all(log);
+  {const m=cs()[0];ok(m&&m.title==='Minh đã nhận đơn VC20'&&/oid|o=VC20/.test(m.url)&&m.icon==='icon-192.png'&&m.tag==='cVC20','tài xế nhận đơn: khách được báo, bấm mở đúng đơn',m)}
+  got.length=0;sync({d:t1},[{tbl:'orders',key:'VC20',rec:G({s:2,dId:'D1',drv:['Minh','59X1-123.45','0901000001','D1']}),base:sv()}]);await Promise.all(log);
+  ok((cs()[0]||{}).title==='Tài xế đã lấy hàng VC20','lấy hàng: khách được báo',cs());
+  got.length=0;sync({d:t1},[{tbl:'orders',key:'VC20',rec:G({s:4,dId:'D1',drv:['Minh','59X1-123.45','0901000001','D1']}),base:sv()}]);await Promise.all(log);
+  ok((cs()[0]||{}).title==='Đơn VC20 đã giao thành công','giao xong: khách được báo',cs());
+  {const L=[['Minh đã nhận chuyến VC21',{kind:'ride',s:1,dId:'D1',drv:['Minh','59X1']}],['Minh đã đến điểm đón',{kind:'ride',s:1,dId:'D1',drv:['Minh'],arr:1}]];
+   sync({c:tc},[{tbl:'orders',key:'VC11',rec:{...W('VC11'),cancel:{by:'Khách',t:t}},base:S.dump().tables.orders.VC11._sv}]); // mỗi khách một chuyến chở người
+   sync({c:tc},[{tbl:'orders',key:'VC21',rec:G({id:'VC21',kind:'ride'}),base:0}]);let okk=true,last;
+   for(const [ti,x] of L){got.length=0;sync({d:t1},[{tbl:'orders',key:'VC21',rec:G({id:'VC21',...x}),base:S.dump().tables.orders.VC21._sv}]);await Promise.all(log);last=cs()[0];if(!last||last.title!==ti||!/5678/.test(last.body))okk=false}
+   ok(okk,'chở khách: báo tài xế nhận chuyến và đã đến điểm đón, kèm mã lên xe',last)}
+  // Quản trị nhận thông báo khi có tài xế mới đăng ký
+  ok(A('push',{toks:{a:ta},role:'a',sub:P6.sub})[1].ok,'quản trị bật thông báo trên máy');
+  got.length=0;const rc=A('otp',{ph:'0908888888',role:'r'})[1].demo,J='data:image/jpeg;base64,/9j/4AAQ';
+  A('apply',{ph:'0908888888',n:'Phạm Văn Dũng',veh:'bike',plate:'59X2-222.22',code:rc,pics:{av:J,cf:J,cb:J,bl:J,dk:J}});await Promise.all(log);
+  {const g=got.find(x=>x.u===P6.sub.endpoint),m=g&&dec2(P6,g);ok(m&&/Tài xế mới đăng ký/.test(m.title)&&/Phạm Văn Dũng · Xe máy · 59X2-222.22/.test(m.body)&&/admin\.html\?tab=drv/.test(m.url),'có tài xế đăng ký: báo ngay quản trị, bấm mở tab Tài xế',m)}
   {const X=makeServer({});ok(X.vapid!==S.vapid,'mỗi máy chủ có khoá riêng');X.db.close()}}
 function apply(){console.log('4. Đăng ký làm tài xế');
   let t=Date.now();const S=makeServer({otp:'show',now:()=>t,push:false}),A=(p,b)=>S.api('POST','/api/'+p,b,'1.1.1.1'),sync=(toks,changes)=>A('sync',{toks,changes,since:0})[1];
   S.admSet('chu','matkhau123');const ta=A('login',{role:'a',u:'chu',pw:'matkhau123'})[1].tok;
   sync({a:ta},[{tbl:'drivers',key:'D1',rec:{id:'D1',n:'Minh',ph:'0901000001',veh:'bike',on:true},base:0}]);
   ok(A('otp',{ph:'0901000001',role:'r'})[0]===409,'số đã là tài xế thì không đăng ký lại');
-  const J='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==',F={ph:'0907777777',n:'Trần Văn Bình',veh:'c4',plate:'51A-123.45',yr:2015,area:'Bình Thạnh',pics:{cf:J,cb:J,bl:J,dk:J}};
+  const J='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ==',F={ph:'0907777777',n:'Trần Văn Bình',veh:'c4',plate:'51A-123.45',yr:2015,area:'Bình Thạnh',pics:{av:J,cf:J,cb:J,bl:J,dk:J}};
   ok(A('apply',{...F,code:'000000'})[0]===400,'chưa gửi mã thì không gửi hồ sơ được');
   const c=A('otp',{ph:F.ph,role:'r'})[1].demo;ok(/^\d{6}$/.test(c),'gửi mã xác nhận số đăng ký');
   ok(A('apply',{...F,veh:'tauthuy',code:c})[0]===400&&A('apply',{...F,n:'',code:c})[0]===400,'thiếu tên hoặc loại xe lạ bị từ chối');
-  ok(A('apply',{...F,pics:{cf:J,cb:J,bl:J},code:c})[1].err==='pics'&&A('apply',{...F,pics:{...F.pics,dk:'javascript:alert(1)'},code:c})[1].err==='pics','thiếu ảnh giấy tờ hoặc ảnh không hợp lệ thì không nhận');
+  ok(A('apply',{...F,pics:{cf:J,cb:J,bl:J,dk:J},code:c})[1].err==='pics'&&A('apply',{...F,pics:{...F.pics,dk:'javascript:alert(1)'},code:c})[1].err==='pics','thiếu ảnh chân dung, giấy tờ hoặc ảnh không hợp lệ thì không nhận');
   ok(A('apply',{...F,code:c==='111111'?'222222':'111111'})[1].err==='code','sai mã thì không nhận hồ sơ');
   const r=A('apply',{...F,n:'<b>Trần Văn Bình</b>',code:c});ok(r[0]===200&&r[1].id==='D2','đúng mã: lưu hồ sơ tài xế mới',r);
   const d=S.dump().tables.drivers.D2;ok(d&&d.pend&&d.lock&&!d.on&&d.ph===F.ph&&d.n==='bTrần Văn Bình/b'&&d.reg.area==='Bình Thạnh'&&d.yr===2015,'hồ sơ chờ duyệt, đang khoá, bỏ ký tự HTML',d);
