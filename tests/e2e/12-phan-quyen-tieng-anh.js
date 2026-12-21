@@ -46,6 +46,7 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,seed,T,U,SH,ERR})=>{
    ok(await d.locator('[data-mv="VC600001"][data-k="2"][data-d="-1"]').isDisabled(),'điểm đầu tiên không đưa lên được nữa');
    await c.evaluate(()=>track('VC600001','vOrders'));const ob=T(await c.locator('#otpBox').innerText());
    ok(/Tài xế đã sắp xếp thứ tự giao/.test(ob)&&ob.indexOf('Điểm Z')<ob.indexOf('Điểm Y')&&ob.indexOf('Điểm Y')<ob.indexOf('Điểm X')&&/Dự kiến khoảng \d\d:\d\d/.test(ob),'khách thấy thứ tự giao mới và giờ dự kiến từng điểm',ob.slice(0,300));
+   ok(await c.evaluate(()=>{const b=document.querySelector('#otpBox');return document.querySelector('#vTrack').firstElementChild===b&&!b.classList.contains('hide')&&/Mã nhận hàng/.test(b.textContent)}),'mã nhận hàng nằm trên cùng trang theo dõi đơn');
    const tp=await ctx.newPage();await tp.goto(U+'track.html?id=VC600001&d=0');ok(await see(tp.locator('#stopPos'),/Bạn là điểm giao thứ 3\/3 \(còn 2 điểm trước bạn\) · dự kiến khoảng \d\d:\d\d/),'người nhận X thấy mình là điểm giao thứ 3/3 và giờ dự kiến');
    await tp.close();await d.close();
    // Phân quyền quản trị
