@@ -14,11 +14,14 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,T})=>{
   await c.reload();await c.waitForTimeout(1500);
   // Đang chờ tài xế: mọi trang luôn hiện mã lên xe kèm lời nhắc đừng huỷ
   const rb=async()=>(await c.locator('#rideBar').isVisible())?T(await c.locator('#rideBar').innerText()):'';
-  let t=await rb();ok(SAFE.test(t)&&/Mã lên xe/.test(t)&&/4321/.test(t),'trang đặt xe: luôn hiện mã lên xe 4321 và "Vì sự an toàn của bạn đừng hủy chuyến, cảm ơn."',t);
+  ok(!(await rb()),'đang tìm tài xế: chưa hiện thanh nhắc');
+  await c.evaluate(()=>VC.updOrder('VC500001',o=>{o.s=1;o.dId='D2';o.drv=['Hùng','59-X2','0901000002','D2']}));await c.waitForTimeout(1800);
+  let t=await rb();ok(SAFE.test(t)&&/Mã lên xe/.test(t)&&/4321/.test(t),'tài xế đã nhận chuyến: trang đặt xe luôn hiện mã lên xe 4321 và "Vì sự an toàn của bạn đừng hủy chuyến, cảm ơn."',t);
   await c.click('nav [data-v="vOrders"]');await c.waitForTimeout(300);ok(/4321/.test(await rb()),'trang Đơn hàng: vẫn hiện');
   await c.click('nav [data-v="vMe"]');await c.waitForTimeout(300);ok(/4321/.test(await rb()),'trang Tài khoản: vẫn hiện');
   await c.click('#rideBar');await c.waitForTimeout(600);ok(await c.evaluate(()=>!document.querySelector('#vTrack').classList.contains('hide')&&/VC500001/.test(document.querySelector('#vTrack').textContent))&&!(await rb()),'bấm vào thanh nhắc: mở chuyến (trang chuyến đã có mã, không lặp lại)');
   await c.click('nav [data-v="vBook"]');await c.waitForTimeout(300);
+  await c.evaluate(()=>VC.updOrder('VC500001',o=>{o.s=0;delete o.dId;delete o.drv}));await c.waitForTimeout(1800);ok(!(await rb()),'tài xế trả chuyến, đang tìm lại tài xế: thanh nhắc ẩn');
   // Đặt chuyến thứ hai: bị chặn
   await c.locator('[data-svc="ride"]').first().click();await c.waitForTimeout(400);
   await c.fill('#from','Chợ Bến Thành, Quận 1');await c.fill('#to','Nhà thờ Đức Bà, Quận 1');await c.locator('#to').blur();await c.waitForTimeout(300);
