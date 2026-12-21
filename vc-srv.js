@@ -29,7 +29,7 @@ if(on()){
   VC.sync.send=async body=>{const r=await call('sync',{...body,toks:toks()},30000);if(r.code!==200)throw new Error(r.code?'http '+r.code:'network');if(r.bad&&r.bad.length)drop(r.bad);return r};
   if(!VC.sync.status().on)VC.sync.enable(API.replace(/\/$/,''));else setTimeout(()=>VC.sync.now(),0);
 }
-const ERR={ph:'Số điện thoại chưa đúng.','not-driver':'Số này chưa đăng ký làm tài xế NVC.',pending:'Hồ sơ tài xế của bạn đang chờ NVC duyệt. NVC sẽ gọi cho bạn.',exists:'Số này đã đăng ký làm tài xế. Bấm Đăng nhập.',form:'Điền đủ họ tên, loại xe và biển số.',locked:'Tài khoản đang bị khoá. Liên hệ NVC.',
+const ERR={ph:'Số điện thoại chưa đúng.','not-driver':'Số này chưa đăng ký làm tài xế NVC.',pending:'Hồ sơ tài xế của bạn đang chờ NVC duyệt. NVC sẽ gọi cho bạn.',exists:'Số này đã đăng ký làm tài xế. Bấm Đăng nhập.',form:'Điền đủ họ tên, loại xe và biển số.',pics:'Chụp đủ ảnh CCCD 2 mặt, bằng lái và đăng ký xe.',locked:'Tài khoản đang bị khoá. Liên hệ NVC.',
   wait:'Bạn gửi mã nhiều quá. Chờ một lát rồi thử lại.',exp:'Mã đã hết hạn. Bấm Gửi lại mã.',tries:'Nhập sai quá 5 lần. Bấm Gửi lại mã để nhận mã mới.',
   code:'Mã chưa đúng.',pw:'Tên đăng nhập hoặc mật khẩu chưa đúng.',off:'Tài khoản quản trị này đã bị khoá.',net:'Chưa kết nối được máy chủ NVC. Kiểm tra mạng rồi thử lại.',server:'Máy chủ NVC đang lỗi. Thử lại sau ít phút.'};
 const msg=r=>r.err==='wait'&&r.wait?`Chờ ${r.wait} giây rồi gửi lại mã.`:r.err==='code'&&r.left!=null?`Mã chưa đúng, còn ${r.left} lần thử.`:r.err==='locked'&&r.min?`Nhập sai quá nhiều lần. Thử lại sau ${r.min} phút.`:ERR[r.err]||ERR.server;

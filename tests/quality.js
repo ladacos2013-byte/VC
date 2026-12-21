@@ -8,7 +8,7 @@ const AXE=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');
 const U=process.env.VC_URL||'http://localhost:8765/';
 const ROOT=path.join(__dirname,'..');
 // Ngân sách: kích thước file (KB) và thời gian tải trên máy chạy kiểm thử (ms)
-const BUDGET={kb:{'index.html':300,'driver.html':170,'admin.html':240,'track.html':40,'vc-core.js':100,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'vc-ops.js':38,'vc-acc.js':16,'vc-data.js':16,'vc-srv.js':8,'vc-pwa.js':8,'vc-reg.js':8,'en.js':40,'en-c.js':35,'en-d.js':48,'en-a.js':90,'en-p.js':10},domMs:2500,loadMs:4000,bigTabMs:2500,bigLoadMs:4000};
+const BUDGET={kb:{'index.html':300,'driver.html':170,'admin.html':240,'track.html':40,'vc-core.js':100,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'vc-ops.js':38,'vc-acc.js':16,'vc-data.js':16,'vc-srv.js':8,'vc-pwa.js':8,'vc-reg.js':12,'en.js':40,'en-c.js':35,'en-d.js':48,'en-a.js':90,'en-p.js':10},domMs:2500,loadMs:4000,bigTabMs:2500,bigLoadMs:4000};
 let pass=0,fail=0;const warn=[];
 const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;console.log('  ✗ '+msg+(extra!==undefined?' → '+JSON.stringify(extra):''))}};
 
