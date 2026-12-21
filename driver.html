@@ -691,11 +691,12 @@ function rideTrip(o){
   // Hỏi mã lên xe: đặt trên cùng thẻ chuyến cho tài xế thấy ngay khi đến điểm đón
   const board=s===1?`<div class="box board" style="margin:10px 0"><h3><i style="background:var(--blue)"></i>Hỏi khách mã lên xe</h3><p class="mute" style="margin:0 0 8px">Khách thấy mã 4 số trong app. Đúng mã mới bắt đầu chuyến, tránh đón nhầm người.</p>
       <div class="inrow"><input class="otpin" style="min-height:46px" maxlength="4" inputmode="numeric" placeholder="Mã" id="bd_${o.id}" aria-label="Mã lên xe"><button class="btn1" data-board="${esc(o.id)}" style="width:auto;min-height:46px">${T?'Bắt đầu cứu hộ':'Đón khách'}</button></div></div>`
-   :s===2?`<div style="margin:10px 0">${bot}<button class="btn1 startb" data-step="${esc(o.id)}" style="margin-top:10px">${T?'Đã đưa xe lên sàn, bắt đầu chở':'Bắt đầu chuyến đi'}</button></div>`:''; // khách đã lên xe: nút bắt đầu đi cũng lên đầu thẻ
+   :s===2?`<div style="margin:10px 0">${bot}<button class="btn1 startb" data-step="${esc(o.id)}" style="margin-top:10px">${T?'Đã đưa xe lên sàn, bắt đầu chở':'Bắt đầu chuyến đi'}</button></div>`
+   :s===3?`<div style="margin:10px 0">${cashNote(o,s)}<button class="btn1 endb" data-step="${esc(o.id)}" style="margin-top:10px">${T?'Đã giao xe tại gara':'Kết thúc chuyến, khách đã xuống xe'}</button></div>`:''; // nút bắt đầu đi / kết thúc chuyến lên đầu thẻ (kèm số tiền cần thu)
   const act=s===1?cashNote(o,s)
    :s===2?''
    :`${o.drops.map((a,k)=>`<div class="note"><b>${o.drops.length>1?'Điểm đến '+(k+1):'Điểm đến'}:</b> ${esc(a)}<div style="margin-top:6px"><a class="btn2" href="${navLink(a,(o.gp||[])[k+1])}" target="_blank" rel="noopener">Chỉ đường</a></div></div>`).join('')}
-      ${bot}${cashNote(o,s)}<button class="btn1" data-step="${esc(o.id)}" style="margin-top:10px">${T?'Đã giao xe tại gara':'Kết thúc chuyến, khách đã xuống xe'}</button>`;
+      ${bot}`;
   return `<div class="card" id="tr_${esc(o.id)}"${scanAttr(o)}><div class="row" style="flex-wrap:wrap;gap:4px 8px"><h2 style="margin:0">${esc(o.id)}${pendPill(o)} <span class="pill ride">${T?'🚨 Cứu hộ ô tô':'🚗 Chở khách'}</span></h2><b class="ok">+${fmt(earn(o))}</b></div>${board}
    <div class="steps">${[1,2,3,4].map(k=>`<span class="${s>=k?'on':''}"></span>`).join('')}</div><b class="stt">${esc(label(o))}</b>${(q=>q?`<div style="margin-top:6px">${q}</div>`:'')(quen(o))}${pickNote(o)}
    <div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">${T?'Xe hỏng ở':'Đón khách'}</small>${esc(o.from)}<br><span class="mute">${esc(o.rn||o.sn||'')} · ${esc(showPh(ph))}</span></span><i style="background:#d9480f"></i><span><small class="cap">${T?'Gara':'Đến'}</small>${esc(last)}${o.drops.length>1?`<br><span class="mute">${o.drops.length} điểm đến</span>`:''}</span></div>

@@ -84,7 +84,8 @@ function makeServer(o={}){
     log:q('INSERT INTO log VALUES(?,?,?,?)'),
     kvGet:q('SELECT v FROM kv WHERE k=?'),kvPut:q('INSERT OR REPLACE INTO kv VALUES(?,?)'),
     pPut:q('INSERT OR REPLACE INTO push VALUES(?,?,?,?)'),pDel:q('DELETE FROM push WHERE ep=?'),pAll:q('SELECT * FROM push'),pOf:q('SELECT ep FROM push WHERE did=? ORDER BY t DESC'),
-    byOw:q("SELECT key,rec FROM rec WHERE tbl='orders' AND ow=? AND rec IS NOT NULL"),byDh:q("SELECT key,rec FROM rec WHERE tbl='orders' AND (','||dh||',') LIKE ? AND rec IS NOT NULL")};
+    byOw:q("SELECT key,rec FROM rec WHERE tbl='orders' AND ow=? AND rec IS NOT NULL"),byDh:q("SELECT key,rec FROM rec WHERE tbl='orders' AND (','||dh||',') LIKE ? AND rec IS NOT NULL"),
+    wants:q("SELECT key,rec FROM rec WHERE tbl='orders' AND rec IS NOT NULL AND t>? AND instr(rec,'\"want\":\"')>0")};
   let seq=Number((q('SELECT MAX(sv) m FROM rec').get()||{}).m||0);
   const audit=(who,what,x)=>{try{S.log.run(now(),who,what,x==null?'':String(x).slice(0,500))}catch(e){}};
   const row=(t,k)=>S.get.get(t,k)||null;
@@ -98,16 +99,29 @@ function makeServer(o={}){
   function pushTo(did,data){for(const r of S.pAll.all()){if(r.did!==did)continue;const sub=P(r.sub);if(!sub)continue;
     const p=PUSH.send(sub,data,pushOpt).then(c=>{if(c===404||c===410)S.pDel.run(r.ep);else if(c>=400)say(`[PUSH] ${did}: lỗi ${c}`)},e=>say(`[PUSH] ${did}: ${e&&e.message||e}`));
     if(sent)sent.push(p)}}
-  function pushNew(L){if(o.push===false)return;const D=S.tbl.all('drivers').map(r=>P(r.rec)).filter(Boolean),has=new Set(S.pAll.all().map(r=>r.did)),t=now();
-    for(const x of L)for(const d of D){if(!has.has(d.id)||!d.on||d.lock)continue;
+  // Đơn khách chọn tài xế: chỉ giữ riêng cho tài xế đó tới hết giờ giữ (giống VC.wantLeft) hoặc tới khi tài xế bấm không nhận
+  const holdEnd=x=>(x.wantT||x.t||0)+(+x.wantMin||15)*60000;
+  const held=(x,t)=>!!(x&&x.want&&!x.wantNo&&!x.dId&&holdEnd(x)>t);
+  const relKey=x=>'rel:'+x.id+':'+x.want+':'+(x.wantT||x.t||0);
+  // rel = hết giờ giữ: báo các tài xế còn lại (trừ tài xế được chọn và những người đã từ chối)
+  function pushNew(L,rel){if(o.push===false)return;const D=S.tbl.all('drivers').map(r=>P(r.rec)).filter(Boolean),has=new Set(S.pAll.all().map(r=>r.did)),t=now();
+    for(const x of L){if(rel)S.kvPut.run(relKey(x),'1');const no=new Set(rel?[x.want,...(x.wantHist||[]).map(h=>h&&h.id)]:[]);
+     for(const d of D){if(!has.has(d.id)||!d.on||d.lock||no.has(d.id))continue;
       if(!(x.vid===d.veh||(x.vid==='xm'&&d.veh==='bike')))continue; // đúng loại xe (giống VC.canTake)
-      if((x.want&&x.want!==d.id&&!x.wantNo)||(d.blkU||[]).includes(x.uid))continue;
+      if((held(x,t)&&x.want!==d.id)||(d.blkU||[]).includes(x.uid))continue;
       const ride=x.kind==='ride',me=x.want===d.id,busy=S.byDh.all('%,'+d.id+',%').some(r=>{const z=P(r.rec);return z&&z.dId===d.id&&rideBusy(z,t)});
       const to=x.to||(Array.isArray(x.drops)?x.drops[x.drops.length-1]:'')||'';
       pushTo(d.id,{title:me?`⭐ Khách chọn bạn cho ${ride?'chuyến':'đơn'} xa`:x.tow?'Có chuyến cứu hộ mới':ride?'Có chuyến chở khách mới':'Có đơn mới',
         body:(busy?'Bạn đang chở khách: chỉ để biết. ':'')+`${x.from||''} → ${to}${x.km?` · ${String(x.km).replace('.',',')} km`:''}`,
         url:'driver.html?go=new&oid='+encodeURIComponent(x.id),tag:'o'+x.id,
-        acts:busy?null:[{action:me?'nowant':'skip',title:me?'Không nhận được':'Bỏ qua'},{action:'take',title:ride?'Nhận chuyến':'Nhận đơn'}]})}}
+        acts:busy?null:[{action:me?'nowant':'skip',title:me?'Không nhận được':'Bỏ qua'},{action:'take',title:ride?'Nhận chuyến':'Nhận đơn'}]})}}}
+  // Quét đơn hết giờ giữ cho tài xế được chọn mà chưa ai nhận: mở cho tài xế khác (chạy mỗi 30 giây khi máy chủ bật)
+  function holdSweep(){const t=now(),L=[];
+    for(const r of S.wants.all(t-3*864e5)){const x=P(r.rec);if(!isOpen(x)||!x.want||x.wantNo||held(x,t))continue;
+      if(t-holdEnd(x)>15*60000||S.kvGet.get(relKey(x)))continue; // hết giờ quá lâu (máy chủ tắt) thì thôi, tránh báo lại
+      L.push(x)}
+    if(L.length)try{pushNew(L,true)}catch(e){say('[PUSH] '+(e&&e.message||e))}
+    return L.length}
   function pushSub(b){const {v}=viewer(b&&b.toks);if(!v.d)return [401,{err:'login'}];
     if(b.off){const r=S.pAll.all().find(x=>x.ep===String(b.off));if(r&&r.did===v.d)S.pDel.run(r.ep);return [200,{ok:true}]}
     if(!PUSH.okSub(b.sub))return [400,{err:'sub'}];
@@ -185,7 +199,7 @@ function makeServer(o={}){
   function sync(b){
     if(!b||!Array.isArray(b.changes))return [400,{error:'bad request'}];
     const {v,bad}=viewer(b.toks),who=v.a?'a:'+v.a.u:v.d?'d:'+v.d:v.c?'c:'+v.c:'khách vãng lai';
-    const ok=[],conflicts=[],rejected=[],mine=new Set(),fresh=[];
+    const ok=[],conflicts=[],rejected=[],mine=new Set(),fresh=[],rel=[];
     db.exec('BEGIN');
     try{for(const c of b.changes.slice(0,3000)){
       if(!c||!TBL.includes(c.tbl)||c.key==null)continue;const t=c.tbl,k=String(c.key);if(!k||k.length>100)continue;
@@ -198,11 +212,14 @@ function makeServer(o={}){
       if(!nr&&!w){ok.push({tbl:t,key:k,sv:0});continue}
       const g=canWrite(v,t,k,nr,cur);
       if(!g){back();audit(who,'Không cho sửa',t+' '+k);continue}
-      if(t==='orders'&&isOpen(g.rec)&&!isOpen(cur))fresh.push(g.rec); // đơn mới đang chờ nhận: báo tài xế sau khi lưu xong
+      if(t==='orders'&&isOpen(g.rec)){const x=g.rec,tn=now();
+        if(!isOpen(cur)||(held(x,tn)&&x.want!==cur.want))fresh.push(x); // đơn mới đang chờ nhận (hoặc khách chọn lại tài xế): báo sau khi lưu xong
+        else if(held(cur,tn)&&!held(x,tn)&&!S.kvGet.get(relKey(cur)))rel.push(cur.want===x.want?x:{...x,want:cur.want}) } // tài xế được chọn bấm không nhận: mở cho người khác
       const sv=store(t,k,g.rec,who,w),fixed=J(g.rec)!==J(nr);
       ok.push(fixed?{tbl:t,key:k,sv,rec:g.rec}:{tbl:t,key:k,sv});mine.add(t+'\t'+k)}
       db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}
     if(fresh.length)try{pushNew(fresh)}catch(e){say('[PUSH] '+(e&&e.message||e))}
+    if(rel.length)try{pushNew(rel,true)}catch(e){say('[PUSH] '+(e&&e.message||e))}
     const since=Math.max(0,+b.since||0),LIM=5000,L=S.since.all(since,LIM),changes=[];
     for(const w of L){if(mine.has(w.tbl+'\t'+w.key))continue;const r=vis(v,w.tbl,w.key,recOf(w),w);if(r!==undefined)changes.push({tbl:w.tbl,key:w.key,rec:r,sv:w.sv})}
     const more=L.length===LIM,cursor=more?L[L.length-1].sv:seq;
@@ -261,7 +278,7 @@ function makeServer(o={}){
     const L=fs.readdirSync(dir).filter(x=>/^nvc-\d{4}-\d\d-\d\d\.db$/.test(x)).sort();for(const x of L.slice(0,Math.max(0,L.length-keep)))fs.unlinkSync(path.join(dir,x));return f}
   function clean(){const t=now();db.exec(`DELETE FROM otp WHERE exp<${t-36e5};DELETE FROM sess WHERE exp<${t};DELETE FROM log WHERE t<${t-365*DAY}`)}
   const dump=()=>{const o={};for(const t of TBL)o[t]={};for(const w of q('SELECT * FROM rec').all())if(w.rec!=null)o[w.tbl][w.key]={...P(w.rec),_sv:w.sv};return {seq,tables:o}};
-  return {api,sync,admSet,admOff,admList:()=>S.aAll.all(),backup,clean,dump,db,pub,pushSent:sent,vapid:VK.pub}}
+  return {api,sync,admSet,admOff,admList:()=>S.aAll.all(),backup,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep}}
 
 // ---- Phát trang tĩnh khi thử trên máy (NVC_STATIC)
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};
@@ -307,7 +324,7 @@ if(require.main===module){
     console.log(`Máy chủ NVC chạy ở http://${E.NVC_HOST||'127.0.0.1'}:${L.port} · dữ liệu: ${file} · mã OTP: ${otp==='show'?'hiện trên màn hình (chạy thử)':'chỉ ghi nhật ký'}`);
     if(!S.admList().length)console.log('Chưa có tài khoản quản trị. Tạo bằng: node server/nvc-server.js quan-tri chu');
     const daily=()=>{try{S.clean();console.log('Đã sao lưu: '+S.backup(bdir))}catch(e){console.log('[LỖI] Sao lưu: '+e.message)}};
-    setTimeout(daily,60e3);setInterval(daily,DAY);
+    setTimeout(daily,60e3);setInterval(daily,DAY);setInterval(()=>{try{S.holdSweep()}catch(e){console.log('[PUSH] '+e.message)}},30e3);
     const stop=()=>{L.close().then(()=>{try{S.db.close()}catch(e){}process.exit(0)})};process.on('SIGTERM',stop);process.on('SIGINT',stop);
   })();
 }

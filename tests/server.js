@@ -169,5 +169,22 @@ async function push(){console.log('3. Thông báo đẩy đơn mới tới đi�
   code=201;got.length=0;sync({c:tc},[{tbl:'orders',key:'VC10',rec:{id:'VC10',uid:'0909123456',vid:'xm',manual:true,s:0,from:'A',to:'B'},base:0}]);await Promise.all(log);
   ok(got.length===0,'điện thoại đã huỷ nhận (410): máy chủ bỏ địa chỉ đó, không gửi nữa');
   ok(A('push',{toks:{d:t2},off:P2.sub.endpoint})[1].ok&&!S.db.prepare('SELECT 1 FROM push WHERE ep=?').get(P2.sub.endpoint),'tài xế đăng xuất: huỷ nhận thông báo trên máy chủ');
+  // Khách chọn tài xế: chỉ báo tài xế được chọn; hết giờ giữ hoặc tài xế bấm không nhận thì báo tài xế khác
+  sync({a:ta},[{tbl:'drivers',key:'D4',rec:{id:'D4',n:'Lan',ph:'0901000004',veh:'bike',on:true},base:0}]);
+  sync({d:t1},[{tbl:'orders',key:'VC7',rec:{id:'VC7',uid:'0909123456',kind:'ride',vid:'xm',manual:true,s:4,dId:'D1',from:'Chợ Bến Thành',to:'Nhà thờ Đức Bà',km:2.1},base:S.dump().tables.orders.VC7._sv}]);
+  const P4=phone(),t4=dl('0901000004');A('push',{toks:{d:t4},sub:P4.sub});A('push',{toks:{d:t1},sub:P1.sub}); // D1 đăng ký lại (máy cũ đã bị bỏ vì 410)
+  const W=(id,x)=>({id,uid:'0909123456',kind:'ride',vid:'xm',s:0,from:'A',to:'B',km:12,want:'D4',wantN:'Lan',wantT:t,wantMin:5,...x});
+  got.length=0;sync({c:tc},[{tbl:'orders',key:'VC11',rec:W('VC11'),base:0}]);await Promise.all(log);
+  const who=()=>got.map(g=>g.u===P1.sub.endpoint?'D1':g.u===P4.sub.endpoint?'D4':'?').sort().join();
+  ok(who()==='D4'&&/Khách chọn bạn/.test(dec(P4,Buffer.from(got[0].o.body)).title),'khách chọn tài xế: chỉ báo tài xế được chọn',who());
+  got.length=0;t+=4*60000;ok(S.holdSweep()===0&&got.length===0,'còn giờ giữ đơn: chưa báo tài xế khác');
+  t+=2*60000;ok(S.holdSweep()===1,'hết giờ giữ đơn: máy chủ mở đơn cho tài xế khác');await Promise.all(log);
+  {const m=got[0]&&dec(P1,Buffer.from(got[0].o.body));ok(who()==='D1'&&m.title==='Có chuyến chở khách mới'&&m.acts[1].action==='take','hết giờ giữ: báo tài xế khác có nút Nhận chuyến, không báo lại tài xế được chọn',who())}
+  got.length=0;t+=30000;ok(S.holdSweep()===0&&got.length===0,'đã báo rồi thì lần quét sau không báo lại');
+  sync({c:tc},[{tbl:'orders',key:'VC12',rec:W('VC12',{wantT:t,kind:''}),base:0}]);await Promise.all(log);got.length=0;
+  sync({d:t4},[{tbl:'orders',key:'VC12',rec:W('VC12',{wantT:t,kind:'',wantNo:true,wantWhy:'Đang bận'}),base:S.dump().tables.orders.VC12._sv}]);await Promise.all(log);
+  ok(who()==='D1','tài xế được chọn bấm không nhận: báo ngay tài xế khác',who());
+  got.length=0;t+=6*60000;ok(S.holdSweep()===0&&got.length===0,'đơn đã mở sớm thì hết giờ giữ không báo lại');
+  got.length=0;sync({c:tc},[{tbl:'orders',key:'VC13',rec:W('VC13',{wantT:t-60*60000,kind:''}),base:0}]);ok(S.holdSweep()===0,'đơn hết giờ giữ đã lâu (máy chủ từng tắt) thì không báo dồn');
   {const X=makeServer({});ok(X.vapid!==S.vapid,'mỗi máy chủ có khoá riêng');X.db.close()}}
 (async()=>{rules();await push();if(!process.env.NO_BROWSER)await browser();console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});
