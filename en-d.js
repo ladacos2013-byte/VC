@@ -107,4 +107,6 @@ const F=[
 ];
 
 VCEN.P.unshift(...P);VCEN.F.unshift(...F);
+Object.assign(VCEN.D,{"🎫 Phí BOT theo vé": "🎫 Toll fee per ticket", "Qua trạm thu phí thì nhập số tiền trên vé. Bạn nhận đủ, không tính hoa hồng.": "At a toll station, enter the amount on the ticket. You keep all of it, no commission.", "Ví dụ 35000": "E.g. 35000", "Thêm phí": "Add fee", "Bắt đầu cứu hộ": "Start rescue", "Đã đưa xe lên sàn, bắt đầu chở": "Car loaded, start towing", "Xe hỏng ở": "Broken down at", "Gara": "Garage", "Giao xe tới gara trước": "Deliver to the garage by", "Nhập số tiền trên vé BOT": "Enter the amount on the toll ticket"});
+VCEN.P.unshift([/^Đã thêm phí BOT (.+), khách thấy ngay$/,'Toll fee $1 added, the customer sees it now']);
 })();

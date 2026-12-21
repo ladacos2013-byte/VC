@@ -140,4 +140,6 @@ function start(){if(!on())return;document.documentElement.lang='en';const dt=t(d
   new MutationObserver(ms=>{for(const m of ms){if(m.type==='childList')m.addedNodes.forEach(tr);else node(m.target)}})
    .observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:AT})}
 window.VCEN={D,P,F,t,tr,on,start,VI};
+Object.assign(VCEN.D,{"Cứu hộ ô tô": "Car rescue", "🚨 Cứu hộ ô tô": "🚨 Car rescue", "Xe sàn trượt chở ô tô hỏng về gara · 24/7": "Flatbed tow truck takes your broken-down car to a garage · 24/7", "Xe cứu hộ sàn trượt": "Flatbed tow truck", "Chở ô tô hỏng về gara": "Takes a broken-down car to the garage", "Đang tìm xe cứu hộ": "Finding a tow truck", "Xe cứu hộ đang đến": "Tow truck on the way", "Đang đưa xe lên sàn": "Loading the car", "Đang chở xe về gara": "Towing to the garage", "Đã giao xe tại gara": "Car delivered to the garage", "Phí BOT (theo vé)": "Toll fee (per ticket)"});
+VCEN.P.unshift([/^Tài xế đã thêm phí BOT (.+?) theo vé thực tế\.(?: Tổng mới (.+)\.)?( Bạn trả khoản này bằng tiền mặt cho tài xế\.)?$/,(m,a,t,c)=>`The driver added a ${a} toll fee per the actual ticket.${t?` New total ${t}.`:''}${c?' Please pay this in cash to the driver.':''}`]);
 })();

@@ -283,5 +283,6 @@
       "soTk": "61605789",
       "chuTk": "CONG TY CP LADACOS VIET NAM"
     }
-  }
+  },
+  "cuuHo": {"ten": "Xe cứu hộ sàn trượt", "moTa": "Chở ô tô hỏng về gara", "giaMoCua": 900000, "kmMoCua": 10, "giaMoiKm": 20000, "bacKm": [], "phutDen": 30, "demPhanTram": 20, "demTu": 22, "demDen": 6}
 }
