@@ -41,4 +41,8 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,seed,T,ERR})=>{
   await a.evaluate(()=>{const D=VC.drivers();D.push({id:'D99',n:'Lê C',ph:'0905555555',plate:'59X1-111.11',veh:'bike',on:false,lock:true,pend:true,reg:{t:Date.now()}});VC.saveDrivers(D)});
   await a.click('[data-tab="dash"]');await a.click('[data-tab="drv"]');await a.waitForTimeout(300);await a.click('[data-rgno="D99"]');await a.waitForTimeout(300);
   ok(await a.evaluate(()=>!VC.drivers().some(x=>x.id==='D99')),'từ chối: xoá hồ sơ');
+  // Biểu tượng riêng cho app tài xế (khác app khách)
+  {const fs=require('fs'),path=require('path'),R=path.join(__dirname,'..','..'),M=JSON.parse(fs.readFileSync(path.join(R,'manifest-driver.webmanifest'),'utf8')),C=JSON.parse(fs.readFileSync(path.join(R,'manifest.webmanifest'),'utf8'));
+   const own=M.icons.every(i=>/^icon-d-/.test(i.src)&&fs.existsSync(path.join(R,i.src)))&&M.icons.some(i=>i.purpose==='maskable')&&!M.icons.some(i=>C.icons.some(j=>j.src===i.src));
+   ok(own&&await d.evaluate(()=>document.querySelector('link[rel="apple-touch-icon"]').getAttribute('href')==='apple-touch-icon-d.png'&&document.querySelector('link[rel="icon"]').getAttribute('href')==='icon-d-192.png'),'app tài xế có biểu tượng riêng (màn hình chính, iPhone, tab trình duyệt)')}
   await ctx.close()};
