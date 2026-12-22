@@ -26,7 +26,7 @@ async function gateBtn(done){const G=$('gate'),pg=$('pgo');if(!G||!pg||$('apkGo'
   $('apkGo').onclick=async()=>{const b=$('apkGo');b.disabled=true;const r=await pkLogin(u);b.disabled=false;if(r.err){$('pe').textContent=r.err;return}done(r)}}
 // ---- Thẻ ở tab Bảo mật
 async function card(){const P=$('pSec');if(!P||!SV())return;let el=$('secSrv');if(!el){P.insertAdjacentHTML('beforeend','<div id="secSrv"></div>');el=$('secSrv')}
-  const [S,K,M]=await Promise.all([VC.srv.adm('asess',{}),VC.srv.adm('apklist',{}),VC.srv.adm('maint',{})]);const ok=await can();
+  const [S,K,M,C]=await Promise.all([VC.srv.adm('asess',{}),VC.srv.adm('apklist',{}),VC.srv.adm('maint',{}),cfgLoad()]);const ok=await can(),ST=C.staff||[];
   const L=S.list||[];
   el.innerHTML=`<div class="card" id="apkCard"><h2>👆 Đăng nhập bằng vân tay / Face ID</h2><p class="hint">Vân tay không rời máy; máy chủ chỉ giữ khoá công khai. Không còn mật khẩu để người khác đoán. Mật khẩu vẫn dùng được khi cần.</p>
     <p style="margin:0">${K.n?`Đã bật trên ${K.n} máy: ${K.list.map(x=>E(x.nm||'máy không tên')).join(', ')}.`:'Chưa bật trên máy nào.'}</p>
@@ -37,7 +37,23 @@ async function card(){const P=$('pSec');if(!P||!SV())return;let el=$('secSrv');i
     ${L.filter(x=>!x.me).length?'<button class="btn b2 sm" data-sdel="all" style="margin-top:8px">Đăng xuất mọi máy khác</button>':''}</div>
    <div class="card" id="maintCard"${M.on?' style="border:2px solid #e67700"':''}><h2>🛠️ Chế độ bảo trì</h2><p class="hint">Bật trước khi khôi phục dữ liệu hay sửa máy chủ: app khách báo đang bảo trì và tạm không nhận đơn mới. Chuyến đang chạy vẫn tiếp tục bình thường.</p>
     ${M.on?`<p style="margin:0"><b>Đang bảo trì</b> từ ${ago(M.t)}${M.msg?': '+E(M.msg):''}.</p><button class="btn b1 sm" id="mtOff" style="margin-top:8px">Tắt bảo trì, nhận đơn lại</button>`
-     :`<label for="mtMsg">Lời nhắn cho khách (không bắt buộc)</label><input id="mtMsg" maxlength="200" placeholder="Ví dụ: NVC đang nâng cấp, quay lại sau 15 phút"><button class="btn b2 sm" id="mtOn" style="margin-top:8px">Bật bảo trì</button>`}</div>`}
+     :`<label for="mtMsg">Lời nhắn cho khách (không bắt buộc)</label><input id="mtMsg" maxlength="200" placeholder="Ví dụ: NVC đang nâng cấp, quay lại sau 15 phút"><button class="btn b2 sm" id="mtOn" style="margin-top:8px">Bật bảo trì</button>`}</div>
+   ${C.noex?`<div class="card" id="acfgCard"><h2>⏱️ Tự khoá và quyền tải dữ liệu</h2>
+    <label for="aIdle">Tự khoá trang quản lý khi không dùng</label><select id="aIdle">${[[15,'15 phút'],[30,'30 phút'],[60,'1 giờ'],[120,'2 giờ'],[0,'Không tự khoá']].map(([v,t])=>`<option value="${v}"${+C.idle===v?' selected':''}>${t}</option>`).join('')}</select>
+    <p class="hint">Mở lại phải đăng nhập (bằng vân tay chỉ mất 1 giây). Áp dụng cho mọi tài khoản quản trị.</p>
+    <b>Nhân viên được tải file dữ liệu (CSV, danh sách khách…)</b>${ST.length?ST.map(a=>`<label class="row" style="gap:8px;margin:6px 0"><input type="checkbox" data-exu="${E(a.u)}"${C.noex.includes(a.u)?'':' checked'}> ${E(a.u)} <span class="small">(${E(a.role)})</span></label>`).join(''):'<p class="small">Chưa có tài khoản nhân viên.</p>'}
+    <p class="hint">Bỏ chọn thì người đó bấm tải sẽ bị chặn, nhật ký ghi lại và báo bạn. Chủ luôn tải được.</p></div>`:''}`}
+// ---- Cài đặt từ máy chủ: số phút tự khoá, có được tải dữ liệu không
+let CF=null;
+async function cfgLoad(){if(!SV()||!VC.srv.has('a'))return {};const r=await VC.srv.adm('acfg',{});if(r&&r.idle!=null)CF=r;return r||{}}
+document.addEventListener('change',async e=>{const t=e.target;if(t.id!=='aIdle'&&!t.dataset.exu)return;
+  const set=t.id==='aIdle'?{idle:+t.value}:{noex:[...document.querySelectorAll('[data-exu]')].filter(x=>!x.checked).map(x=>x.dataset.exu)};
+  const r=await VC.srv.adm('acfg',{set});if(r.ok){CF={...CF,...r};VC.toast('Đã lưu')}else VC.toast('Chưa lưu được, thử lại')});
+// ---- Tự khoá khi không dùng: đếm bằng đồng hồ của trình duyệt (không bị đổi giờ máy ảnh hưởng)
+let last=performance.now();for(const ev of ['pointerdown','keydown','wheel','touchstart'])addEventListener(ev,()=>{last=performance.now()},{passive:true,capture:true});
+const tick=()=>{if(!SV()||!VC.srv.has('a'))return;if(!CF){cfgLoad().catch(()=>{});return}const m=+CF.idle||0;if(!m||performance.now()-last<m*6e4)return;
+  try{sessionStorage.removeItem('vc_adm_ok');sessionStorage.setItem('vc_adm_idle','1')}catch(e){}VC.srv.logout('a');location.reload()};setInterval(tick,2e4);
+{let w=0;try{w=sessionStorage.getItem('vc_adm_idle');sessionStorage.removeItem('vc_adm_idle')}catch(e){}let n=0;const iv=w&&setInterval(()=>{const pe=$('pe');if(pe&&$('pu')){pe.textContent='Trang quản lý đã tự khoá vì lâu không dùng. Đăng nhập lại để tiếp tục.';clearInterval(iv)}else if(++n>40)clearInterval(iv)},300)}
 document.addEventListener('click',async e=>{const b=e.target.closest('#apkAdd,#apkDel,[data-sdel],#mtOn,#mtOff');if(!b)return;b.disabled=true;
   if(b.id==='apkAdd'){const m=await pkAdd();if(m){$('apkE').textContent=m;b.disabled=false;return}VC.toast('Đã bật vân tay trên máy này')}
   if(b.id==='apkDel'){if(!confirm('Tắt vân tay quản trị trên mọi máy?')){b.disabled=false;return}await VC.srv.adm('apkdel',{});try{localStorage.removeItem(KU)}catch(x){}VC.toast('Đã tắt vân tay')}
@@ -47,6 +63,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('#apkAdd,#a
   card()});
 // ---- Nhật ký tải dữ liệu: mọi file trang quản lý tải về (trừ bản sao lưu, máy chủ đã ghi riêng)
 const ck=HTMLAnchorElement.prototype.click;
-HTMLAnchorElement.prototype.click=function(){try{const n=this.download;if(n&&SV()&&VC.srv.has('a')&&!/^nvc-\d{4}-\d\d-\d\d\.db/.test(n))VC.srv.adm('exlog',{what:n}).catch(()=>{})}catch(e){}return ck.apply(this,arguments)};
-VC.sec={card,gateBtn,pkLogin};
+HTMLAnchorElement.prototype.click=function(){try{const n=this.download;if(n&&SV()&&VC.srv.has('a')&&!/^nvc-\d{4}-\d\d-\d\d\.db/.test(n)){VC.srv.adm('exlog',{what:n}).catch(()=>{});
+  if(CF&&CF.ex===false){VC.toast('Bạn chưa được chủ cho phép tải file dữ liệu. Nhờ tài khoản chủ bật ở tab Bảo mật.',5000);return}}}catch(e){}return ck.apply(this,arguments)};
+VC.sec={card,gateBtn,pkLogin,tick};
 })();
