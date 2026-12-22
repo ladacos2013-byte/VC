@@ -41,6 +41,10 @@ function restTick(id,now){now=now||Date.now();const d=drivers().find(x=>x.id===i
   for(const e of d.onLog||[]){const a=Math.max(e[0]||0,a0),b=Math.min(e[1]||now,now);if(b>a)ms+=b-a}const h=ms/36e5,lv=h>=10?10:h>=9?9:0;if(!lv)return '';
   const k='vc_rest_'+id+'_'+dKey(now)+'_'+lv;try{if(localStorage.getItem(k))return '';localStorage.setItem(k,'1')}catch(e){}
   return lv===10?'⛔ Hôm nay bạn đã nhận đơn quá 10 giờ. Xong chuyến này hãy nghỉ cho an toàn.':'⏰ Hôm nay bạn đã nhận đơn 9 giờ. Nghỉ ngơi cho an toàn nhé.'}
+// Tài xế chọn hiện / ẩn ảnh chân dung thu nhỏ với khách (tab Tôi)
+const avCard=d=>!d||!d.avS?'':`<div class="card" id="avCard"><h2>📷 Ảnh của bạn cho khách</h2><label style="display:flex;gap:10px;align-items:center;margin:0"><input type="checkbox" id="avOn"${d.avOff?'':' checked'} style="width:22px;height:22px"><span>Hiện ảnh chân dung cho khách khi bạn nhận chuyến</span></label><p class="mute" style="font-size:13px;margin:6px 0 0">Khách thấy ảnh để nhận đúng tài xế, an toàn hơn cho cả hai bên. Tắt thì khách chỉ thấy tên và biển số.</p></div>`;
+try{document.addEventListener('change',e=>{if(e.target.id!=='avOn')return;let id=null;try{id=JSON.parse(localStorage.getItem(VC.K.dsess))}catch(x){}
+  if(id)upd(id,d=>{if(e.target.checked)delete d.avOff;else d.avOff=true})})}catch(e){}
 const missNote=d=>{const m=d.fvMiss&&d.fvMiss[0];return m&&m.t>Date.now()-3*864e5?`<div class="note" role="status">⚠️ Ngày ${m.day.split('-').reverse().join('/')} bạn chưa chụp ảnh kết thúc ca nên app đã tự tắt nhận đơn. NVC đã được báo. Lần sau bấm tắt nhận đơn và chụp ảnh trước khi đóng app.</div>`:''};
 // null: không cần chụp. {lock}: đang khoá chờ NVC duyệt. {why:'open'|'order'|'in'|'out', n}: cần chụp trước khi nhận đơn mới / trước khi tắt.
 function faceNeed(d,now){if(!d||!EX.xacThuc.bat)return null;now=now||Date.now();
@@ -130,5 +134,5 @@ const cashWait=(id,list)=>(list||VC.orders()).filter(o=>o.dId===id&&o.cashAsk&&!
 function cashOkSet(id,by,note){let r=false;VC.updOrder(id,o=>{if(o.cashAsk&&!o.cashOk){o.cashOk={t:Date.now(),by:by||'Tài xế',...(note?{note}:{})};if(o.cashRep)o.cashRep.st='Đã xử lý';r=true}});
   if(r&&by==='NVC')audit('Xác nhận thay tài xế đã nhận tiền','Đơn '+id,'Chờ tài xế xác nhận','Đã nhận',note||'');return r}
 function cashReport(id,why){let r=false;VC.updOrder(id,o=>{if(o.cashAsk&&!o.cashOk){o.cashRep={t:Date.now(),why:String(why||'').slice(0,300),st:'Chờ xử lý'};r=true}});return r}
-Object.assign(VC,{cashDue,cashMark,cashWait,cashOkSet,cashReport,facePts,faceNeed,faceBlocked,faceOut,faceOutCancel,faceSolo:solo,faceAlive,faceCard,restTick,faceCheck,faceSubmit,faceReview,FACE_TIPS,doneToday,debtState,debtBlocked,wdReq,wdReview,OWN,ownOf,vehMax,sameVeh,vehAddErr,vehBusy,plateK});
+Object.assign(VC,{cashDue,cashMark,cashWait,cashOkSet,cashReport,facePts,faceNeed,faceBlocked,faceOut,faceOutCancel,faceSolo:solo,faceAlive,faceCard,restTick,avCard,faceCheck,faceSubmit,faceReview,FACE_TIPS,doneToday,debtState,debtBlocked,wdReq,wdReview,OWN,ownOf,vehMax,sameVeh,vehAddErr,vehBusy,plateK});
 })();

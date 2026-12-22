@@ -24,12 +24,35 @@ async function avsMake(D){for(const d of D){if(d.avS||!d.regPic||!d.regPic.av||m
     const k=Math.min(1,160/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
     c.getContext('2d').drawImage(img,0,0,c.width,c.height);const u=c.toDataURL('image/jpeg',.7),ref=VC.media?VC.media.put(u):u;
     const a=VC.drivers(),x=a.find(y=>y.id===d.id);if(x&&!x.avS){x.avS=ref;VC.saveDrivers(a)}}catch(e){}}}
+// ---- Máy chấm điểm giống nhau (face-api, MIT, lib/face-api): khoảng cách giữa ảnh ca và ảnh chân dung, lưu ở fvLog[].sim
+// Dưới 0,5: giống · 0,5–0,6: hơi giống · trên 0,6: khác. -1: không đọc được mặt ở ảnh chân dung · -2: không thấy mặt ở ảnh ca.
+// Chỉ để xếp ảnh nghi vấn lên đầu; quản trị vẫn tự xem và bấm Đúng người / Không phải người này.
+const AI={p:null,busy:0};
+const simK=x=>x.sim==null?0:x.sim<0?0.55:x.sim;
+const simTag=x=>x.sim==null?'':x.sim===-1?'<span class="pill">Ảnh chân dung không rõ mặt</span> ':x.sim===-2?'<span class="pill bad">Không thấy mặt</span> ':x.sim<0.5?`<span class="pill ok">✅ Giống (${String(x.sim).replace('.',',')})</span> `:x.sim<0.6?`<span class="pill">❔ Hơi giống (${String(x.sim).replace('.',',')})</span> `:`<span class="pill bad">⚠️ Khác (${String(x.sim).replace('.',',')})</span> `;
+function aiLoad(){if(AI.p)return AI.p;const U='lib/face-api/';
+  AI.p=new Promise((res,rej)=>{if(window.faceapi)return res();const sc=document.createElement('script');sc.src=U+'face-api.js';sc.onload=res;sc.onerror=()=>rej(new Error('lib'));document.head.appendChild(sc)})
+   .then(async()=>{const f=window.faceapi;await Promise.all([f.nets.tinyFaceDetector,f.nets.faceLandmark68TinyNet,f.nets.faceRecognitionNet].map(n=>n.loadFromUri(U+'model')));return f});
+  AI.p.catch(()=>{AI.p=null});return AI.p}
+async function aiImg(ref){const src=VC.media&&VC.media.isRef(ref)?await VC.media.load(ref):ref;if(!src)return null;const i=new Image();await new Promise(r=>{i.onload=i.onerror=r;i.src=src});return i.width?i:null}
+async function aiDesc(f,ref,C){if(C.has(ref))return C.get(ref);const i=await aiImg(ref);let v=null;
+  try{const r=i&&await f.detectSingleFace(i,new f.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:0.35})).withFaceLandmarks(true).withFaceDescriptor();v=r?r.descriptor:null}catch(e){}C.set(ref,v);return v}
+async function aiRun(){if(AI.busy)return 0;AI.busy=1;redraw();let n=0;
+  try{const f=await aiLoad(),C=new Map(),t7=Date.now()-7*864e5,out=[];
+    for(const d of live()){const av=d.regPic&&d.regPic.av;if(!av)continue;
+      for(const x of (d.fvLog||[]).filter(x=>x.ok&&x.pic&&!x.chk&&x.sim==null&&x.t>t7).slice(0,6)){const A=await aiDesc(f,av,C),B=A?await aiDesc(f,x.pic,C):null;
+        out.push([d.id,x.t,!A?-1:!B?-2:Math.round(f.euclideanDistance(A,B)*100)/100])}}
+    if(out.length){const a=VC.drivers();for(const [id,t,v] of out){const x=((a.find(y=>y.id===id)||{}).fvLog||[]).find(e=>e.t===t);if(x&&x.sim==null){x.sim=v;n++}}if(n)VC.saveDrivers(a)}
+    try{localStorage.setItem('vc_fv_ai','1')}catch(e){}}
+  catch(e){VC.toast&&VC.toast('Chưa tải được máy chấm điểm, thử lại sau')}
+  finally{AI.busy=0;redraw()}return n}
 // Thẻ vẽ ngay sau khi tab Tài xế hiện xong (bảng giờ làm tính trên nhiều tài xế, không làm chậm lúc mở tab)
 let fT=0;
 function card(D){clearTimeout(fT);fT=setTimeout(()=>{const el=document.getElementById('fvCa');if(el)el.outerHTML=full(D)||'<div id="fvCa"></div>'},30);return '<div id="fvCa"></div>'}
-function full(D){const C=VC.EX.xacThuc;D=(D||live()).filter(d=>!d.del&&!d.pend);setTimeout(()=>avsMake(D),0);if(!C.bat&&!D.some(d=>(d.fvMiss||[]).length))return '';
+function full(D){const C=VC.EX.xacThuc;D=(D||live()).filter(d=>!d.del&&!d.pend);setTimeout(()=>avsMake(D),0);
+  try{if(localStorage.getItem('vc_fv_ai')==='1'&&!AI.busy&&D.some(d=>d.regPic&&d.regPic.av&&(d.fvLog||[]).some(x=>x.ok&&x.pic&&!x.chk&&x.sim==null&&x.t>Date.now()-7*864e5)))setTimeout(aiRun,800)}catch(e){}if(!C.bat&&!D.some(d=>(d.fvMiss||[]).length))return '';
   const wk=days(7),t7=Date.now()-7*864e5;
-  const Q=D.flatMap(d=>(d.fvLog||[]).filter(x=>x.ok&&x.pic&&!x.chk&&x.t>t7).slice(0,4).map(x=>({d,x}))).sort((a,b)=>b.x.t-a.x.t).slice(0,12);
+  const Q=D.flatMap(d=>(d.fvLog||[]).filter(x=>x.ok&&x.pic&&!x.chk&&x.t>t7).slice(0,4).map(x=>({d,x}))).sort((a,b)=>simK(b.x)-simK(a.x)||b.x.t-a.x.t).slice(0,12);
   const M=D.flatMap(d=>(d.fvMiss||[]).filter(m=>m.t>t7).map(m=>({d,m}))).sort((a,b)=>b.m.t-a.m.t);
   const im=(s,a)=>s?`<img src="${E(s)}" alt="${E(a)}" style="width:84px;height:84px;object-fit:cover;border-radius:10px">`:'<div class="small" style="width:84px">Chưa có ảnh chân dung</div>';
   // Chỉ tài xế có giờ nhận đơn, ảnh hoặc quên kết thúc ca trong 7 ngày (nhiều giờ nhất lên trên, tối đa 50 dòng; CSV có đủ)
@@ -41,9 +64,9 @@ function full(D){const C=VC.EX.xacThuc;D=(D||live()).filter(d=>!d.del&&!d.pend);
       return `<td${over?' style="color:var(--bad);font-weight:700"':''} title="${h.a?hm(h.a)+'–'+hm(h.b):''}">${g?g.toFixed(1).replace('.',',')+' g':'–'}${over?' ⚠️':''}${h.miss?'<div><span class="pill bad">Quên kết thúc ca</span></div>':''}</td>`}).join('')}</tr>`}).join('');
   return `<div class="card" id="fvCa"><h2>🕘 Ca làm và đối chiếu ảnh</h2>
    <p class="hint">Xe 1 lái chụp ảnh khi bắt đầu ca và khi kết thúc ca. Xe 2 lái (hộ kinh doanh, công ty) chụp theo đơn. Quên kết thúc ca thì tự tắt nhận đơn sau 2 giờ không mở app.</p>
-   ${Q.length?`<h3>Đối chiếu với ảnh chân dung (${Q.length})</h3><div style="display:flex;gap:14px;flex-wrap:wrap">${Q.map(({d,x})=>`<div class="tk" style="min-width:200px"><div style="display:flex;gap:6px">
+   ${Q.length?`<h3>Đối chiếu với ảnh chân dung (${Q.length})</h3><p class="small">${AI.busy?'🤖 Đang chấm điểm…':`<button class="btn b2 sm" data-fvai="1">🤖 Máy chấm điểm giống nhau</button> Chạy ngay trên máy này, không gửi ảnh đi đâu (lần đầu tải khoảng 8 MB). Ảnh khác nhiều xếp lên đầu.`}</p><div style="display:flex;gap:14px;flex-wrap:wrap">${Q.map(({d,x})=>`<div class="tk" style="min-width:200px"><div style="display:flex;gap:6px">
      <div><div class="small">Chân dung</div>${im(d.regPic&&d.regPic.av,'Ảnh chân dung của '+d.n)}</div><div><div class="small">${E(hm(x.t))} ${E(dd(dk(x.t)))}</div>${im(x.pic,'Ảnh ca của '+d.n)}</div></div>
-     <div class="small"><b>${E(d.n)}</b> · ${E(x.why)}</div><div class="chips" style="margin-top:4px"><button class="btn b1 sm" data-fvc="${E(d.id)}" data-fvt="${x.t}" data-fvv="ok">Đúng người</button><button class="btn b3 sm" data-fvc="${E(d.id)}" data-fvt="${x.t}" data-fvv="no">Không phải người này</button></div></div>`).join('')}</div>`:''}
+     <div class="small">${simTag(x)}<b>${E(d.n)}</b> · ${E(x.why)}</div><div class="chips" style="margin-top:4px"><button class="btn b1 sm" data-fvc="${E(d.id)}" data-fvt="${x.t}" data-fvv="ok">Đúng người</button><button class="btn b3 sm" data-fvc="${E(d.id)}" data-fvt="${x.t}" data-fvv="no">Không phải người này</button></div></div>`).join('')}</div>`:''}
    ${M.length?`<h3>Quên kết thúc ca 7 ngày qua (${M.length})</h3>${M.map(({d,m})=>`<div class="small">⚠️ <b>${E(d.n)}</b> · ${E(d.plate||'')} · ngày ${E(dd(m.day))}: ${E(m.why)}</div>`).join('')}`:''}
    <h3>Giờ nhận đơn 7 ngày</h3><p class="small">Đỏ: quá ${MAXH} giờ một ngày, nhắc tài xế nghỉ cho an toàn.</p>
    ${rows?'':'<p class="small">7 ngày qua chưa tài xế nào bật nhận đơn.</p>'}<div style="overflow-x:auto"><table><thead><tr><th>Tài xế</th><th>Cách chụp ảnh</th>${wk.map(k=>`<th>${dd(k)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
@@ -60,11 +83,22 @@ const upd=(id,fn)=>{const a=VC.drivers(),d=a.find(x=>x.id===id);if(!d)return;fn(
 function check(id,t,ok){upd(id,d=>{const x=(d.fvLog||[]).find(f=>f.t===t);if(!x)return;x.chk=ok?'ok':'no';x.chkT=Date.now();
   if(!ok){d.fvLock={t:Date.now(),st:'Chờ duyệt',pic:x.pic,why:'NVC đối chiếu: không giống ảnh chân dung',n:0,own:d.own?{...d.own}:null};d.on=false;delete d.fvOut}
   VC.audit(ok?'Đối chiếu ảnh khuôn mặt: đúng người':'Đối chiếu ảnh khuôn mặt: không phải người này, tạm dừng nhận đơn',`${d.n} (${d.id})`,'',x.why||'',new Date(t).toLocaleString('vi-VN'))})}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-fvc],[data-fvcsv],[data-fvpk]');if(!b)return;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fvc],[data-fvcsv],[data-fvpk],[data-fvai]');if(!b)return;
+  if(b.dataset.fvai){aiRun();return}
   if(b.dataset.fvcsv){csv();return}
   if(b.dataset.fvpk){const q=document.getElementById('fvPkD').value.trim().toUpperCase(),v=document.getElementById('fvPkM').value,ph=q.replace(/\D/g,''),d=live().find(x=>x.id.toUpperCase()===q||(ph.length>=9&&String(x.ph||'').replace(/\D/g,'').endsWith(ph.slice(-9))));
     if(!d){VC.toast&&VC.toast('Không tìm thấy tài xế');return}setMode(d.id,v);VC.toast&&VC.toast('Đã lưu cách chụp ảnh: '+d.n);return}
   const ok=b.dataset.fvv==='ok';if(!ok&&!confirm('Tạm dừng nhận đơn của tài xế này và đưa ảnh vào mục Chờ duyệt?'))return;check(b.dataset.fvc,+b.dataset.fvt,ok)});
 const setMode=(id,v)=>upd(id,d=>{const o=d.fvMode||'';if(v)d.fvMode=v;else delete d.fvMode;delete d.fvOut;VC.audit('Đổi cách chụp ảnh khuôn mặt',`${d.n} (${d.id})`,MODE[o],MODE[v])});
 document.addEventListener('change',e=>{const s=e.target.closest('[data-fvmode]');if(s)setMode(s.dataset.fvmode,s.value)});
-VC.fvAdm=card;VC.fvFull=full;VC.fvAvs=avsMake;VC.fvHours=hours;VC.fvCsv=csv})();
+// Thẻ ảnh khuôn mặt chờ duyệt / ảnh gần đây (chuyển từ admin.html; dùng esc, when, showPh của trang quản lý)
+VC.faceCardA=(()=>{const esc=E,when=VC.when,showPh=VC.showPh;return function(D){const C=VC.EX.xacThuc,Q=D.filter(d=>d.fvLock&&d.fvLock.st==='Chờ duyệt'),R=D.flatMap(d=>(d.fvLog||[]).slice(0,3).map(x=>({d,x}))).sort((a,b)=>b.x.t-a.x.t).slice(0,12);
+  if(!C.bat&&!Q.length&&!R.length)return '';
+  const im=(src,alt)=>src?`<img src="${esc(src)}" alt="${esc(alt)}" style="width:96px;height:96px;object-fit:cover;border-radius:10px">`:'<div class="small">Không có ảnh</div>';
+  return `<div class="card" id="fvAdm"><h2>🙂 Xác thực khuôn mặt tài xế</h2><p class="hint">${C.bat?`Xe 1 lái chụp khi bắt đầu và kết thúc ca. Xe 2 lái chụp khi mở app nhận đơn, sau đơn đầu tiên và khoảng ${C.ngauNhien} đơn ngẫu nhiên mỗi ngày. Sai ${C.thuLai} lần thì tạm dừng nhận đơn chờ NVC xem ảnh.`:'Đang tắt xác thực khuôn mặt (Bảng giá › Xác thực khuôn mặt tài xế).'} So khớp khuôn mặt tự động làm ở giai đoạn 3; bây giờ NVC đối chiếu bằng mắt.</p>
+   ${Q.length?`<h3>Chờ duyệt (${Q.length})</h3>${Q.map(d=>{const ok=(d.fvLog||[]).find(x=>x.ok),o=VC.ownOf(d);return `<div class="tk"><b>${esc(d.n)}</b> · ${esc(d.id)} · ${esc(d.plate)} <span class="pill bad">Khoá ${esc(when(d.fvLock.t))}</span>
+     <div class="small">Lỗi lần cuối: ${esc(d.fvLock.why)} · ${esc(VC.OWN[o.loai])}${o.ten?' '+esc(o.ten):''}${o.ph?' · đã báo chủ xe '+esc(showPh(o.ph)):''}</div>
+     <div style="display:flex;gap:10px;margin-top:6px;flex-wrap:wrap"><div><div class="small">Ảnh không đạt</div>${im(d.fvLock.pic,'Ảnh không đạt của '+d.n)}</div><div><div class="small">Ảnh đạt gần nhất</div>${im(ok&&ok.pic,'Ảnh đạt gần nhất của '+d.n)}</div></div>
+     <div class="chips" style="margin-top:6px"><button class="btn b1 sm" data-fvok="${esc(d.id)}">Đúng người, mở khoá</button><button class="btn b3 sm" data-fvno="${esc(d.id)}">Không đúng người, khoá tài khoản</button></div></div>`}).join('')}`:''}
+   <h3>Ảnh gần đây</h3>${R.length?`<div style="display:flex;gap:10px;flex-wrap:wrap">${R.map(({d,x})=>`<div style="width:110px">${im(x.pic,'Ảnh '+d.n+' '+when(x.t))}<div class="small"><b>${esc(d.n)}</b> ${x.ok?'✅':'❌'}<br>${esc(when(x.t))}<br>${esc(x.why)}${x.err?' · '+esc(x.err):''}</div></div>`).join('')}</div>`:'<p class="small">Chưa có ảnh nào.</p>'}</div>`}})();
+VC.fvAdm=card;VC.fvAi=aiRun;VC.fvFull=full;VC.fvAvs=avsMake;VC.fvHours=hours;VC.fvCsv=csv})();

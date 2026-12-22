@@ -63,10 +63,18 @@ setInterval(tick,5000);setTimeout(tick,800);
 const GB=b=>b>=1e9?(b/1e9).toFixed(1).replace('.',',')+' GB':Math.max(0,Math.round(b/1e6))+' MB';let sT=0,sH='';
 async function stor(){const V=VC.srv,P=$('pDash');if(!V||!V.on||!V.has('a')||!V.stor||!P||document.hidden)return;
   if(Date.now()-sT>3e5||!sH){sT=Date.now();const x=await V.stor();if(!x||x.code!==200)return;
+    const mm=await V.adm('mmiss',{}).catch(()=>null);
     const low=x.free!=null&&(x.free<2e9||x.free<x.total*0.1),u=x.total?Math.round((1-x.free/x.total)*100):0;
     sH=`<div class="card" id="storCard"${low?' style="border:2px solid #c92a2a"':''}><b>💾 Dung lượng máy chủ</b>${x.total?`<div style="height:8px;border-radius:4px;background:#e9ecef;margin:8px 0;overflow:hidden" role="img" aria-label="Đã dùng ${u}% ổ đĩa"><div style="height:100%;width:${u}%;background:${low?'#c92a2a':'#2b8a3e'}"></div></div>`:''}
      <div class="small">Dữ liệu ${GB(x.db)} · Ảnh ${GB(x.img)} (${x.imgN} ảnh) · Sao lưu ${GB(x.bak)} (${x.bakN} bản)${x.free!=null?` · Còn trống ${GB(x.free)}`:''}</div>
-     ${low?'<p class="small" style="color:#c92a2a;margin:6px 0 0">Ổ đĩa sắp đầy: máy chủ chỉ giữ 7 bản sao lưu. Nâng dung lượng VPS hoặc xoá bớt file không dùng.</p>':''}</div>`}
+     ${low?'<p class="small" style="color:#c92a2a;margin:6px 0 0">Ổ đĩa sắp đầy: máy chủ chỉ giữ 7 bản sao lưu. Nâng dung lượng VPS hoặc xoá bớt file không dùng.</p>':''}
+     ${x.bakN?'<button class="btn b2 sm" id="bakGo" style="margin-top:8px">⬇️ Tải bản sao lưu mới nhất</button><p class="small" style="margin:4px 0 0">Sao lưu đang nằm cùng ổ đĩa VPS. Mỗi tuần tải một bản về máy tính hoặc Google Drive cho chắc.</p>':''}
+     ${mm&&mm.n>0?(m=>`<details style="margin-top:8px"><summary class="small" style="color:#c92a2a">⚠️ ${m.n} ảnh chưa có trên máy chủ (${m.list.length} hồ sơ, đơn)</summary><p class="small">Ảnh chụp trước bản 2.14.0 chỉ nằm trong máy đã chụp. Nhắn người đó mở app (app tự gửi bù), hoặc chụp lại.</p>${m.list.slice(0,30).map(r=>`<div class="small">${r.tbl==='drivers'?'Tài xế':'Đơn'} ${VC.esc?VC.esc(r.key):r.key}${r.nm?' · '+(VC.esc?VC.esc(r.nm):r.nm):''}${r.ph?' · '+VC.showPh(r.ph):''} · ${r.n} ảnh</div>`).join('')}</details>`)(mm):''}</div>`}
   const el=$('storCard');if(el){if(el.outerHTML!==sH)el.outerHTML=sH}else P.insertAdjacentHTML('beforeend',sH)}
 setInterval(stor,1e4);setTimeout(stor,1500);
+document.addEventListener('click',async e=>{if(!e.target.closest('#bakGo'))return;const b=e.target.closest('#bakGo');b.disabled=true;b.textContent='Đang tải…';
+  try{const r=await fetch(VC.srv.api+'bak',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({toks:{a:VC.srv.atok()}})});
+    if(r.status===403){VC.toast('Chỉ tài khoản chủ tải được bản sao lưu');return}if(!r.ok){VC.toast('Chưa có bản sao lưu');return}
+    const n=(/filename="([^"]+)"/.exec(r.headers.get('content-disposition')||'')||[])[1]||'nvc-sao-luu.db',a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download=n;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+  catch(x){VC.toast('Không tải được, thử lại')}finally{b.disabled=false;b.textContent='⬇️ Tải bản sao lưu mới nhất'}});
 })();

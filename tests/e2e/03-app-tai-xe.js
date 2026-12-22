@@ -31,6 +31,9 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,seed,T,U,SH,ERR})=>{
     ok(/Tuần,Mã tài xế,Tài xế/.test(csv)&&/D10,Khoa/.test(csv),'tài xế tải bảng kê CSV',csv.slice(0,160))}
    await d.click('[data-t="me"]');await d.waitForTimeout(300);await d.uncheck('#pkOn');await d.waitForTimeout(400);
    ok(await d.evaluate(()=>VC.drivers().find(x=>x.id==='D10').pkOff&&!VC.pickList('c4').some(p=>p.d.id==='D10')),'tài xế tắt nhận khách chọn: không còn trong danh sách chọn');
+   {await d.evaluate(()=>{const D=VC.drivers();D.find(x=>x.id==='D10').avS='data:image/gif;base64,R0lGODlhAQABAAAAACw=';VC.saveDrivers(D)});await d.click('[data-t="earn"]');await d.click('[data-t="me"]');await d.waitForTimeout(300);
+    await d.uncheck('#avOn');await d.waitForTimeout(300);const off=await d.evaluate(()=>VC.drivers().find(x=>x.id==='D10').avOff);await d.check('#avOn');await d.waitForTimeout(300);
+    ok(off===true&&await d.evaluate(()=>!VC.drivers().find(x=>x.id==='D10').avOff),'tài xế tắt / bật "hiện ảnh của tôi cho khách" ở tab Tôi')}
    await d.fill('#pkAreas','Vũng Tàu; Phan Thiết');await d.click('#pkSave');await d.waitForTimeout(400);
    ok(await d.evaluate(()=>VC.drivers().find(x=>x.id==='D10').areas)==='Vũng Tàu, Phan Thiết','lưu khu vực hay chạy');
    await d.locator('.pkset').scrollIntoViewIfNeeded();await shot(d,'10-tat-nhan');

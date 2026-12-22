@@ -408,8 +408,22 @@ function media(){console.log('10. Ảnh lên máy chủ, quên kết thúc ca, d
   {const mon=Date.parse('2026-12-28T08:00:00+07:00'),sun=Date.parse('2026-12-27T08:00:00+07:00');
    ok(S.weekSweep(sun)===null&&S.weekSweep(mon)&&S.weekSweep(mon+36e5)===null,'báo cáo tuần chỉ gửi sáng thứ Hai, một lần');
    const w=S.weekReport(t);ok(typeof w.miss==='number'&&typeof w.over==='number','báo cáo tuần đếm quên kết thúc ca, ảnh sai người, ngày lái quá 10 giờ',w)}
+  // Ảnh máy chủ chưa có (chụp trước bản 2.14.0)
+  {const tA=A('login',{role:'a',u:'chu',pw:'matkhau123'})[1].tok;sync({d:t1},[{tbl:'drivers',key:'D1',rec:{...cu('D1'),fvLog:[{t:t+5,why:'Bắt đầu ca (bật nhận đơn)',ok:true,pic:PRE+'mat0abc'},...cu('D1').fvLog]},base:sv('D1')}]);
+   const r=A('mmiss',{toks:{a:tA}})[1];ok(r.n===1&&r.list[0].key==='D1'&&r.list[0].nm==='Minh'&&A('mmiss',{toks:{d:t1}})[0]===401,'quản trị thấy hồ sơ có ảnh mà máy chủ chưa có (để nhắc gửi bù)',r)}
+  // Tài xế ẩn ảnh với khách: link theo dõi chưa đăng nhập không tải được nữa
+  {const ka=cu('D1').avS.split('#m=')[1];sync({d:t1},[{tbl:'drivers',key:'D1',rec:{...cu('D1'),avOff:true},base:sv('D1')}]);
+   t+=61e3;ok(A('m',{toks:{},k:[ka]})[0]===401,'tài xế tắt "hiện ảnh cho khách": khách chưa đăng nhập không tải được ảnh')}
+  // Sao lưu tải về (chỉ tài khoản chủ), báo khi nvc-watch khởi động lại
+  {const dir=fs.mkdtempSync(path.join(os.tmpdir(),'nvc-bak-')),f=path.join(dir,'nvc.db'),bd=path.join(dir,'sao-luu');
+   const X=makeServer({file:f,backupDir:bd,push:false});X.admSet('chu','matkhau123','chu');X.admSet('ketoan','matkhau456','kt');
+   const lg=(u,pw)=>X.api('POST','/api/login',{role:'a',u,pw},'')[1].tok;ok(X.bakFile({toks:{a:lg('chu','matkhau123')}})[0]===404,'chưa có bản sao lưu: báo chưa có');
+   X.backup(bd);const r=X.bakFile({toks:{a:lg('chu','matkhau123')}});ok(r[0]===200&&fs.existsSync(r[1].file)&&X.bakFile({toks:{a:lg('ketoan','matkhau456')}})[0]===403,'tài khoản chủ tải được bản sao lưu mới nhất; kế toán thì không',r[1]);
+   ok(X.bootNote()===false,'khởi động bình thường: không báo');fs.writeFileSync(path.join(dir,'watch-restart'),'1');
+   ok(X.bootNote()===true&&!fs.existsSync(path.join(dir,'watch-restart'))&&X.db.prepare("SELECT COUNT(*) n FROM log WHERE what LIKE 'Máy chủ không trả lời%'").get().n===1,'nvc-watch vừa khởi động lại: máy chủ ghi nhật ký, báo quản trị');
+   X.db.close();fs.rmSync(dir,{recursive:true,force:true})}
   t+=91*864e5;const g=S.mediaSweep(t),x2=cu('D1');
-  ok(g.fv===2&&x2.fvLog.length===0&&!A('m',{toks:{d:t1},k:[k,ko]})[1].m[k],'ảnh khuôn mặt quá 90 ngày: tự dọn, xoá cả ảnh trên máy chủ',g);
+  ok(g.fv===3&&x2.fvLog.length===0&&!A('m',{toks:{d:t1},k:[k,ko]})[1].m[k],'ảnh khuôn mặt quá 90 ngày: tự dọn, xoá cả ảnh trên máy chủ',g);
   S.db.close()}
 async function browser3(){console.log('9. Trình duyệt + máy chủ thật: vân tay (máy quét ảo của Chrome)');
   const {chromium}=require('playwright');
@@ -430,6 +444,13 @@ async function browser3(){console.log('9. Trình duyệt + máy chủ thật: v�
     ok(S.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Đăng nhập bằng vân tay'").get().n===1,'nhật ký ghi lần đăng nhập bằng vân tay');
   }finally{await b.close();await L.close()}
   ok(E.length===0,'không có lỗi JavaScript trên trang',E)}
+async function bakHttp(){console.log('12. Tải bản sao lưu qua http');
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'nvc-bh-')),bd=path.join(dir,'sao-luu'),L=await listen({port:0,file:path.join(dir,'nvc.db'),backupDir:bd,push:false}),S=L.S;
+  try{S.admSet('chu','matkhau123','chu');S.backup(bd);const tok=S.api('POST','/api/login',{role:'a',u:'chu',pw:'matkhau123'},'')[1].tok,U=`http://127.0.0.1:${L.port}/api/bak`;
+    const r=await fetch(U,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({toks:{a:tok}})}),buf=Buffer.from(await r.arrayBuffer());
+    ok(r.status===200&&/attachment; filename="nvc-\d{4}-\d\d-\d\d\.db"/.test(r.headers.get('content-disposition'))&&buf.slice(0,15).toString()==='SQLite format 3','tải về đúng file sao lưu SQLite',{st:r.status,cd:r.headers.get('content-disposition')});
+    const r2=await fetch(U,{method:'POST',headers:{'content-type':'application/json'},body:'{}'});ok(r2.status===403,'không đăng nhập thì không tải được')}
+  finally{await L.close();S.db.close();fs.rmSync(dir,{recursive:true,force:true})}}
 async function browser4(){console.log('11. Trình duyệt + máy chủ thật: ảnh tài xế chụp, máy khác xem được');
   const {chromium}=require('playwright');
   const L=await listen({port:0,static:path.join(__dirname,'..'),otp:'show'}),U=`http://localhost:${L.port}/`,S=L.S;S.admSet('chu','matkhau123','chu');
@@ -452,4 +473,4 @@ async function browser4(){console.log('11. Trình duyệt + máy chủ thật: �
     ok(await a.evaluate(r=>new Promise(res=>{const i=document.createElement('img');i.src=r;document.body.appendChild(i);setTimeout(()=>res(i.getAttribute('src').startsWith('data:image/jpeg')),1500)}),ref),'thẻ ảnh mang mã ảnh tự hiện ảnh thật');
   }finally{await b.close();await L.close()}
   ok(E.length===0,'không có lỗi JavaScript trên trang',E)}
-(async()=>{rules();await push();apply();await desk();await hs();await pk();media();if(!process.env.NO_BROWSER){if(process.env.ONLY4){await browser4()}else{await browser();await browser2();await browser3();await browser4()}}console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});
+(async()=>{rules();await push();apply();await desk();await hs();await pk();media();await bakHttp();if(!process.env.NO_BROWSER){if(process.env.ONLY4){await browser4()}else{await browser();await browser2();await browser3();await browser4()}}console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});
