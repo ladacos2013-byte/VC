@@ -72,7 +72,7 @@ const MEDIA_K=['vc_orders','vc_users','vc_tickets'];
 const save=(k,v)=>store.set(k,MEDIA_K.includes(k)?mPack(v):v);
 const K={orders:'vc_orders',users:'vc_users',sess:'vc_session',promos:'vc_promos',drivers:'vc_drivers',tickets:'vc_tickets',set:'vc_settings',seen:'vc_seen',dev:'vc_dev',dsess:'vc_driver_session'};
 const FEE=0.2; // VC giữ 20% phí giao, tài xế nhận 80% và 100% tiền bo (số MẪU)
-const VERSION='2.15.0';
+const VERSION='2.16.0';
 
 // Trạng thái đơn
 const STEPS=['Đang tìm tài xế','Tài xế đang đến lấy hàng','Đã lấy hàng','Đang giao','Giao thành công'];
@@ -395,7 +395,7 @@ const enOn=()=>{try{const q=new URLSearchParams(location.search).get('lang');if(
 // extra: từ điển riêng của trang (en-d.js cho app tài xế, en-a.js cho quản trị), tải sau en.js
 function loadEn(extra){if(!enOn())return;const h=document.documentElement;h.lang='en';h.style.visibility='hidden';const show=()=>{h.style.visibility=''};setTimeout(show,1500);
   const add=(src,f)=>{const s=document.createElement('script');s.src=src;s.onload=f;s.onerror=f;document.head.appendChild(s)},go=()=>{try{window.VCEN&&VCEN.start()}finally{show()}};
-  add('en.js',()=>extra&&window.VCEN?add(extra,go):go())}
+  const L=[].concat(extra||[]),nx=()=>L.length&&window.VCEN?add(L.shift(),nx):go();add('en.js',nx)}
 const pathKm=P=>{let d=0;for(let i=1;i<P.length;i++)d+=hav(P[i-1],P[i]);return d};
 const newId=ids=>{let n=0,id;do{id='VC'+String(Date.now()+n++).slice(-6)}while(ids.has(id));ids.add(id);return id};
 // ---- Công nợ doanh nghiệp: tháng k hạn thanh toán ngày 10 tháng sau. Quá hạn thì tạm khoá "Công nợ doanh nghiệp" tới khi kế toán bấm Đã thu.

@@ -1108,15 +1108,7 @@ function cashCardA(O){const now=Date.now(),L=O.filter(o=>o.cashAsk&&!o.cashOk&&(
     <div class="small">Khách ${esc(o.sn||'')} · ${esc(showPh(o.uid||o.sp||''))}</div>
     <div class="chips" style="margin-top:6px"><button class="btn b1 sm" data-cashadm="${esc(o.id)}">Xác nhận thay tài xế</button></div></div>`).join('')}</div>`}
 // ===== Xác thực khuôn mặt: tài xế bị khoá chờ duyệt, ảnh gần đây để kiểm tra ngẫu nhiên =====
-function faceCardA(D){const C=VC.EX.xacThuc,Q=D.filter(d=>d.fvLock&&d.fvLock.st==='Chờ duyệt'),R=D.flatMap(d=>(d.fvLog||[]).slice(0,3).map(x=>({d,x}))).sort((a,b)=>b.x.t-a.x.t).slice(0,12);
-  if(!C.bat&&!Q.length&&!R.length)return '';
-  const im=(src,alt)=>src?`<img src="${esc(src)}" alt="${esc(alt)}" style="width:96px;height:96px;object-fit:cover;border-radius:10px">`:'<div class="small">Không có ảnh</div>';
-  return `<div class="card" id="fvAdm"><h2>🙂 Xác thực khuôn mặt tài xế</h2><p class="hint">${C.bat?`Xe 1 lái chụp khi bắt đầu và kết thúc ca. Xe 2 lái chụp khi mở app nhận đơn, sau đơn đầu tiên và khoảng ${C.ngauNhien} đơn ngẫu nhiên mỗi ngày. Sai ${C.thuLai} lần thì tạm dừng nhận đơn chờ NVC xem ảnh.`:'Đang tắt xác thực khuôn mặt (Bảng giá › Xác thực khuôn mặt tài xế).'} So khớp khuôn mặt tự động làm ở giai đoạn 3; bây giờ NVC đối chiếu bằng mắt.</p>
-   ${Q.length?`<h3>Chờ duyệt (${Q.length})</h3>${Q.map(d=>{const ok=(d.fvLog||[]).find(x=>x.ok),o=VC.ownOf(d);return `<div class="tk"><b>${esc(d.n)}</b> · ${esc(d.id)} · ${esc(d.plate)} <span class="pill bad">Khoá ${esc(when(d.fvLock.t))}</span>
-     <div class="small">Lỗi lần cuối: ${esc(d.fvLock.why)} · ${esc(VC.OWN[o.loai])}${o.ten?' '+esc(o.ten):''}${o.ph?' · đã báo chủ xe '+esc(showPh(o.ph)):''}</div>
-     <div style="display:flex;gap:10px;margin-top:6px;flex-wrap:wrap"><div><div class="small">Ảnh không đạt</div>${im(d.fvLock.pic,'Ảnh không đạt của '+d.n)}</div><div><div class="small">Ảnh đạt gần nhất</div>${im(ok&&ok.pic,'Ảnh đạt gần nhất của '+d.n)}</div></div>
-     <div class="chips" style="margin-top:6px"><button class="btn b1 sm" data-fvok="${esc(d.id)}">Đúng người, mở khoá</button><button class="btn b3 sm" data-fvno="${esc(d.id)}">Không đúng người, khoá tài khoản</button></div></div>`}).join('')}`:''}
-   <h3>Ảnh gần đây</h3>${R.length?`<div style="display:flex;gap:10px;flex-wrap:wrap">${R.map(({d,x})=>`<div style="width:110px">${im(x.pic,'Ảnh '+d.n+' '+when(x.t))}<div class="small"><b>${esc(d.n)}</b> ${x.ok?'✅':'❌'}<br>${esc(when(x.t))}<br>${esc(x.why)}${x.err?' · '+esc(x.err):''}</div></div>`).join('')}</div>`:'<p class="small">Chưa có ảnh nào.</p>'}</div>`}
+const faceCardA=D=>VC.faceCardA(D); // vc-fv.js
 function delCard(D){const R=D.filter(d=>d.delReq&&!d.del);if(!R.length)return '';
   return `<div class="card" id="delCard"><h2>Yêu cầu xoá tài khoản (${R.length})</h2><p class="hint">Đối soát hết tiền với tài xế trước. Xoá thì ẩn tên, số điện thoại, biển số và giấy tờ; chuyến cũ và số liệu thuế vẫn giữ theo mã tài xế.</p>
    ${R.map(d=>{const why=VC.drvDelBlock(d.id);return `<div class="tk"><b>${esc(d.n)}</b> · ${esc(d.id)} · <span>gửi ${when(d.delReq.t)}</span>${why?`<div class="small" style="color:var(--bad)">${esc(why)}</div>`:''}
@@ -1392,7 +1384,7 @@ setInterval(()=>{if(sessionStorage.getItem('vc_adm_ok')&&(tab==='dash'||tab==='o
 
 sessionStorage.getItem('vc_adm_ok')&&load('vc_admin',null)&&(!VC.srv||!VC.srv.on||VC.srv.has('a'))?open():gate();
 {const en=VC.settings().lang==='en',b=$('langB');b.textContent=en?'VI':'EN';b.lang=en?'vi':'en';b.setAttribute('aria-label',en?'VI: Tiếng Việt':'EN: English');b.setAttribute('data-raw','');b.onclick=()=>{VC.setSetting('lang',en?'vi':'en');location.reload()}}
-VC.loadEn('en-a.js');
+VC.loadEn(['en-a.js','en-a2.js']);
 }
 </script>
 </body>

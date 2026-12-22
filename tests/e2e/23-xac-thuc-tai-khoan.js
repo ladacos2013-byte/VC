@@ -77,6 +77,8 @@ ok(await d.evaluate(()=>!VC.faceSolo(VC.drivers().find(x=>x.id==='D1'))),'xe đ�
    ok(await see(a.locator('#fvCa'),/Quên kết thúc ca/)&&await a.locator('#fvCa img[alt^="Ảnh chân dung"]').count()>0,'quản trị thấy ảnh ca đặt cạnh ảnh chân dung, danh sách quên kết thúc ca');
    ok(await see(a.locator('#fvCa'),/11,0 g ⚠️/),'giờ nhận đơn quá 10 giờ một ngày: tô đỏ cảnh báo',T(await a.locator('#fvCa table').innerText()).slice(0,200));
    {const [dl]=await Promise.all([a.waitForEvent('download'),a.click('[data-fvcsv]')]);ok(/gio-lam-tai-xe-.*\.csv$/.test(dl.suggestedFilename()),'tải bảng giờ làm CSV',dl.suggestedFilename())}
+   await a.click('[data-fvai]');ok(await until(a,()=>VC.drivers().find(y=>y.id==='D1').fvLog.some(x=>x.sim!=null),null,40000),'máy chấm điểm giống nhau (face-api) chạy trên trình duyệt, ghi điểm vào ảnh');
+   ok(await see(a.locator('#fvCa'),/Ảnh chân dung không rõ mặt|Không thấy mặt|Giống|Khác/),'hiện nhãn điểm cạnh ảnh');
    await a.locator('[data-fvc="D1"][data-fvv="no"]').first().click();
    ok(await until(a,()=>{const x=VC.drivers().find(y=>y.id==='D1');return x.fvLock&&x.fvLock.st==='Chờ duyệt'&&/đối chiếu/.test(x.fvLock.why)&&x.fvLog.some(f=>f.chk==='no')}),'bấm "Không phải người này": tạm dừng nhận đơn, ảnh vào mục Chờ duyệt');
    await a.locator('[data-fvc="D1"][data-fvv="ok"]').first().click();ok(await until(a,()=>VC.drivers().find(y=>y.id==='D1').fvLog.some(f=>f.chk==='ok')),'bấm "Đúng người": ảnh đã đối chiếu, không hiện lại');
@@ -89,7 +91,10 @@ ok(await d.evaluate(()=>!VC.faceSolo(VC.drivers().find(x=>x.id==='D1'))),'xe đ�
       const L=VC.orders();L.push({...o,manual:true,s:1,drv:['Minh',x.plate,x.ph,'D1'],dId:'D1',kind:'ride'});VC.saveOrders(L);return {r9,again,r10,link:VC.trackLink(L[L.length-1],0)}},mkO('VC800201',0.2,40000,'Ví NVC'));
     ok(/9 giờ/.test(tk.r9)&&!tk.again&&/quá 10 giờ/.test(tk.r10),'nhận đơn 9 giờ: nhắc nghỉ một lần; quá 10 giờ: nhắc dừng',tk);
     const tp=await ctx.newPage();await tp.goto(tk.link.startsWith('http')?tk.link:U+tk.link);
-    ok(await tp.locator('img[alt^="Ảnh tài xế"]').count().then(async n=>n>0||(await tp.waitForTimeout(1500),await tp.locator('img[alt^="Ảnh tài xế"]').count())>0),'khách theo dõi chuyến: thấy ảnh tài xế để nhận đúng người');await tp.close()}
+    ok(await tp.locator('img[alt^="Ảnh tài xế"]').count().then(async n=>n>0||(await tp.waitForTimeout(1500),await tp.locator('img[alt^="Ảnh tài xế"]').count())>0),'khách theo dõi chuyến: thấy ảnh tài xế để nhận đúng người');
+    await a.evaluate(()=>{const D=VC.drivers();D.find(y=>y.id==='D1').avOff=true;VC.saveDrivers(D)});await tp.reload();await tp.waitForTimeout(800);
+    ok(await tp.locator('img[alt^="Ảnh tài xế"]').count()===0,'tài xế tắt "hiện ảnh cho khách": khách không thấy ảnh nữa');await tp.close();
+    await a.evaluate(()=>{const D=VC.drivers();delete D.find(y=>y.id==='D1').avOff;VC.saveDrivers(D)})}
    await a.evaluate(()=>{const D=VC.drivers(),x=D.find(y=>y.id==='D1');delete x.fvMode;delete D.find(y=>y.id==='D2').fvMode;VC.saveOrders(VC.orders().filter(o=>o.id!=='VC800201'));delete x.fvLock;delete x.fvMiss;x.on=false;VC.saveDrivers(D)});await a.click('[data-tab="dash"]').catch(()=>{});await a.click('[data-tab="drv"]');await a.waitForSelector('#dn');
    // Xe dùng chung: cá nhân 1 tài xế, hộ/công ty tối đa 2
    const add=async(n,ph,pl,own)=>{await a.fill('#dn',n);await a.fill('#dp',ph);await a.fill('#dpl',pl);await a.selectOption('#dow',own);await a.click('#dadd');await a.waitForTimeout(300);return T(await a.locator('#de').innerText().catch(()=>''))};

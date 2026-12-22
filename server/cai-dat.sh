@@ -68,6 +68,14 @@ if [ -f /usr/local/bin/nvc-update ] && ! grep -q "restart nvc" /usr/local/bin/nv
 fi
 ok "Cập nhật tự động sẽ khởi động lại máy chủ NVC"
 
+# 6b. Tự kiểm tra máy chủ mỗi phút: treo thì khởi động lại, báo quản trị
+install -m 755 $APP/server/nvc-watch.sh /usr/local/bin/nvc-watch
+echo '* * * * * root /usr/local/bin/nvc-watch' > /etc/cron.d/nvc-watch && chmod 644 /etc/cron.d/nvc-watch
+if [ -f /usr/local/bin/nvc-update ] && ! grep -q "nvc-watch" /usr/local/bin/nvc-update; then
+  echo 'install -m 755 /var/www/nvc/server/nvc-watch.sh /usr/local/bin/nvc-watch || true' >> /usr/local/bin/nvc-update
+fi
+ok "Tự kiểm tra máy chủ mỗi phút (nhật ký: journalctl -t nvc-watch)"
+
 # 7. Tài khoản quản trị đầu tiên
 if [ -z "$(nvc ds-quan-tri)" ]; then
   echo; echo "Tạo tài khoản quản trị (tên đăng nhập: chu). Gõ mật khẩu rồi Enter, mật khẩu không hiện trên màn hình."

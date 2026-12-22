@@ -255,7 +255,7 @@ function makeServer(o={}){
       if(used+d.length>lim){if(!S.kvGet.get(qk+':full')){S.kvPut.run(qk+':full','1');audit(who,'Hết hạn mức ảnh trong ngày',Math.round(used/1e6)+' MB')}okK.full=1;break}
       used+=d.length;S.mPut.run(k,d,now(),who);okK.push(k)}
     if(n)S.kvPut.run(qk,String(used));return okK}
-  let AVS=null,avsT=0;const avsKeys=()=>{if(!AVS||now()-avsT>6e4){AVS=new Set();avsT=now();for(const r of S.tbl.all('drivers')){const d=P(r.rec),x=d&&typeof d.avS==='string'&&d.avS.split('#m=')[1];if(x)AVS.add(x)}}return AVS};
+  let AVS=null,avsT=0;const avsKeys=()=>{if(!AVS||now()-avsT>6e4){AVS=new Set();avsT=now();for(const r of S.tbl.all('drivers')){const d=P(r.rec),x=d&&!d.avOff&&typeof d.avS==='string'&&d.avS.split('#m=')[1];if(x)AVS.add(x)}}return AVS};
   function mediaGet(b){const {v}=viewer(b&&b.toks),me=v.a||v.d||v.c,K=(Array.isArray(b&&b.k)?b.k:[]).slice(0,40);
     if(!me&&!K.every(k=>avsKeys().has(k)))return [401,{err:'login'}];const m={};
     for(const k of K){const w=typeof k==='string'&&S.mGet.get(k);if(w)m[k]=w.d}
@@ -267,6 +267,21 @@ function makeServer(o={}){
     try{const st=fs.statfsSync(f?path.dirname(f):'.');free=st.bavail*st.bsize;total=st.blocks*st.bsize}catch(e){}
     const db=f?(()=>{let n=0;for(const x of [f,f+'-wal'])try{n+=fs.statSync(x).size}catch(e){}return n})():0;
     return {db,img:m.b,imgN:m.n,bak:BDIR?dirSize(BDIR):0,bakN:BDIR?(()=>{try{return fs.readdirSync(BDIR).filter(x=>/^nvc-.*\.db$/.test(x)).length}catch(e){return 0}})():0,free,total,t:now()}}
+  // Ảnh có trong hồ sơ/đơn nhưng máy chủ chưa có (chụp trước bản 2.14.0, máy đã chụp chưa gửi bù)
+  function mediaMiss(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];const L=[];let n=0;
+    for(const w of q("SELECT tbl,key,rec FROM rec WHERE rec IS NOT NULL AND rec LIKE '%#m=%'").all()){const K=new Set([...String(w.rec).matchAll(/#m=([a-z0-9]+)/g)].map(m=>m[1]));
+      const miss=[...K].filter(k=>!S.mHas.get(k)).length;if(!miss)continue;n+=miss;
+      if(L.length<200){const r=P(w.rec)||{};L.push({tbl:w.tbl,key:w.key,n:miss,nm:w.tbl==='drivers'?r.n||'':r.rn||r.sn||'',ph:w.tbl==='drivers'?r.ph||'':'',dId:r.dId||''})}}
+    return [200,{n,list:L}]}
+  // Bản sao lưu mới nhất (chỉ tài khoản chủ): listen() gửi thẳng file về trình duyệt
+  function bakFile(b){const {v}=viewer(b&&b.toks);if(!v.a||v.a.role!=='chu')return [403,{err:'chu'}];if(!BDIR)return [404,{err:'none'}];
+    let L=[];try{L=fs.readdirSync(BDIR).filter(x=>/^nvc-\d{4}-\d\d-\d\d\.db$/.test(x)).sort()}catch(e){}
+    if(!L.length)return [404,{err:'none'}];audit('a:'+v.a.u,'Tải bản sao lưu',L[L.length-1]);return [200,{file:path.join(BDIR,L[L.length-1]),name:L[L.length-1]}]}
+  // Máy chủ chạy lại do nvc-watch (treo, không trả lời): báo quản trị
+  function bootNote(){const f=o.file&&o.file!==':memory:'?path.join(path.dirname(o.file),'watch-restart'):null;if(!f||!fs.existsSync(f))return false;
+    try{fs.unlinkSync(f)}catch(e){}audit('nvc-watch','Máy chủ không trả lời, đã tự khởi động lại','');say('[WATCH] máy chủ vừa được nvc-watch khởi động lại');
+    if(o.push!==false)try{pushAdm({title:'🔄 Máy chủ NVC vừa tự khởi động lại',body:'Máy chủ không trả lời 2 phút nên đã được khởi động lại. Dữ liệu vẫn còn. Xem nhật ký: journalctl -t nvc-watch',url:'admin.html',tag:'watch'})}catch(e){}
+    return true}
   function stor(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];return [200,storInfo()]}
   // Còn dưới 10% hoặc dưới 2 GB: báo quản trị (mỗi ngày một lần) và chỉ giữ 7 bản sao lưu
   function storSweep(){const x=storInfo();if(x.free==null)return x;x.low=x.free<2e9||x.free<x.total*0.1;
@@ -454,7 +469,7 @@ function makeServer(o={}){
     try{
       if(method==='GET'&&p==='/api/health')return [200,{ok:true,v:1,otp:OTP,t:now(),pk:VK.pub}];
       if(method!=='POST')return [404,{err:'not found'}];
-      switch(p){case '/api/sync':return sync(b);case '/api/m':return mediaGet(b);case '/api/stor':return stor(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
+      switch(p){case '/api/sync':return sync(b);case '/api/m':return mediaGet(b);case '/api/stor':return stor(b);case '/api/mmiss':return mediaMiss(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
         case '/api/logout':return logout(b);case '/api/me':return me(b);case '/api/push':return pushSub(b);case '/api/apply':return apply(b,ip);case '/api/otpdesk':return otpDesk(b);case '/api/regst':return regSt(b,ip);case '/api/pkregopt':case '/api/pkreg':case '/api/pklist':case '/api/pkdel':case '/api/pkopt':case '/api/pklogin':return pk(p.slice(5),b,ip)}
       return [404,{err:'not found'}]}
     catch(e){say('[LỖI] '+(e&&e.stack||e));return [500,{err:'server'}]}}
@@ -469,7 +484,7 @@ function makeServer(o={}){
     const L=fs.readdirSync(dir).filter(x=>/^nvc-\d{4}-\d\d-\d\d\.db$/.test(x)).sort();for(const x of L.slice(0,Math.max(0,L.length-keep)))fs.unlinkSync(path.join(dir,x));return f}
   function clean(){const t=now();db.exec(`DELETE FROM otp WHERE exp<${t-36e5};DELETE FROM sess WHERE exp<${t};DELETE FROM log WHERE t<${t-365*DAY}`)}
   const dump=()=>{const o={};for(const t of TBL)o[t]={};for(const w of q('SELECT * FROM rec').all())if(w.rec!=null)o[w.tbl][w.key]={...P(w.rec),_sv:w.sv};return {seq,tables:o}};
-  return {api,sync,admSet,admOff,admList:()=>S.aAll.all(),backup,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,storInfo,storSweep}}
+  return {api,sync,admSet,admOff,admList:()=>S.aAll.all(),backup,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,storInfo,storSweep,bakFile,bootNote,mediaMiss}}
 
 // ---- Phát trang tĩnh khi thử trên máy (NVC_STATIC)
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};
@@ -487,6 +502,9 @@ function listen(o={}){
     const ra=req.socket.remoteAddress||'',ip=/^(::ffff:)?127\.|^::1$/.test(ra)&&req.headers['x-real-ip']?String(req.headers['x-real-ip']):ra;
     const out=([c,j])=>{res.writeHead(c,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});res.end(J(j))};
     if(req.method==='GET')return out(S.api('GET',u,null,ip));
+    if(u==='/api/bak'&&S.bakFile){let B='';req.on('data',d=>{B+=d;if(B.length>1e4)req.destroy()});req.on('end',()=>{let b={};try{b=JSON.parse(B||'{}')}catch(e){}
+      const [c,j]=S.bakFile(b);if(c!==200)return out([c,j]);
+      fs.stat(j.file,(e,st)=>{if(e)return out([404,{err:'none'}]);res.writeHead(200,{'content-type':'application/octet-stream','content-length':st.size,'content-disposition':`attachment; filename="${j.name}"`,'cache-control':'no-store'});fs.createReadStream(j.file).pipe(res)})});return}
     let n=0;const B=[];
     req.on('data',d=>{n+=d.length;if(n>8e6){out([413,{err:'too big'}]);req.destroy();return}B.push(d)});
     req.on('end',()=>{if(res.headersSent)return;let b;try{b=JSON.parse(Buffer.concat(B).toString('utf8')||'{}')}catch(e){return out([400,{err:'bad json'}])}out(S.api(req.method,u,b,ip))})});
@@ -513,6 +531,7 @@ if(require.main===module){
     const otp=E.NVC_OTP==='demo'?'show':'log',S=makeServer({origins:E.NVC_ORIGINS||'',file,backupDir:bdir,otp,site:E.NVC_SITE||'https://nvc68.com',log:s=>console.log(new Date().toISOString(),s)});
     const L=await listen({server:S,port:+E.NVC_PORT||8780,host:E.NVC_HOST||'127.0.0.1',static:E.NVC_STATIC||null});
     console.log(`Máy chủ NVC chạy ở http://${E.NVC_HOST||'127.0.0.1'}:${L.port} · dữ liệu: ${file} · mã OTP: ${otp==='show'?'HIỆN TRÊN MÀN HÌNH (chỉ chạy thử, ai biết số cũng đăng nhập được)':'không trả về app, quản trị xem ở trang quản lý'}`);
+    setTimeout(()=>{try{S.bootNote()}catch(e){}},5e3);
     if(!S.admList().length)console.log('Chưa có tài khoản quản trị. Tạo bằng: node server/nvc-server.js quan-tri chu');
     const daily=()=>{try{S.clean();console.log('Đã sao lưu: '+S.backup(bdir))}catch(e){console.log('[LỖI] Sao lưu: '+e.message)}};
     setTimeout(daily,60e3);setInterval(daily,DAY);setInterval(()=>{try{S.holdSweep()}catch(e){console.log('[PUSH] '+e.message)}},30e3);
