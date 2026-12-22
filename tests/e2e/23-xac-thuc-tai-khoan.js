@@ -14,7 +14,10 @@ module.exports=async({nc,page,phone,ok,see,until,T,U,ERR})=>{
 
   // ===== Xác thực khuôn mặt =====
   {const ctx=await nc({...phone,__gates:1}),d=await page(ctx,'driver.html');
-   await d.evaluate(()=>{localStorage.vc_settings=JSON.stringify({sim:false});localStorage.vc_orders='[]'});await d.reload();await login(d,'0901000001');
+   // Xe 2 lái (đứng tên công ty): chụp theo đơn
+   await d.evaluate(()=>{localStorage.vc_settings=JSON.stringify({sim:false});localStorage.vc_orders='[]';const D=VC.drivers(),x=D.find(y=>y.id==='D1');x.own0=x.own;x.own={loai:'cty',ten:'Công ty Vận tải A'};VC.saveDrivers(D)});await d.reload();await login(d,'0901000001');
+ok(await d.evaluate(()=>!VC.faceSolo(VC.drivers().find(x=>x.id==='D1'))),'xe đứng tên công ty (xe 2 lái): chụp theo đơn như cũ');
+   ok(await d.evaluate(()=>{const x=VC.drivers().find(y=>y.id==='D1');return !VC.faceSolo({...x,own:{loai:'ho'}})&&VC.faceSolo({...x,own:{loai:'canhan'}})&&VC.faceSolo({...x,own:undefined})}),'xe hộ kinh doanh cũng là xe 2 lái; xe cá nhân là xe 1 lái');
    ok(await see(d.locator('#main'),/Xác thực khuôn mặt/)&&await d.locator('[data-take]').count()===0,'mở app nhận đơn: phải chụp ảnh khuôn mặt trước, chưa thấy đơn');
    const P=await d.evaluate(()=>{const a=VC.facePts('D1','2026-12-21'),b=VC.facePts('D1','2026-12-21'),c=VC.facePts('D2','2026-12-21');return {a,same:a.join()===b.join(),diff:a.join()!==c.join()}});
    ok(P.a.length===8&&P.a[0]===1&&P.a.slice(1).every((x,i,r)=>x>=2&&x<=30&&(i===0||x>r[i-1]))&&P.same&&P.diff,'mốc chụp mỗi ngày: đơn đầu tiên + 7 đơn ngẫu nhiên (2–30), riêng từng tài xế',P);
@@ -41,6 +44,23 @@ module.exports=async({nc,page,phone,ok,see,until,T,U,ERR})=>{
    await a.click('[data-tab="dash"]').catch(()=>{});await a.click('[data-tab="drv"]');
    ok(await see(a.locator('#cashAdm'),/Khách trả thiếu 20\.000/),'quản trị thấy chuyến tài xế báo sự cố tiền');
    await a.click('[data-cashadm="VC800009"]');ok(await until(a,()=>(VC.orders().find(x=>x.id==='VC800009').cashOk||{}).by==='NVC'),'quản trị xác nhận thay tài xế: tài xế nhận chuyến tiếp được');await a.waitForTimeout(800);await a.click('[data-tab="drv"]');await a.waitForSelector('#dn');
+   // Xe chỉ một tài xế lái: chụp 2 lần mỗi ngày, lúc bắt đầu ca (bật nhận đơn) và lúc kết thúc ca (tắt nhận đơn)
+   await d.evaluate(()=>{const D=VC.drivers(),x=D.find(y=>y.id==='D1');if(x.own0)x.own=x.own0;else delete x.own;delete x.own0;delete x.fv;x.on=true;VC.saveDrivers(D);localStorage.vc_orders='[]'});await d.reload();await d.waitForTimeout(800);
+   ok(await d.evaluate(()=>VC.faceSolo(VC.drivers().find(x=>x.id==='D1'))),'xe cá nhân (xe 1 lái): chụp 2 lần mỗi ngày');
+   ok(await see(d.locator('#fvCard'),/Bắt đầu ca/)&&await d.locator('[data-take]').count()===0,'bật nhận đơn lần đầu trong ngày: chụp ảnh bắt đầu ca, chưa thấy đơn');
+   await snap(d,'ok');ok(await until(d,()=>!document.getElementById('fvCard')),'chụp đạt: nhận đơn bình thường');
+   await d.evaluate(o=>{localStorage.vc_orders=JSON.stringify([o])},mkO('VC800101',0.2,40000,'Ví NVC'));await d.evaluate(()=>app());await d.waitForTimeout(300);
+   ok(await d.locator('#fvCard').count()===0,'xong đơn: không bắt chụp theo đơn nữa');
+   await d.evaluate(()=>{const s=document.getElementById('onSw');s.checked=false;s.dispatchEvent(new Event('change'))});await d.waitForTimeout(400);
+   ok(await see(d.locator('#fvCard'),/Kết thúc ca/)&&await d.evaluate(()=>VC.drivers().find(x=>x.id==='D1').on),'bấm tắt nhận đơn: phải chụp ảnh kết thúc ca trước');
+   ok(await d.locator('[data-take]').count()===0,'đang chờ chụp kết thúc ca: không nhận thêm đơn');
+   await d.click('#fvBack');ok(await until(d,()=>!document.getElementById('fvCard')&&VC.drivers().find(x=>x.id==='D1').on),'bấm "Chưa tắt": nhận đơn tiếp');
+   await d.evaluate(()=>{const s=document.getElementById('onSw');s.checked=false;s.dispatchEvent(new Event('change'))});await d.waitForTimeout(400);await snap(d,'ok');
+   {const r=await d.evaluate(()=>{const x=VC.drivers().find(y=>y.id==='D1');return {on:x.on,L:x.fvLog.slice(0,2).map(l=>l.why)}});
+    ok(!r.on&&r.L[0]==='Kết thúc ca (tắt nhận đơn)'&&r.L[1]==='Bắt đầu ca (bật nhận đơn)','chụp đạt: tắt nhận đơn; nhật ký ảnh ghi bắt đầu ca và kết thúc ca',r)}
+   await d.evaluate(()=>{const s=document.getElementById('onSw');s.checked=true;s.dispatchEvent(new Event('change'))});await d.waitForTimeout(400);
+   ok(await d.evaluate(()=>VC.drivers().find(x=>x.id==='D1').on)&&await d.locator('#fvCard').count()===0,'bật lại trong ngày: không phải chụp bắt đầu ca lần nữa');
+   await d.evaluate(()=>{const D=VC.drivers(),x=D.find(y=>y.id==='D1');x.on=false;VC.saveDrivers(D);localStorage.vc_orders='[]'});
    // Xe dùng chung: cá nhân 1 tài xế, hộ/công ty tối đa 2
    const add=async(n,ph,pl,own)=>{await a.fill('#dn',n);await a.fill('#dp',ph);await a.fill('#dpl',pl);await a.selectOption('#dow',own);await a.click('#dadd');await a.waitForTimeout(300);return T(await a.locator('#de').innerText().catch(()=>''))};
    {const e1=await add('Tú','0901999001','59-X1 234.56','canhan');ok(/chỉ 1 tài xế/.test(e1),'xe cá nhân kinh doanh đã có tài xế: không thêm người thứ hai',e1)}

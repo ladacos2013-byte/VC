@@ -13,8 +13,10 @@ const upd=(id,fn)=>{const a=drivers(),d=a.find(x=>x.id===id);if(!d)return null;c
 const day0=t=>new Date(t||Date.now()).setHours(0,0,0,0);
 
 // ===== Xác thực khuôn mặt =====
-// Mỗi ngày (tính từ 0h, theo từng tài xế): chụp khi mở app để nhận đơn, sau đơn xong đầu tiên, và sau khoảng
-// ngauNhien đơn chọn ngẫu nhiên trong các đơn thứ 2..toiDa. Sai thuLai lần thì khoá nhận đơn, báo chủ xe và NVC.
+// Xe 2 lái (đứng tên hộ kinh doanh, công ty) — mỗi ngày (tính từ 0h, theo từng tài xế): chụp khi mở app để nhận đơn, sau đơn xong đầu tiên,
+// và sau khoảng ngauNhien đơn chọn ngẫu nhiên trong các đơn thứ 2..toiDa.
+// Xe 1 lái (cá nhân kinh doanh): chụp 2 lần — lần đầu bật nhận đơn trong ngày (bắt đầu ca) và khi bấm tắt nhận đơn (kết thúc ca).
+// Sai thuLai lần thì khoá nhận đơn, báo chủ xe và NVC.
 function rnd(s){let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return ()=>{h=Math.imul(h^h>>>15,2246822507);h=Math.imul(h^h>>>13,3266489909);return ((h^=h>>>16)>>>0)/4294967296}}
 function facePts(id,dk){const C=EX.xacThuc,r=rnd(id+'|'+dk),A=[];for(let i=2;i<=Math.max(2,C.toiDa);i++)A.push(i);
   for(let i=A.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[A[i],A[j]]=[A[j],A[i]]}
@@ -22,14 +24,21 @@ function facePts(id,dk){const C=EX.xacThuc,r=rnd(id+'|'+dk),A=[];for(let i=2;i<=
 const doneToday=(id,now)=>{const t0=day0(now);return ordersAll().filter(o=>o.drv&&o.drv[3]===id&&stage(o)===4&&doneT(o)>=t0).length};
 const sKey=(id,dk)=>'vc_fv_'+id+'_'+dk;
 const sGet=k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},sSet=k=>{try{sessionStorage.setItem(k,'1')}catch(e){}};
-// null: không cần chụp. {lock}: đang khoá chờ NVC duyệt. {why:'open'|'order', n}: cần chụp trước khi nhận đơn mới.
+// Xe 1 lái: xe cá nhân kinh doanh (chỉ 1 tài xế). Xe 2 lái: xe đứng tên hộ kinh doanh hoặc công ty (tối đa 2 tài xế thay nhau lái).
+const solo=d=>!!d&&ownOf(d).loai==='canhan';
+// null: không cần chụp. {lock}: đang khoá chờ NVC duyệt. {why:'open'|'order'|'in'|'out', n}: cần chụp trước khi nhận đơn mới / trước khi tắt.
 function faceNeed(d,now){if(!d||!EX.xacThuc.bat)return null;now=now||Date.now();
   if(d.fvLock&&d.fvLock.st==='Chờ duyệt')return {lock:d.fvLock};
-  const dk=dKey(now),s=d.fv&&d.fv.day===dk?d.fv:{day:dk,ok:[],fails:0},n=doneToday(d.id,now),P=facePts(d.id,dk).filter(p=>p<=n&&!s.ok.includes(p));
+  const dk=dKey(now),s=d.fv&&d.fv.day===dk?d.fv:{day:dk,ok:[],fails:0};
+  if(solo(d)){if(d.fvOut)return {why:'out',fails:s.fails||0};if(!s.inT)return {why:'in',fails:s.fails||0};return null}
+  const n=doneToday(d.id,now),P=facePts(d.id,dk).filter(p=>p<=n&&!s.ok.includes(p));
   if(P.length)return {why:'order',n:P[0],fails:s.fails||0};
   if(!sGet(sKey(d.id,dk)))return {why:'open',fails:s.fails||0};
   return null}
 const faceBlocked=d=>!!faceNeed(d);
+// Bấm tắt nhận đơn: xe một người lái thì phải chụp ảnh kết thúc ca trước (true = đã chuyển sang bước chụp)
+function faceOut(id){return !!upd(id,d=>{if(!EX.xacThuc.bat||!d.on||!solo(d)||(d.fvLock&&d.fvLock.st==='Chờ duyệt'))return false;d.fvOut=Date.now();return true})}
+const faceOutCancel=id=>upd(id,d=>{delete d.fvOut;return true});
 // Kiểm tra ảnh ngay trên máy: đủ sáng, không quá chói, có khuôn mặt (trình duyệt hỗ trợ FaceDetector)
 function faceCheck(src){return new Promise(res=>{const img=new Image();img.onload=async()=>{try{
     const w=64,h=Math.max(1,Math.round(64*img.height/img.width)),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(img,0,0,w,h);
@@ -45,10 +54,12 @@ const FACE_TIPS=['Đứng chỗ đủ sáng, không quay lưng về phía đèn 
 function faceSubmit(id,pic,ok,why,now){now=now||Date.now();const C=EX.xacThuc,dk=dKey(now);let R=null;
   upd(id,d=>{const need=faceNeed(d,now);if(!need||need.lock){R={ok:true,left:C.thuLai};return}
     const s=d.fv&&d.fv.day===dk?d.fv:{day:dk,ok:[],fails:0},ref=pic?media.put(pic):'';
-    d.fvLog=[{t:now,why:need.why==='order'?'Sau đơn thứ '+need.n+' hôm nay':'Mở app nhận đơn',ok:!!ok,err:ok?'':why||'',pic:ref},...(d.fvLog||[])].slice(0,C.giuAnh);
+    d.fvLog=[{t:now,why:need.why==='order'?'Sau đơn thứ '+need.n+' hôm nay':need.why==='in'?'Bắt đầu ca (bật nhận đơn)':need.why==='out'?'Kết thúc ca (tắt nhận đơn)':'Mở app nhận đơn',ok:!!ok,err:ok?'':why||'',pic:ref},...(d.fvLog||[])].slice(0,C.giuAnh);
+    if(ok&&need.why==='in'){s.inT=now;s.fails=0;d.fv=s;R={ok:true,left:C.thuLai};return}
+    if(ok&&need.why==='out'){s.outT=now;s.fails=0;d.fv=s;delete d.fvOut;d.on=false;VC.onLog&&VC.onLog(d,false);R={ok:true,left:C.thuLai,off:true};return}
     if(ok){const n=doneToday(id,now);s.ok=[...new Set([...s.ok,...facePts(id,dk).filter(p=>p<=n)])];s.fails=0;d.fv=s;sSet(sKey(id,dk));R={ok:true,left:C.thuLai};return}
     s.fails=(s.fails||0)+1;d.fv=s;const left=Math.max(0,C.thuLai-s.fails);
-    if(!left){d.fvLock={t:now,st:'Chờ duyệt',pic:ref,why:why||'Ảnh không đạt',n:s.fails,own:d.own?{...d.own}:null};d.on=false;
+    if(!left){delete d.fvOut;d.fvLock={t:now,st:'Chờ duyệt',pic:ref,why:why||'Ảnh không đạt',n:s.fails,own:d.own?{...d.own}:null};d.on=false;
       audit('Khoá nhận đơn: xác thực khuôn mặt không đạt',`${d.n} (${d.id})`,'','Chờ duyệt',why||'')}
     R={ok:false,left,lock:!left}});
   return R||{ok:false,left:0}}
@@ -95,5 +106,5 @@ const cashWait=(id,list)=>(list||VC.orders()).filter(o=>o.dId===id&&o.cashAsk&&!
 function cashOkSet(id,by,note){let r=false;VC.updOrder(id,o=>{if(o.cashAsk&&!o.cashOk){o.cashOk={t:Date.now(),by:by||'Tài xế',...(note?{note}:{})};if(o.cashRep)o.cashRep.st='Đã xử lý';r=true}});
   if(r&&by==='NVC')audit('Xác nhận thay tài xế đã nhận tiền','Đơn '+id,'Chờ tài xế xác nhận','Đã nhận',note||'');return r}
 function cashReport(id,why){let r=false;VC.updOrder(id,o=>{if(o.cashAsk&&!o.cashOk){o.cashRep={t:Date.now(),why:String(why||'').slice(0,300),st:'Chờ xử lý'};r=true}});return r}
-Object.assign(VC,{cashDue,cashMark,cashWait,cashOkSet,cashReport,facePts,faceNeed,faceBlocked,faceCheck,faceSubmit,faceReview,FACE_TIPS,doneToday,debtState,debtBlocked,wdReq,wdReview,OWN,ownOf,vehMax,sameVeh,vehAddErr,vehBusy,plateK});
+Object.assign(VC,{cashDue,cashMark,cashWait,cashOkSet,cashReport,facePts,faceNeed,faceBlocked,faceOut,faceOutCancel,faceSolo:solo,faceCheck,faceSubmit,faceReview,FACE_TIPS,doneToday,debtState,debtBlocked,wdReq,wdReview,OWN,ownOf,vehMax,sameVeh,vehAddErr,vehBusy,plateK});
 })();

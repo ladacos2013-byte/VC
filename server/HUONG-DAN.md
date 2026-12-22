@@ -44,6 +44,10 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
   - Khi nối SMS (giai đoạn 3), mã gửi thẳng tới điện thoại, nhân viên không cần đọc mã nữa.
   - Có người chờ mã **quá 2 phút** chưa ai báo: ô mã tô đỏ và máy quản trị được báo lại một lần.
   - **Khoá số bị dò mã:** số nào nhập sai mã 10 lần trong 1 giờ thì bị khoá 1 giờ (không xin mã, không đăng nhập được), ghi vào Nhật ký và báo quản trị. Sau 1 giờ tự mở.
+- **Chụp ảnh khuôn mặt tài xế** (từ bản 2.13.0):
+  - **Xe 1 lái** (xe đứng tên cá nhân kinh doanh): mỗi ngày chụp 2 lần: lần đầu bật nhận đơn trong ngày (bắt đầu ca) và khi bấm tắt nhận đơn (kết thúc ca). Chưa chụp kết thúc ca thì app chưa tắt, cũng không nhận thêm đơn; bấm "Chưa tắt, nhận đơn tiếp" để quay lại. Không chụp theo đơn nữa.
+  - **Xe 2 lái** (xe đứng tên hộ kinh doanh hoặc công ty, tối đa 2 tài xế thay nhau lái): giữ như cũ: chụp khi mở app, sau đơn đầu tiên và 7 đơn ngẫu nhiên trong ngày.
+  - Ảnh nào cũng vào hồ sơ tài xế ở trang quản lý (ghi "Bắt đầu ca", "Kết thúc ca"). Sai 3 lần thì tạm dừng nhận đơn, chờ NVC duyệt.
 - **Tài xế đăng nhập bằng vân tay / Face ID** (từ bản 2.12.0):
   - Lần đầu tài xế đăng nhập bằng mã; app hỏi "Lần sau đăng nhập bằng vân tay?", bấm **Bật ngay** rồi quét vân tay. Cũng bật / tắt được ở tab **Tôi**.
   - Lần sau màn đăng nhập có nút **👆 Đăng nhập bằng vân tay / Face ID**: vào app ngay, nhân viên không phải đọc mã.
