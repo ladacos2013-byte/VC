@@ -99,7 +99,8 @@ function faceReview(id,ok,note){return upd(id,d=>{if(!d.fvLock)return false;cons
 // ===== Tài khoản tài xế: không ký quỹ, tự bù trừ =====
 // Chuyến tiền mặt: tài xế giữ tiền, nợ NVC phần hoa hồng. Chuyến trả qua app: NVC giữ tiền, cộng thu nhập cho tài xế,
 // tự trừ vào nợ (ledger). Nợ vượt hạn mức, hoặc sang ngày mới mà nợ hôm trước chưa trả: tạm dừng nhận đơn tới khi NVC xác nhận đã nhận tiền.
-function debtState(d,now){const C=EX.taiKhoan,L=ledger(d.id),t0=day0(now),H=ordersAll();
+// H: danh sách đơn đã đọc sẵn (trang quản lý tính cho nhiều tài xế một lượt, khỏi đọc lại 5.000 đơn mỗi người)
+function debtState(d,now,H){const C=EX.taiKhoan;H=H||ordersAll();const L=ledger(d.id,H),t0=day0(now);
   const L0=ledger(d.id,H.filter(o=>stage(o)!==4||doneT(o)<t0)),old=Math.max(0,L0.bal),bal=L.bal;
   const over=C.hanMuc>0&&bal>C.hanMuc,stale=!!C.khoaQuaNgay&&old>=1000&&bal>0,lock=over||stale;
   const pay=lock?Math.min(bal,Math.max(over?bal-C.hanMuc:0,stale?old:0)):0;

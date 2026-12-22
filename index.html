@@ -1001,7 +1001,12 @@ function refreshAll(){rcvRender();stopsRender();chips();senderRender();payOpts()
 const DTEXT=['Dạ em nhận được rồi ạ.','Em đang tới, khoảng vài phút nữa ạ.','Vâng, em sẽ gọi trước khi đến ạ.','Dạ em hiểu rồi, anh chị yên tâm.'];
 function oneRide(x){sheet(`<h2 id="shT">Bạn đang có 1 chuyến chưa xong</h2><p class="mute"><b>${esc(x.id)}</b> · <span>${esc(stepName(x,Math.max(0,stage(x))))}</span><br>Mỗi lần chỉ đặt được 1 chuyến. Chuyến này kết thúc hoặc được huỷ thì bạn đặt được chuyến mới.</p>
    <div class="g3" style="margin-top:12px"><button class="btn2" id="orN">Đóng</button><button class="btn1" id="orY">Xem chuyến</button></div>`,r=>{r.querySelector('#orN').onclick=()=>closeSheet();r.querySelector('#orY').onclick=()=>{closeSheet(true);track(x.id)}})}
+// Chế độ bảo trì (máy chủ): dải báo trên cùng, tạm không đặt đơn mới
+function mBar(){const m=VC.srv&&VC.srv.maint,el=$('mtBar');if(!m){if(el)el.remove();return}if(el)return;
+  document.body.insertAdjacentHTML('afterbegin',`<div id="mtBar" role="status" style="background:#fff3bf;color:#5c3c00;padding:10px 14px;text-align:center;font-weight:600">🛠️ NVC đang bảo trì, tạm chưa nhận đơn mới${m.msg?': '+esc(m.msg):''}. Chuyến đang chạy vẫn tiếp tục.</div>`)}
+addEventListener('vc-maint',mBar);setTimeout(mBar,300);
 function book(){
+  if(VC.srv&&VC.srv.maint){mBar();toast('NVC đang bảo trì, tạm chưa nhận đơn mới. Bạn thử lại sau ít phút.',5000);return}
   const c=calc();if(!c)return;
   if(tow()&&!$('carP').value.trim()){toast('Nhập biển số xe cần cứu hộ');$('carP').focus();return}
   if(ride()){if(st.rOv&&(!st.rOv.n.trim()||!validPh(st.rOv.p))){toast('Nhập đủ tên và số điện thoại người đi');$('rdn')?.focus();return}

@@ -73,6 +73,7 @@ function openDb(file){
     CREATE TABLE IF NOT EXISTS push(ep TEXT PRIMARY KEY,did TEXT,sub TEXT,t INTEGER);
     CREATE TABLE IF NOT EXISTS pk(id TEXT PRIMARY KEY,did TEXT,jwk TEXT,alg INTEGER,cnt INTEGER,t INTEGER,nm TEXT);
     CREATE TABLE IF NOT EXISTS med(k TEXT PRIMARY KEY,d TEXT,t INTEGER,by TEXT);`);
+  for(const c of ['ip TEXT','dev TEXT'])try{db.exec('ALTER TABLE sess ADD COLUMN '+c)}catch(e){}
   return db}
 
 const pwHash=(pw,salt)=>crypto.scryptSync(String(pw),salt,32,{N:16384,r:8,p:1}).toString('hex');
@@ -85,7 +86,7 @@ function makeServer(o={}){
   const S={get:q('SELECT * FROM rec WHERE tbl=? AND key=?'),put:q('INSERT OR REPLACE INTO rec(tbl,key,rec,sv,by,t,ow,wo,dh) VALUES(?,?,?,?,?,?,?,?,?)'),
     since:q('SELECT * FROM rec WHERE sv>? ORDER BY sv LIMIT ?'),tbl:q('SELECT key,rec FROM rec WHERE tbl=? AND rec IS NOT NULL'),
     otpGet:q('SELECT * FROM otp WHERE ph=? AND role=?'),otpPut:q('INSERT OR REPLACE INTO otp VALUES(?,?,?,?,?,?)'),otpTry:q('UPDATE otp SET tries=tries+1 WHERE ph=? AND role=?'),otpDel:q('DELETE FROM otp WHERE ph=? AND role=?'),
-    sGet:q('SELECT * FROM sess WHERE h=?'),sPut:q('INSERT INTO sess VALUES(?,?,?,?,?,?)'),sSeen:q('UPDATE sess SET seen=? WHERE h=?'),sDel:q('DELETE FROM sess WHERE h=?'),
+    sGet:q('SELECT * FROM sess WHERE h=?'),sPut:q('INSERT INTO sess(h,role,uid,t,exp,seen) VALUES(?,?,?,?,?,?)'),sSeen:q('UPDATE sess SET seen=? WHERE h=?'),sDel:q('DELETE FROM sess WHERE h=?'),sMeta:q('UPDATE sess SET ip=?,dev=? WHERE h=?'),sAdm:q("SELECT h,uid,t,seen,ip,dev FROM sess WHERE role='a' AND exp>? ORDER BY seen DESC"),
     aGet:q('SELECT * FROM adm WHERE u=?'),aPut:q('INSERT OR REPLACE INTO adm(u,role,salt,h,off,t) VALUES(?,?,?,?,?,?)'),aAll:q('SELECT u,role,off,t FROM adm ORDER BY u'),aOff:q('UPDATE adm SET off=1 WHERE u=?'),sDelU:q("DELETE FROM sess WHERE role='a' AND uid=?"),
     log:q('INSERT INTO log VALUES(?,?,?,?)'),
     mPut:q('INSERT OR IGNORE INTO med VALUES(?,?,?,?)'),mGet:q('SELECT d FROM med WHERE k=?'),mHas:q('SELECT 1 FROM med WHERE k=?'),mOld:q('SELECT k FROM med WHERE t<?'),mDel:q('DELETE FROM med WHERE k=?'),
@@ -219,7 +220,7 @@ function makeServer(o={}){
   const failed=k=>{const f=fails.get(k)||{n:0,u:0};f.n++;let hit=false;if(f.n>=5){f.n=0;f.u=now()+LOCK_MIN*60000;hit=true}fails.set(k,f);return hit};
 
   // ---- Thẻ đăng nhập
-  function sessNew(role,uid){const tok=tokNew(),t=now();S.sPut.run(sha(tok),role,uid,t,t+TTL[role],t);return tok}
+  function sessNew(role,uid,m){const tok=tokNew(),t=now(),h=sha(tok);S.sPut.run(h,role,uid,t,t+TTL[role],t);if(m)S.sMeta.run(String(m.ip||'').slice(0,64),String(m.dev||'').replace(/[<>]/g,'').slice(0,80),h);return tok}
   function viewer(toks){const v={c:null,d:null,a:null},bad=[];if(!toks||typeof toks!=='object')return {v,bad};
     for(const role of ['c','d','a']){const tok=toks[role];if(!tok)continue;const h=sha(tok),s=S.sGet.get(h);
       if(!s||s.role!==role||s.exp<now()){bad.push(role);continue}
@@ -353,10 +354,16 @@ function makeServer(o={}){
     const dh=t==='orders'?[...new Set([...String((old&&old.dh)||'').split(','),rec&&rec.dId||''].filter(Boolean))].join(','):'';
     S.put.run(t,k,rec==null?null:J(rec),sv,by,now(),ow,wo,dh);return sv}
 
+  // Thao tác hàng loạt: một tài khoản quản trị xoá hoặc sửa nhiều hồ sơ (tài xế, khách, ...) / xoá nhiều đơn trong 10 phút thì báo chủ
+  const BULK=new Map(),BULK_N=+(process.env.NVC_BULK||o.bulk||20);
+  function bulk(a,n){const k=a.u,t=now(),x=BULK.get(k)||{L:[],warn:0};x.L=x.L.filter(y=>t-y[0]<10*60000);x.L.push([t,n]);BULK.set(k,x);
+    const sum=x.L.reduce((s,y)=>s+y[1],0);if(sum<BULK_N||t-x.warn<36e5)return false;x.warn=t;
+    audit('a:'+k,'Thao tác hàng loạt',`${sum} hồ sơ/đơn bị xoá hoặc sửa trong 10 phút`);say(`[HÀNG LOẠT] ${k}: ${sum}`);
+    if(a.role!=='chu')pushChu({title:'⚠️ Thao tác hàng loạt bất thường',body:`Tài khoản ${k} vừa xoá hoặc sửa ${sum} hồ sơ/đơn trong 10 phút. Xem Nhật ký; không phải chủ ý thì khoá tài khoản này.`,url:'admin.html?tab=log',tag:'bulk'+k});return true}
   function sync(b){
     if(!b||!Array.isArray(b.changes))return [400,{error:'bad request'}];
     const {v,bad}=viewer(b.toks),who=v.a?'a:'+v.a.u:v.d?'d:'+v.d:v.c?'c:'+v.c:'khách vãng lai';
-    const ok=[],conflicts=[],rejected=[],mine=new Set(),fresh=[],rel=[],cev=[];
+    const ok=[],conflicts=[],rejected=[],mine=new Set(),fresh=[],rel=[],cev=[];let mt=false,bulkN=0;
     const mok=b.media&&(v.a||v.d||v.c)?mediaIn(b.media,who):[],mfull=!!mok.full;
     db.exec('BEGIN');
     try{for(const c of b.changes.slice(0,3000)){
@@ -368,8 +375,10 @@ function makeServer(o={}){
       const nr=c.rec==null?null:c.rec;
       if(nr&&(typeof nr!=='object'||Array.isArray(nr)||String(nr[KF[t]])!==k)){back();continue}
       if(!nr&&!w){ok.push({tbl:t,key:k,sv:0});continue}
+      if(t==='orders'&&!w&&nr&&v.c&&!v.a&&maintOn()){back();mt=true;continue}
       const g=canWrite(v,t,k,nr,cur);
       if(!g){back();audit(who,'Không cho sửa',t+' '+k);continue}
+      if(v.a&&w&&(!nr||t!=='orders'))bulkN++;
       if(t==='drivers'&&v.a&&!nr&&cur&&cur.pend&&cur.ph)S.kvPut.run('regno:'+cur.ph,J({t:now()})); // từ chối hồ sơ đăng ký: người đăng ký tra được kết quả
       if(t==='orders'&&cur&&g.rec&&g.rec.uid&&v.c!==g.rec.uid)cev.push([cur,g.rec]); // khách không tự báo mình
       if(t==='orders'&&isOpen(g.rec)){const x=g.rec,tn=now();
@@ -378,6 +387,7 @@ function makeServer(o={}){
       const sv=store(t,k,g.rec,who,w),fixed=J(g.rec)!==J(nr);
       ok.push(fixed?{tbl:t,key:k,sv,rec:g.rec}:{tbl:t,key:k,sv});mine.add(t+'\t'+k)}
       db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}
+    if(bulkN)try{bulk(v.a,bulkN)}catch(e){}
     if(fresh.length)try{pushNew(fresh)}catch(e){say('[PUSH] '+(e&&e.message||e))}
     if(rel.length)try{pushNew(rel,true)}catch(e){say('[PUSH] '+(e&&e.message||e))}
     if(cev.length)try{pushCust(cev)}catch(e){say('[PUSH] '+(e&&e.message||e))}
@@ -385,7 +395,7 @@ function makeServer(o={}){
     for(const w of L){if(mine.has(w.tbl+'\t'+w.key))continue;const r=vis(v,w.tbl,w.key,recOf(w),w);if(r!==undefined)changes.push({tbl:w.tbl,key:w.key,rec:r,sv:w.sv})}
     const more=L.length===LIM,cursor=more?L[L.length-1].sv:seq;
     if(v.d)LAST.set(v.d,now());
-    return [200,{ok,conflicts,rejected,changes,cursor,more,bad,mok,...(mfull?{mfull}:{})}]}
+    return [200,{ok,conflicts,rejected,changes,cursor,more,bad,mok,...(mfull?{mfull}:{}),...(mt?{maint:true}:{})}]}
 
   // ---- Đăng nhập bằng mã OTP (khách, tài xế) hoặc tên + mật khẩu (quản trị)
   function otpSend(b,ip){
@@ -425,7 +435,7 @@ function makeServer(o={}){
         if(h1||h2){audit(ip,`Tạm khoá đăng nhập quản trị ${LOCK_MIN} phút (sai mật khẩu 5 lần)`,u);say(`[KHOÁ] quản trị ${u} từ ${ip}`);pushChu({title:'🚨 Có người đoán mật khẩu quản trị',body:`Sai mật khẩu 5 lần cho tài khoản "${u.slice(0,40)}" từ IP ${ip}. Đã tạm khoá ${LOCK_MIN} phút. Không phải bạn thì đổi mật khẩu: nvc quan-tri ${a?u:'<tên>'}`,url:'admin.html?tab=log',tag:'alock'})}
         return [401,{err:'pw'}]}
       if(a.off)return [403,{err:'off'}];
-      fails.delete('a:'+u);audit('a:'+u,'Quản trị đăng nhập',ip);return [200,{tok:sessNew('a',u),role:'a',id:u,ar:a.role}]}
+      fails.delete('a:'+u);audit('a:'+u,'Quản trị đăng nhập',ip+(b.dev?' · '+String(b.dev).slice(0,60):''));return [200,{tok:sessNew('a',u,{ip,dev:b.dev}),role:'a',id:u,ar:a.role}]}
     const ph=normPh(b&&b.ph),role=b&&b.role,code=String((b&&b.code)||'').replace(/\D/g,'');
     if(role!=='c'&&role!=='d')return [400,{err:'role'}];
     {const m=phLock(ph);if(m)return [429,{err:'phlock',min:m}]}
@@ -485,15 +495,50 @@ function makeServer(o={}){
       S.pkCnt.run(cnt,r.id);const d=recOf(row('drivers',c.did));if(!d)return [404,{err:'not-driver'}];if(d.pend)return [403,{err:'pending'}];if(d.lock)return [403,{err:'locked'}];
       audit('d:'+d.id,'Đăng nhập bằng vân tay',ip);const w=row('drivers',d.id);
       return [200,{tok:sessNew('d',d.id),role:'d',id:d.id,own:w&&w.rec!=null?[{tbl:w.tbl,key:w.key,rec:P(w.rec),sv:w.sv}]:[]}]}
+    // Quản trị: vân tay / Face ID (khoá lưu trong bảng pk với did 'a:<tên>')
+    if(p==='apkregopt'||p==='apkreg'||p==='apklist'||p==='apkdel'){if(!v.a)return [401,{err:'login'}];const did='a:'+v.a.u,L=S.pkOf.all(did);
+      if(p==='apklist')return [200,{n:L.length,list:L.map(r=>({nm:r.nm,t:r.t}))}];
+      if(p==='apkdel'){for(const r of L)S.pkDel.run(r.id);audit(did,'Tắt đăng nhập vân tay quản trị','');return [200,{ok:true}]}
+      if(p==='apkregopt')return [200,{ch:chNew({kind:'areg',did}),uid:PK.b64u(Buffer.from(did)),u:v.a.u,ex:L.map(r=>r.id)}];
+      const c=chTake(b.ch,'areg');if(!c||c.did!==did)return [400,{err:'pkch'}];
+      let k;try{k=PK.regVerify({cdj:b.cdj,att:b.att,ch:b.ch,okOrigin})}catch(e){return [400,{err:'pk',why:e.message}]}
+      if(S.pkGet.get(k.id))return [409,{err:'pkdup'}];for(const r of L.slice(4))S.pkDel.run(r.id);
+      S.pkPut.run(k.id,did,J(k.jwk),k.alg,k.cnt||0,now(),String(b.nm||'').replace(/[<>]/g,'').slice(0,60));audit(did,'Bật đăng nhập vân tay quản trị',String(b.nm||'').slice(0,60));
+      pushChu({title:'🔐 Thêm vân tay đăng nhập quản trị',body:`Tài khoản ${v.a.u} vừa bật vân tay trên ${String(b.nm||'một máy').slice(0,40)}. Không phải bạn thì tắt ở Bảo mật › Thiết bị.`,url:'admin.html?tab=sec',tag:'apk'});return [200,{ok:true}]}
+    if(p==='apkopt'){const u=String(b&&b.u||'').trim().toLowerCase(),w=limit('apk:'+ip,30,36e5);if(w)return [429,{err:'wait',wait:w}];
+      const lk=locked('a:'+u)||locked('aip:'+ip);if(lk)return [429,{err:'locked',min:lk}];
+      const a=S.aGet.get(u),L=a&&!a.off?S.pkOf.all('a:'+u):[];if(!L.length)return [404,{err:'nopk'}];
+      return [200,{ch:chNew({kind:'aget',did:'a:'+u}),ids:L.map(r=>r.id)}]}
+    if(p==='apklogin'){const c=chTake(b&&b.ch,'aget');if(!c)return [400,{err:'pkch'}];const r=S.pkGet.get(String(b.id||''));
+      if(!r||r.did!==c.did)return [400,{err:'pk'}];const u=c.did.slice(2);
+      let cnt;try{cnt=PK.getVerify({cdj:b.cdj,ad:b.ad,sig:b.sig,ch:b.ch,okOrigin,jwk:P(r.jwk),alg:r.alg,cnt:r.cnt})}catch(e){audit(ip,'Đăng nhập vân tay quản trị sai',u+' '+e.message);failed('a:'+u);return [400,{err:'pk'}]}
+      S.pkCnt.run(cnt,r.id);const a=S.aGet.get(u);if(!a)return [404,{err:'pw'}];if(a.off)return [403,{err:'off'}];
+      fails.delete('a:'+u);audit('a:'+u,'Quản trị đăng nhập bằng vân tay',ip);return [200,{tok:sessNew('a',u,{ip,dev:b.dev||r.nm}),role:'a',id:u,ar:a.role}]}
     return [404,{err:'path'}]}
+  // Thiết bị đang đăng nhập trang quản lý. Chủ thấy mọi tài khoản; nhân viên thấy của mình. Đăng xuất từng máy hoặc tất cả trừ máy này.
+  function asess(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];const me=b.toks&&b.toks.a?sha(b.toks.a):'',chu=v.a.role==='chu';
+    const L=S.sAdm.all(now()).filter(r=>chu||r.uid===v.a.u);
+    if(b.del){const x=String(b.del);let n=0;for(const r of L){if(r.h===me)continue;if(x==='all'?(r.uid===v.a.u||chu):r.h.slice(0,16)===x){S.sDel.run(r.h);n++}}
+      audit('a:'+v.a.u,x==='all'?'Đăng xuất mọi máy khác':'Đăng xuất một máy',n+' máy');return [200,{ok:true,n}]}
+    return [200,{list:L.map(r=>({id:r.h.slice(0,16),u:r.uid,t:r.t,seen:r.seen,ip:r.ip||'',dev:r.dev||'',me:r.h===me}))}]}
+  // Chế độ bảo trì: khách tạm không đặt đơn mới, chuyến đang chạy vẫn tiếp tục
+  const maintOn=()=>{const x=P((S.kvGet.get('maint')||{}).v);return x&&x.on?x:null};
+  function maint(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];
+    if(b.on!=null){if(v.a.role!=='chu')return [403,{err:'chu'}];const x={on:!!b.on,msg:String(b.msg||'').replace(/[<>]/g,'').slice(0,200),t:now(),by:v.a.u};S.kvPut.run('maint',J(x));
+      audit('a:'+v.a.u,x.on?'Bật chế độ bảo trì':'Tắt chế độ bảo trì',x.msg);return [200,x]}
+    return [200,maintOn()||{on:false}]}
+  // Nhân viên tải file có dữ liệu khách, tài xế: ghi nhật ký, báo chủ
+  function exlog(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];const what=String(b.what||'').replace(/[<>]/g,'').slice(0,120),n=Math.max(0,+b.n||0);
+    audit('a:'+v.a.u,'Tải dữ liệu',what+(n?` (${n} dòng)`:''));
+    if(v.a.role!=='chu')pushChu({title:'📥 Nhân viên tải dữ liệu',body:`${v.a.u} vừa tải ${what}${n?` (${n} dòng)`:''}.`,url:'admin.html?tab=log',tag:'ex'+v.a.u});return [200,{ok:true}]}
   function me(b){const {v,bad}=viewer(b&&b.toks);return [200,{c:v.c,d:v.d,a:v.a,bad}]}
 
   function api(method,p,b,ip){
     try{
-      if(method==='GET'&&p==='/api/health')return [200,{ok:true,v:1,otp:OTP,t:now(),pk:VK.pub}];
+      if(method==='GET'&&p==='/api/health'){const m=maintOn();return [200,{ok:true,v:1,otp:OTP,t:now(),pk:VK.pub,...(m?{maint:{msg:m.msg,t:m.t}}:{})}]}
       if(method!=='POST')return [404,{err:'not found'}];
-      switch(p){case '/api/sync':return sync(b);case '/api/m':return mediaGet(b);case '/api/stor':return stor(b);case '/api/mmiss':return mediaMiss(b);case '/api/nudge':return nudge(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
-        case '/api/logout':return logout(b);case '/api/me':return me(b);case '/api/push':return pushSub(b);case '/api/apply':return apply(b,ip);case '/api/otpdesk':return otpDesk(b);case '/api/regst':return regSt(b,ip);case '/api/pkregopt':case '/api/pkreg':case '/api/pklist':case '/api/pkdel':case '/api/pkopt':case '/api/pklogin':return pk(p.slice(5),b,ip)}
+      switch(p){case '/api/sync':return sync(b);case '/api/m':return mediaGet(b);case '/api/stor':return stor(b);case '/api/mmiss':return mediaMiss(b);case '/api/nudge':return nudge(b);case '/api/asess':return asess(b);case '/api/maint':return maint(b);case '/api/exlog':return exlog(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
+        case '/api/logout':return logout(b);case '/api/me':return me(b);case '/api/push':return pushSub(b);case '/api/apply':return apply(b,ip);case '/api/otpdesk':return otpDesk(b);case '/api/regst':return regSt(b,ip);case '/api/apkregopt':case '/api/apkreg':case '/api/apklist':case '/api/apkdel':case '/api/apkopt':case '/api/apklogin':case '/api/pkregopt':case '/api/pkreg':case '/api/pklist':case '/api/pkdel':case '/api/pkopt':case '/api/pklogin':return pk(p.slice(5),b,ip)}
       return [404,{err:'not found'}]}
     catch(e){say('[LỖI] '+(e&&e.stack||e));return [500,{err:'server'}]}}
 
