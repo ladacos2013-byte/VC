@@ -69,7 +69,7 @@ async function mediaOut(ch){const M=VC.media;if(!M||!M.ok||!M.keysIn)return null
   return Object.keys(o).length?o:null}
 function mediaAck(r,med){const M=VC.media;if(!M||!M.keysIn)return;const up=new Set(rd('vc_media_up',[])),n0=up.size;
   for(const k of r.mok||[])up.add(k);
-  if(up.size!==n0)put('vc_media_up',[...up].slice(-20000));if(med&&r.mok&&Object.keys(med).some(k=>!up.has(k)))soon(2000)}
+  if(up.size!==n0)put('vc_media_up',[...up].slice(-20000));if(med&&r.mok&&r.mok.length&&!r.mfull&&Object.keys(med).some(k=>!up.has(k)))soon(2000)}
 // Gửi lên máy chủ: thay VC.sync.send để dùng máy chủ khác (Supabase, Firebase…) với cùng dữ liệu vào/ra
 async function send(body){const u=String(cfg().url||'').replace(/\/+$/,'');if(!u)throw new Error('no url');
   const r=await fetch(u+'/sync',{method:'POST',headers:{'content-type':'application/json'},body:J(body),cache:'no-store'});if(!r.ok)throw new Error('http '+r.status);return r.json()}

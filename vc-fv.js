@@ -16,13 +16,25 @@ function hours(d){const H={},now=Date.now();
   for(const m of d.fvMiss||[]){const h=H[m.day]||(H[m.day]={ms:0});h.miss=m}
   return H}
 const live=()=>VC.drivers().filter(d=>!d.del&&!d.pend);
-function card(D){const C=VC.EX.xacThuc;D=(D||live()).filter(d=>!d.del&&!d.pend);if(!C.bat&&!D.some(d=>(d.fvMiss||[]).length))return '';
+// Ảnh chân dung nhỏ (160 px) để khách thấy tài xế khi đón: tạo từ ảnh chân dung lúc đăng ký, lưu ở d.avS (chỉ quản trị đặt)
+const mk=new Set();
+async function avsMake(D){for(const d of D){if(d.avS||!d.regPic||!d.regPic.av||mk.has(d.id))continue;mk.add(d.id);
+  try{const src=VC.media&&VC.media.isRef(d.regPic.av)?await VC.media.load(d.regPic.av):d.regPic.av;if(!src)continue;
+    const img=new Image();await new Promise(r=>{img.onload=img.onerror=r;img.src=src});if(!img.width)continue;
+    const k=Math.min(1,160/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);const u=c.toDataURL('image/jpeg',.7),ref=VC.media?VC.media.put(u):u;
+    const a=VC.drivers(),x=a.find(y=>y.id===d.id);if(x&&!x.avS){x.avS=ref;VC.saveDrivers(a)}}catch(e){}}}
+// Thẻ vẽ ngay sau khi tab Tài xế hiện xong (bảng giờ làm tính trên nhiều tài xế, không làm chậm lúc mở tab)
+let fT=0;
+function card(D){clearTimeout(fT);fT=setTimeout(()=>{const el=document.getElementById('fvCa');if(el)el.outerHTML=full(D)||'<div id="fvCa"></div>'},30);return '<div id="fvCa"></div>'}
+function full(D){const C=VC.EX.xacThuc;D=(D||live()).filter(d=>!d.del&&!d.pend);setTimeout(()=>avsMake(D),0);if(!C.bat&&!D.some(d=>(d.fvMiss||[]).length))return '';
   const wk=days(7),t7=Date.now()-7*864e5;
   const Q=D.flatMap(d=>(d.fvLog||[]).filter(x=>x.ok&&x.pic&&!x.chk&&x.t>t7).slice(0,4).map(x=>({d,x}))).sort((a,b)=>b.x.t-a.x.t).slice(0,12);
   const M=D.flatMap(d=>(d.fvMiss||[]).filter(m=>m.t>t7).map(m=>({d,m}))).sort((a,b)=>b.m.t-a.m.t);
   const im=(s,a)=>s?`<img src="${E(s)}" alt="${E(a)}" style="width:84px;height:84px;object-fit:cover;border-radius:10px">`:'<div class="small" style="width:84px">Chưa có ảnh chân dung</div>';
   // Chỉ tài xế có giờ nhận đơn, ảnh hoặc quên kết thúc ca trong 7 ngày (nhiều giờ nhất lên trên, tối đa 50 dòng; CSV có đủ)
-  const HS=D.map(d=>{const H=hours(d);return {d,H,n:wk.reduce((s,k)=>s+(H[k]?H[k].ms+(H[k].miss?1:0)+(H[k].in?1:0):0),0)}}).filter(x=>x.n>0).sort((a,b)=>b.n-a.n).slice(0,50);
+  const act=d=>(d.onLog||[]).some(e=>(e[1]||Date.now())>t7)||(d.fvMiss||[]).some(m=>m.t>t7)||(d.fvLog||[]).some(f=>f.t>t7);
+  const HS=D.filter(act).map(d=>{const H=hours(d);return {d,H,n:wk.reduce((s,k)=>s+(H[k]?H[k].ms+(H[k].miss?1:0)+(H[k].in?1:0):0),0)}}).filter(x=>x.n>0).sort((a,b)=>b.n-a.n).slice(0,50);
   const rows=HS.map(({d,H})=>{const solo=VC.faceSolo(d);return `<tr><td><b>${E(d.n)}</b><div class="small">${E(d.id)} · ${E(d.plate||'')}</div></td>
     <td><select data-fvmode="${E(d.id)}" aria-label="Cách chụp ảnh của ${E(d.n)}">${Object.entries(MODE).map(([k,v])=>`<option value="${k}"${(d.fvMode||'')===k?' selected':''}>${E(v)}</option>`).join('')}</select><div class="small">${solo?'Đang: 2 lần/ngày':'Đang: theo đơn'}</div></td>
     ${wk.map(k=>{const h=H[k];if(!h)return '<td class="small">–</td>';const g=h.ms/36e5,over=g>MAXH;
@@ -35,7 +47,9 @@ function card(D){const C=VC.EX.xacThuc;D=(D||live()).filter(d=>!d.del&&!d.pend);
    ${M.length?`<h3>Quên kết thúc ca 7 ngày qua (${M.length})</h3>${M.map(({d,m})=>`<div class="small">⚠️ <b>${E(d.n)}</b> · ${E(d.plate||'')} · ngày ${E(dd(m.day))}: ${E(m.why)}</div>`).join('')}`:''}
    <h3>Giờ nhận đơn 7 ngày</h3><p class="small">Đỏ: quá ${MAXH} giờ một ngày, nhắc tài xế nghỉ cho an toàn.</p>
    ${rows?'':'<p class="small">7 ngày qua chưa tài xế nào bật nhận đơn.</p>'}<div style="overflow-x:auto"><table><thead><tr><th>Tài xế</th><th>Cách chụp ảnh</th>${wk.map(k=>`<th>${dd(k)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
-   <button class="btn b2 sm" data-fvcsv="1" style="margin-top:8px">Tải bảng giờ làm (CSV)</button></div>`}
+   <button class="btn b2 sm" data-fvcsv="1" style="margin-top:8px">Tải bảng giờ làm (CSV)</button>
+   <h3>Đổi cách chụp ảnh cho tài xế bất kỳ</h3><div class="chips"><input id="fvPkD" placeholder="Mã tài xế hoặc số điện thoại" aria-label="Mã tài xế hoặc số điện thoại" style="max-width:220px">
+   <select id="fvPkM" aria-label="Cách chụp ảnh">${Object.entries(MODE).map(([k,v])=>`<option value="${k}">${E(v)}</option>`).join('')}</select><button class="btn b1 sm" data-fvpk="1">Lưu</button></div></div>`}
 function csv(){const L=[['Mã tài xế','Tên','Biển số','Ngày','Bật nhận đơn đầu tiên','Tắt cuối cùng','Số giờ nhận đơn','Ảnh bắt đầu ca','Ảnh kết thúc ca','Quên kết thúc ca']];
   for(const d of live()){const H=hours(d);for(const k of Object.keys(H).sort()){const h=H[k];L.push([d.id,d.n,d.plate||'',k,h.a?hm(h.a):'',h.b?hm(h.b):'',(h.ms/36e5).toFixed(2),h.in?hm(h.in):'',h.out?hm(h.out):'',h.miss?'Có':''])}}
   const s='\ufeff'+L.map(r=>r.map(x=>{x=String(x);if(/^[=+\-@]/.test(x))x="'"+x;return /[",\n;]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x}).join(',')).join('\r\n');
@@ -46,9 +60,11 @@ const upd=(id,fn)=>{const a=VC.drivers(),d=a.find(x=>x.id===id);if(!d)return;fn(
 function check(id,t,ok){upd(id,d=>{const x=(d.fvLog||[]).find(f=>f.t===t);if(!x)return;x.chk=ok?'ok':'no';x.chkT=Date.now();
   if(!ok){d.fvLock={t:Date.now(),st:'Chờ duyệt',pic:x.pic,why:'NVC đối chiếu: không giống ảnh chân dung',n:0,own:d.own?{...d.own}:null};d.on=false;delete d.fvOut}
   VC.audit(ok?'Đối chiếu ảnh khuôn mặt: đúng người':'Đối chiếu ảnh khuôn mặt: không phải người này, tạm dừng nhận đơn',`${d.n} (${d.id})`,'',x.why||'',new Date(t).toLocaleString('vi-VN'))})}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-fvc],[data-fvcsv]');if(!b)return;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fvc],[data-fvcsv],[data-fvpk]');if(!b)return;
   if(b.dataset.fvcsv){csv();return}
+  if(b.dataset.fvpk){const q=document.getElementById('fvPkD').value.trim().toUpperCase(),v=document.getElementById('fvPkM').value,ph=q.replace(/\D/g,''),d=live().find(x=>x.id.toUpperCase()===q||(ph.length>=9&&String(x.ph||'').replace(/\D/g,'').endsWith(ph.slice(-9))));
+    if(!d){VC.toast&&VC.toast('Không tìm thấy tài xế');return}setMode(d.id,v);VC.toast&&VC.toast('Đã lưu cách chụp ảnh: '+d.n);return}
   const ok=b.dataset.fvv==='ok';if(!ok&&!confirm('Tạm dừng nhận đơn của tài xế này và đưa ảnh vào mục Chờ duyệt?'))return;check(b.dataset.fvc,+b.dataset.fvt,ok)});
-document.addEventListener('change',e=>{const s=e.target.closest('[data-fvmode]');if(!s)return;const v=s.value;
-  upd(s.dataset.fvmode,d=>{const o=d.fvMode||'';if(v)d.fvMode=v;else delete d.fvMode;delete d.fvOut;VC.audit('Đổi cách chụp ảnh khuôn mặt',`${d.n} (${d.id})`,MODE[o],MODE[v])})});
-VC.fvAdm=card;VC.fvHours=hours;VC.fvCsv=csv})();
+const setMode=(id,v)=>upd(id,d=>{const o=d.fvMode||'';if(v)d.fvMode=v;else delete d.fvMode;delete d.fvOut;VC.audit('Đổi cách chụp ảnh khuôn mặt',`${d.n} (${d.id})`,MODE[o],MODE[v])});
+document.addEventListener('change',e=>{const s=e.target.closest('[data-fvmode]');if(s)setMode(s.dataset.fvmode,s.value)});
+VC.fvAdm=card;VC.fvFull=full;VC.fvAvs=avsMake;VC.fvHours=hours;VC.fvCsv=csv})();

@@ -17,13 +17,13 @@ function reg(){
    <label for="ryr">Lái xe từ năm <span class="mute">(không bắt buộc)</span></label><input id="ryr" type="number" inputmode="numeric" min="1970" max="${Y}" placeholder="2015">
    <label for="rar">Khu vực muốn chạy <span class="mute">(không bắt buộc)</span></label><input id="rar" maxlength="80" placeholder="Quận 1, Bình Thạnh…">
    <label style="margin-top:14px">Ảnh giấy tờ</label><p class="mute" style="margin:0 0 8px;font-size:14px"><b>Ảnh chân dung</b> chụp như ảnh thẻ: nhìn thẳng, rõ mặt, không đeo kính râm, khẩu trang, mũ; đứng trước nền sáng. Giấy tờ chụp rõ, đủ 4 góc, không loá. Chỉ NVC thấy các ảnh này.</p>
-   <div class="rpics" id="rpics">${PICS.map(picBox).join('')}</div>
+   <div class="rpics" id="rpics">${PICS.map(picBox).join('')}</div><p class="hint" id="avNote">Ảnh chân dung (thu nhỏ) hiện cho khách khi bạn nhận chuyến, để khách nhận đúng tài xế. Ảnh giấy tờ chỉ NVC xem.</p>
    <label class="chk" style="display:flex;gap:8px;align-items:flex-start;margin-top:12px"><input type="checkbox" id="rok" style="margin-top:2px"><span>Tôi cam kết thông tin đúng sự thật và đồng ý cho NVC kiểm tra giấy tờ, lý lịch lái xe.</span></label>
    <div class="err" id="er"></div>
    <button class="btn1" id="rgo" style="margin-top:12px">Gửi mã xác nhận</button>
    <p class="mute" style="margin:14px 0 0;text-align:center">Đã có tài khoản? <button class="link" id="toLogin">Đăng nhập</button> · <button class="link" id="toSt">Kiểm tra hồ sơ đã gửi</button></p></div>`;
   $('toLogin').onclick=login;$('toSt').onclick=()=>VC.regStatus(login,reg);
-  $('rpics').onchange=async e=>{const t=e.target,k=t.dataset.rp;if(!k||!t.files[0])return;const u=await shrink(t.files[0],1280);if(!u){toast('Không đọc được ảnh, chụp lại giúp NVC');return}
+  $('rpics').onchange=async e=>{const t=e.target,k=t.dataset.rp;if(!k||!t.files[0])return;const u=await shrink(t.files[0],k==='av'?480:1280);if(!u){toast('Không đọc được ảnh, chụp lại giúp NVC');return}
     if(u.length>1.4e6){toast('Ảnh quá lớn, chụp lại gần hơn');return}pics[k]=u;const L=t.closest('label');L.outerHTML=picBox(PICS.find(x=>x[0]===k));$('er').textContent=''};
   $('rgo').onclick=async()=>{const er=$('er'),f={n:$('rn').value.trim(),ph:normPh($('rph').value),veh:$('rveh').value,plate:$('rpl').value.trim().toUpperCase(),yr:+$('ryr').value||0,area:$('rar').value.trim()};
     if(f.n.length<2){er.textContent='Nhập họ và tên.';return}

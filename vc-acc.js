@@ -36,6 +36,11 @@ function faceAlive(id,now){now=now||Date.now();const k='vc_fv_seen_'+id;let last
     d.on=false;delete d.fvOut;if(VC.onLog)VC.onLog(d,false,last);r={t:now,day:dKey(last),why:'Không chụp ảnh kết thúc ca, app không mở '+Math.round((now-last)/36e5)+' giờ'};
     d.fvMiss=[r,...(d.fvMiss||[])].slice(0,30);audit('Tự tắt nhận đơn: quên kết thúc ca',`${d.n} (${d.id})`,'','',r.day)});
   return r}
+// Nhắc nghỉ: nhận đơn 9 giờ trong ngày thì nhắc một lần, quá 10 giờ nhắc dừng (máy chủ cũng báo qua thông báo đẩy)
+function restTick(id,now){now=now||Date.now();const d=drivers().find(x=>x.id===id);if(!d||!d.on)return '';const a0=day0(now);let ms=0;
+  for(const e of d.onLog||[]){const a=Math.max(e[0]||0,a0),b=Math.min(e[1]||now,now);if(b>a)ms+=b-a}const h=ms/36e5,lv=h>=10?10:h>=9?9:0;if(!lv)return '';
+  const k='vc_rest_'+id+'_'+dKey(now)+'_'+lv;try{if(localStorage.getItem(k))return '';localStorage.setItem(k,'1')}catch(e){}
+  return lv===10?'⛔ Hôm nay bạn đã nhận đơn quá 10 giờ. Xong chuyến này hãy nghỉ cho an toàn.':'⏰ Hôm nay bạn đã nhận đơn 9 giờ. Nghỉ ngơi cho an toàn nhé.'}
 const missNote=d=>{const m=d.fvMiss&&d.fvMiss[0];return m&&m.t>Date.now()-3*864e5?`<div class="note" role="status">⚠️ Ngày ${m.day.split('-').reverse().join('/')} bạn chưa chụp ảnh kết thúc ca nên app đã tự tắt nhận đơn. NVC đã được báo. Lần sau bấm tắt nhận đơn và chụp ảnh trước khi đóng app.</div>`:''};
 // null: không cần chụp. {lock}: đang khoá chờ NVC duyệt. {why:'open'|'order'|'in'|'out', n}: cần chụp trước khi nhận đơn mới / trước khi tắt.
 function faceNeed(d,now){if(!d||!EX.xacThuc.bat)return null;now=now||Date.now();
@@ -125,5 +130,5 @@ const cashWait=(id,list)=>(list||VC.orders()).filter(o=>o.dId===id&&o.cashAsk&&!
 function cashOkSet(id,by,note){let r=false;VC.updOrder(id,o=>{if(o.cashAsk&&!o.cashOk){o.cashOk={t:Date.now(),by:by||'Tài xế',...(note?{note}:{})};if(o.cashRep)o.cashRep.st='Đã xử lý';r=true}});
   if(r&&by==='NVC')audit('Xác nhận thay tài xế đã nhận tiền','Đơn '+id,'Chờ tài xế xác nhận','Đã nhận',note||'');return r}
 function cashReport(id,why){let r=false;VC.updOrder(id,o=>{if(o.cashAsk&&!o.cashOk){o.cashRep={t:Date.now(),why:String(why||'').slice(0,300),st:'Chờ xử lý'};r=true}});return r}
-Object.assign(VC,{cashDue,cashMark,cashWait,cashOkSet,cashReport,facePts,faceNeed,faceBlocked,faceOut,faceOutCancel,faceSolo:solo,faceAlive,faceCard,faceCheck,faceSubmit,faceReview,FACE_TIPS,doneToday,debtState,debtBlocked,wdReq,wdReview,OWN,ownOf,vehMax,sameVeh,vehAddErr,vehBusy,plateK});
+Object.assign(VC,{cashDue,cashMark,cashWait,cashOkSet,cashReport,facePts,faceNeed,faceBlocked,faceOut,faceOutCancel,faceSolo:solo,faceAlive,faceCard,restTick,faceCheck,faceSubmit,faceReview,FACE_TIPS,doneToday,debtState,debtBlocked,wdReq,wdReview,OWN,ownOf,vehMax,sameVeh,vehAddErr,vehBusy,plateK});
 })();
