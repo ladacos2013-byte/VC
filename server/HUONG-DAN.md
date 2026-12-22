@@ -44,6 +44,12 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
   - Khi nối SMS (giai đoạn 3), mã gửi thẳng tới điện thoại, nhân viên không cần đọc mã nữa.
   - Có người chờ mã **quá 2 phút** chưa ai báo: ô mã tô đỏ và máy quản trị được báo lại một lần.
   - **Khoá số bị dò mã:** số nào nhập sai mã 10 lần trong 1 giờ thì bị khoá 1 giờ (không xin mã, không đăng nhập được), ghi vào Nhật ký và báo quản trị. Sau 1 giờ tự mở.
+- **Tài xế đăng nhập bằng vân tay / Face ID** (từ bản 2.12.0):
+  - Lần đầu tài xế đăng nhập bằng mã; app hỏi "Lần sau đăng nhập bằng vân tay?", bấm **Bật ngay** rồi quét vân tay. Cũng bật / tắt được ở tab **Tôi**.
+  - Lần sau màn đăng nhập có nút **👆 Đăng nhập bằng vân tay / Face ID**: vào app ngay, nhân viên không phải đọc mã.
+  - Vân tay không rời điện thoại; máy chủ chỉ lưu khoá công khai (bảng `pk`) và kiểm tra chữ ký. Tài xế bị khoá thì vân tay cũng không vào được. Mỗi tài xế bật tối đa 5 máy.
+  - Chỉ dùng được trên đúng tên miền đã bật (mặc định `NVC_SITE=https://nvc68.com`). Nếu tài xế còn mở app ở tên miền khác (ví dụ `https://www.nvc68.com`), thêm vào `/etc/nvc/nvc.env`: `NVC_ORIGINS=https://www.nvc68.com` rồi `systemctl restart nvc`.
+  - Điện thoại cần có cài vân tay hoặc Face ID (khoá màn hình). Android: Chrome; iPhone: Safari iOS 16 trở lên.
 - **Hồ sơ tài xế:**
   - Người đăng ký bấm **Kiểm tra hồ sơ đã gửi** ở màn đăng ký để xem: đang chờ duyệt, đã duyệt, hay chưa được duyệt.
   - Bấm Duyệt hoặc Từ chối xong, trang quản lý soạn sẵn tin báo kết quả (kèm link app). Bấm **Sao chép và mở Zalo** rồi dán vào Zalo của tài xế. Khi từ chối, điền lý do vào chỗ “…”.

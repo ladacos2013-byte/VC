@@ -310,4 +310,66 @@ async function hs(){console.log('7. Hồ sơ tài xế: tra kết quả, khoá s
   ok(S.db.prepare("SELECT COUNT(*) n FROM log WHERE what LIKE 'Khoá số%' AND x=?").get('0909666666').n===1,'ghi nhật ký quản trị');
   t+=61*60000;ok(A('otp',{ph:'0909666666',role:'c'})[1].ok,'sau 1 giờ tự mở khoá');
   S.db.close()}
-(async()=>{rules();await push();apply();await desk();await hs();if(!process.env.NO_BROWSER){await browser();await browser2()}console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});
+async function pk(){console.log('8. Đăng nhập bằng vân tay / Face ID (passkey)');
+  let t=Date.now();const S=makeServer({otp:'show',now:()=>t,push:false,site:'https://nvc68.com'}),A=(p,b)=>S.api('POST','/api/'+p,b,'4.4.4.4'),sync=(toks,changes)=>A('sync',{toks,changes,since:0})[1];
+  const crypto=require('crypto');
+  // CBOR rút gọn để giả làm điện thoại
+  const cb=x=>{const hd=(mt,n)=>n<24?Buffer.from([mt<<5|n]):n<256?Buffer.from([mt<<5|24,n]):Buffer.from([mt<<5|25,n>>8,n&255]);
+    if(typeof x==='number')return x>=0?hd(0,x):hd(1,-1-x);if(Buffer.isBuffer(x))return Buffer.concat([hd(2,x.length),x]);
+    if(typeof x==='string'){const b=Buffer.from(x);return Buffer.concat([hd(3,b.length),b])}
+    if(x instanceof Map)return Buffer.concat([hd(5,x.size),...[...x].flatMap(([k,v])=>[cb(k),cb(v)])]);throw Error('cb')};
+  const phoneKey=(rp='nvc68.com')=>{const {privateKey,publicKey}=crypto.generateKeyPairSync('ec',{namedCurve:'P-256'}),j=publicKey.export({format:'jwk'}),id=crypto.randomBytes(16);let cnt=0;
+    const ad=(fl,att)=>{const h=Buffer.alloc(37);crypto.createHash('sha256').update(rp).digest().copy(h);h[32]=fl;h.writeUInt32BE(++cnt,33);return att?Buffer.concat([h,Buffer.alloc(16),Buffer.from([0,16]),id,att]):h};
+    const cdj=(type,ch,origin='https://'+rp)=>Buffer.from(JSON.stringify({type,challenge:ch,origin}));
+    return {id:id.toString('base64url'),
+      create(ch,o={}){const cose=cb(new Map([[1,2],[3,-7],[-1,1],[-2,Buffer.from(j.x,'base64url')],[-3,Buffer.from(j.y,'base64url')]]));
+        return {ch,id:id.toString('base64url'),cdj:cdj('webauthn.create',ch,o.origin).toString('base64url'),att:cb(new Map([['fmt','none'],['attStmt',new Map()],['authData',ad(o.fl||0x45,cose)]])).toString('base64url')}},
+      get(ch,o={}){const a=ad(o.fl||0x05),c=cdj(o.type||'webauthn.get',ch,o.origin),sig=crypto.sign('sha256',Buffer.concat([a,crypto.createHash('sha256').update(c).digest()]),{key:privateKey,dsaEncoding:'der'});
+        if(o.bad)sig[sig.length-1]^=1;return {ch,id:id.toString('base64url'),cdj:c.toString('base64url'),ad:a.toString('base64url'),sig:sig.toString('base64url')}},
+      set(n){cnt=n}}};
+  S.admSet('chu','matkhau123');const ta=A('login',{role:'a',u:'chu',pw:'matkhau123'})[1].tok;
+  sync({a:ta},[{tbl:'drivers',key:'D1',rec:{id:'D1',n:'Minh',ph:'0901000001',veh:'bike',plate:'59X',on:false},base:0}]);
+  const tk=A('login',{ph:'0901000001',code:A('otp',{ph:'0901000001',role:'d'})[1].demo,role:'d'})[1].tok,K=phoneKey(),K2=phoneKey();
+  ok(A('pkregopt',{toks:{}})[0]===401,'chưa đăng nhập thì không bật vân tay được');
+  ok(A('pkopt',{ph:'0901000001'})[1].err==='nopk','chưa bật vân tay: báo dùng mã');
+  {const o=A('pkregopt',{toks:{d:tk}})[1];ok(o.ch&&o.ph==='0901000001'&&o.ex.length===0,'lấy thử thách bật vân tay');
+   ok(A('pkreg',{toks:{d:tk},...K.create(o.ch,{origin:'https://gia-mao.vn'})})[1].err==='pk','trang web lạ: không bật được');}
+  {const o=A('pkregopt',{toks:{d:tk}})[1];ok(A('pkreg',{toks:{d:tk},...K.create(o.ch,{fl:0x41})})[1].err==='pk','không xác thực vân tay (chỉ chạm): không bật được')}
+  {const o=A('pkregopt',{toks:{d:tk}})[1];ok(A('pkreg',{toks:{d:tk},...K.create(o.ch),nm:'iPhone'})[1].ok,'bật vân tay trên máy này');
+   ok(A('pkreg',{toks:{d:tk},...K2.create(o.ch)})[1].err==='pkch','thử thách chỉ dùng một lần')}
+  ok(A('pklist',{toks:{d:tk}})[1].n===1,'tài xế thấy số máy đã bật');
+  const lg=(k,o)=>{const x=A('pkopt',{ph:'0901000001'})[1];return A('pklogin',k.get(x.ch,o))};
+  {const x=A('pkopt',{ph:'0901000001'})[1];ok(x.ids.includes(K.id),'đăng nhập: máy chủ gửi thử thách và mã khoá của tài xế')}
+  {const r=lg(K);ok(r[0]===200&&r[1].tok&&r[1].id==='D1'&&r[1].own.length===1,'vân tay đúng: đăng nhập được, nhận hồ sơ của mình');
+   ok(A('me',{toks:{d:r[1].tok}})[1].d==='D1','thẻ đăng nhập dùng được')}
+  ok(lg(K,{bad:1})[1].err==='pk','chữ ký sai: không vào được');
+  ok(lg(K,{type:'webauthn.create'})[1].err==='pk','sai loại yêu cầu: không vào được');
+  ok(lg(K,{origin:'https://gia-mao.vn'})[1].err==='pk','trang giả mạo: không vào được');
+  ok(lg(K2)[1].err==='pk','khoá chưa bật trên máy chủ: không vào được');
+  K.set(1);ok(lg(K)[1].err==='pk','bộ đếm không tăng (khoá bị sao chép): không vào được');K.set(50);
+  {const x=A('pkopt',{ph:'0901000001'})[1],g=K.get(x.ch);A('pklogin',g);ok(A('pklogin',g)[1].err==='pkch','dùng lại chữ ký cũ: không vào được')}
+  {const x=A('pkopt',{ph:'0901000001'})[1];t+=6*60000;ok(A('pklogin',K.get(x.ch))[1].err==='pkch','thử thách quá 5 phút: hết hạn')}
+  sync({a:ta},[{tbl:'drivers',key:'D1',rec:{id:'D1',n:'Minh',ph:'0901000001',veh:'bike',plate:'59X',on:false,lock:true},base:S.dump().tables.drivers.D1._sv}]);
+  ok(lg(K)[1].err==='locked','tài xế bị khoá: vân tay cũng không vào được');
+  ok(A('pkdel',{toks:{d:tk}})[1].ok&&A('pkopt',{ph:'0901000001'})[1].err==='nopk','tài xế tắt vân tay: phải dùng mã');
+  S.db.close()}
+async function browser3(){console.log('9. Trình duyệt + máy chủ thật: vân tay (máy quét ảo của Chrome)');
+  const {chromium}=require('playwright');
+  const L=await listen({port:0,static:path.join(__dirname,'..'),otp:'show'}),U=`http://localhost:${L.port}/`,S=L.S;S.admSet('chu','matkhau123','chu');
+  {const ta=S.api('POST','/api/login',{role:'a',u:'chu',pw:'matkhau123'},'')[1].tok;S.sync({toks:{a:ta},changes:[{tbl:'drivers',key:'D1',rec:{id:'D1',n:'Minh',ph:'0901000001',veh:'bike',plate:'59X1-123.45',on:false},base:0}]})}
+  const b=await chromium.launch(),E=[];
+  try{const c=await b.newContext({viewport:{width:390,height:844}});await require('./gates-off.js')(c);await c.addInitScript(()=>{localStorage.setItem('vc_tour_d','1')});
+    const d=await c.newPage();d.on('pageerror',e=>E.push(e.message));await d.goto(U+'driver.html');await d.waitForTimeout(2500);
+    const cdp=await c.newCDPSession(d);await cdp.send('WebAuthn.enable');
+    await cdp.send('WebAuthn.addVirtualAuthenticator',{options:{protocol:'ctap2',transport:'internal',hasResidentKey:true,hasUserVerification:true,isUserVerified:true,automaticPresenceSimulation:true}});
+    const until=(fn,ms=12000)=>d.waitForFunction(fn,null,{timeout:ms,polling:200}).then(()=>true,()=>false);
+    await d.fill('#ph','0901000001');await d.click('#go');await d.waitForSelector('#demoOtp');await d.fill('#otp',await d.textContent('#demoOtp'));
+    ok(await until(()=>!!document.getElementById('vtAsk')),'đăng nhập bằng mã: mời bật vân tay');await d.click('#vtYes');
+    ok(await until(()=>localStorage.getItem('vc_pk_ph'))&&S.db.prepare("SELECT COUNT(*) n FROM pk WHERE did='D1'").get().n===1,'bật vân tay: máy chủ lưu khoá công khai của máy này');
+    await d.evaluate(()=>VC.srv.logout('d'));await d.goto(U+'driver.html');await d.waitForTimeout(2000);
+    ok(await until(()=>!!document.getElementById('vtGo')),'đăng xuất: màn đăng nhập có nút vân tay');await d.click('#vtGo');
+    ok(await until(()=>VC.srv.has('d')&&!document.getElementById('nav').classList.contains('hide')),'đăng nhập bằng vân tay qua máy chủ: vào app, không cần mã');
+    ok(S.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Đăng nhập bằng vân tay'").get().n===1,'nhật ký ghi lần đăng nhập bằng vân tay');
+  }finally{await b.close();await L.close()}
+  ok(E.length===0,'không có lỗi JavaScript trên trang',E)}
+(async()=>{rules();await push();apply();await desk();await hs();await pk();if(!process.env.NO_BROWSER){await browser();await browser2();await browser3()}console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});

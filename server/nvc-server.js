@@ -10,6 +10,7 @@
 //   NVC_BACKUP=/var/lib/nvc/sao-luu  thư mục sao lưu hằng ngày (giữ 14 bản gần nhất)
 //   NVC_OTP=log            log (mặc định): mã KHÔNG trả về app; quản trị xem mã ở trang quản lý (ô Mã đăng nhập đang chờ) rồi nhắn/gọi đọc mã
 //                          demo: hiện mã trên màn hình người đăng nhập (chỉ để chạy thử, ai biết số cũng vào được). Giá trị cũ 'show' nay coi như log.
+//   NVC_ORIGINS=           trang khác (ngoài NVC_SITE) được dùng đăng nhập vân tay, cách nhau dấu phẩy, ví dụ https://www.nvc68.com
 //   NVC_SITE=https://nvc68.com  địa chỉ trang, gửi kèm thông báo đẩy để máy chủ thông báo của trình duyệt biết ai gửi
 //   NVC_STATIC=            thư mục trang web để máy chủ tự phát (chỉ dùng khi thử trên máy, VPS để nginx phát)
 // Lệnh quản trị:
@@ -35,7 +36,7 @@
 // sửa hồ sơ của mình (trừ khoá, số điện thoại, xe, chủ xe, đối soát đã xác nhận); quản trị thấy và sửa mọi thứ.
 // Khách thấy thông tin công khai của tài xế (không có ngân hàng, giấy tờ, ảnh khuôn mặt, đối soát).
 'use strict';
-const http=require('http'),crypto=require('crypto'),fs=require('fs'),path=require('path'),PUSH=require('./nvc-push.js');
+const http=require('http'),crypto=require('crypto'),fs=require('fs'),path=require('path'),PUSH=require('./nvc-push.js'),PK=require('./nvc-pk.js');
 {const ew=process.emitWarning;process.emitWarning=function(w,...a){const t=typeof a[0]==='string'?a[0]:a[0]&&a[0].type;if(t==='ExperimentalWarning'&&/SQLite/i.test(String(w)))return;return ew.call(process,w,...a)}}
 let DatabaseSync;try{({DatabaseSync}=require('node:sqlite'))}catch(e){console.error('Cần Node.js 22.13 trở lên (có sẵn node:sqlite). Bản đang chạy: '+process.version);process.exit(1)}
 
@@ -69,7 +70,8 @@ function openDb(file){
     CREATE TABLE IF NOT EXISTS adm(u TEXT PRIMARY KEY,role TEXT,salt TEXT,h TEXT,off INTEGER DEFAULT 0,t INTEGER);
     CREATE TABLE IF NOT EXISTS log(t INTEGER,who TEXT,what TEXT,x TEXT);
     CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY,v TEXT);
-    CREATE TABLE IF NOT EXISTS push(ep TEXT PRIMARY KEY,did TEXT,sub TEXT,t INTEGER);`);
+    CREATE TABLE IF NOT EXISTS push(ep TEXT PRIMARY KEY,did TEXT,sub TEXT,t INTEGER);
+    CREATE TABLE IF NOT EXISTS pk(id TEXT PRIMARY KEY,did TEXT,jwk TEXT,alg INTEGER,cnt INTEGER,t INTEGER,nm TEXT);`);
   return db}
 
 const pwHash=(pw,salt)=>crypto.scryptSync(String(pw),salt,32,{N:16384,r:8,p:1}).toString('hex');
@@ -86,7 +88,7 @@ function makeServer(o={}){
     aGet:q('SELECT * FROM adm WHERE u=?'),aPut:q('INSERT OR REPLACE INTO adm(u,role,salt,h,off,t) VALUES(?,?,?,?,?,?)'),aAll:q('SELECT u,role,off,t FROM adm ORDER BY u'),aOff:q('UPDATE adm SET off=1 WHERE u=?'),sDelU:q("DELETE FROM sess WHERE role='a' AND uid=?"),
     log:q('INSERT INTO log VALUES(?,?,?,?)'),
     kvGet:q('SELECT v FROM kv WHERE k=?'),kvPut:q('INSERT OR REPLACE INTO kv VALUES(?,?)'),
-    pPut:q('INSERT OR REPLACE INTO push VALUES(?,?,?,?)'),pDel:q('DELETE FROM push WHERE ep=?'),pAll:q('SELECT * FROM push'),pOf:q('SELECT ep FROM push WHERE did=? ORDER BY t DESC'),
+    pPut:q('INSERT OR REPLACE INTO push VALUES(?,?,?,?)'),pDel:q('DELETE FROM push WHERE ep=?'),pAll:q('SELECT * FROM push'),pkPut:q('INSERT OR REPLACE INTO pk VALUES(?,?,?,?,?,?,?)'),pkGet:q('SELECT * FROM pk WHERE id=?'),pkOf:q('SELECT * FROM pk WHERE did=? ORDER BY t DESC'),pkDel:q('DELETE FROM pk WHERE id=?'),pkCnt:q('UPDATE pk SET cnt=? WHERE id=?'),pOf:q('SELECT ep FROM push WHERE did=? ORDER BY t DESC'),
     byOw:q("SELECT key,rec FROM rec WHERE tbl='orders' AND ow=? AND rec IS NOT NULL"),byDh:q("SELECT key,rec FROM rec WHERE tbl='orders' AND (','||dh||',') LIKE ? AND rec IS NOT NULL"),
     wants:q("SELECT key,rec FROM rec WHERE tbl='orders' AND rec IS NOT NULL AND t>? AND instr(rec,'\"want\":\"')>0")};
   let seq=Number((q('SELECT MAX(sv) m FROM rec').get()||{}).m||0);
@@ -331,6 +333,32 @@ function makeServer(o={}){
     try{pushAdm({title:'🆕 Tài xế mới đăng ký',body:`${n} · ${VEHN[veh]||veh} · ${plate}. Xem ảnh giấy tờ và duyệt hồ sơ.`,url:'admin.html?tab=drv',tag:'reg'+id})}catch(e){say('[PUSH] '+(e&&e.message||e))}
     return [200,{ok:true,id}]}
   function logout(b){if(b&&b.tok)S.sDel.run(sha(b.tok));return [200,{ok:true}]}
+  // ---- Đăng nhập bằng vân tay / Face ID (passkey) cho tài xế. Thử thách dùng một lần, hết hạn sau 5 phút.
+  const CH=new Map(),site=(()=>{try{return new URL(o.site||'https://nvc68.com').origin}catch(e){return ''}})(),ORI=new Set([site,...String(o.origins||'').split(',').map(x=>x.trim()).filter(Boolean)]);
+  const okOrigin=(org,host)=>ORI.has(org)||host==='localhost'; // localhost: chỉ để chạy thử trên máy (trình duyệt không cho trang khác dùng khoá của tên miền thật)
+  const chNew=x=>{const t=now();for(const [k,y] of CH)if(y.exp<t)CH.delete(k);const ch=PK.b64u(crypto.randomBytes(32));CH.set(ch,{...x,exp:t+5*60000});return ch};
+  const chTake=(ch,kind)=>{const x=CH.get(String(ch||''));if(!x||x.kind!==kind||x.exp<now())return null;CH.delete(ch);return x};
+  function pk(p,b,ip){const {v}=viewer(b&&b.toks);
+    if(p==='pkregopt'||p==='pkreg'||p==='pklist'||p==='pkdel'){if(!v.d)return [401,{err:'login'}];const d=recOf(row('drivers',v.d))||{},L=S.pkOf.all(v.d);
+      if(p==='pklist')return [200,{n:L.length,list:L.map(r=>({nm:r.nm,t:r.t}))}];
+      if(p==='pkdel'){for(const r of L)S.pkDel.run(r.id);audit('d:'+v.d,'Tắt đăng nhập vân tay','');return [200,{ok:true}]}
+      if(p==='pkregopt')return [200,{ch:chNew({kind:'reg',did:v.d}),uid:PK.b64u(Buffer.from(v.d)),ph:d.ph||'',n:d.n||'',ex:L.map(r=>r.id)}];
+      const c=chTake(b.ch,'reg');if(!c||c.did!==v.d)return [400,{err:'pkch'}];
+      let k;try{k=PK.regVerify({cdj:b.cdj,att:b.att,ch:b.ch,okOrigin})}catch(e){return [400,{err:'pk',why:e.message}]}
+      if(S.pkGet.get(k.id))return [409,{err:'pkdup'}];
+      for(const r of L.slice(4))S.pkDel.run(r.id); // mỗi tài xế tối đa 5 máy
+      S.pkPut.run(k.id,v.d,J(k.jwk),k.alg,k.cnt||0,now(),String(b.nm||'').replace(/[<>]/g,'').slice(0,60));audit('d:'+v.d,'Bật đăng nhập vân tay',String(b.nm||'').slice(0,60));return [200,{ok:true}]}
+    if(p==='pkopt'){const ph=normPh(b&&b.ph);if(!validPh(ph))return [400,{err:'ph'}];const w=limit('pk:'+ip,30,36e5);if(w)return [429,{err:'wait',wait:w}];
+      {const m=phLock(ph);if(m)return [429,{err:'phlock',min:m}]}
+      const d=driverByPh(ph),L=d?S.pkOf.all(d.id):[];if(!L.length)return [404,{err:'nopk'}];
+      return [200,{ch:chNew({kind:'get',did:d.id}),ids:L.map(r=>r.id)}]}
+    if(p==='pklogin'){const c=chTake(b&&b.ch,'get');if(!c)return [400,{err:'pkch'}];const r=S.pkGet.get(String(b.id||''));
+      if(!r||r.did!==c.did)return [400,{err:'pk'}];
+      let cnt;try{cnt=PK.getVerify({cdj:b.cdj,ad:b.ad,sig:b.sig,ch:b.ch,okOrigin,jwk:P(r.jwk),alg:r.alg,cnt:r.cnt})}catch(e){audit(ip,'Đăng nhập vân tay sai',c.did+' '+e.message);return [400,{err:'pk'}]}
+      S.pkCnt.run(cnt,r.id);const d=recOf(row('drivers',c.did));if(!d)return [404,{err:'not-driver'}];if(d.pend)return [403,{err:'pending'}];if(d.lock)return [403,{err:'locked'}];
+      audit('d:'+d.id,'Đăng nhập bằng vân tay',ip);const w=row('drivers',d.id);
+      return [200,{tok:sessNew('d',d.id),role:'d',id:d.id,own:w&&w.rec!=null?[{tbl:w.tbl,key:w.key,rec:P(w.rec),sv:w.sv}]:[]}]}
+    return [404,{err:'path'}]}
   function me(b){const {v,bad}=viewer(b&&b.toks);return [200,{c:v.c,d:v.d,a:v.a,bad}]}
 
   function api(method,p,b,ip){
@@ -338,7 +366,7 @@ function makeServer(o={}){
       if(method==='GET'&&p==='/api/health')return [200,{ok:true,v:1,otp:OTP,t:now(),pk:VK.pub}];
       if(method!=='POST')return [404,{err:'not found'}];
       switch(p){case '/api/sync':return sync(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
-        case '/api/logout':return logout(b);case '/api/me':return me(b);case '/api/push':return pushSub(b);case '/api/apply':return apply(b,ip);case '/api/otpdesk':return otpDesk(b);case '/api/regst':return regSt(b,ip)}
+        case '/api/logout':return logout(b);case '/api/me':return me(b);case '/api/push':return pushSub(b);case '/api/apply':return apply(b,ip);case '/api/otpdesk':return otpDesk(b);case '/api/regst':return regSt(b,ip);case '/api/pkregopt':case '/api/pkreg':case '/api/pklist':case '/api/pkdel':case '/api/pkopt':case '/api/pklogin':return pk(p.slice(5),b,ip)}
       return [404,{err:'not found'}]}
     catch(e){say('[LỖI] '+(e&&e.stack||e));return [500,{err:'server'}]}}
 
@@ -393,7 +421,7 @@ if(require.main===module){
     if(cmd==='ds-quan-tri'){for(const a of makeServer({file}).admList())console.log(`${a.u}\t${a.role}\t${a.off?'đã khoá':'đang dùng'}`);return}
     if(cmd==='sao-luu'){console.log('Đã sao lưu: '+makeServer({file}).backup(bdir));return}
     if(cmd){console.log('Lệnh chưa đúng. Xem hướng dẫn ở đầu file server/nvc-server.js');process.exit(1)}
-    const otp=E.NVC_OTP==='demo'?'show':'log',S=makeServer({file,otp,site:E.NVC_SITE||'https://nvc68.com',log:s=>console.log(new Date().toISOString(),s)});
+    const otp=E.NVC_OTP==='demo'?'show':'log',S=makeServer({origins:E.NVC_ORIGINS||'',file,otp,site:E.NVC_SITE||'https://nvc68.com',log:s=>console.log(new Date().toISOString(),s)});
     const L=await listen({server:S,port:+E.NVC_PORT||8780,host:E.NVC_HOST||'127.0.0.1',static:E.NVC_STATIC||null});
     console.log(`Máy chủ NVC chạy ở http://${E.NVC_HOST||'127.0.0.1'}:${L.port} · dữ liệu: ${file} · mã OTP: ${otp==='show'?'HIỆN TRÊN MÀN HÌNH (chỉ chạy thử, ai biết số cũng đăng nhập được)':'không trả về app, quản trị xem ở trang quản lý'}`);
     if(!S.admList().length)console.log('Chưa có tài khoản quản trị. Tạo bằng: node server/nvc-server.js quan-tri chu');
