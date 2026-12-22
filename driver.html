@@ -220,6 +220,7 @@ details.how summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;
 <script src="vc-reg.js"></script>
 <script src="vc-ring.js"></script>
 <script src="vc-hs.js"></script>
+<script src="vc-pk.js"></script>
 <script>
 {
 const {$,esc,fmt,load,save,K,FEE,stage,when,day,label,showPh,normPh,validPh,updOrder,drivers,saveDrivers,drvStats,earn,shrink,toast,otp6,applyTheme,settings,money,isCash,ledger,addSettle,qrPay,doneAt}=VC;
@@ -283,6 +284,7 @@ function login(){
     if(d.lock){$('er').textContent='Tài khoản tài xế đang bị khoá. Liên hệ NVC.';return}
     otpStep(p,d)};
   $('ph').onkeydown=e=>{if(e.key==='Enter')$('go').click()};
+  VC.pk&&VC.pk.mount(id=>{save(K.dsess,id);const me=drivers().find(z=>z.id===id);toast('Chào '+(me?me.n:'bạn'));app()}); // vân tay / Face ID (vc-pk.js)
 }
 // Bước nhập mã: hết hạn sau 5 phút, sai 5 lần phải gửi mã mới, gửi lại sau 30 giây. Bản chạy thử chưa gửi SMS thật nên hiện sẵn mã.
 let otpT=0;
@@ -302,11 +304,11 @@ function otpStep(p,d,demo){
   let wait=false;
   const ok=async()=>{const v=inp.value.replace(/\D/g,'');
     if(SV){if(wait)return;if(v.length!==6){er.textContent='Nhập đủ 6 số.';return}wait=true;const x=await VC.srv.verify(p,v,'d');wait=false;
-      if(x.err){er.textContent=x.msg;return}clearInterval(otpT);save(K.dsess,x.id);const me=drivers().find(z=>z.id===x.id);toast('Chào '+(me?me.n:'bạn'));app();return}
+      if(x.err){er.textContent=x.msg;return}clearInterval(otpT);save(K.dsess,x.id);const me=drivers().find(z=>z.id===x.id);toast('Chào '+(me?me.n:'bạn'));app();VC.pk&&VC.pk.offer(me);return}
     if(Date.now()>o.exp){er.textContent='Mã đã hết hạn. Bấm Gửi lại mã.';return}
     if(o.tries>=5){er.textContent='Nhập sai quá 5 lần. Bấm Gửi lại mã để nhận mã mới.';return}
     if(v!==o.code){o.tries++;er.textContent=o.tries>=5?'Nhập sai quá 5 lần. Bấm Gửi lại mã để nhận mã mới.':`Mã chưa đúng, còn ${5-o.tries} lần thử.`;return}
-    clearInterval(otpT);save(K.dsess,d.id);toast('Chào '+d.n);app()};
+    clearInterval(otpT);save(K.dsess,d.id);toast('Chào '+d.n);app();VC.pk&&VC.pk.offer(d)};
   $('ok').onclick=ok;inp.oninput=()=>{er.textContent='';if(inp.value.replace(/\D/g,'').length===6)ok()};
   $('back').onclick=()=>{clearInterval(otpT);login();$('ph').value=showPh(p)};
 }
@@ -366,7 +368,7 @@ function app(){
      ${qCard(d,all)}
      ${docsCard(d)}
      ${reviews(d,mine)}
-     ${notiCard()}
+     ${VC.pk?VC.pk.card(meD()):''}${notiCard()}
      <div class="card"><a class="btn2" href="tel:19000000" style="width:100%">Gọi tổng đài tài xế (số mẫu)</a><a class="btn2" href="index.html" style="width:100%;margin-top:8px">Mở app khách</a></div>
      ${VC.pwa&&VC.pwa.install.can()?'<div class="card"><button class="btn1" id="instB" style="width:100%">📲 Cài app tài xế lên màn hình chính</button><p class="mute" style="font-size:13px;margin:6px 0 0">Mở nhanh hơn, chạy cả khi mạng yếu.</p></div>':''}
      <div class="card"><h2>Dữ liệu của bạn</h2><p class="mute" style="font-size:13px;margin:0 0 8px">Tải hồ sơ và lịch sử chuyến ở dạng tệp JSON. Xoá tài khoản cần NVC xử lý vì còn đối soát và hồ sơ thuế.</p>
