@@ -60,6 +60,11 @@ ok(await d.evaluate(()=>!VC.faceSolo(VC.drivers().find(x=>x.id==='D1'))),'xe đ�
     ok(!r.on&&r.L[0]==='Kết thúc ca (tắt nhận đơn)'&&r.L[1]==='Bắt đầu ca (bật nhận đơn)','chụp đạt: tắt nhận đơn; nhật ký ảnh ghi bắt đầu ca và kết thúc ca',r)}
    await d.evaluate(()=>{const s=document.getElementById('onSw');s.checked=true;s.dispatchEvent(new Event('change'))});await d.waitForTimeout(400);
    ok(await d.evaluate(()=>VC.drivers().find(x=>x.id==='D1').on)&&await d.locator('#fvCard').count()===0,'bật lại trong ngày: không phải chụp bắt đầu ca lần nữa');
+   // Đăng xuất khi đang nhận đơn: cũng phải chụp ảnh kết thúc ca
+   await d.click('[data-t="me"]');await d.click('#out');await d.waitForTimeout(400);
+   ok(await see(d.locator('#fvCard'),/Kết thúc ca.*đăng xuất/)&&await d.evaluate(()=>!!localStorage.vc_driver_session),'bấm Đăng xuất khi đang nhận đơn: phải chụp ảnh kết thúc ca, chưa đăng xuất');
+   await snap(d,'ok');
+   ok(await until(d,()=>!localStorage.vc_driver_session&&!VC.drivers().find(x=>x.id==='D1').on&&VC.drivers().find(x=>x.id==='D1').fvLog[0].why==='Kết thúc ca (tắt nhận đơn)'),'chụp đạt: tắt nhận đơn rồi đăng xuất');
    await d.evaluate(()=>{const D=VC.drivers(),x=D.find(y=>y.id==='D1');x.on=false;VC.saveDrivers(D);localStorage.vc_orders='[]'});
    // Xe dùng chung: cá nhân 1 tài xế, hộ/công ty tối đa 2
    const add=async(n,ph,pl,own)=>{await a.fill('#dn',n);await a.fill('#dp',ph);await a.fill('#dpl',pl);await a.selectOption('#dow',own);await a.click('#dadd');await a.waitForTimeout(300);return T(await a.locator('#de').innerText().catch(()=>''))};
