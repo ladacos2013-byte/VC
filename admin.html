@@ -228,7 +228,7 @@ details summary{cursor:pointer;color:var(--brand);font-weight:600;margin-top:8px
 <script src="vc-srv.js"></script>
 <script src="vc-ops.js"></script>
 <script src="vc-acc.js"></script>
-<script src="vc-reg.js"></script>
+<script src="vc-reg.js"></script><script src="vc-hs.js"></script>
 <script>
 // Sửa bảng giá cước (chạy khi mở tab Bảng giá)
 // Giá đi xe mặc định (khi gia-cuoc.json chưa có mục diXe)
@@ -1151,7 +1151,7 @@ function drv(){
      <td class="r">${s.trips}</td><td class="r">★ ${String(s.rate).replace('.',',')}${(p=>p.nrev?`<div class="small">${p.five} lần 5★ · ${p.warm} khen nhiệt tình</div>`:'')(VC.drvProfile(d,O))}${(v=>v.n?`<div class="small"${v.lo?' style="color:#b45309;font-weight:700"':''}>khách chọn ★ ${n1(v.r)} (${v.n})${pkHi(v)}</div>${d.pkWarn?`<div class="small">đã nhắc ${esc(when(d.pkWarn.t))}</div>`:''}`:'')(pkRv(O.filter(o=>o.want===d.id)))}</td>
      <td class="r">${d.yr?`${new Date().getFullYear()-d.yr} năm<div class="small">từ ${d.yr}</div>`:'<span class="small">Chưa nhập</span>'}<div><button class="btn b2 sm" data-yr="${d.id}" style="margin-top:4px">Sửa</button></div></td>
      <td class="r">${(L=>{const g=L.filter(o=>o.dId===d.id&&!o.pickRef).length,m=L.filter(o=>o.pickRef).length;const f=L.filter(o=>o.dId===d.id&&!o.pickRef&&stage(o)===4).reduce((s,o)=>s+VC.pickShare(o),0);return L.length?`${L.length} lần<div class="small">${g} nhận${m?` · <b style="color:#c42b1c">${m} không nhận</b>`:''}</div>${f?`<div class="small">hưởng ${fmt(f)}</div>`:''}`:'<span class="small">–</span>'})(O.filter(o=>o.want===d.id&&!o.cancel))}${(()=>{const U={};O.filter(o=>o.dId===d.id&&stage(o)===4&&o.uid).forEach(o=>U[o.uid]=(U[o.uid]||0)+1);const q=Object.values(U).filter(n=>n>=2).length,fv=Object.values(users()).filter(u=>(u.fav||[]).includes(d.id)).length;return q||fv?`<div class="small">${q?`🔁 ${q} khách quen`:''}${q&&fv?' · ':''}${fv?`❤️ ${fv} yêu thích`:''}</div>`:''})()}</td><td class="r">${fmt(s.earn)}</td>
-     <td><button class="btn ${d.lock?'b2':'b3'} sm" data-lock="${d.id}">${d.lock?'Mở khoá':'Khoá'}</button></td></tr>`}).join('')}</tbody></table></div></div>`;
+     <td><button class="btn ${d.lock?'b2':'b3'} sm" data-lock="${d.id}">${d.lock?'Mở khoá':'Khoá'}</button> <button class="btn b2 sm" data-rgpdf="${d.id}" title="In hồ sơ (PDF)">🖨️</button></td></tr>`}).join('')}</tbody></table></div></div>`;
 }
 $('pDrv').addEventListener('click',e=>{if(e.target.classList.contains('rgpic')){e.target.classList.toggle('big');return}const b=e.target.closest('button');if(!b)return;
   if(b.dataset.cashadm){const note=prompt('Ghi chú (lưu trong nhật ký):','Đã gọi khách và tài xế, tiền đã đủ');if(note===null)return;VC.cashOkSet(b.dataset.cashadm,'NVC',note);toast('Đã xác nhận thay tài xế');drv();return}

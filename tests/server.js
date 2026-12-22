@@ -271,4 +271,43 @@ async function browser2(){console.log('6. Trình duyệt: mã không hiện trê
     ok(await d.locator('#demoOtp').count()===0,'app tài xế: không hiện mã trên màn hình');
   }finally{await b.close();await L.close()}
   ok(E.length===0,'không có lỗi JavaScript trên trang',E)}
-(async()=>{rules();await push();apply();await desk();if(!process.env.NO_BROWSER){await browser();await browser2()}console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});
+async function hs(){console.log('7. Hồ sơ tài xế: tra kết quả, khoá số bị dò mã, giấy tờ, mã chờ lâu');
+  let t=Date.now();const got=[],log=[];
+  const S=makeServer({otp:'log',now:()=>t,pushLog:log,pushFetch:async(u,o)=>{got.push(u);return {status:201}}}),A=(p,b,ip='2.2.2.2')=>S.api('POST','/api/'+p,b,ip),sync=(toks,changes)=>A('sync',{toks,changes,since:0})[1];
+  const crypto=require('crypto'),sub=n=>{const e=crypto.createECDH('prime256v1');e.generateKeys();return {endpoint:'https://fcm.googleapis.com/fcm/send/'+n,keys:{p256dh:e.getPublicKey().toString('base64url'),auth:crypto.randomBytes(16).toString('base64url')}}};
+  S.admSet('chu','matkhau123');const ta=A('login',{role:'a',u:'chu',pw:'matkhau123'})[1].tok;A('push',{toks:{a:ta},role:'a',sub:sub('adm')});
+  const AD='https://fcm.googleapis.com/fcm/send/adm',hits=()=>got.filter(u=>u===AD).length,sv=k=>S.dump().tables.drivers[k]._sv;
+  // Tra kết quả đăng ký
+  ok(A('regst',{ph:'0907777777'})[1].st==='none','chưa đăng ký: báo chưa có hồ sơ');
+  sync({a:ta},[{tbl:'drivers',key:'D7',rec:{id:'D7',n:'Bình',ph:'0907777777',veh:'c4',plate:'51A',pend:true,lock:true,on:false},base:0}]);
+  ok(A('regst',{ph:'0907777777'})[1].st==='cho','hồ sơ đang chờ duyệt');
+  {const r=A('regst',{ph:'0907777777'})[1];ok(Object.keys(r).join()==='st','tra hồ sơ không lộ thông tin cá nhân',r)}
+  sync({a:ta},[{tbl:'drivers',key:'D7',rec:null,base:sv('D7')}]);ok(A('regst',{ph:'0907777777'})[1].st==='no','quản trị từ chối (xoá hồ sơ): báo chưa được duyệt');
+  sync({a:ta},[{tbl:'drivers',key:'D8',rec:{id:'D8',n:'Lan',ph:'0908000008',veh:'bike',plate:'59X',pend:true,lock:true,on:false},base:0}]);
+  sync({a:ta},[{tbl:'drivers',key:'D8',rec:{id:'D8',n:'Lan',ph:'0908000008',veh:'bike',plate:'59X',lock:false,on:false},base:sv('D8')}]);
+  ok(A('regst',{ph:'0908000008'})[1].st==='ok','quản trị duyệt: báo đã duyệt');
+  {let n=0;for(let i=0;i<30;i++)A('regst',{ph:'0908000008'},'3.3.3.3');ok(A('regst',{ph:'0908000008'},'3.3.3.3')[0]===429,'tra quá nhiều lần từ một máy thì tạm chặn')}
+  // Giấy tờ: tài xế không tự sửa hạn đã duyệt
+  // (đăng nhập tài xế bằng mã quản trị đọc)
+  A('otp',{ph:'0908000008',role:'d'});const code=A('otpdesk',{toks:{a:ta}})[1].list.find(x=>x.ph==='0908000008').code;const tk=A('login',{ph:'0908000008',code,role:'d'})[1].tok;
+  const r1=sync({d:tk},[{tbl:'drivers',key:'D8',rec:{id:'D8',n:'Lan',ph:'0908000008',veh:'bike',plate:'59X',on:true,docs:{bl:{no:'X',exp:'2099-01-01'}},docReq:{bl:{no:'Y',exp:'2030-01-01'}}},base:sv('D8')}]);
+  {const d=S.dump().tables.drivers.D8;ok(!d.docs&&d.docReq&&d.docReq.bl.exp==='2030-01-01','tài xế chỉ gửi yêu cầu cập nhật giấy tờ, không tự đổi hạn đã duyệt',d)}
+  // Nhắc giấy tờ sắp hết hạn: tài xế + quản trị, mỗi mốc một lần
+  A('push',{toks:{d:tk},role:'d',sub:sub('d8')});
+  const ymd=ms=>new Date(ms+7*36e5).toISOString().slice(0,10);
+  sync({a:ta},[{tbl:'drivers',key:'D8',rec:{...S.dump().tables.drivers.D8,docs:{bl:{no:'X',exp:ymd(t+5*864e5)},bh:{no:'Z',exp:ymd(t+20*864e5)}}},base:sv('D8')}]);
+  got.length=0;ok(S.docSweep(t)===2,'quét giấy tờ: bằng lái còn 5 ngày, bảo hiểm còn 20 ngày');await Promise.all(log);
+  ok(got.filter(u=>/d8$/.test(u)).length===2&&hits()===1,'báo tài xế cả hai; báo quản trị khi còn 7 ngày',got);
+  ok(S.docSweep(t)===0,'đã báo mốc này thì không báo lại');
+  ok(S.docSweep(t+6*864e5)===1,'hết hạn: báo thêm một lần');
+  // Mã chờ quá 2 phút: báo lại quản trị
+  got.length=0;const o5=A('otp',{ph:'0909555555',role:'c'});await Promise.all(log);const h0=hits();S.holdSweep();await Promise.all(log);ok(hits()===h0,'mã mới xin: chưa nhắc lại');
+  t+=125000;S.holdSweep();await Promise.all(log);ok(hits()===h0+1,'chờ quá 2 phút: báo lại quản trị');S.holdSweep();await Promise.all(log);ok(hits()===h0+1,'chỉ nhắc lại một lần');
+  // Dò mã: sai 10 lần trong 1 giờ thì khoá số 1 giờ
+  let lk=0;for(let i=0;i<4&&!lk;i++){t+=31000;A('otp',{ph:'0909666666',role:'c'});for(let j=0;j<4;j++){const r=A('login',{ph:'0909666666',code:'00000'+j,role:'c'});if(r[1].err==='phlock')lk=1}}
+  ok(A('otp',{ph:'0909666666',role:'c'})[1].err==='phlock','sai mã 10 lần: số bị khoá, không xin mã được');
+  ok(A('login',{ph:'0909666666',code:'123456',role:'c'})[1].err==='phlock','số bị khoá: không đăng nhập được');
+  ok(S.db.prepare("SELECT COUNT(*) n FROM log WHERE what LIKE 'Khoá số%' AND x=?").get('0909666666').n===1,'ghi nhật ký quản trị');
+  t+=61*60000;ok(A('otp',{ph:'0909666666',role:'c'})[1].ok,'sau 1 giờ tự mở khoá');
+  S.db.close()}
+(async()=>{rules();await push();apply();await desk();await hs();if(!process.env.NO_BROWSER){await browser();await browser2()}console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});

@@ -21,8 +21,8 @@ function reg(){
    <label class="chk" style="display:flex;gap:8px;align-items:flex-start;margin-top:12px"><input type="checkbox" id="rok" style="margin-top:2px"><span>Tôi cam kết thông tin đúng sự thật và đồng ý cho NVC kiểm tra giấy tờ, lý lịch lái xe.</span></label>
    <div class="err" id="er"></div>
    <button class="btn1" id="rgo" style="margin-top:12px">Gửi mã xác nhận</button>
-   <p class="mute" style="margin:14px 0 0;text-align:center">Đã có tài khoản? <button class="link" id="toLogin">Đăng nhập</button></p></div>`;
-  $('toLogin').onclick=login;
+   <p class="mute" style="margin:14px 0 0;text-align:center">Đã có tài khoản? <button class="link" id="toLogin">Đăng nhập</button> · <button class="link" id="toSt">Kiểm tra hồ sơ đã gửi</button></p></div>`;
+  $('toLogin').onclick=login;$('toSt').onclick=()=>VC.regStatus(login,reg);
   $('rpics').onchange=async e=>{const t=e.target,k=t.dataset.rp;if(!k||!t.files[0])return;const u=await shrink(t.files[0],1280);if(!u){toast('Không đọc được ảnh, chụp lại giúp NVC');return}
     if(u.length>1.4e6){toast('Ảnh quá lớn, chụp lại gần hơn');return}pics[k]=u;const L=t.closest('label');L.outerHTML=picBox(PICS.find(x=>x[0]===k));$('er').textContent=''};
   $('rgo').onclick=async()=>{const er=$('er'),f={n:$('rn').value.trim(),ph:normPh($('rph').value),veh:$('rveh').value,plate:$('rpl').value.trim().toUpperCase(),yr:+$('ryr').value||0,area:$('rar').value.trim()};
@@ -61,8 +61,8 @@ function regDone(f){
   $('main').innerHTML=`<div class="card regv" id="regDone"><h2>✅ Đã gửi hồ sơ</h2><p>Cảm ơn ${esc(f.n)}. NVC sẽ gọi tới <b>${esc(showPh(f.ph))}</b> trong 24 giờ để hẹn xem giấy tờ.</p>
    <div class="note">NVC đã nhận ảnh giấy tờ của bạn. Nếu ảnh chưa rõ, NVC sẽ hẹn xem bản gốc: <b>CCCD</b>, <b>bằng lái</b> đúng loại xe, <b>đăng ký xe</b> (cà vẹt) và bảo hiểm xe còn hạn.</div>
    <p class="mute">Hồ sơ được duyệt thì bạn đăng nhập bằng số điện thoại này và bắt đầu nhận đơn.</p>
-   <button class="btn1" id="toLogin">Về màn đăng nhập</button></div>`;
-  $('toLogin').onclick=login;
+   <button class="btn1" id="toLogin">Về màn đăng nhập</button><button class="btn2" id="toSt" style="width:100%;margin-top:8px">Kiểm tra hồ sơ sau</button></div>`;
+  $('toLogin').onclick=login;$('toSt').onclick=()=>VC.regStatus(login,reg,f.ph);
 }
 return reg};
 
@@ -71,7 +71,7 @@ VC.regCard=(R,{esc,showPh,when,VN})=>R.length?`<div class="card" id="regCard"><h
   ${R.sort((a,b)=>((b.reg||{}).t||0)-((a.reg||{}).t||0)).map(d=>`<div class="tk"><b>${esc(d.n)}</b> · <a href="tel:${esc(d.ph)}">${esc(showPh(d.ph))}</a> · ${esc(VN[d.veh]||d.veh)} · ${esc(d.plate)}
    <div class="small">${d.reg&&d.reg.t?'Đăng ký '+esc(when(d.reg.t)):''}${d.yr?` · lái xe từ ${d.yr}`:''}${d.reg&&d.reg.area?' · khu vực: '+esc(d.reg.area):''}</div>
    ${(P=>P.some(([k])=>(d.regPic||{})[k])?`<div class="rgpics">${P.map(([k,n])=>(d.regPic||{})[k]?`<figure><img class="rgpic" src="${esc(d.regPic[k])}" alt="${n} của ${esc(d.n)}"><figcaption class="small">${n}</figcaption></figure>`:`<figure><div class="small rgno">Thiếu ảnh</div>${n}</figure>`).join('')}</div>`:'<div class="small">Không kèm ảnh, hẹn xem bản gốc.</div>')([['av','Chân dung'],['cf','CCCD mặt trước'],['cb','CCCD mặt sau'],['bl','Bằng lái'],['dk','Cà vẹt xe']])}
-   <div class="chips" style="margin-top:8px"><button class="btn b1 sm" data-rgok="${esc(d.id)}">Duyệt, cho nhận đơn</button><button class="btn b3 sm" data-rgno="${esc(d.id)}">Từ chối, xoá hồ sơ</button></div></div>`).join('')}</div>`:'';
+   <div class="chips" style="margin-top:8px"><button class="btn b1 sm" data-rgok="${esc(d.id)}">Duyệt, cho nhận đơn</button><button class="btn b3 sm" data-rgno="${esc(d.id)}">Từ chối, xoá hồ sơ</button><button class="btn b2 sm" data-rgpdf="${esc(d.id)}">🖨️ In hồ sơ (PDF)</button></div></div>`).join('')}</div>`:'';
 // Trang quản lý: thấy hồ sơ tài xế mới (đồng bộ từ máy chủ hoặc cùng trình duyệt) thì báo ngay
 VC.regWatch=fn=>{let seen=null;setInterval(()=>{const L=VC.drivers().filter(d=>d.pend).map(d=>d.id);if(seen){const nw=L.filter(x=>!seen.includes(x));if(nw.length)fn(nw)}seen=L},4000)};
 // Máy chủ thật: quản trị bật thông báo đẩy trên máy này để biết có tài xế đăng ký cả khi đã đóng trang
@@ -79,10 +79,3 @@ VC.admPush=()=>{const V=VC.srv;if(!V||!V.on||!V.has('a')||!V.canPush()||V.pushFo
   return `<div class="card" id="apNote"><b>🔔 Thông báo cho quản trị</b><p class="hint">${no?'Trình duyệt đang chặn thông báo. Mở cài đặt trang web, cho phép Thông báo.':'Bật để máy này báo ngay khi có tài xế mới đăng ký, kể cả khi đã đóng trang.'}</p>${no?'':'<button class="btn b1 sm" id="apGo">Bật thông báo</button>'}</div>`};
 document.addEventListener('click',async e=>{if(!e.target.closest('#apGo'))return;const p=await Notification.requestPermission();if(p!=='granted')return;
   const ok=await VC.srv.pushSub();if(ok){const n=document.getElementById('apNote');if(n)n.remove()}VC.toast(ok?'Đã bật thông báo quản trị':'Chưa bật được, thử lại sau')});
-// Trang quản lý: mã đăng nhập đang chờ (máy chủ không gửi mã về app). Nhân viên nhắn Zalo / gọi đọc mã cho đúng số điện thoại.
-(()=>{if(!/admin\.html/.test(location.pathname))return;let last='';const RL={c:'Khách',d:'Tài xế',r:'Đăng ký tài xế'};
-  async function tick(){const V=VC.srv,P=document.getElementById('pDash');if(!V||!V.on||!V.has('a')||V.showOtp||!P||document.hidden)return;
-    const L=await V.desk();if(!L)return;const h=L.length?`<div class="card" id="otpDesk"><b>🔑 Mã đăng nhập đang chờ (${L.length})</b><p class="hint">Chưa có SMS: nhắn Zalo hoặc gọi đúng số điện thoại để đọc mã. Không đọc mã cho số khác.</p>${L.map(x=>`<div class="row" style="align-items:center;gap:8px"><span>${RL[x.role]||''} <b>${VC.showPh(x.ph)}</b> · còn ${Math.max(1,Math.ceil((x.exp-Date.now())/6e4))} phút</span><b style="font-size:22px;letter-spacing:3px">${x.code}</b><a class="btn2" href="https://zalo.me/${x.ph}" target="_blank" rel="noopener">Zalo</a><a class="btn2" href="tel:${x.ph}">Gọi</a></div>`).join('')}</div>`:'';
-    let el=document.getElementById('otpDesk');if(h===last&&(el||!h))return;last=h;
-    if(!h){el&&el.remove();return}if(el)el.outerHTML=h;else P.insertAdjacentHTML('afterbegin',h)}
-  setInterval(tick,5000);setTimeout(tick,800)})();

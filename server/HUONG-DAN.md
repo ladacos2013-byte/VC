@@ -42,6 +42,13 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
   - Mã vẫn ghi trong nhật ký VPS: `journalctl -u nvc -f | grep OTP`.
   - Không cần sửa gì trên VPS: `NVC_OTP=show` cũ nay cũng được hiểu là giấu mã. Chỉ khi muốn chạy thử hiện mã trên màn hình mới đặt `NVC_OTP=demo` (không dùng với khách thật).
   - Khi nối SMS (giai đoạn 3), mã gửi thẳng tới điện thoại, nhân viên không cần đọc mã nữa.
+  - Có người chờ mã **quá 2 phút** chưa ai báo: ô mã tô đỏ và máy quản trị được báo lại một lần.
+  - **Khoá số bị dò mã:** số nào nhập sai mã 10 lần trong 1 giờ thì bị khoá 1 giờ (không xin mã, không đăng nhập được), ghi vào Nhật ký và báo quản trị. Sau 1 giờ tự mở.
+- **Hồ sơ tài xế:**
+  - Người đăng ký bấm **Kiểm tra hồ sơ đã gửi** ở màn đăng ký để xem: đang chờ duyệt, đã duyệt, hay chưa được duyệt.
+  - Bấm Duyệt hoặc Từ chối xong, trang quản lý soạn sẵn tin báo kết quả (kèm link app). Bấm **Sao chép và mở Zalo** rồi dán vào Zalo của tài xế. Khi từ chối, điền lý do vào chỗ “…”.
+  - Nút **🖨️** (trong hồ sơ chờ duyệt và bảng tài xế) in hồ sơ gồm ảnh chân dung, thông tin xe, giấy tờ. Trong hộp In chọn **Lưu thành PDF** để lưu file.
+  - Hạn giấy tờ (bằng lái, đăng kiểm, bảo hiểm): máy chủ báo tài xế khi còn 30 ngày, 7 ngày và khi hết hạn; báo quản trị khi còn 7 ngày và khi hết hạn. Hết hạn thì tài xế tạm không nhận đơn. Tài xế chỉ gửi yêu cầu cập nhật, NVC duyệt mới đổi hạn.
 - **Thanh toán:** chỉ còn Tiền mặt, Chuyển khoản, Người nhận trả. Ví NVC, thẻ, ví liên kết vẫn là mô phỏng nên tạm ẩn cho tới khi nối PayOS.
 - Tài xế mô phỏng bị tắt. Mọi đơn chờ tài xế thật nhận.
 - Đổi số điện thoại khách: khách nhắn NVC, quản trị đổi giúp.
