@@ -59,4 +59,14 @@ async function tick(){const V=VC.srv,P=$('pDash');if(!V||!V.on||!V.has('a')||V.s
   let el=$('otpDesk');if(h===last&&(el||!h))return;last=h;
   if(!h){el&&el.remove();return}if(el)el.outerHTML=h;else P.insertAdjacentHTML('afterbegin',h)}
 setInterval(tick,5000);setTimeout(tick,800);
+// ---- Dung lượng máy chủ (dữ liệu, ảnh, sao lưu, chỗ trống ổ đĩa): Tổng quan, cập nhật mỗi 5 phút
+const GB=b=>b>=1e9?(b/1e9).toFixed(1).replace('.',',')+' GB':Math.max(0,Math.round(b/1e6))+' MB';let sT=0,sH='';
+async function stor(){const V=VC.srv,P=$('pDash');if(!V||!V.on||!V.has('a')||!V.stor||!P||document.hidden)return;
+  if(Date.now()-sT>3e5||!sH){sT=Date.now();const x=await V.stor();if(!x||x.code!==200)return;
+    const low=x.free!=null&&(x.free<2e9||x.free<x.total*0.1),u=x.total?Math.round((1-x.free/x.total)*100):0;
+    sH=`<div class="card" id="storCard"${low?' style="border:2px solid #c92a2a"':''}><b>💾 Dung lượng máy chủ</b>${x.total?`<div style="height:8px;border-radius:4px;background:#e9ecef;margin:8px 0;overflow:hidden" role="img" aria-label="Đã dùng ${u}% ổ đĩa"><div style="height:100%;width:${u}%;background:${low?'#c92a2a':'#2b8a3e'}"></div></div>`:''}
+     <div class="small">Dữ liệu ${GB(x.db)} · Ảnh ${GB(x.img)} (${x.imgN} ảnh) · Sao lưu ${GB(x.bak)} (${x.bakN} bản)${x.free!=null?` · Còn trống ${GB(x.free)}`:''}</div>
+     ${low?'<p class="small" style="color:#c92a2a;margin:6px 0 0">Ổ đĩa sắp đầy: máy chủ chỉ giữ 7 bản sao lưu. Nâng dung lượng VPS hoặc xoá bớt file không dùng.</p>':''}</div>`}
+  const el=$('storCard');if(el){if(el.outerHTML!==sH)el.outerHTML=sH}else P.insertAdjacentHTML('beforeend',sH)}
+setInterval(stor,1e4);setTimeout(stor,1500);
 })();

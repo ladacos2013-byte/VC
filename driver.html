@@ -560,7 +560,7 @@ function docSheet(d,k){const x=VC.docState(d).find(y=>y.k===k);let pic='';
   sheet(`<h2>${esc(x.n)}</h2><label for="dNo">Số giấy tờ</label><input id="dNo" value="${esc(x.no)}" autocomplete="off"><label for="dExp">Ngày hết hạn</label><input id="dExp" type="date" value="">
    <input id="dPic" class="sr" type="file" accept="image/*" capture="environment"><label for="dPic" class="btn2" style="width:100%;margin-top:10px;cursor:pointer">📷 Chụp ảnh giấy tờ</label><div id="dPv"></div>
    <div class="err" id="dErr" style="color:var(--bad);margin-top:6px"></div><button class="btn1" id="dGo" style="margin-top:10px">Gửi NVC duyệt</button>`,r=>{
-   r.querySelector('#dPic').onchange=async e=>{const f=e.target.files[0];if(!f)return;pic=await VC.shrink(f,900)||'';r.querySelector('#dPv').innerHTML=pic?`<div class="thumbs"><img src="${pic}" alt="Ảnh giấy tờ"></div>`:''};
+   r.querySelector('#dPic').onchange=async e=>{const f=e.target.files[0];if(!f)return;pic=await VC.shrink(f,720)||'';r.querySelector('#dPv').innerHTML=pic?`<div class="thumbs"><img src="${pic}" alt="Ảnh giấy tờ"></div>`:''};
    r.querySelector('#dGo').onclick=()=>{const no=r.querySelector('#dNo').value.trim(),exp=r.querySelector('#dExp').value,err=r.querySelector('#dErr');
      if(no.length<4){err.textContent='Nhập số giấy tờ.';return}if(!/^\d{4}-\d{2}-\d{2}$/.test(exp)||new Date(exp+'T23:59:59').getTime()<Date.now()){err.textContent='Ngày hết hạn phải từ hôm nay trở đi.';return}
      VC.docReq(d.id,k,{no,exp,pic});closeSheet();toast('Đã gửi, NVC duyệt trong 1 ngày làm việc');app()}})}
@@ -815,13 +815,13 @@ function setOn(v,force){const a=drivers(),d=a.find(x=>x.id===load(K.dsess,null))
   if(d&&v){const o=VC.vehBusy(d,a);if(o){toast(`Xe ${d.plate} đang được tài xế ${o.n} dùng để nhận đơn. Mỗi lúc chỉ một tài xế lái xe.`,4500);$('onSw').checked=false;return}}
   if(d){d.on=v;VC.onLog(d,v)}if(d)saveDrivers(a);app()}
 $('onSw').onchange=e=>setOn(e.target.checked);
-{const fa=()=>{const d=meD();if(d&&VC.faceAlive(d.id))app()};setTimeout(fa,0);setInterval(fa,6e4)}
+{const fa=()=>{const d=meD();if(!d)return;if(VC.faceAlive(d.id))app();const w=VC.restTick(d.id);if(w)toast(w,8000)};setTimeout(fa,0);setInterval(fa,6e4)}
 addEventListener('vc-ex',()=>{if(meD()&&!document.querySelector('.sheet.on,#sheet:not(.hide)'))app()});
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;app();scrollTo(0,0)}};
 
 $('main').addEventListener('change',e=>{if(e.target.id==='mSel'){mk=e.target.value;app()}
   if(e.target.id==='fvIn'){const f=e.target.files&&e.target.files[0],d=meD();if(!f||!d)return;const bt=$('fvGo');if(bt){bt.disabled=true;bt.textContent='Đang kiểm tra ảnh…'}
-    VC.shrink(f,480).then(async pic=>{const c=await VC.faceCheck(pic),R=VC.faceSubmit(d.id,pic,c.ok,c.why);fvErr=c.ok?'':c.why||'Ảnh chưa đạt';
+    VC.shrink(f,360).then(async pic=>{const c=await VC.faceCheck(pic),R=VC.faceSubmit(d.id,pic,c.ok,c.why);fvErr=c.ok?'':c.why||'Ảnh chưa đạt';
       toast(R.off?'✅ Đã kết thúc ca, tắt nhận đơn':R.ok?'✅ Đã xác thực khuôn mặt':R.lock?'Ảnh chưa đạt '+VC.EX.xacThuc.thuLai+' lần. Tạm dừng nhận đơn, chờ NVC kiểm tra.':`${fvErr}. Còn ${R.left} lần thử.`,4000);if(R.lock)delete sessionStorage.vc_fv_lo;app();if(R.off&&sessionStorage.vc_fv_lo)logOut()},()=>{toast('Không đọc được ảnh, chụp lại');app()})}});
 // ===== "Đã nhận đủ tiền?" sau chuyến có thu tiền mặt =====
 function cashCard(o){const x=VC.money(o),W=o.wait&&o.wait.cash&&o.wait.fee||0,rf=x.rf||0,bt=o.bot||0,base=x.cash-W-rf-(VC.isCash(o)?0:bt);

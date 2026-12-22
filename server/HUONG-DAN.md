@@ -50,7 +50,12 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
   - **Quên kết thúc ca:** xe 1 lái đang nhận đơn mà không mở app quá 2 giờ (và không có chuyến đang chạy) thì máy chủ tự tắt nhận đơn, báo tài xế và quản trị. Đổi số giờ bằng biến `NVC_SHIFT_IDLE` (mili giây) trong dịch vụ `nvc`.
   - **Trang quản lý › Tài xế › 🕘 Ca làm và đối chiếu ảnh:** ảnh ca đặt cạnh ảnh chân dung lúc đăng ký (bấm "Đúng người" hoặc "Không phải người này" để tạm dừng nhận đơn), danh sách quên kết thúc ca, giờ nhận đơn 7 ngày (đỏ khi quá 10 giờ/ngày), tải CSV, và đổi cách chụp riêng cho từng tài xế.
   - **Ảnh trên máy chủ** (từ bản 2.14.0): ảnh khuôn mặt, ảnh lấy/giao hàng được gửi lên máy chủ một lần (bảng `med` trong nvc.db), máy khác cần thì tải về. Mỗi ngày máy chủ xoá ảnh khuôn mặt quá 90 ngày và ảnh không còn đơn/hồ sơ nào dùng. Ảnh chụp trước bản này chỉ còn trên máy đã chụp; máy đó mở app là tự gửi bù.
+  - **Nhắc nghỉ** (từ bản 2.15.0): nhận đơn 9 giờ trong ngày thì máy chủ nhắc tài xế nghỉ; quá 10 giờ thì nhắc lần nữa và báo quản trị. Muốn máy chủ tự tắt nhận đơn khi quá 10 giờ (lúc không chạy chuyến): đặt `NVC_MAX_HOURS_OFF=1`.
+  - **Báo cáo tuần:** sáng thứ Hai máy chủ gửi quản trị số lần quên kết thúc ca, số ảnh "không phải người này", số lần lái quá 10 giờ.
+  - **Ảnh tài xế cho khách:** khi quản trị mở tab Tài xế, app tạo một bản thu nhỏ (160 px) của ảnh chân dung; khách thấy ảnh này khi tài xế đã nhận chuyến (app khách và link theo dõi). Ảnh giấy tờ vẫn chỉ NVC xem.
   - Ảnh nào cũng vào hồ sơ tài xế ở trang quản lý (ghi "Bắt đầu ca", "Kết thúc ca"). Sai 3 lần thì tạm dừng nhận đơn, chờ NVC duyệt.
+- **Dung lượng máy chủ** (từ bản 2.15.0): trang quản lý › Tổng quan có thẻ 💾 (dữ liệu, ảnh, sao lưu, chỗ trống ổ đĩa). Còn dưới 2 GB hoặc dưới 10% thì báo quản trị và chỉ giữ 7 bản sao lưu. Số bản sao lưu giữ lại: `NVC_BACKUP_KEEP` (mặc định 14).
+- **Hạn mức ảnh mỗi ngày** cho mỗi tài khoản: khách 20 MB, tài xế 100 MB, quản trị 1000 MB. Đổi bằng `NVC_MEDIA_MB="20,100,1000"`. Hết hạn mức thì máy chủ ghi nhật ký, hôm sau gửi tiếp.
 - **Tài xế đăng nhập bằng vân tay / Face ID** (từ bản 2.12.0):
   - Lần đầu tài xế đăng nhập bằng mã; app hỏi "Lần sau đăng nhập bằng vân tay?", bấm **Bật ngay** rồi quét vân tay. Cũng bật / tắt được ở tab **Tôi**.
   - Lần sau màn đăng nhập có nút **👆 Đăng nhập bằng vân tay / Face ID**: vào app ngay, nhân viên không phải đọc mã.

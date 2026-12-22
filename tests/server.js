@@ -272,6 +272,7 @@ async function browser2(){console.log('6. Trình duyệt: mã không hiện trê
     ok(await until(c,()=>/nhắn Zalo hoặc gọi/.test((document.querySelector('#otpNote')||{}).textContent||'')),'app khách: báo nhân viên NVC sẽ nhắn Zalo / gọi đọc mã');
     ok(await c.locator('#demoOtp').count()===0,'app khách: không hiện mã trên màn hình');
     ok(await until(a,()=>!!document.querySelector('#otpDesk')&&/0909/.test(document.querySelector('#otpDesk').textContent)),'trang quản lý hiện mã đang chờ của số 0909…');
+    ok(await until(a,()=>/Dung lượng máy chủ/.test((document.querySelector('#storCard')||{}).textContent||'')&&/Còn trống/.test(document.querySelector('#storCard').textContent)),'Tổng quan: thẻ dung lượng máy chủ (ảnh, sao lưu, chỗ trống)');
     const code=(await a.locator('#otpDesk b[style*="letter-spacing"]').first().textContent()).trim();ok(/^\d{6}$/.test(code),'quản trị thấy mã 6 số',code);
     await c.fill('#otpIn',code);
     ok(await until(c,()=>VC.srv.has('c')),'khách nhập mã quản trị đọc: đăng nhập được');
@@ -384,6 +385,29 @@ function media(){console.log('10. Ảnh lên máy chủ, quên kết thúc ca, d
   // Dọn ảnh: quá 90 ngày, ảnh không còn dùng
   const old='data:image/png;base64,'+Buffer.from('anh-cu-'.repeat(300)).toString('base64'),ko=S.mHash(old);
   sync({d:t1},[{tbl:'drivers',key:'D1',rec:{...cu('D1'),fvLog:[{t:t+1,why:'Sau đơn',ok:true,pic:PRE+ko},...cu('D1').fvLog]},base:sv('D1')}],{media:{[ko]:old}});
+  // Ảnh chân dung nhỏ (avS) cho khách: chỉ quản trị đặt; link theo dõi chưa đăng nhập vẫn tải được ảnh đó, ảnh khác thì không
+  {const av='data:image/jpeg;base64,'+Buffer.from('chan-dung-'.repeat(200)).toString('base64'),ka=S.mHash(av);
+   sync({d:t1},[{tbl:'drivers',key:'D1',rec:{...cu('D1'),avS:PRE+'gia'},base:sv('D1')}]);ok(!cu('D1').avS,'tài xế không tự đặt ảnh chân dung hiện cho khách');
+   sync({a:ta},[{tbl:'drivers',key:'D1',rec:{...cu('D1'),avS:PRE+ka},base:sv('D1')}],{media:{[ka]:av}});
+   ok(A('m',{toks:{},k:[ka]})[1].m[ka]===av&&A('m',{toks:{},k:[ka,ko]})[0]===401,'chưa đăng nhập: tải được ảnh chân dung tài xế, không tải được ảnh khác')}
+  // Hạn mức ảnh mỗi ngày
+  {const X=makeServer({otp:'show',now:()=>t,push:false,mediaMb:'0.01,0.02,1'}),c=X.api('POST','/api/otp',{ph:'0909111222',role:'c'},'')[1].demo,tc=X.api('POST','/api/login',{ph:'0909111222',code:c,role:'c'},'')[1].tok;
+   const mk=i=>'data:image/png;base64,'+Buffer.from(('p'+i).repeat(1500)).toString('base64'),M={};for(let i=0;i<3;i++)M[X.mHash(mk(i))]=mk(i);
+   const r1=X.api('POST','/api/sync',{toks:{c:tc},changes:[],media:M},'')[1];
+   ok(r1.mok.length===2&&r1.mfull===true,'khách gửi ảnh quá hạn mức trong ngày: máy chủ dừng nhận, báo hết hạn mức',{n:r1.mok.length,f:r1.mfull});
+   ok(X.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Hết hạn mức ảnh trong ngày'").get().n===1,'ghi nhật ký một lần');X.db.close()}
+  // Dung lượng
+  {const x=S.storInfo();ok(x.img>0&&x.imgN>=2&&'free' in x,'máy chủ báo dung lượng ảnh, số ảnh, chỗ trống ổ đĩa',x);
+   ok(A('stor',{toks:{a:A('login',{role:'a',u:'chu',pw:'matkhau123'})[1].tok}})[0]===200&&A('stor',{toks:{d:t1}})[0]===401,'chỉ quản trị xem dung lượng')}
+  // Nhắc nghỉ: 9 giờ báo tài xế, 10 giờ báo quản trị (mỗi ngày một lần)
+  {const a0=Date.parse(new Date(t+7*36e5).toISOString().slice(0,10)+'T00:00:00+07:00');
+   sync({a:A('login',{role:'a',u:'chu',pw:'matkhau123'})[1].tok},[{tbl:'drivers',key:'D2',rec:{...cu('D2'),on:true,onLog:[[a0+60e3,0]]},base:sv('D2')}]);
+   const tt=a0+9.5*36e5;const r9=S.restSweep(tt);ok(r9.some(x=>x[0]==='D2'&&x[1]===9)&&!r9.some(x=>x[1]===10),'nhận đơn 9 giờ trong ngày: nhắc tài xế nghỉ',r9);
+   const r10=S.restSweep(a0+10.2*36e5);ok(r10.some(x=>x[0]==='D2'&&x[1]===10)&&S.restSweep(a0+10.5*36e5).length===0&&cu('D2').on,'quá 10 giờ: báo quản trị một lần; mặc định không tự tắt',r10)}
+  // Báo cáo tuần: sáng thứ Hai
+  {const mon=Date.parse('2026-12-28T08:00:00+07:00'),sun=Date.parse('2026-12-27T08:00:00+07:00');
+   ok(S.weekSweep(sun)===null&&S.weekSweep(mon)&&S.weekSweep(mon+36e5)===null,'báo cáo tuần chỉ gửi sáng thứ Hai, một lần');
+   const w=S.weekReport(t);ok(typeof w.miss==='number'&&typeof w.over==='number','báo cáo tuần đếm quên kết thúc ca, ảnh sai người, ngày lái quá 10 giờ',w)}
   t+=91*864e5;const g=S.mediaSweep(t),x2=cu('D1');
   ok(g.fv===2&&x2.fvLog.length===0&&!A('m',{toks:{d:t1},k:[k,ko]})[1].m[k],'ảnh khuôn mặt quá 90 ngày: tự dọn, xoá cả ảnh trên máy chủ',g);
   S.db.close()}
