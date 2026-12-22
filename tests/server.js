@@ -447,6 +447,23 @@ function media(){console.log('10. Ảnh lên máy chủ, quên kết thúc ca, d
    const sv=S.dump().tables.promos;sync({a:tK},recs.map(x=>({tbl:'promos',key:x.key,rec:null,base:sv[x.key]._sv})));
    ok(S.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Thao tác hàng loạt' AND who='a:kt2'").get().n===1,'nhân viên xoá hơn 20 bản ghi trong 10 phút: ghi nhật ký, báo chủ');
    ok(A('exlog',{toks:{a:tK},what:'Danh sách khách (CSV)',n:120})[1].ok&&S.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Tải dữ liệu' AND who='a:kt2'").get().n===1&&A('exlog',{toks:{}})[0]===401,'nhân viên tải dữ liệu khách: ghi nhật ký, báo chủ')}
+  // Máy lạ đăng nhập quản trị, tự khoá, quyền tải dữ liệu, báo cáo tuần kinh doanh, lệnh bảo trì
+  {const L=dev=>A('login',{role:'a',u:'kt2',pw:'matkhau789',dev},'5.5.5.5'),nd=()=>S.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Đăng nhập từ máy mới' AND who='a:kt2'").get().n;
+   L('Máy tính văn phòng');const n0=nd();L('Máy tính văn phòng');ok(nd()===n0,'đăng nhập lại trên máy quen: không báo');
+   L('Điện thoại lạ');ok(nd()===n0+1&&/Điện thoại lạ · 5\.5\.5\.5/.test(S.db.prepare("SELECT x FROM log WHERE what='Đăng nhập từ máy mới' ORDER BY rowid DESC").get().x),'đăng nhập từ máy mới: ghi nhật ký, báo chủ');
+   const tA=A('login',{role:'a',u:'chu',pw:'matkhau123'})[1].tok,tK=L('Máy tính văn phòng')[1].tok,c0=A('acfg',{toks:{a:tA}})[1];
+   ok(c0.idle===30&&c0.staff.some(x=>x.u==='kt2')&&A('acfg',{toks:{a:tK}})[1].ex===true&&!A('acfg',{toks:{a:tK}})[1].staff,'mặc định: tự khoá sau 30 phút, nhân viên được tải dữ liệu');
+   ok(A('acfg',{toks:{a:tK},set:{idle:0}})[0]===403,'nhân viên không đổi được cài đặt bảo mật');
+   const c1=A('acfg',{toks:{a:tA},set:{idle:15,noex:['kt2','chu','khongco']}})[1];ok(c1.ok&&c1.idle===15&&JSON.stringify(c1.noex)==='["kt2"]','chủ đặt tự khoá 15 phút, chặn kt2 tải dữ liệu (không chặn được chủ)',c1);
+   ok(A('acfg',{toks:{a:tK}})[1].ex===false&&A('exlog',{toks:{a:tK},what:'khach.csv'})[0]===403&&S.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Bị chặn tải dữ liệu'").get().n===1,'nhân viên bị chặn: máy chủ từ chối, ghi nhật ký');
+   A('acfg',{toks:{a:tA},set:{noex:[]}});ok(A('exlog',{toks:{a:tK},what:'khach.csv'})[0]===200,'chủ cho phép lại: tải được');
+   const rec=(id,dt,x)=>({tbl:'orders',key:id,rec:{id,uid:'0912000111',t:t-dt*864e5,total:50000,s:4,dId:'D1',drv:['Minh','59X1','0901000001','D1'],...x},base:0});
+   sync({a:tA},[rec('VCB1',1),rec('VCB2',2),rec('VCB3',3,{s:0,cancel:{t}}),rec('VCB4',10),{tbl:'tickets',key:'TKB1',rec:{id:'TKB1',uid:'0912000111',t:t-864e5,msg:'x'},base:0}]);
+   const z=S.bizWeek(t);ok(z.orders>=3&&z.done>=2&&z.cancel>=1&&z.rev>=100000&&z.top&&z.top.n==='Minh'&&z.tk>=1&&z.prev>=1,'báo cáo tuần kinh doanh: số đơn, doanh thu, tài xế chạy nhiều nhất, yêu cầu hỗ trợ, so với tuần trước',z)}
+  {const dir=fs.mkdtempSync(path.join(os.tmpdir(),'nvc-mt-')),f=path.join(dir,'nvc.db'),run=(...x)=>require('child_process').execFileSync(process.execPath,['--disable-warning=ExperimentalWarning',path.join(__dirname,'..','server','nvc-server.js'),'bao-tri',...x],{env:{...process.env,NVC_DB:f}}).toString();
+   makeServer({file:f,push:false}).db.close();const o1=run('bat','Đang','khôi','phục');const X=makeServer({file:f,push:false}),h=X.api('GET','/api/health',null,'')[1];
+   ok(/Đã bật/.test(o1)&&h.maint&&h.maint.msg==='Đang khôi phục','lệnh nvc bao-tri bat: app khách thấy đang bảo trì',h);X.db.close();run('tat');
+   const Y=makeServer({file:f,push:false});ok(!Y.api('GET','/api/health',null,'')[1].maint,'lệnh nvc bao-tri tat');Y.db.close()}
   // Tài xế ẩn ảnh với khách: link theo dõi chưa đăng nhập không tải được nữa
   {const ka=cu('D1').avS.split('#m=')[1];sync({d:t1},[{tbl:'drivers',key:'D1',rec:{...cu('D1'),avOff:true},base:sv('D1')}]);
    t+=61e3;ok(A('m',{toks:{},k:[ka]})[0]===401,'tài xế tắt "hiện ảnh cho khách": khách chưa đăng nhập không tải được ảnh')}
@@ -489,7 +506,11 @@ async function browser3(){console.log('9. Trình duyệt + máy chủ thật: v�
      ok(await u2(()=>/Đã bật trên 1 máy/.test(document.getElementById('apkCard').textContent))&&S.db.prepare("SELECT COUNT(*) n FROM pk WHERE did='a:chu'").get().n===1,'quản trị bật vân tay: máy chủ lưu khoá công khai');
      await m.evaluate(()=>{VC.srv.logout('a');sessionStorage.clear()});await m.goto(U+'admin.html');
      ok(await u2(()=>!!document.getElementById('apkGo')),'màn đăng nhập quản trị có nút vân tay');await m.click('#apkGo');
-     ok(await u2(()=>VC.srv.has('a')&&!document.getElementById('tabs').classList.contains('hide')),'quản trị đăng nhập bằng vân tay, không cần mật khẩu');await m.close()}
+     ok(await u2(()=>VC.srv.has('a')&&!document.getElementById('tabs').classList.contains('hide')),'quản trị đăng nhập bằng vân tay, không cần mật khẩu');
+     await m.click('[data-tab="sec"]');ok(await u2(()=>!!document.getElementById('aIdle')),'chủ thấy cài đặt tự khoá và quyền tải dữ liệu');await m.selectOption('#aIdle','15');
+     ok(await u2(()=>true)&&await (async()=>{for(let i=0;i<30;i++){if(JSON.parse(S.db.prepare("SELECT v FROM kv WHERE k='acfg'").get()?.v||'{}').idle===15)return true;await m.waitForTimeout(200)}return false})(),'đổi tự khoá 15 phút: lưu trên máy chủ');
+     await m.evaluate(()=>{const p=performance.now.bind(performance);performance.now=()=>p()+16*6e4;VC.sec.tick()}).catch(()=>{});
+     await m.waitForSelector('#pu',{timeout:15000}).catch(()=>{});ok(await u2(()=>!!document.getElementById('pu')&&/tự khoá/.test(document.getElementById('pe').textContent)&&!VC.srv.has('a')),'16 phút không dùng: trang quản lý tự khoá, phải đăng nhập lại');await m.close()}
   }finally{await b.close();await L.close()}
   ok(E.length===0,'không có lỗi JavaScript trên trang',E)}
 async function bakHttp(){console.log('12. Tải bản sao lưu qua http');

@@ -100,6 +100,14 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Báo chủ khi có việc bất thường** (từ bản 2.19.0): nhân viên tải file dữ liệu (CSV, PDF, danh sách khách…) thì nhật ký ghi "Tải dữ liệu" và chủ nhận thông báo. Một tài khoản quản trị sửa hoặc xoá hơn 20 bản ghi trong 10 phút thì nhật ký ghi "Thao tác hàng loạt" và chủ nhận thông báo (tối đa 1 lần mỗi giờ). Đổi ngưỡng: biến môi trường `NVC_BULK`.
 - **Tab Tài xế nhanh hơn** (từ bản 2.19.0): bảng tài xế vẽ 50 người đầu, bấm **Xem thêm** để vẽ tiếp; tìm nhanh một tài xế vẫn nhảy đúng dòng.
 
+- **An toàn hơn cho trang quản lý** (từ bản 2.20.0):
+  - **Báo khi có máy lạ đăng nhập**: tài khoản quản trị đăng nhập trên máy chưa từng dùng thì chủ nhận thông báo kèm tên máy và IP. Bấm thông báo là tới bảng thiết bị để đăng xuất máy đó. Lần đầu mỗi tài khoản đăng nhập thì chỉ ghi nhớ, không báo.
+  - **Tự khoá khi không dùng**: mặc định 30 phút không chạm, gõ hay cuộn thì trang quản lý tự đăng xuất. Chủ đổi ở tab Bảo mật › Tự khoá (15 phút, 30 phút, 1 giờ, 2 giờ hoặc không tự khoá).
+  - **Quyền tải dữ liệu**: chủ bỏ chọn nhân viên nào không được tải file (CSV, danh sách khách…). Người đó bấm tải sẽ bị chặn, nhật ký ghi "Bị chặn tải dữ liệu". Đây là chặn trên trang quản lý; nhân viên vẫn xem được dữ liệu theo quyền của mình.
+- **Lệnh bảo trì trên VPS** (từ bản 2.20.0): `nvc bao-tri bat "Lời nhắn cho khách"` và `nvc bao-tri tat`. `nvc khoi-phuc` tự bật bảo trì trong lúc khôi phục và tự tắt khi máy chủ chạy lại; thêm `--giu-bao-tri` để giữ bảo trì, kiểm tra dữ liệu xong mới `nvc bao-tri tat`. VPS đã cài từ trước: chạy lại `bash /var/www/nvc/server/cai-dat.sh` một lần để lệnh `nvc khoi-phuc` nhận thêm tuỳ chọn.
+- **Báo cáo tuần cho chủ** (từ bản 2.20.0): sáng thứ Hai chủ nhận thông báo số đơn 7 ngày qua, doanh thu đơn giao xong, số đơn huỷ, so với tuần trước, tài xế chạy nhiều nhất, yêu cầu hỗ trợ mới và cảnh báo sao lưu nếu có. Bấm là mở tab Báo cáo.
+- **Trang quản lý nhanh hơn với dữ liệu lớn** (từ bản 2.20.0): với 5.000 đơn, tab Tổng quan, Đơn hàng, Khách hàng mở trong khoảng 0,1–0,15 giây, tab Tài xế khoảng 0,25 giây.
+
 ## Phân quyền trên máy chủ
 
 | Ai | Thấy | Sửa được |
