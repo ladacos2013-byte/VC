@@ -376,7 +376,7 @@ ${d.delNo&&!d.delReq?`<div class="note" style="margin-bottom:8px">NVC chưa xoá
       <button class="btn2" id="myExp" style="width:100%">Tải dữ liệu của tôi</button>
       ${d.delReq?`<div class="note" id="delSt" style="margin-top:8px">Đã gửi yêu cầu xoá tài khoản lúc ${when(d.delReq.t)}. NVC sẽ đối soát rồi xoá.</div><button class="btn2" id="delUn" style="width:100%;margin-top:8px">Rút lại yêu cầu xoá</button>`:'<button class="btn2" id="delAsk" style="width:100%;margin-top:8px;color:var(--bad)">Yêu cầu xoá tài khoản</button>'}</div>
      <button class="btnx" id="out" style="width:100%">Đăng xuất</button>`;
-    $('out').onclick=()=>{setOn(false);localStorage.removeItem(K.dsess);login();if(VC.srv&&VC.srv.on)VC.srv.logout('d')};
+    $('out').onclick=()=>{setOn(false,true);localStorage.removeItem(K.dsess);login();if(VC.srv&&VC.srv.on)VC.srv.logout('d')};
     m.querySelectorAll('[data-dset]').forEach(el=>el.onchange=()=>{const k=el.dataset.dset;VC.setSetting(k,el.type==='checkbox'?el.checked:el.value);if(k==='lang'){location.reload();return}if(k==='big'||k==='still')applyTheme();toast('Đã lưu')});
     $('dPerm')&&($('dPerm').onclick=askPerm);
     $('dTest')&&($('dTest').onclick=()=>{VC.sysNotify('NVC Tài xế: thử thông báo','Thông báo trên máy đã hoạt động.','driver.html',true);toast('Đã gửi thông báo thử')});
@@ -807,7 +807,8 @@ function scanSheet(d){const can='BarcodeDetector' in window&&navigator.mediaDevi
    r.querySelector('#scGo').onclick=go;r.querySelector('#scIn').onkeydown=e=>{if(e.key==='Enter')go()};
    if(can)(async()=>{try{scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const v=r.querySelector('#scV');v.srcObject=scanStream;await v.play();const bd=new BarcodeDetector({formats:['qr_code']});
      const loop=async()=>{if(!scanStream||!document.body.contains(v))return scanStop();try{const c=await bd.detect(v);const id=c[0]&&VC.qrOrderId(c[0].rawValue);if(id){scanOpen(d,id);return}}catch(e){}setTimeout(loop,300)};loop()}catch(e){toast('Chưa mở được camera. Gõ mã đơn trên nhãn.')}})()})}
-function setOn(v){const a=drivers(),d=a.find(x=>x.id===load(K.dsess,null));
+function setOn(v,force){const a=drivers(),d=a.find(x=>x.id===load(K.dsess,null));
+  if(d&&!v&&!force&&VC.faceOut(d.id)){tab='new';app();scrollTo(0,0);toast('Chụp ảnh khuôn mặt kết thúc ca để tắt nhận đơn',4000);return} // xe một người lái
   if(d&&v&&(F=>F&&F.lock)(VC.faceNeed(d))){toast('Đang chờ NVC duyệt ảnh khuôn mặt, chưa bật nhận đơn được',4000);$('onSw').checked=false;app();return}
   if(d&&v){const o=VC.vehBusy(d,a);if(o){toast(`Xe ${d.plate} đang được tài xế ${o.n} dùng để nhận đơn. Mỗi lúc chỉ một tài xế lái xe.`,4500);$('onSw').checked=false;return}}
   if(d){d.on=v;VC.onLog(d,v)}if(d)saveDrivers(a);app()}
@@ -818,7 +819,7 @@ document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-t]');i
 $('main').addEventListener('change',e=>{if(e.target.id==='mSel'){mk=e.target.value;app()}
   if(e.target.id==='fvIn'){const f=e.target.files&&e.target.files[0],d=meD();if(!f||!d)return;const bt=$('fvGo');if(bt){bt.disabled=true;bt.textContent='Đang kiểm tra ảnh…'}
     VC.shrink(f,480).then(async pic=>{const c=await VC.faceCheck(pic),R=VC.faceSubmit(d.id,pic,c.ok,c.why);fvErr=c.ok?'':c.why||'Ảnh chưa đạt';
-      toast(R.ok?'✅ Đã xác thực khuôn mặt':R.lock?'Ảnh chưa đạt '+VC.EX.xacThuc.thuLai+' lần. Tạm dừng nhận đơn, chờ NVC kiểm tra.':`${fvErr}. Còn ${R.left} lần thử.`,4000);app()},()=>{toast('Không đọc được ảnh, chụp lại');app()})}});
+      toast(R.off?'✅ Đã kết thúc ca, tắt nhận đơn':R.ok?'✅ Đã xác thực khuôn mặt':R.lock?'Ảnh chưa đạt '+VC.EX.xacThuc.thuLai+' lần. Tạm dừng nhận đơn, chờ NVC kiểm tra.':`${fvErr}. Còn ${R.left} lần thử.`,4000);app()},()=>{toast('Không đọc được ảnh, chụp lại');app()})}});
 // ===== "Đã nhận đủ tiền?" sau chuyến có thu tiền mặt =====
 function cashCard(o){const x=VC.money(o),W=o.wait&&o.wait.cash&&o.wait.fee||0,rf=x.rf||0,bt=o.bot||0,base=x.cash-W-rf-(VC.isCash(o)?0:bt);
   const L=[[VC.isCash(o)?(VC.isRide(o)?'Tiền chuyến':'Tiền cước'):'',VC.isCash(o)?base:0],[W?'Phí chờ':'',W],[bt&&!VC.isCash(o)?'Phí BOT':'',bt&&!VC.isCash(o)?bt:0],[rf?'Cước chiều về hoàn hàng':'',rf]].filter(l=>l[0]&&l[1]>0);
@@ -838,10 +839,10 @@ let fvErr='';
 function faceCard(d,F){const C=VC.EX.xacThuc;
   if(F.lock){const o=VC.ownOf(d);return `<div class="card" style="text-align:center" id="fvCard"><h2>⛔ Tạm dừng nhận đơn</h2><p class="mute">Ảnh khuôn mặt chưa đạt ${C.thuLai} lần. NVC${o.ten?' và chủ xe '+esc(o.ten):''} đã nhận ảnh để kiểm tra. NVC duyệt xong là bạn nhận đơn lại được.</p><p class="mute" style="font-size:13px">Chuyến đang chạy vẫn làm tiếp bình thường.</p></div>`}
   const left=C.thuLai-(F.fails||0);
-  return `<div class="card" id="fvCard"><h2 style="text-align:center">🙂 Xác thực khuôn mặt</h2><p class="mute" style="text-align:center">${F.why==='order'?`Bạn vừa xong đơn thứ ${F.n} hôm nay. Chụp`:'Trước khi nhận đơn, chụp'} ảnh khuôn mặt để NVC biết đúng tài xế đang lái xe.</p>
+  return `<div class="card" id="fvCard"><h2 style="text-align:center">🙂 Xác thực khuôn mặt</h2><p class="mute" style="text-align:center">${F.why==='order'?`Bạn vừa xong đơn thứ ${F.n} hôm nay. Chụp`:F.why==='in'?'<b>Bắt đầu ca:</b> chụp':F.why==='out'?'<b>Kết thúc ca:</b> chụp':'Trước khi nhận đơn, chụp'} ảnh khuôn mặt để NVC biết đúng tài xế đang lái xe.${F.why==='out'?' Chụp xong app tắt nhận đơn.':F.why==='in'?' Mỗi ngày chụp 2 lần: lúc bắt đầu và lúc kết thúc ca.':''}</p>
    ${F.fails?`<div class="note dbad" role="alert">${esc(fvErr||'Ảnh chưa đạt')}. Còn ${left} lần thử.</div>`:''}
    <ul style="margin:8px 0;padding-left:20px;font-size:14px">${VC.FACE_TIPS.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
-   <button class="btn1" id="fvGo">📷 Chụp ảnh khuôn mặt</button><input type="file" id="fvIn" accept="image/*" capture="user" class="hide" aria-label="Ảnh khuôn mặt">
+   <button class="btn1" id="fvGo">📷 Chụp ảnh khuôn mặt</button>${F.why==='out'?'<button class="btn2" id="fvBack" style="width:100%;margin-top:8px">Chưa tắt, nhận đơn tiếp</button>':''}<input type="file" id="fvIn" accept="image/*" capture="user" class="hide" aria-label="Ảnh khuôn mặt">
    <p class="mute" style="font-size:12px;margin:8px 0 0">Ảnh chỉ NVC xem để đối chiếu. Sai ${C.thuLai} lần thì tạm dừng nhận đơn, NVC và chủ xe được báo.</p></div>`}
 function debtCard(d,S){const b=CTY.nganHang,info=`TX ${d.id} ${d.ph}`;
   return `<div class="card" id="debtCard"><h2 style="text-align:center">⛔ Tạm dừng nhận đơn</h2><p>${S.over?`Bạn đang nợ NVC <b>${fmt(S.bal)}</b>, vượt hạn mức ${fmt(S.lim)}.`:`Còn nợ NVC <b>${fmt(S.old)}</b> từ hôm trước.`} Chuyển khoản vào tài khoản công ty NVC68, NVC xác nhận đã nhận tiền là bạn nhận đơn lại được.</p>
@@ -892,6 +893,7 @@ $('main').addEventListener('click',e=>{
   if(x.cashok){if(VC.cashOkSet(x.cashok,'Tài xế'))toast('✅ Đã nhận đủ tiền chuyến '+x.cashok);app();return}
   if(x.cashrep){cashRepSheet(x.cashrep);return}
   if(b.id==='fvGo'){$('fvIn').click();return}
+  if(b.id==='fvBack'){VC.faceOutCancel(meD().id);app();return}
   if(x.nowant){const id=x.nowant;sheet(`<h2>Vì sao bạn không nhận được?</h2><p class="mute">Khách thấy lý do này và có thể chọn tài xế khác. Không nhận đơn khách chọn nhiều lần ảnh hưởng uy tín của bạn.</p>${VC.PICK_WHY.map((w,i)=>`<button class="btn2" data-why="${i}" style="width:100%;margin-top:8px;text-align:left">${esc(w)}</button>`).join('')}`,r=>r.addEventListener('click',e=>{const b=e.target.closest('[data-why]');if(!b)return;const why=VC.PICK_WHY[+b.dataset.why];VC.drvLog(d.id,'miss',{id,why});
       updOrder(id,o=>{if(!o.dId){o.wantNo=true;o.wantWhy=why;if(!o.pickFee)o.chat=[...(o.chat||[]),{f:'d',x:`Tài xế ${d.n} không nhận được (${why.toLowerCase()}). NVC đang tìm tài xế khác cho bạn.`,t:Date.now()}]}});VC.pickSweep();
       skip.add(id);sessionStorage.setItem('vc_skip',JSON.stringify([...skip]));closeSheet();toast('Đã báo khách, đơn chuyển cho tài xế khác');app()}));return}
