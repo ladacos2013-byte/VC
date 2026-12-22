@@ -935,7 +935,7 @@ function loginPhone(why,ph){
 // Bước nhập mã. Bản chạy thử chưa gửi SMS thật nên hiện sẵn mã trên màn hình.
 function otpStep(ph,title,onOk,onBack){
   const SV=!!(VC.srv&&VC.srv.on),o={code:SV?'':otp6(),exp:Date.now()+5*60000,tries:0,sent:Date.now()},keepCb=shClose;
-  sheet(`<h2 id="shT">${esc(title)}</h2><p class="mute" style="margin:0">Mã 6 số đã gửi qua SMS tới <b>${esc(showPh(ph))}</b>. <button class="link" id="otpBack">Đổi số</button></p>
+  sheet(`<h2 id="shT">${esc(title)}</h2><p class="mute" style="margin:0">Mã 6 số gửi tới <b>${esc(showPh(ph))}</b>. <button class="link" id="otpBack">Đổi số</button></p>
    <div class="note" id="otpNote">${SV?'Đang gửi mã…':`Bản chạy thử chưa gửi SMS thật. Mã của bạn là <b id="demoOtp">${o.code}</b>`}</div>
    <label for="otpIn">Mã xác nhận</label><input id="otpIn" class="otpin" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="······">
    <div class="err" id="otpErr"></div><button class="btn1" id="otpGo" style="margin-top:12px">Xác nhận</button>
@@ -945,7 +945,7 @@ function otpStep(ph,title,onOk,onBack){
     const note=r.querySelector('#otpNote');
     // Máy chủ thật: máy chủ tạo và kiểm tra mã. Máy chủ chạy thử chưa gửi SMS thì trả mã về để hiện trên màn hình
     const ask=async again=>{const x=await VC.srv.otp(ph,'c');if(x.err){note.textContent=x.msg;return}
-      note.innerHTML=x.demo?`Máy chủ chạy thử chưa gửi SMS thật. Mã của bạn là <b id="demoOtp">${esc(x.demo)}</b>`:`Mã 6 số đã gửi qua SMS tới ${esc(showPh(ph))}.`;if(again)toast('Đã gửi mã mới')};
+      note.innerHTML=x.demo?`Máy chủ chạy thử chưa gửi SMS thật. Mã của bạn là <b id="demoOtp">${esc(x.demo)}</b>`:VC.srv.waitTxt(ph);if(again)toast('Đã gửi mã mới')};
     if(SV)ask(false);
     re.onclick=()=>{o.sent=Date.now();o.exp=Date.now()+5*60000;o.tries=0;err.textContent='';inp.value='';tick();if(SV){ask(true);return}o.code=otp6();r.querySelector('#demoOtp').textContent=o.code;toast('Đã gửi mã mới')};
     let wait=false;

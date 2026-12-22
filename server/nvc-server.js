@@ -8,7 +8,8 @@
 //   NVC_HOST=127.0.0.1
 //   NVC_DB=/var/lib/nvc/nvc.db       file dữ liệu
 //   NVC_BACKUP=/var/lib/nvc/sao-luu  thư mục sao lưu hằng ngày (giữ 14 bản gần nhất)
-//   NVC_OTP=show           show: hiện mã OTP trên màn hình (chạy thử, chưa có SMS) · log: chỉ ghi vào nhật ký máy chủ
+//   NVC_OTP=log            log (mặc định): mã KHÔNG trả về app; quản trị xem mã ở trang quản lý (ô Mã đăng nhập đang chờ) rồi nhắn/gọi đọc mã
+//                          demo: hiện mã trên màn hình người đăng nhập (chỉ để chạy thử, ai biết số cũng vào được). Giá trị cũ 'show' nay coi như log.
 //   NVC_SITE=https://nvc68.com  địa chỉ trang, gửi kèm thông báo đẩy để máy chủ thông báo của trình duyệt biết ai gửi
 //   NVC_STATIC=            thư mục trang web để máy chủ tự phát (chỉ dùng khi thử trên máy, VPS để nginx phát)
 // Lệnh quản trị:
@@ -23,6 +24,7 @@
 //   POST /api/login {ph, code, role}      đổi mã lấy thẻ đăng nhập (tok) · quản trị: {role:'a', u, pw}
 //   POST /api/logout {tok}
 //   POST /api/me    {toks:{c,d,a}}        thẻ nào còn dùng được
+//   POST /api/otpdesk {toks:{a}}          quản trị xem các mã đăng nhập còn hạn (chưa có SMS: nhắn Zalo / gọi đọc mã)
 //   POST /api/push  {toks:{d}, sub}       tài xế đăng ký nhận thông báo đẩy (đơn mới) · {toks:{d}, off:endpoint} để huỷ
 //        khoá công khai VAPID nằm ở /api/health (pk). Đơn mới đang chờ nhận: máy chủ báo tới tài xế đang bật nhận đơn, đúng loại xe.
 //   POST /api/sync  {toks, client, since, changes}   đồng bộ (giao thức ở tests/mock-server.js), thêm:
@@ -74,7 +76,8 @@ const pwHash=(pw,salt)=>crypto.scryptSync(String(pw),salt,32,{N:16384,r:8,p:1}).
 const same=(a,b)=>{a=Buffer.from(String(a));b=Buffer.from(String(b));return a.length===b.length&&crypto.timingSafeEqual(a,b)};
 
 function makeServer(o={}){
-  const db=o.db||openDb(o.file||':memory:'),now=o.now||Date.now,OTP=o.otp||'show',say=o.log||(()=>{});
+  const db=o.db||openDb(o.file||':memory:'),now=o.now||Date.now,OTP=o.otp==='show'?'show':'log',say=o.log||(()=>{});
+  const DESK=new Map(); // mã đăng nhập đang chờ (chỉ trong bộ nhớ) để quản trị đọc cho người đăng nhập khi chưa có SMS
   const q=s=>db.prepare(s);
   const S={get:q('SELECT * FROM rec WHERE tbl=? AND key=?'),put:q('INSERT OR REPLACE INTO rec(tbl,key,rec,sv,by,t,ow,wo,dh) VALUES(?,?,?,?,?,?,?,?,?)'),
     since:q('SELECT * FROM rec WHERE sv>? ORDER BY sv LIMIT ?'),tbl:q('SELECT key,rec FROM rec WHERE tbl=? AND rec IS NOT NULL'),
@@ -254,9 +257,15 @@ function makeServer(o={}){
     const o0=S.otpGet.get(ph,role),t=now();
     if(o0&&t-o0.sent<30000)return [429,{err:'wait',wait:Math.ceil((30000-(t-o0.sent))/1000)}];
     const w=limit('ph:'+ph,6,36e5)||limit('ip:'+ip,40,36e5);if(w)return [429,{err:'wait',wait:w}];
-    const code=otp6();S.otpPut.run(ph,role,sha(ph+':'+role+':'+code),t+5*60000,0,t);
-    say(`[OTP] ${role==='d'?'tài xế':role==='r'?'đăng ký tài xế':'khách'} ${ph}: ${code}`);
-    return [200,{ok:true,exp:300,...(OTP==='show'?{demo:code}:{})}]}
+    const ttl=OTP==='show'?5:15,code=otp6();S.otpPut.run(ph,role,sha(ph+':'+role+':'+code),t+ttl*60000,0,t); // quản trị đọc mã thủ công: cho 15 phút
+    const who=role==='d'?'tài xế':role==='r'?'đăng ký tài xế':'khách';say(`[OTP] ${who} ${ph}: ${code}`);
+    if(OTP!=='show'){for(const [k,x] of DESK)if(x.exp<t)DESK.delete(k);DESK.set(ph+':'+role,{ph,role,code,t,exp:t+ttl*60000});
+      try{pushAdm({title:`🔑 Mã đăng nhập ${who} ${ph}`,body:`Mã ${code} · hết hạn sau ${ttl} phút. Nhắn Zalo hoặc gọi đọc mã cho người này.`,url:'admin.html?tab=dash',tag:'otp'+ph})}catch(e){}}
+    return [200,{ok:true,exp:ttl*60,...(OTP==='show'?{demo:code}:{})}]}
+  // Quản trị xem mã còn hạn (mới nhất trước)
+  function otpDesk(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];const t=now(),L=[];
+    for(const [k,x] of DESK){if(x.exp<t||!S.otpGet.get(x.ph,x.role)){DESK.delete(k);continue}L.push(x)}
+    return [200,{list:L.sort((a,b)=>b.t-a.t)}]}
   function login(b,ip){
     if(b&&b.role==='a'){const u=String(b.u||'').trim().toLowerCase(),lk=locked('a:'+u)||locked('aip:'+ip);
       if(lk)return [429,{err:'locked',min:lk}];
@@ -304,7 +313,7 @@ function makeServer(o={}){
       if(method==='GET'&&p==='/api/health')return [200,{ok:true,v:1,otp:OTP,t:now(),pk:VK.pub}];
       if(method!=='POST')return [404,{err:'not found'}];
       switch(p){case '/api/sync':return sync(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
-        case '/api/logout':return logout(b);case '/api/me':return me(b);case '/api/push':return pushSub(b);case '/api/apply':return apply(b,ip)}
+        case '/api/logout':return logout(b);case '/api/me':return me(b);case '/api/push':return pushSub(b);case '/api/apply':return apply(b,ip);case '/api/otpdesk':return otpDesk(b)}
       return [404,{err:'not found'}]}
     catch(e){say('[LỖI] '+(e&&e.stack||e));return [500,{err:'server'}]}}
 
@@ -359,9 +368,9 @@ if(require.main===module){
     if(cmd==='ds-quan-tri'){for(const a of makeServer({file}).admList())console.log(`${a.u}\t${a.role}\t${a.off?'đã khoá':'đang dùng'}`);return}
     if(cmd==='sao-luu'){console.log('Đã sao lưu: '+makeServer({file}).backup(bdir));return}
     if(cmd){console.log('Lệnh chưa đúng. Xem hướng dẫn ở đầu file server/nvc-server.js');process.exit(1)}
-    const otp=E.NVC_OTP==='log'?'log':'show',S=makeServer({file,otp,site:E.NVC_SITE||'https://nvc68.com',log:s=>console.log(new Date().toISOString(),s)});
+    const otp=E.NVC_OTP==='demo'?'show':'log',S=makeServer({file,otp,site:E.NVC_SITE||'https://nvc68.com',log:s=>console.log(new Date().toISOString(),s)});
     const L=await listen({server:S,port:+E.NVC_PORT||8780,host:E.NVC_HOST||'127.0.0.1',static:E.NVC_STATIC||null});
-    console.log(`Máy chủ NVC chạy ở http://${E.NVC_HOST||'127.0.0.1'}:${L.port} · dữ liệu: ${file} · mã OTP: ${otp==='show'?'hiện trên màn hình (chạy thử)':'chỉ ghi nhật ký'}`);
+    console.log(`Máy chủ NVC chạy ở http://${E.NVC_HOST||'127.0.0.1'}:${L.port} · dữ liệu: ${file} · mã OTP: ${otp==='show'?'HIỆN TRÊN MÀN HÌNH (chỉ chạy thử, ai biết số cũng đăng nhập được)':'không trả về app, quản trị xem ở trang quản lý'}`);
     if(!S.admList().length)console.log('Chưa có tài khoản quản trị. Tạo bằng: node server/nvc-server.js quan-tri chu');
     const daily=()=>{try{S.clean();console.log('Đã sao lưu: '+S.backup(bdir))}catch(e){console.log('[LỖI] Sao lưu: '+e.message)}};
     setTimeout(daily,60e3);setInterval(daily,DAY);setInterval(()=>{try{S.holdSweep()}catch(e){console.log('[PUSH] '+e.message)}},30e3);

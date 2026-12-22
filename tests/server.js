@@ -232,4 +232,43 @@ function apply(){console.log('4. Đăng ký làm tài xế');
   sync({a:ta},[{tbl:'drivers',key:'D2',rec:{...d,_sv:undefined,pend:undefined,lock:false},base:d._sv}]);
   t+=60000;const x=A('otp',{ph:F.ph,role:'d'})[1];ok(!!x.demo&&!!A('login',{ph:F.ph,code:x.demo,role:'d'})[1].tok,'quản trị duyệt xong: tài xế đăng nhập được');
   S.db.close()}
-(async()=>{rules();await push();apply();if(!process.env.NO_BROWSER)await browser();console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});
+async function desk(){console.log('5. Mã đăng nhập không hiện trên màn hình (chưa có SMS: quản trị đọc mã)');
+  let t=Date.now();const got=[],log=[];
+  const S=makeServer({otp:'log',now:()=>t,pushLog:log,pushFetch:async(u,o)=>{got.push(u);return {status:201}}}),A=(p,b)=>S.api('POST','/api/'+p,b,'1.1.1.1');
+  ok(S.api('GET','/api/health')[1].otp==='log','mặc định máy chủ ở chế độ giấu mã');
+  {const X=makeServer({otp:'show'});ok(X.api('GET','/api/health')[1].otp==='show','chỉ chế độ chạy thử mới hiện mã');X.db.close()}
+  S.admSet('chu','matkhau123');const ta=A('login',{role:'a',u:'chu',pw:'matkhau123'})[1].tok;
+  const crypto=require('crypto'),e=crypto.createECDH('prime256v1');e.generateKeys();
+  A('push',{toks:{a:ta},role:'a',sub:{endpoint:'https://fcm.googleapis.com/fcm/send/adm1',keys:{p256dh:e.getPublicKey().toString('base64url'),auth:crypto.randomBytes(16).toString('base64url')}}});
+  const r=A('otp',{ph:'0909123456',role:'c'});await Promise.all(log);
+  ok(r[0]===200&&!r[1].demo&&r[1].exp===900,'khách xin mã: app không nhận được mã (hết hạn sau 15 phút)',r[1]);
+  ok(got.includes('https://fcm.googleapis.com/fcm/send/adm1'),'quản trị được báo có người đang chờ mã');
+  ok(A('otpdesk',{toks:{}})[0]===401,'chưa đăng nhập quản trị thì không xem được mã');
+  {const x=A('otp',{ph:'0909123456',role:'c'})[1];const tc=A('login',{ph:'0909123456',code:'000000',role:'c'})[1];ok(!tc.tok,'đoán mã thì không đăng nhập được')}
+  const L=A('otpdesk',{toks:{a:ta}})[1].list;ok(L.length===1&&L[0].ph==='0909123456'&&L[0].role==='c'&&/^\d{6}$/.test(L[0].code),'quản trị thấy mã đang chờ để nhắn hoặc gọi đọc mã',L);
+  ok(!!A('login',{ph:'0909123456',code:L[0].code,role:'c'})[1].tok,'người đăng nhập nhập đúng mã quản trị đọc: vào được');
+  ok(A('otpdesk',{toks:{a:ta}})[1].list.length===0,'mã đã dùng thì biến khỏi danh sách');
+  A('otp',{ph:'0909000111',role:'c'});t+=16*60000;ok(A('otpdesk',{toks:{a:ta}})[1].list.length===0,'mã hết hạn thì biến khỏi danh sách');
+  S.db.close()}
+async function browser2(){console.log('6. Trình duyệt: mã không hiện trên app, quản trị đọc mã');
+  const {chromium}=require('playwright');
+  const L=await listen({port:0,static:path.join(__dirname,'..'),otp:'log'}),U=`http://127.0.0.1:${L.port}/`,S=L.S;S.admSet('chu','matkhau123','chu');
+  const b=await chromium.launch(),E=[];
+  const pg=async f=>{const c=await b.newContext({viewport:{width:390,height:844}});await require('./gates-off.js')(c);await c.addInitScript(()=>{for(const k of ['vc_tour_c','vc_tour_d'])localStorage.setItem(k,'1')});const p=await c.newPage();p.on('pageerror',e=>E.push(f+': '+e.message));await p.goto(U+f);await p.waitForTimeout(2500);return p};
+  const until=(p,fn,arg,ms=12000)=>p.waitForFunction(fn,arg,{timeout:ms,polling:200}).then(()=>true,()=>false);
+  try{const a=await pg('admin.html');await a.fill('#pu','chu');await a.fill('#pw','matkhau123');await a.click('#pgo');
+    await until(a,()=>!document.querySelector('#gate')||document.querySelector('#gate').classList.contains('hide'));
+    const c=await pg('index.html');await c.fill('#rn0','Trần B');await c.fill('#rp0','0912345678');await c.click('#go');await c.waitForTimeout(400);
+    await c.fill('#lgPh','0909123456');await c.click('#lgGo');
+    ok(await until(c,()=>/nhắn Zalo hoặc gọi/.test((document.querySelector('#otpNote')||{}).textContent||'')),'app khách: báo nhân viên NVC sẽ nhắn Zalo / gọi đọc mã');
+    ok(await c.locator('#demoOtp').count()===0,'app khách: không hiện mã trên màn hình');
+    ok(await until(a,()=>!!document.querySelector('#otpDesk')&&/0909/.test(document.querySelector('#otpDesk').textContent)),'trang quản lý hiện mã đang chờ của số 0909…');
+    const code=(await a.locator('#otpDesk b[style*="letter-spacing"]').first().textContent()).trim();ok(/^\d{6}$/.test(code),'quản trị thấy mã 6 số',code);
+    await c.fill('#otpIn',code);
+    ok(await until(c,()=>VC.srv.has('c')),'khách nhập mã quản trị đọc: đăng nhập được');
+    ok(await until(a,()=>!document.querySelector('#otpDesk'),null,9000),'mã đã dùng: ô mã đang chờ tự ẩn');
+    const d=await pg('driver.html');await d.fill('#ph','0901000001');await d.click('#go');await d.waitForTimeout(800);
+    ok(await d.locator('#demoOtp').count()===0,'app tài xế: không hiện mã trên màn hình');
+  }finally{await b.close();await L.close()}
+  ok(E.length===0,'không có lỗi JavaScript trên trang',E)}
+(async()=>{rules();await push();apply();await desk();if(!process.env.NO_BROWSER){await browser();await browser2()}console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});

@@ -4,7 +4,8 @@ module.exports=async({nc,page,phone,ok,see,until,T,U,ERR})=>{
   console.log('23. Xác thực tài xế và tài khoản tài xế');
   const A='0909123456',now=Date.now();
   // Đơn mẫu xong của tài xế D1 (Minh): pay tiền mặt hoặc Ví NVC, h giờ trước
-  const mkO=(id,h,total,pay)=>{const t=now-h*3600e3;return {id,t,uid:A,sn:'Nguyễn Văn A',sp:A,rn:'Trần B',rp:'0912345678',from:'Chợ Bến Thành, Quận 1',to:'Landmark 81',drops:['Landmark 81'],vid:'bike',veh:'Xe máy',km:5,lines:[['Cước',total]],sub:total,total,disc:0,pay,what:'Tài liệu',s:4,ts:[t,t+6e4,t+12e4,t+18e4,t+24e4],dId:'D1',drv:['Minh','59-X1 234.56','0901000001','D1'],otp:['1111']}};
+  const d0=new Date(now).setHours(0,0,0,0),mkO=(id,h,total,pay)=>{let t=now-h*3600e3;if(h<24&&t<d0+3e5)t=d0+(now-d0)*(1-h/24); // đơn "hôm nay" luôn nằm trong ngày (chạy lúc vừa qua nửa đêm)
+    return {id,t,uid:A,sn:'Nguyễn Văn A',sp:A,rn:'Trần B',rp:'0912345678',from:'Chợ Bến Thành, Quận 1',to:'Landmark 81',drops:['Landmark 81'],vid:'bike',veh:'Xe máy',km:5,lines:[['Cước',total]],sub:total,total,disc:0,pay,what:'Tài liệu',s:4,ts:[t,t+6e4,t+12e4,t+18e4,t+24e4],dId:'D1',drv:['Minh','59-X1 234.56','0901000001','D1'],otp:['1111']}};
   const login=async(d,ph)=>{await d.fill('#ph',ph);await d.click('#go');await d.waitForTimeout(300);await d.fill('#otp',await d.textContent('#demoOtp'));await d.waitForTimeout(1200)};
   const pic=async(p,kind)=>Buffer.from(await p.evaluate(k=>{const c=document.createElement('canvas');c.width=c.height=240;const g=c.getContext('2d');
     if(k==='dark'){g.fillStyle='#050505';g.fillRect(0,0,240,240)}else{const gr=g.createLinearGradient(0,0,240,240);gr.addColorStop(0,'#f1c8a5');gr.addColorStop(1,'#5a3b2a');g.fillStyle=gr;g.fillRect(0,0,240,240);g.fillStyle='#222';g.beginPath();g.arc(85,100,12,0,7);g.arc(155,100,12,0,7);g.fill()}
