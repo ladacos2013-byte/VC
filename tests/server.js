@@ -14,7 +14,9 @@ function rules(){console.log('1. Quy tắc máy chủ');
   ok(A('login',{role:'a',u:'ketoan',pw:'matkhau456'})[1].ar==='kt','nhân viên kế toán đăng nhập, máy chủ báo đúng vai trò');
   ok(A('login',{role:'a',u:'chu',pw:'sai'})[0]===401,'sai mật khẩu quản trị thì không vào được');
   for(let i=0;i<5;i++)A('login',{role:'a',u:'ketoan',pw:'x'},'2.2.2.2');ok(A('login',{role:'a',u:'ketoan',pw:'matkhau456'},'3.3.3.3')[0]===429,'sai 5 lần thì khoá tạm, đúng mật khẩu cũng chờ');
-  t+=6*60000;ok(A('login',{role:'a',u:'ketoan',pw:'matkhau456'},'3.3.3.3')[0]===200,'hết 5 phút thì đăng nhập lại được');
+  ok(S.db.prepare("SELECT COUNT(*) n FROM log WHERE what LIKE 'Tạm khoá đăng nhập quản trị 15 phút%'").get().n>=1,'khoá đăng nhập quản trị: ghi nhật ký (kèm IP) để báo tài khoản chủ');
+  t+=6*60000;ok(A('login',{role:'a',u:'ketoan',pw:'matkhau456'},'3.3.3.3')[0]===429,'mới 6 phút: vẫn khoá (khoá 15 phút)');
+  t+=10*60000;ok(A('login',{role:'a',u:'ketoan',pw:'matkhau456'},'3.3.3.3')[0]===200,'hết 15 phút thì đăng nhập lại được');
   r=sync({a:ta},[{tbl:'drivers',key:'D1',rec:{id:'D1',n:'Minh',ph:'0901000001',veh:'bike',plate:'59-X1',lock:false,bank:{no:'123'},settle:[{id:'s0',a:50000,st:'Đã xác nhận'}]},base:0},
     {tbl:'drivers',key:'D2',rec:{id:'D2',n:'Hùng',ph:'0901000002',veh:'bike',plate:'51-H2',lock:false},base:0},{tbl:'drivers',key:'D3',rec:{id:'D3',n:'Lan',ph:'0901000003',veh:'bike',lock:true},base:0},
     {tbl:'promos',key:'GIAM10',rec:{code:'GIAM10',pct:10},base:0}]);
@@ -274,6 +276,7 @@ async function browser2(){console.log('6. Trình duyệt: mã không hiện trê
     ok(await until(a,()=>!!document.querySelector('#otpDesk')&&/0909/.test(document.querySelector('#otpDesk').textContent)),'trang quản lý hiện mã đang chờ của số 0909…');
     ok(await until(a,()=>/Dung lượng máy chủ/.test((document.querySelector('#storCard')||{}).textContent||'')&&/Còn trống/.test(document.querySelector('#storCard').textContent)),'Tổng quan: thẻ dung lượng máy chủ (ảnh, sao lưu, chỗ trống)');
     ok(/Máy chủ chạy liên tục .* tải về máy gần nhất chưa có/.test(await a.locator('#srvSt').textContent().catch(()=>'')),'thẻ dung lượng: tình trạng máy chủ (chạy bao lâu, sao lưu, lần tải về)');
+    ok(/Việc cần làm hôm nay/.test(await a.locator('#todoCard').textContent().catch(()=>''))||!(await a.locator('#storCard #bakGo').count()),'thẻ Việc cần làm hôm nay hiện khi có việc (sao lưu chưa tải về)');
     const code=(await a.locator('#otpDesk b[style*="letter-spacing"]').first().textContent()).trim();ok(/^\d{6}$/.test(code),'quản trị thấy mã 6 số',code);
     await c.fill('#otpIn',code);
     ok(await until(c,()=>VC.srv.has('c')),'khách nhập mã quản trị đọc: đăng nhập được');
@@ -454,7 +457,13 @@ async function bakHttp(){console.log('12. Tải bản sao lưu qua http');
   try{S.admSet('chu','matkhau123','chu');S.backup(bd);const tok=S.api('POST','/api/login',{role:'a',u:'chu',pw:'matkhau123'},'')[1].tok,U=`http://127.0.0.1:${L.port}/api/bak`;
     const r=await fetch(U,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({toks:{a:tok}})}),buf=Buffer.from(await r.arrayBuffer());
     ok(r.status===200&&/attachment; filename="nvc-\d{4}-\d\d-\d\d\.db"/.test(r.headers.get('content-disposition'))&&buf.slice(0,15).toString()==='SQLite format 3','tải về đúng file sao lưu SQLite',{st:r.status,cd:r.headers.get('content-disposition')});
-    const r2=await fetch(U,{method:'POST',headers:{'content-type':'application/json'},body:'{}'});ok(r2.status===403,'không đăng nhập thì không tải được')}
+    const r2=await fetch(U,{method:'POST',headers:{'content-type':'application/json'},body:'{}'});ok(r2.status===403,'không đăng nhập thì không tải được');
+    const r3=await fetch(U,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({toks:{a:tok},pw:'ngan'})});ok(r3.status===400,'mật khẩu file dưới 8 ký tự: từ chối');
+    const r4=await fetch(U,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({toks:{a:tok},pw:'mat-khau-file-1'})}),eb=Buffer.from(await r4.arrayBuffer()),ef=path.join(dir,'x.nvc'),of=path.join(dir,'x.db');fs.writeFileSync(ef,eb);
+    const G=require('../server/nvc-giai-ma.js');let bad=false;await G.decFile(ef,of,'sai-mat-khau').catch(()=>{bad=true});
+    await G.decFile(ef,of,'mat-khau-file-1');ok(/\.db\.nvc"/.test(r4.headers.get('content-disposition'))&&eb.slice(0,7).toString()==='NVCENC1'&&bad&&fs.readFileSync(of).equals(buf),'tải có mật khẩu: file khoá, sai mật khẩu không mở được, đúng mật khẩu ra đúng bản sao lưu');
+    const c=S.bakCheck();ok(c&&c.ok&&S.storInfo().chk.ok,'kiểm tra bản sao lưu mới nhất: đọc được',c);
+    const nb=path.join(bd,'nvc-2099-01-01.db');fs.writeFileSync(nb,'SQLite format 3\0'+'x'.repeat(5000));const c2=S.bakCheck();ok(c2&&!c2.ok&&c2.name==='nvc-2099-01-01.db'&&S.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Bản sao lưu bị hỏng'").get().n===1,'bản sao lưu hỏng: phát hiện, ghi nhật ký, báo chủ',c2)}
   finally{await L.close();S.db.close();fs.rmSync(dir,{recursive:true,force:true})}}
 async function browser4(){console.log('11. Trình duyệt + máy chủ thật: ảnh tài xế chụp, máy khác xem được');
   const {chromium}=require('playwright');

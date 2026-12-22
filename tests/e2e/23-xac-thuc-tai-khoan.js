@@ -81,6 +81,8 @@ ok(await d.evaluate(()=>!VC.faceSolo(VC.drivers().find(x=>x.id==='D1'))),'xe đ�
    ok(await see(a.locator('#fvCa'),/Ảnh chân dung không rõ mặt|Không thấy mặt|Giống|Khác/),'hiện nhãn điểm cạnh ảnh');
    await a.evaluate(()=>{const D=VC.drivers(),x=D.find(y=>y.id==='D1').fvLog.find(e=>e.sim!=null);x.sim=0.72;VC.saveDrivers(D)});await a.click('[data-tab="dash"]').catch(()=>{});await a.click('[data-tab="drv"]');
    ok(await until(a,()=>/1 ảnh ca khác ảnh chân dung cần xem/.test((document.querySelector('#fvWarn')||{}).textContent||'')),'máy chấm thấy ảnh khác: báo ngay đầu tab Tài xế');
+   await a.click('[data-tab="dash"]');ok(await until(a,()=>/Việc cần làm hôm nay[\s\S]*1 ảnh ca khác ảnh chân dung cần xem/.test((document.querySelector('#todoCard')||{}).textContent||''),null,15000),'Tổng quan: thẻ "Việc cần làm hôm nay" gom ảnh cần xem');
+   await a.click('#todoCard [data-todo="drv"]');ok(await until(a,()=>document.querySelector('[data-tab="drv"]').classList.contains('on')),'bấm một việc: tới đúng tab');
    await a.locator('[data-fvc="D1"][data-fvv="no"]').first().click();
    ok(await until(a,()=>{const x=VC.drivers().find(y=>y.id==='D1');return x.fvLock&&x.fvLock.st==='Chờ duyệt'&&/đối chiếu/.test(x.fvLock.why)&&x.fvLog.some(f=>f.chk==='no')}),'bấm "Không phải người này": tạm dừng nhận đơn, ảnh vào mục Chờ duyệt');
    await a.locator('[data-fvc="D1"][data-fvv="ok"]').first().click();ok(await until(a,()=>VC.drivers().find(y=>y.id==='D1').fvLog.some(f=>f.chk==='ok')),'bấm "Đúng người": ảnh đã đối chiếu, không hiện lại');
