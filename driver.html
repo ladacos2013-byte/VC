@@ -815,6 +815,7 @@ function setOn(v,force){const a=drivers(),d=a.find(x=>x.id===load(K.dsess,null))
   if(d&&v){const o=VC.vehBusy(d,a);if(o){toast(`Xe ${d.plate} đang được tài xế ${o.n} dùng để nhận đơn. Mỗi lúc chỉ một tài xế lái xe.`,4500);$('onSw').checked=false;return}}
   if(d){d.on=v;VC.onLog(d,v)}if(d)saveDrivers(a);app()}
 $('onSw').onchange=e=>setOn(e.target.checked);
+{const fa=()=>{const d=meD();if(d&&VC.faceAlive(d.id))app()};setTimeout(fa,0);setInterval(fa,6e4)}
 addEventListener('vc-ex',()=>{if(meD()&&!document.querySelector('.sheet.on,#sheet:not(.hide)'))app()});
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;app();scrollTo(0,0)}};
 
@@ -838,14 +839,7 @@ function cashRepSheet(id){sheet(`<h2>Báo sự cố về tiền</h2><p class="mu
     VC.cashReport(id,w);closeSheet();toast('Đã báo NVC',3000);app()}})}
 // ===== Xác thực khuôn mặt và khoá vì nợ =====
 let fvErr='';
-function faceCard(d,F){const C=VC.EX.xacThuc;
-  if(F.lock){const o=VC.ownOf(d);return `<div class="card" style="text-align:center" id="fvCard"><h2>⛔ Tạm dừng nhận đơn</h2><p class="mute">Ảnh khuôn mặt chưa đạt ${C.thuLai} lần. NVC${o.ten?' và chủ xe '+esc(o.ten):''} đã nhận ảnh để kiểm tra. NVC duyệt xong là bạn nhận đơn lại được.</p><p class="mute" style="font-size:13px">Chuyến đang chạy vẫn làm tiếp bình thường.</p></div>`}
-  const left=C.thuLai-(F.fails||0);
-  return `<div class="card" id="fvCard"><h2 style="text-align:center">🙂 Xác thực khuôn mặt</h2><p class="mute" style="text-align:center">${F.why==='order'?`Bạn vừa xong đơn thứ ${F.n} hôm nay. Chụp`:F.why==='in'?'<b>Bắt đầu ca:</b> chụp':F.why==='out'?'<b>Kết thúc ca:</b> chụp':'Trước khi nhận đơn, chụp'} ảnh khuôn mặt để NVC biết đúng tài xế đang lái xe.${F.why==='out'?(sessionStorage.vc_fv_lo?' Chụp xong app tắt nhận đơn và đăng xuất.':' Chụp xong app tắt nhận đơn.'):F.why==='in'?' Mỗi ngày chụp 2 lần: lúc bắt đầu và lúc kết thúc ca.':''}</p>
-   ${F.fails?`<div class="note dbad" role="alert">${esc(fvErr||'Ảnh chưa đạt')}. Còn ${left} lần thử.</div>`:''}
-   <ul style="margin:8px 0;padding-left:20px;font-size:14px">${VC.FACE_TIPS.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
-   <button class="btn1" id="fvGo">📷 Chụp ảnh khuôn mặt</button>${F.why==='out'?'<button class="btn2" id="fvBack" style="width:100%;margin-top:8px">Chưa tắt, nhận đơn tiếp</button>':''}<input type="file" id="fvIn" accept="image/*" capture="user" class="hide" aria-label="Ảnh khuôn mặt">
-   <p class="mute" style="font-size:12px;margin:8px 0 0">Ảnh chỉ NVC xem để đối chiếu. Sai ${C.thuLai} lần thì tạm dừng nhận đơn, NVC và chủ xe được báo.</p></div>`}
+const faceCard=(d,F)=>VC.faceCard(d,F,fvErr); // vc-acc.js
 function debtCard(d,S){const b=CTY.nganHang,info=`TX ${d.id} ${d.ph}`;
   return `<div class="card" id="debtCard"><h2 style="text-align:center">⛔ Tạm dừng nhận đơn</h2><p>${S.over?`Bạn đang nợ NVC <b>${fmt(S.bal)}</b>, vượt hạn mức ${fmt(S.lim)}.`:`Còn nợ NVC <b>${fmt(S.old)}</b> từ hôm trước.`} Chuyển khoản vào tài khoản công ty NVC68, NVC xác nhận đã nhận tiền là bạn nhận đơn lại được.</p>
    ${S.wait>0?`<div class="note">⏳ Đang chờ NVC xác nhận ${fmt(S.wait)} bạn đã chuyển.</div>`:''}

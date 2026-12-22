@@ -27,6 +27,10 @@ function drop(roles){const T={...toks()};let ch=false;for(const r of roles||[])i
 if(on()){
   VC.sync.iv=3000;
   VC.sync.send=async body=>{const r=await call('sync',{...body,toks:toks()},30000);if(r.code!==200)throw new Error(r.code?'http '+r.code:'network');if(r.bad&&r.bad.length)drop(r.bad);return r};
+  // Ảnh máy khác chụp: gom các mã cần trong 60 ms rồi tải một lần
+  if(VC.media){let W=null;VC.media.fetch=k=>new Promise(res=>{if(!W){W=new Map();setTimeout(async()=>{const M=W;W=null;const K=[...M.keys()];
+    for(let i=0;i<K.length;i+=40){const ks=K.slice(i,i+40),r=await call('m',{k:ks,toks:toks()},30000),m=r.m||{};ks.forEach(x=>M.get(x).forEach(f=>f(m[x]||null)));if(r.m)VC.sync.mediaUp(Object.keys(m))}},60)}
+    (W.get(k)||W.set(k,[]).get(k)).push(res)})}
   if(!VC.sync.status().on)VC.sync.enable(API.replace(/\/$/,''));else setTimeout(()=>VC.sync.now(),0);
 }
 const ERR={ph:'Số điện thoại chưa đúng.','not-driver':'Số này chưa đăng ký làm tài xế NVC.',pending:'Hồ sơ tài xế của bạn đang chờ NVC duyệt. NVC sẽ gọi cho bạn.',exists:'Số này đã đăng ký làm tài xế. Bấm Đăng nhập.',form:'Điền đủ họ tên, loại xe và biển số.',pics:'Chụp đủ ảnh CCCD 2 mặt, bằng lái và đăng ký xe.',locked:'Tài khoản đang bị khoá. Liên hệ NVC.',

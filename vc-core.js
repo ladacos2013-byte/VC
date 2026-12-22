@@ -34,7 +34,10 @@ function mPack(v){if(!idbOk||v==null||typeof v!=='object')return v;
   if(Array.isArray(v)){for(let i=0;i<v.length;i++){const x=v[i];if(typeof x==='string'){if(x.length>1500&&x.startsWith('data:image/')&&!isRef(x))v[i]=mPut(x)}else if(x&&typeof x==='object')mPack(x)}return v}
   for(const k in v){const x=v[k];if(typeof x==='string'){if(x.length>1500&&x.startsWith('data:image/')&&!isRef(x))v[k]=mPut(x)}else if(x&&typeof x==='object')mPack(x)}return v}
 const mLoad=async ref=>{if(!isRef(ref))return ref;const k=ref.slice(M_PRE.length);if(mCache.has(k))return mCache.get(k);
-  const v=idbOk?await mTx('readonly',s=>s.get(k)).catch(()=>null):null;if(v)mCache.set(k,v);return v||null};
+  let v=idbOk?await mTx('readonly',s=>s.get(k)).catch(()=>null):null;
+  // Không có trên máy này (ảnh máy khác chụp): tải từ máy chủ nếu có (vc-srv.js gắn media.fetch)
+  if(!v&&media.fetch){v=await media.fetch(k).catch(()=>null);if(v&&idbOk)mTx('readwrite',s=>s.put(v,k)).catch(()=>{})}
+  if(v)mCache.set(k,v);return v||null};
 const mKeysIn=s=>[...String(s||'').matchAll(M_RE)].map(m=>m[1]);
 const media={PRE:M_PRE,ok:idbOk,isRef,put:d=>idbOk?mPut(d):d,pack:mPack,load:mLoad,
   get:ref=>isRef(ref)?mCache.get(ref.slice(M_PRE.length))||null:ref,
@@ -69,7 +72,7 @@ const MEDIA_K=['vc_orders','vc_users','vc_tickets'];
 const save=(k,v)=>store.set(k,MEDIA_K.includes(k)?mPack(v):v);
 const K={orders:'vc_orders',users:'vc_users',sess:'vc_session',promos:'vc_promos',drivers:'vc_drivers',tickets:'vc_tickets',set:'vc_settings',seen:'vc_seen',dev:'vc_dev',dsess:'vc_driver_session'};
 const FEE=0.2; // VC giữ 20% phí giao, tài xế nhận 80% và 100% tiền bo (số MẪU)
-const VERSION='2.13.1';
+const VERSION='2.14.0';
 
 // Trạng thái đơn
 const STEPS=['Đang tìm tài xế','Tài xế đang đến lấy hàng','Đã lấy hàng','Đang giao','Giao thành công'];

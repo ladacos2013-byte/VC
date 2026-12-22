@@ -25,7 +25,18 @@ const doneToday=(id,now)=>{const t0=day0(now);return ordersAll().filter(o=>o.drv
 const sKey=(id,dk)=>'vc_fv_'+id+'_'+dk;
 const sGet=k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},sSet=k=>{try{sessionStorage.setItem(k,'1')}catch(e){}};
 // Xe 1 lái: xe cá nhân kinh doanh (chỉ 1 tài xế). Xe 2 lái: xe đứng tên hộ kinh doanh hoặc công ty (tối đa 2 tài xế thay nhau lái).
-const solo=d=>!!d&&ownOf(d).loai==='canhan';
+// fvMode (NVC đặt riêng từng tài xế): 'ca' = chụp 2 lần mỗi ngày, 'don' = chụp theo đơn; không đặt thì theo loại xe
+const solo=d=>!!d&&(d.fvMode==='ca'||(d.fvMode!=='don'&&ownOf(d).loai==='canhan'));
+// Quên kết thúc ca: xe 1 lái đang nhận đơn mà app không mở quá 2 giờ, không có chuyến đang chạy → tắt nhận đơn, ghi fvMiss cho NVC.
+// Máy chủ làm việc này cả khi app đóng; app tự kiểm tra lúc mở lại (bản chạy thử). Gọi mỗi phút khi app đang mở để ghi "lần cuối mở app".
+const IDLE=2*36e5;
+function faceAlive(id,now){now=now||Date.now();const k='vc_fv_seen_'+id;let last=0,r=null;try{last=+localStorage.getItem(k)||0;localStorage.setItem(k,String(now))}catch(e){}
+  if(!last||now-last<IDLE)return null;
+  upd(id,d=>{if(!EX.xacThuc.bat||!d.on||!solo(d)||ordersAll().some(o=>(o.dId===id||(o.drv&&o.drv[3]===id))&&!o.cancel&&stage(o)>=1&&stage(o)<4))return;
+    d.on=false;delete d.fvOut;if(VC.onLog)VC.onLog(d,false,last);r={t:now,day:dKey(last),why:'Không chụp ảnh kết thúc ca, app không mở '+Math.round((now-last)/36e5)+' giờ'};
+    d.fvMiss=[r,...(d.fvMiss||[])].slice(0,30);audit('Tự tắt nhận đơn: quên kết thúc ca',`${d.n} (${d.id})`,'','',r.day)});
+  return r}
+const missNote=d=>{const m=d.fvMiss&&d.fvMiss[0];return m&&m.t>Date.now()-3*864e5?`<div class="note" role="status">⚠️ Ngày ${m.day.split('-').reverse().join('/')} bạn chưa chụp ảnh kết thúc ca nên app đã tự tắt nhận đơn. NVC đã được báo. Lần sau bấm tắt nhận đơn và chụp ảnh trước khi đóng app.</div>`:''};
 // null: không cần chụp. {lock}: đang khoá chờ NVC duyệt. {why:'open'|'order'|'in'|'out', n}: cần chụp trước khi nhận đơn mới / trước khi tắt.
 function faceNeed(d,now){if(!d||!EX.xacThuc.bat)return null;now=now||Date.now();
   if(d.fvLock&&d.fvLock.st==='Chờ duyệt')return {lock:d.fvLock};
@@ -50,6 +61,14 @@ function faceCheck(src){return new Promise(res=>{const img=new Image();img.onloa
     if(typeof FaceDetector==='function'){try{const f=await new FaceDetector({fastMode:true,maxDetectedFaces:2}).detect(img);if(!f.length)return res({ok:false,why:'Không thấy khuôn mặt'});if(f.length>1)return res({ok:false,why:'Có nhiều hơn một khuôn mặt'})}catch(e){}}
     res({ok:true})}catch(e){res({ok:true})}};img.onerror=()=>res({ok:false,why:'Không đọc được ảnh'});img.src=src})}
 const FACE_TIPS=['Đứng chỗ đủ sáng, không quay lưng về phía đèn hoặc mặt trời','Nhìn thẳng vào camera trước, để cả khuôn mặt trong khung','Bỏ khẩu trang, kính râm, mũ bảo hiểm','Chỉ một người trong ảnh, giữ máy chắc tay'];
+function faceCard(d,F,fvErr){const C=EX.xacThuc,esc=VC.esc||(x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'));
+  if(F.lock){const o=ownOf(d);return `<div class="card" style="text-align:center" id="fvCard"><h2>⛔ Tạm dừng nhận đơn</h2><p class="mute">Ảnh khuôn mặt chưa đạt ${C.thuLai} lần. NVC${o.ten?' và chủ xe '+esc(o.ten):''} đã nhận ảnh để kiểm tra. NVC duyệt xong là bạn nhận đơn lại được.</p><p class="mute" style="font-size:13px">Chuyến đang chạy vẫn làm tiếp bình thường.</p></div>`}
+  const left=C.thuLai-(F.fails||0);
+  return `<div class="card" id="fvCard"><h2 style="text-align:center">🙂 Xác thực khuôn mặt</h2>${missNote(d)}<p class="mute" style="text-align:center">${F.why==='order'?`Bạn vừa xong đơn thứ ${F.n} hôm nay. Chụp`:F.why==='in'?'<b>Bắt đầu ca:</b> chụp':F.why==='out'?'<b>Kết thúc ca:</b> chụp':'Trước khi nhận đơn, chụp'} ảnh khuôn mặt để NVC biết đúng tài xế đang lái xe.${F.why==='out'?(sessionStorage.vc_fv_lo?' Chụp xong app tắt nhận đơn và đăng xuất.':' Chụp xong app tắt nhận đơn.'):F.why==='in'?' Mỗi ngày chụp 2 lần: lúc bắt đầu và lúc kết thúc ca.':''}</p>
+   ${F.fails?`<div class="note dbad" role="alert">${esc(fvErr||'Ảnh chưa đạt')}. Còn ${left} lần thử.</div>`:''}
+   <ul style="margin:8px 0;padding-left:20px;font-size:14px">${FACE_TIPS.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
+   <button class="btn1" id="fvGo">📷 Chụp ảnh khuôn mặt</button>${F.why==='out'?'<button class="btn2" id="fvBack" style="width:100%;margin-top:8px">Chưa tắt, nhận đơn tiếp</button>':''}<input type="file" id="fvIn" accept="image/*" capture="user" class="hide" aria-label="Ảnh khuôn mặt">
+   <p class="mute" style="font-size:12px;margin:8px 0 0">Ảnh chỉ NVC xem để đối chiếu. Sai ${C.thuLai} lần thì tạm dừng nhận đơn, NVC và chủ xe được báo.</p></div>`}
 // Gửi kết quả một lần chụp. Trả về {ok, left, lock}
 function faceSubmit(id,pic,ok,why,now){now=now||Date.now();const C=EX.xacThuc,dk=dKey(now);let R=null;
   upd(id,d=>{const need=faceNeed(d,now);if(!need||need.lock){R={ok:true,left:C.thuLai};return}
@@ -106,5 +125,5 @@ const cashWait=(id,list)=>(list||VC.orders()).filter(o=>o.dId===id&&o.cashAsk&&!
 function cashOkSet(id,by,note){let r=false;VC.updOrder(id,o=>{if(o.cashAsk&&!o.cashOk){o.cashOk={t:Date.now(),by:by||'Tài xế',...(note?{note}:{})};if(o.cashRep)o.cashRep.st='Đã xử lý';r=true}});
   if(r&&by==='NVC')audit('Xác nhận thay tài xế đã nhận tiền','Đơn '+id,'Chờ tài xế xác nhận','Đã nhận',note||'');return r}
 function cashReport(id,why){let r=false;VC.updOrder(id,o=>{if(o.cashAsk&&!o.cashOk){o.cashRep={t:Date.now(),why:String(why||'').slice(0,300),st:'Chờ xử lý'};r=true}});return r}
-Object.assign(VC,{cashDue,cashMark,cashWait,cashOkSet,cashReport,facePts,faceNeed,faceBlocked,faceOut,faceOutCancel,faceSolo:solo,faceCheck,faceSubmit,faceReview,FACE_TIPS,doneToday,debtState,debtBlocked,wdReq,wdReview,OWN,ownOf,vehMax,sameVeh,vehAddErr,vehBusy,plateK});
+Object.assign(VC,{cashDue,cashMark,cashWait,cashOkSet,cashReport,facePts,faceNeed,faceBlocked,faceOut,faceOutCancel,faceSolo:solo,faceAlive,faceCard,faceCheck,faceSubmit,faceReview,FACE_TIPS,doneToday,debtState,debtBlocked,wdReq,wdReview,OWN,ownOf,vehMax,sameVeh,vehAddErr,vehBusy,plateK});
 })();

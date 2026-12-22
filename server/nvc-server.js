@@ -50,8 +50,8 @@ const validPh=p=>/^0(3|5|7|8|9)\d{8}$/.test(p);
 const DAY=864e5,TTL={c:180*DAY,d:180*DAY,a:7*DAY};
 const ROLES=['chu','kt','cs','dp'];
 // Trường hồ sơ tài xế chỉ quản trị được đổi; trường khách không được thấy
-const D_ADMIN=['id','ph','lock','veh','plate','own','qLock','qLockN','docs','docNote','pend']; // docs: số và hạn giấy tờ NVC đã duyệt (tài xế gửi cập nhật vào docReq)
-const D_PRIVATE=['reg','regPic','settle','fvLog','fvHist','fvLock','fv','bank','docs','docReq','mst','mstSt','mstOkT','own','delReq','delNo','onLog','goal','goalW','miss','blkU','qLock','qLockN','cfg','base','wd','pay','debt','note'];
+const D_ADMIN=['id','ph','lock','veh','plate','own','qLock','qLockN','docs','docNote','pend','fvHist','fvAdm','fvMiss','fvMode']; // docs: số và hạn giấy tờ NVC đã duyệt (tài xế gửi cập nhật vào docReq)
+const D_PRIVATE=['reg','regPic','settle','fvLog','fvHist','fvLock','fv','fvMiss','fvAdm','bank','docs','docReq','mst','mstSt','mstOkT','own','delReq','delNo','onLog','goal','goalW','miss','blkU','qLock','qLockN','cfg','base','wd','pay','debt','note'];
 const SETTLE_NEW=['Chờ xác nhận','Chờ duyệt rút'];
 const isOpen=o=>!!o&&!o.cancel&&!o.dId&&(o.s||0)===0;
 // Chuyến chở người (giống VC.rideOpen, VC.drvBusy trong app): khách 1 chuyến chưa xong; tài xế đang chạy chuyến thì không nhận thêm
@@ -71,7 +71,8 @@ function openDb(file){
     CREATE TABLE IF NOT EXISTS log(t INTEGER,who TEXT,what TEXT,x TEXT);
     CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY,v TEXT);
     CREATE TABLE IF NOT EXISTS push(ep TEXT PRIMARY KEY,did TEXT,sub TEXT,t INTEGER);
-    CREATE TABLE IF NOT EXISTS pk(id TEXT PRIMARY KEY,did TEXT,jwk TEXT,alg INTEGER,cnt INTEGER,t INTEGER,nm TEXT);`);
+    CREATE TABLE IF NOT EXISTS pk(id TEXT PRIMARY KEY,did TEXT,jwk TEXT,alg INTEGER,cnt INTEGER,t INTEGER,nm TEXT);
+    CREATE TABLE IF NOT EXISTS med(k TEXT PRIMARY KEY,d TEXT,t INTEGER,by TEXT);`);
   return db}
 
 const pwHash=(pw,salt)=>crypto.scryptSync(String(pw),salt,32,{N:16384,r:8,p:1}).toString('hex');
@@ -87,6 +88,7 @@ function makeServer(o={}){
     sGet:q('SELECT * FROM sess WHERE h=?'),sPut:q('INSERT INTO sess VALUES(?,?,?,?,?,?)'),sSeen:q('UPDATE sess SET seen=? WHERE h=?'),sDel:q('DELETE FROM sess WHERE h=?'),
     aGet:q('SELECT * FROM adm WHERE u=?'),aPut:q('INSERT OR REPLACE INTO adm(u,role,salt,h,off,t) VALUES(?,?,?,?,?,?)'),aAll:q('SELECT u,role,off,t FROM adm ORDER BY u'),aOff:q('UPDATE adm SET off=1 WHERE u=?'),sDelU:q("DELETE FROM sess WHERE role='a' AND uid=?"),
     log:q('INSERT INTO log VALUES(?,?,?,?)'),
+    mPut:q('INSERT OR IGNORE INTO med VALUES(?,?,?,?)'),mGet:q('SELECT d FROM med WHERE k=?'),mHas:q('SELECT 1 FROM med WHERE k=?'),mOld:q('SELECT k FROM med WHERE t<?'),mDel:q('DELETE FROM med WHERE k=?'),
     kvGet:q('SELECT v FROM kv WHERE k=?'),kvPut:q('INSERT OR REPLACE INTO kv VALUES(?,?)'),
     pPut:q('INSERT OR REPLACE INTO push VALUES(?,?,?,?)'),pDel:q('DELETE FROM push WHERE ep=?'),pAll:q('SELECT * FROM push'),pkPut:q('INSERT OR REPLACE INTO pk VALUES(?,?,?,?,?,?,?)'),pkGet:q('SELECT * FROM pk WHERE id=?'),pkOf:q('SELECT * FROM pk WHERE did=? ORDER BY t DESC'),pkDel:q('DELETE FROM pk WHERE id=?'),pkCnt:q('UPDATE pk SET cnt=? WHERE id=?'),pOf:q('SELECT ep FROM push WHERE did=? ORDER BY t DESC'),
     byOw:q("SELECT key,rec FROM rec WHERE tbl='orders' AND ow=? AND rec IS NOT NULL"),byDh:q("SELECT key,rec FROM rec WHERE tbl='orders' AND (','||dh||',') LIKE ? AND rec IS NOT NULL"),
@@ -122,9 +124,25 @@ function makeServer(o={}){
         acts:busy?null:[{action:me?'nowant':'skip',title:me?'Không nhận được':'Bỏ qua'},{action:'take',title:ride?'Nhận chuyến':'Nhận đơn'}]})}}}
   // Quét đơn hết giờ giữ cho tài xế được chọn mà chưa ai nhận: mở cho tài xế khác (chạy mỗi 30 giây khi máy chủ bật)
   let docT=0;
+  // Xe 1 lái (cá nhân) quên kết thúc ca: đang nhận đơn mà app không mở quá SHIFT_IDLE, không có chuyến đang chạy
+  // → máy chủ tắt nhận đơn, ghi lại để NVC biết, báo tài xế và quản trị. LAST: lần cuối app tài xế đồng bộ (mất khi khởi động lại)
+  const LAST=new Map(),T0=now(),SHIFT_IDLE=+(o.shiftIdle||process.env.NVC_SHIFT_IDLE||2*36e5);let shT=0;
+  function shiftSweep(t){const out=[];
+    for(const r of S.tbl.all('drivers')){const d=P(r.rec);if(!d||!d.on||d.pend||d.fvMode==='don'||(d.fvMode!=='ca'&&d.own&&d.own.loai&&d.own.loai!=='canhan'))continue;
+      if(t-Math.max(LAST.get(d.id)||0,T0)<SHIFT_IDLE)continue;
+      if(S.byDh.all('%,'+d.id+',%').some(w=>{const x=P(w.rec);return x&&x.dId===d.id&&!x.cancel&&(x.s||0)>=1&&(x.s||0)<4}))continue;
+      const w=row('drivers',r.key),day=new Date(t+7*36e5).toISOString().slice(0,10);
+      d.on=false;delete d.fvOut;d.fvMiss=[{t,day,why:'Không chụp ảnh kết thúc ca, app không mở '+Math.round(SHIFT_IDLE/36e5*10)/10+' giờ'},...(Array.isArray(d.fvMiss)?d.fvMiss:[])].slice(0,30);
+      if(Array.isArray(d.onLog)){const x=d.onLog.find(e=>Array.isArray(e)&&!e[1]);if(x)x[1]=t}
+      store('drivers',r.key,d,'máy chủ',w);audit('máy chủ','Tự tắt nhận đơn: quên kết thúc ca',`${d.n} (${d.id})`);out.push(d.id);
+      if(o.push!==false){pushTo(d.id,{title:'Đã tự tắt nhận đơn',body:'Bạn chưa chụp ảnh kết thúc ca. Lần sau bấm tắt nhận đơn và chụp ảnh trước khi đóng app.',url:'driver.html',tag:'shift'+d.id});
+        pushAdm({title:`🙂 ${d.n} quên kết thúc ca`,body:`${d.plate||''} · máy chủ đã tắt nhận đơn`,url:'admin.html?tab=drv',tag:'shift'+d.id})}}
+    return out}
   function holdSweep(){const t=now(),L=[];
+    if(t-shT>5*6e4){shT=t;try{shiftSweep(t)}catch(e){say('[CA] '+(e&&e.message||e))}}
     for(const [k,x] of DESK){if(x.exp<=t||!S.otpGet.get(x.ph,x.role)){DESK.delete(k);continue}if(!x.re&&t-x.t>120000){x.re=1;try{pushAdm({title:`⏰ ${x.ph} chờ mã đăng nhập đã 2 phút`,body:`Mã ${x.code}. Nhắn Zalo hoặc gọi báo mã ngay, khách đang đợi.`,url:'admin.html?tab=dash',tag:'otp'+x.ph})}catch(e){}}}
-    if(t-docT>36e5){docT=t;try{docSweep(t)}catch(e){say('[PUSH] '+(e&&e.message||e))}}
+    if(t-docT>36e5){docT=t;try{docSweep(t)}catch(e){say('[PUSH] '+(e&&e.message||e))}
+      const mk=S.kvGet.get('mgc');if(!mk||t-+mk.v>DAY-6e4){S.kvPut.run('mgc',String(t));try{mediaSweep(t)}catch(e){say('[ẢNH] '+(e&&e.message||e))}}}
     for(const r of S.wants.all(t-3*864e5)){const x=P(r.rec);if(!isOpen(x)||!x.want||x.wantNo||held(x,t))continue;
       if(t-holdEnd(x)>15*60000||S.kvGet.get(relKey(x)))continue; // hết giờ quá lâu (máy chủ tắt) thì thôi, tránh báo lại
       L.push(x)}
@@ -203,6 +221,34 @@ function makeServer(o={}){
       out.push(SETTLE_NEW.includes(x.st)?x:{...x,st:'Chờ xác nhận'});if(x.id)seen.add(x.id)}
     for(const [id,x] of C)if(!seen.has(id))out.push(x);
     return out}
+  // ---- Ảnh (ảnh khuôn mặt, ảnh lấy/giao hàng…): trong bản ghi chỉ có "mã ảnh" (#m=khoá, khoá = mHash(ảnh), cùng cách tính với app).
+  // App gửi ảnh thật một lần kèm lần đồng bộ (b.media), máy khác cần thì tải theo khoá (/api/m).
+  function mHash(x){let h=0x811c9dc5,g=7;for(let i=0;i<x.length;i++){const c=x.charCodeAt(i);h=Math.imul(h^c,16777619);g=Math.imul(g+c,31)|0}return (h>>>0).toString(36)+(g>>>0).toString(36)+x.length.toString(36)}
+  function mediaIn(m,who){const okK=[];if(!m||typeof m!=='object'||Array.isArray(m))return okK;let n=0;
+    for(const [k,d] of Object.entries(m).slice(0,200)){if(typeof k!=='string'||!/^[a-z0-9]{3,40}$/.test(k))continue;
+      if(S.mHas.get(k)){okK.push(k);continue}
+      if(typeof d!=='string'||!/^data:image\/(jpeg|png|webp|gif);base64,/.test(d)||d.length>3e6||(n+=d.length)>7e6||mHash(d)!==k)continue;
+      S.mPut.run(k,d,now(),who);okK.push(k)}
+    return okK}
+  function mediaGet(b){const {v}=viewer(b&&b.toks);if(!v.a&&!v.d&&!v.c)return [401,{err:'login'}];const m={};
+    for(const k of (Array.isArray(b.k)?b.k:[]).slice(0,40)){const w=typeof k==='string'&&S.mGet.get(k);if(w)m[k]=w.d}
+    return [200,{m}]}
+  // Dọn mỗi ngày: ảnh khuôn mặt quá 90 ngày, ảnh không bản ghi nào còn dùng (ảnh đang chờ duyệt vẫn nằm trong fvLock nên còn giữ)
+  function mediaSweep(t){let fv=0,del=0;
+    for(const r of S.tbl.all('drivers')){const d=P(r.rec);if(!d||!Array.isArray(d.fvLog))continue;const L=d.fvLog.filter(e=>e&&e.t>t-90*DAY);
+      if(L.length<d.fvLog.length){fv+=d.fvLog.length-L.length;d.fvLog=L;store('drivers',r.key,d,'máy chủ',row('drivers',r.key))}}
+    const U=new Set();for(const w of q('SELECT rec FROM rec WHERE rec IS NOT NULL').all())for(const m of String(w.rec).matchAll(/#m=([a-z0-9]+)/g))U.add(m[1]);
+    for(const w of S.mOld.all(t-DAY))if(!U.has(w.k)){S.mDel.run(w.k);del++}
+    if(fv||del)say(`[ẢNH] dọn ${fv} ảnh khuôn mặt quá 90 ngày, xoá ${del} ảnh không còn dùng`);return {fv,del}}
+  // Ảnh khuôn mặt: tài xế chỉ thêm lần chụp mới, không xoá/sửa ảnh cũ; mốc bắt đầu/kết thúc ca, số lần sai chỉ đổi khi có ảnh mới đạt
+  function fixFace(x,cur,t){const C=Array.isArray(cur.fvLog)?cur.fvLog:[],t0=C.reduce((m,e)=>Math.max(m,e&&e.t||0),0);
+    const add=(Array.isArray(x.fvLog)?x.fvLog:[]).filter(e=>e&&typeof e==='object'&&typeof e.t==='number'&&e.t>t0&&e.t<=t+6e4).slice(0,5);
+    if(x.fvLog!==undefined||C.length)x.fvLog=[...add,...C].slice(0,40);
+    const okT=new Set(add.filter(e=>e.ok).map(e=>e.t)),c=cur.fv&&typeof cur.fv==='object'?cur.fv:{};
+    if(x.fv&&typeof x.fv==='object'){const f={...x.fv},same=f.day===c.day;
+      if(same&&!okT.size){f.fails=Math.max(f.fails|0,c.fails|0);f.ok=Array.isArray(c.ok)?c.ok:[]}
+      for(const k of ['inT','outT'])if(f[k]!==(same?c[k]:undefined)&&!okT.has(f[k])){if(same&&c[k])f[k]=c[k];else delete f[k]}
+      x.fv=f}else if(cur.fv)x.fv=cur.fv}
   function canWrite(v,t,k,nr,cur){
     if(v.a)return {rec:nr};
     if(t==='promos')return null;
@@ -220,6 +266,7 @@ function makeServer(o={}){
     if(t==='drivers'){
       if(!v.d||v.d!==k||!cur||!nr)return null;
       const x={...nr};for(const f of D_ADMIN){if(f in cur)x[f]=cur[f];else delete x[f]}
+      fixFace(x,cur,now());
       if(cur.fvLock&&cur.fvLock.st==='Chờ duyệt')x.fvLock=cur.fvLock; // chờ quản trị duyệt ảnh khuôn mặt: tài xế không tự mở khoá
       if(cur.settle||x.settle)x.settle=fixSettle(x.settle,cur.settle); // đối soát: tài xế chỉ thêm yêu cầu mới, không tự xác nhận
       return {rec:x}}
@@ -234,6 +281,7 @@ function makeServer(o={}){
     if(!b||!Array.isArray(b.changes))return [400,{error:'bad request'}];
     const {v,bad}=viewer(b.toks),who=v.a?'a:'+v.a.u:v.d?'d:'+v.d:v.c?'c:'+v.c:'khách vãng lai';
     const ok=[],conflicts=[],rejected=[],mine=new Set(),fresh=[],rel=[],cev=[];
+    const mok=b.media&&(v.a||v.d||v.c)?mediaIn(b.media,who):[];
     db.exec('BEGIN');
     try{for(const c of b.changes.slice(0,3000)){
       if(!c||!TBL.includes(c.tbl)||c.key==null)continue;const t=c.tbl,k=String(c.key);if(!k||k.length>100)continue;
@@ -260,7 +308,8 @@ function makeServer(o={}){
     const since=Math.max(0,+b.since||0),LIM=5000,L=S.since.all(since,LIM),changes=[];
     for(const w of L){if(mine.has(w.tbl+'\t'+w.key))continue;const r=vis(v,w.tbl,w.key,recOf(w),w);if(r!==undefined)changes.push({tbl:w.tbl,key:w.key,rec:r,sv:w.sv})}
     const more=L.length===LIM,cursor=more?L[L.length-1].sv:seq;
-    return [200,{ok,conflicts,rejected,changes,cursor,more,bad}]}
+    if(v.d)LAST.set(v.d,now());
+    return [200,{ok,conflicts,rejected,changes,cursor,more,bad,mok}]}
 
   // ---- Đăng nhập bằng mã OTP (khách, tài xế) hoặc tên + mật khẩu (quản trị)
   function otpSend(b,ip){
@@ -365,7 +414,7 @@ function makeServer(o={}){
     try{
       if(method==='GET'&&p==='/api/health')return [200,{ok:true,v:1,otp:OTP,t:now(),pk:VK.pub}];
       if(method!=='POST')return [404,{err:'not found'}];
-      switch(p){case '/api/sync':return sync(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
+      switch(p){case '/api/sync':return sync(b);case '/api/m':return mediaGet(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
         case '/api/logout':return logout(b);case '/api/me':return me(b);case '/api/push':return pushSub(b);case '/api/apply':return apply(b,ip);case '/api/otpdesk':return otpDesk(b);case '/api/regst':return regSt(b,ip);case '/api/pkregopt':case '/api/pkreg':case '/api/pklist':case '/api/pkdel':case '/api/pkopt':case '/api/pklogin':return pk(p.slice(5),b,ip)}
       return [404,{err:'not found'}]}
     catch(e){say('[LỖI] '+(e&&e.stack||e));return [500,{err:'server'}]}}
@@ -380,7 +429,7 @@ function makeServer(o={}){
     const L=fs.readdirSync(dir).filter(x=>/^nvc-\d{4}-\d\d-\d\d\.db$/.test(x)).sort();for(const x of L.slice(0,Math.max(0,L.length-keep)))fs.unlinkSync(path.join(dir,x));return f}
   function clean(){const t=now();db.exec(`DELETE FROM otp WHERE exp<${t-36e5};DELETE FROM sess WHERE exp<${t};DELETE FROM log WHERE t<${t-365*DAY}`)}
   const dump=()=>{const o={};for(const t of TBL)o[t]={};for(const w of q('SELECT * FROM rec').all())if(w.rec!=null)o[w.tbl][w.key]={...P(w.rec),_sv:w.sv};return {seq,tables:o}};
-  return {api,sync,admSet,admOff,admList:()=>S.aAll.all(),backup,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,docSweep}}
+  return {api,sync,admSet,admOff,admList:()=>S.aAll.all(),backup,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,docSweep,shiftSweep,mediaSweep,mHash}}
 
 // ---- Phát trang tĩnh khi thử trên máy (NVC_STATIC)
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};
