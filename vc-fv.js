@@ -48,7 +48,11 @@ async function aiRun(){if(AI.busy)return 0;AI.busy=1;redraw();let n=0;
   finally{AI.busy=0;redraw()}return n}
 // Thẻ vẽ ngay sau khi tab Tài xế hiện xong (bảng giờ làm tính trên nhiều tài xế, không làm chậm lúc mở tab)
 let fT=0;
-function card(D){clearTimeout(fT);fT=setTimeout(()=>{const el=document.getElementById('fvCa');if(el)el.outerHTML=full(D)||'<div id="fvCa"></div>'},30);return '<div id="fvCa"></div>'}
+// Máy chấm thấy ảnh khác chân dung (điểm từ 0,6) mà quản trị chưa xem: báo ngay đầu tab Tài xế
+const badN=()=>{const t7=Date.now()-7*864e5;return live().reduce((n,d)=>n+(d.fvLog||[]).filter(x=>x.ok&&x.pic&&!x.chk&&x.sim>=0.6&&x.t>t7).length,0)};
+function warn(){const P=document.getElementById('pDrv');if(!P)return;const n=badN(),el=document.getElementById('fvWarn'),h=n?`<div class="card" id="fvWarn" style="border:2px solid #c92a2a;padding:10px 12px"><b>⚠️ ${n} ảnh ca khác ảnh chân dung cần xem</b> <button class="btn b2 sm" data-fvgo="1">Xem ngay</button></div>`:'';
+  if(el){if(el.outerHTML!==h)el.outerHTML=h||''}else if(h)P.insertAdjacentHTML('afterbegin',h)}
+function card(D){clearTimeout(fT);fT=setTimeout(()=>{const el=document.getElementById('fvCa');if(el)el.outerHTML=full(D)||'<div id="fvCa"></div>';warn()},30);return '<div id="fvCa"></div>'}
 function full(D){const C=VC.EX.xacThuc;D=(D||live()).filter(d=>!d.del&&!d.pend);setTimeout(()=>avsMake(D),0);
   try{if(localStorage.getItem('vc_fv_ai')==='1'&&!AI.busy&&D.some(d=>d.regPic&&d.regPic.av&&(d.fvLog||[]).some(x=>x.ok&&x.pic&&!x.chk&&x.sim==null&&x.t>Date.now()-7*864e5)))setTimeout(aiRun,800)}catch(e){}if(!C.bat&&!D.some(d=>(d.fvMiss||[]).length))return '';
   const wk=days(7),t7=Date.now()-7*864e5;
@@ -83,8 +87,9 @@ const upd=(id,fn)=>{const a=VC.drivers(),d=a.find(x=>x.id===id);if(!d)return;fn(
 function check(id,t,ok){upd(id,d=>{const x=(d.fvLog||[]).find(f=>f.t===t);if(!x)return;x.chk=ok?'ok':'no';x.chkT=Date.now();
   if(!ok){d.fvLock={t:Date.now(),st:'Chờ duyệt',pic:x.pic,why:'NVC đối chiếu: không giống ảnh chân dung',n:0,own:d.own?{...d.own}:null};d.on=false;delete d.fvOut}
   VC.audit(ok?'Đối chiếu ảnh khuôn mặt: đúng người':'Đối chiếu ảnh khuôn mặt: không phải người này, tạm dừng nhận đơn',`${d.n} (${d.id})`,'',x.why||'',new Date(t).toLocaleString('vi-VN'))})}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-fvc],[data-fvcsv],[data-fvpk],[data-fvai]');if(!b)return;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fvc],[data-fvcsv],[data-fvpk],[data-fvai],[data-fvgo]');if(!b)return;
   if(b.dataset.fvai){aiRun();return}
+  if(b.dataset.fvgo){const c=document.getElementById('fvCa');c&&c.scrollIntoView({behavior:'smooth',block:'start'});return}
   if(b.dataset.fvcsv){csv();return}
   if(b.dataset.fvpk){const q=document.getElementById('fvPkD').value.trim().toUpperCase(),v=document.getElementById('fvPkM').value,ph=q.replace(/\D/g,''),d=live().find(x=>x.id.toUpperCase()===q||(ph.length>=9&&String(x.ph||'').replace(/\D/g,'').endsWith(ph.slice(-9))));
     if(!d){VC.toast&&VC.toast('Không tìm thấy tài xế');return}setMode(d.id,v);VC.toast&&VC.toast('Đã lưu cách chụp ảnh: '+d.n);return}
