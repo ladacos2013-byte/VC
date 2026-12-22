@@ -152,7 +152,7 @@ function makeServer(o={}){
   function bakNag(t){if(!BDIR)return false;const dl=+((S.kvGet.get('bakdl')||{}).v||0);if(t-dl<7*DAY)return false;
     let n=0;try{n=fs.readdirSync(BDIR).filter(x=>/^nvc-.*\.db$/.test(x)).length}catch(e){}if(!n)return false;
     audit('máy chủ','Nhắc tải bản sao lưu',dl?'Lần tải gần nhất: '+new Date(dl+7*36e5).toISOString().slice(0,10):'Chưa tải lần nào');
-    if(o.push!==false)for(const a of S.aAll.all())if(a.role==='chu'&&!a.off)pushTo('a:'+a.u,{icon:'icon-192.png',title:'💾 Đã 7 ngày chưa tải bản sao lưu về máy',body:'Sao lưu đang nằm cùng ổ đĩa VPS. Mở Tổng quan › 💾 › Tải bản sao lưu mới nhất.',url:'admin.html?tab=dash#storCard',tag:'baknag'});
+    pushChu({title:'💾 Đã 7 ngày chưa tải bản sao lưu về máy',body:'Sao lưu đang nằm cùng ổ đĩa VPS. Mở Tổng quan › 💾 › Tải bản sao lưu mới nhất.',url:'admin.html?tab=dash#storCard',tag:'baknag'});
     return true}
   function shiftSweep(t){const out=[];
     for(const r of S.tbl.all('drivers')){const d=P(r.rec);if(!d||!d.on||d.pend||d.fvMode==='don'||(d.fvMode!=='ca'&&d.own&&d.own.loai&&d.own.loai!=='canhan'))continue;
@@ -196,6 +196,7 @@ function makeServer(o={}){
     if(!old)for(const r of S.pOf.all(who).slice(5))S.pDel.run(r.ep); // mỗi người giữ 5 máy gần nhất
     return [200,{ok:true}]}
   // Báo quản trị (mọi tài khoản quản trị đã bật thông báo)
+  function pushChu(data){if(o.push===false)return;try{for(const a of S.aAll.all())if(a.role==='chu'&&!a.off)pushTo('a:'+a.u,{icon:'icon-192.png',...data})}catch(e){}}
   function pushAdm(data){if(o.push===false)return;for(const w of new Set(S.pAll.all().map(r=>r.did).filter(x=>String(x).startsWith('a:'))))pushTo(w,{icon:'icon-192.png',...data})}
   // Báo khách khi đơn đổi trạng thái do người khác (tài xế, quản trị) làm
   function custMsg(a,b){const R=b.kind==='ride',T=b.tow,W=R?'chuyến':'đơn',nm=(b.drv&&b.drv[0])||'Tài xế',code=(b.otp||[])[0],s0=a.s||0,s1=b.s||0;
@@ -214,7 +215,8 @@ function makeServer(o={}){
   function limit(k,n,ms){const t=now(),a=(RL.get(k)||[]).filter(x=>t-x<ms);if(a.length>=n){RL.set(k,a);return Math.ceil((ms-(t-a[0]))/1000)}a.push(t);RL.set(k,a);return 0}
   const fails=new Map();
   const locked=k=>{const f=fails.get(k);return f&&f.u>now()?Math.ceil((f.u-now())/60000):0};
-  const failed=k=>{const f=fails.get(k)||{n:0,u:0};f.n++;if(f.n>=5){f.n=0;f.u=now()+5*60000}fails.set(k,f)};
+  const LOCK_MIN=+(process.env.NVC_LOCK_MIN||15);
+  const failed=k=>{const f=fails.get(k)||{n:0,u:0};f.n++;let hit=false;if(f.n>=5){f.n=0;f.u=now()+LOCK_MIN*60000;hit=true}fails.set(k,f);return hit};
 
   // ---- Thẻ đăng nhập
   function sessNew(role,uid){const tok=tokNew(),t=now();S.sPut.run(sha(tok),role,uid,t,t+TTL[role],t);return tok}
@@ -272,22 +274,30 @@ function makeServer(o={}){
   function storInfo(){const f=o.file&&o.file!==':memory:'?o.file:null,m=q('SELECT COUNT(*) n,COALESCE(SUM(LENGTH(d)),0) b FROM med').get();let free=null,total=null;
     try{const st=fs.statfsSync(f?path.dirname(f):'.');free=st.bavail*st.bsize;total=st.blocks*st.bsize}catch(e){}
     const db=f?(()=>{let n=0;for(const x of [f,f+'-wal'])try{n+=fs.statSync(x).size}catch(e){}return n})():0;
-    return {db,img:m.b,imgN:m.n,bak:BDIR?dirSize(BDIR):0,bakN:BDIR?(()=>{try{return fs.readdirSync(BDIR).filter(x=>/^nvc-.*\.db$/.test(x)).length}catch(e){return 0}})():0,free,total,t:now(),up:now()-T0,watch:+((S.kvGet.get('watchrs')||{}).v||0),bakT:BDIR?(()=>{let m=0;try{for(const x of fs.readdirSync(BDIR))if(/^nvc-.*\.db$/.test(x))m=Math.max(m,fs.statSync(path.join(BDIR,x)).mtimeMs)}catch(e){}return Math.round(m)})():0,dl:+((S.kvGet.get('bakdl')||{}).v||0)}}
+    return {db,img:m.b,imgN:m.n,bak:BDIR?dirSize(BDIR):0,bakN:BDIR?(()=>{try{return fs.readdirSync(BDIR).filter(x=>/^nvc-.*\.db$/.test(x)).length}catch(e){return 0}})():0,free,total,t:now(),up:now()-T0,watch:+((S.kvGet.get('watchrs')||{}).v||0),bakT:BDIR?(()=>{let m=0;try{for(const x of fs.readdirSync(BDIR))if(/^nvc-.*\.db$/.test(x))m=Math.max(m,fs.statSync(path.join(BDIR,x)).mtimeMs)}catch(e){}return Math.round(m)})():0,dl:+((S.kvGet.get('bakdl')||{}).v||0),chk:P((S.kvGet.get('bakchk')||{}).v)||null}}
   // Ảnh có trong hồ sơ/đơn nhưng máy chủ chưa có (chụp trước bản 2.14.0, máy đã chụp chưa gửi bù)
-  function mediaMiss(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];const L=[];let n=0;
+  function mediaMiss(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];const L=[];let n=0;const HP=new Set(S.pAll.all().map(r=>r.did));
     for(const w of q("SELECT tbl,key,rec FROM rec WHERE rec IS NOT NULL AND rec LIKE '%#m=%'").all()){const K=new Set([...String(w.rec).matchAll(/#m=([a-z0-9]+)/g)].map(m=>m[1]));
       const miss=[...K].filter(k=>!S.mHas.get(k)).length;if(!miss)continue;n+=miss;
-      if(L.length<200){const r=P(w.rec)||{};L.push({tbl:w.tbl,key:w.key,n:miss,nm:w.tbl==='drivers'?r.n||'':r.rn||r.sn||'',ph:w.tbl==='drivers'?r.ph||'':'',dId:r.dId||''})}}
+      if(L.length<200){const r=P(w.rec)||{};L.push({tbl:w.tbl,key:w.key,n:miss,nm:w.tbl==='drivers'?r.n||'':r.rn||r.sn||'',ph:w.tbl==='drivers'?r.ph||'':'',dId:r.dId||'',push:w.tbl==='drivers'&&HP.has(w.key)})}}
     return [200,{n,list:L}]}
   // Bản sao lưu mới nhất (chỉ tài khoản chủ): listen() gửi thẳng file về trình duyệt
   function nudge(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];const id=String(b.id||'');const d=recOf(row('drivers',id));if(!d)return [404,{err:'none'}];
     const k='nudge:'+id+':'+new Date(now()+7*36e5).toISOString().slice(0,10);if(S.kvGet.get(k))return [200,{ok:true,again:true}];S.kvPut.run(k,'1');
     audit('a:'+v.a.u,'Nhắc tài xế mở app gửi bù ảnh',id);
     if(o.push!==false)pushTo(id,{icon:'icon-192.png',title:'📷 NVC cần bạn mở app một lần',body:'Một số ảnh (giấy tờ, ảnh xác thực) chưa lên máy chủ. Mở app NVC Tài xế khi có mạng, app sẽ tự gửi.',url:'driver.html',tag:'nudge'});
-    return [200,{ok:true}]}
+    return [200,{ok:true,push:S.pAll.all().some(r=>r.did===id)}]}
   function bakFile(b){const {v}=viewer(b&&b.toks);if(!v.a||v.a.role!=='chu')return [403,{err:'chu'}];if(!BDIR)return [404,{err:'none'}];
+    const pw=b&&b.pw!=null?String(b.pw):'';if(pw&&(pw.length<8||pw.length>200))return [400,{err:'pw'}];
     let L=[];try{L=fs.readdirSync(BDIR).filter(x=>/^nvc-\d{4}-\d\d-\d\d\.db$/.test(x)).sort()}catch(e){}
-    if(!L.length)return [404,{err:'none'}];audit('a:'+v.a.u,'Tải bản sao lưu',L[L.length-1]);S.kvPut.run('bakdl',String(now()));return [200,{file:path.join(BDIR,L[L.length-1]),name:L[L.length-1]}]}
+    if(!L.length)return [404,{err:'none'}];audit('a:'+v.a.u,pw?'Tải bản sao lưu (có mật khẩu)':'Tải bản sao lưu',L[L.length-1]);S.kvPut.run('bakdl',String(now()));return [200,{file:path.join(BDIR,L[L.length-1]),name:L[L.length-1]+(pw?'.nvc':''),pw}]}
+  // Kiểm tra bản sao lưu mới nhất còn đọc được (mở chỉ đọc, PRAGMA quick_check). Hỏng thì báo tài khoản chủ.
+  function bakCheck(){if(!BDIR)return null;let L=[];try{L=fs.readdirSync(BDIR).filter(x=>/^nvc-\d{4}-\d\d-\d\d\.db$/.test(x)).sort()}catch(e){}if(!L.length)return null;
+    const name=L[L.length-1];let ok=false,msg='';try{const x=new DatabaseSync(path.join(BDIR,name),{readOnly:true});try{const r=x.prepare('PRAGMA quick_check').all().map(z=>Object.values(z)[0]);ok=r.length===1&&r[0]==='ok';msg=ok?'':r.slice(0,3).join('; ');
+      if(ok){const n=x.prepare('SELECT COUNT(*) n FROM rec').get().n;msg=n+' bản ghi'}}finally{x.close()}}catch(e){msg=String(e&&e.message||e).slice(0,200)}
+    const r={t:now(),name,ok,msg};S.kvPut.run('bakchk',J(r));
+    if(!ok){audit('máy chủ','Bản sao lưu bị hỏng',name+': '+msg);say('[SAO LƯU HỎNG] '+name+': '+msg);pushChu({title:'❌ Bản sao lưu mới nhất bị hỏng',body:`${name} không đọc được. Kiểm tra ổ đĩa VPS và chạy: nvc sao-luu`,url:'admin.html?tab=dash#storCard',tag:'bakchk'})}
+    return r}
   // Máy chủ chạy lại do nvc-watch (treo, không trả lời): báo quản trị
   function bootNote(){const f=o.file&&o.file!==':memory:'?path.join(path.dirname(o.file),'watch-restart'):null;if(!f||!fs.existsSync(f))return false;
     try{fs.unlinkSync(f)}catch(e){}S.kvPut.run('watchrs',String(now()));audit('nvc-watch','Máy chủ không trả lời, đã tự khởi động lại','');say('[WATCH] máy chủ vừa được nvc-watch khởi động lại');
@@ -411,7 +421,9 @@ function makeServer(o={}){
     if(b&&b.role==='a'){const u=String(b.u||'').trim().toLowerCase(),lk=locked('a:'+u)||locked('aip:'+ip);
       if(lk)return [429,{err:'locked',min:lk}];
       const a=S.aGet.get(u);
-      if(!a||!same(pwHash(b.pw||'',a.salt),a.h)){failed('a:'+u);failed('aip:'+ip);audit(ip,'Quản trị đăng nhập sai',u);return [401,{err:'pw'}]}
+      if(!a||!same(pwHash(b.pw||'',a.salt),a.h)){const h1=failed('a:'+u),h2=failed('aip:'+ip);audit(ip,'Quản trị đăng nhập sai',u);
+        if(h1||h2){audit(ip,`Tạm khoá đăng nhập quản trị ${LOCK_MIN} phút (sai mật khẩu 5 lần)`,u);say(`[KHOÁ] quản trị ${u} từ ${ip}`);pushChu({title:'🚨 Có người đoán mật khẩu quản trị',body:`Sai mật khẩu 5 lần cho tài khoản "${u.slice(0,40)}" từ IP ${ip}. Đã tạm khoá ${LOCK_MIN} phút. Không phải bạn thì đổi mật khẩu: nvc quan-tri ${a?u:'<tên>'}`,url:'admin.html?tab=log',tag:'alock'})}
+        return [401,{err:'pw'}]}
       if(a.off)return [403,{err:'off'}];
       fails.delete('a:'+u);audit('a:'+u,'Quản trị đăng nhập',ip);return [200,{tok:sessNew('a',u),role:'a',id:u,ar:a.role}]}
     const ph=normPh(b&&b.ph),role=b&&b.role,code=String((b&&b.code)||'').replace(/\D/g,'');
@@ -495,7 +507,7 @@ function makeServer(o={}){
     const L=fs.readdirSync(dir).filter(x=>/^nvc-\d{4}-\d\d-\d\d\.db$/.test(x)).sort();for(const x of L.slice(0,Math.max(0,L.length-keep)))fs.unlinkSync(path.join(dir,x));return f}
   function clean(){const t=now();db.exec(`DELETE FROM otp WHERE exp<${t-36e5};DELETE FROM sess WHERE exp<${t};DELETE FROM log WHERE t<${t-365*DAY}`)}
   const dump=()=>{const o={};for(const t of TBL)o[t]={};for(const w of q('SELECT * FROM rec').all())if(w.rec!=null)o[w.tbl][w.key]={...P(w.rec),_sv:w.sv};return {seq,tables:o}};
-  return {api,sync,admSet,admOff,admList:()=>S.aAll.all(),backup,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge}}
+  return {api,sync,admSet,admOff,admList:()=>S.aAll.all(),backup,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck}}
 
 // ---- Phát trang tĩnh khi thử trên máy (NVC_STATIC)
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};
@@ -515,7 +527,9 @@ function listen(o={}){
     if(req.method==='GET')return out(S.api('GET',u,null,ip));
     if(u==='/api/bak'&&S.bakFile){let B='';req.on('data',d=>{B+=d;if(B.length>1e4)req.destroy()});req.on('end',()=>{let b={};try{b=JSON.parse(B||'{}')}catch(e){}
       const [c,j]=S.bakFile(b);if(c!==200)return out([c,j]);
-      fs.stat(j.file,(e,st)=>{if(e)return out([404,{err:'none'}]);res.writeHead(200,{'content-type':'application/octet-stream','content-length':st.size,'content-disposition':`attachment; filename="${j.name}"`,'cache-control':'no-store'});fs.createReadStream(j.file).pipe(res)})});return}
+      fs.stat(j.file,(e,st)=>{if(e)return out([404,{err:'none'}]);const H={'content-type':'application/octet-stream','content-disposition':`attachment; filename="${j.name}"`,'cache-control':'no-store'};
+        if(!j.pw){res.writeHead(200,{...H,'content-length':st.size});return fs.createReadStream(j.file).pipe(res)}
+        res.writeHead(200,H);fs.createReadStream(j.file).pipe(require('./nvc-giai-ma.js').encStream(j.pw)).pipe(res)})});return}
     let n=0;const B=[];
     req.on('data',d=>{n+=d.length;if(n>8e6){out([413,{err:'too big'}]);req.destroy();return}B.push(d)});
     req.on('end',()=>{if(res.headersSent)return;let b;try{b=JSON.parse(Buffer.concat(B).toString('utf8')||'{}')}catch(e){return out([400,{err:'bad json'}])}out(S.api(req.method,u,b,ip))})});
@@ -544,7 +558,7 @@ if(require.main===module){
     console.log(`Máy chủ NVC chạy ở http://${E.NVC_HOST||'127.0.0.1'}:${L.port} · dữ liệu: ${file} · mã OTP: ${otp==='show'?'HIỆN TRÊN MÀN HÌNH (chỉ chạy thử, ai biết số cũng đăng nhập được)':'không trả về app, quản trị xem ở trang quản lý'}`);
     setTimeout(()=>{try{S.bootNote()}catch(e){}},5e3);
     if(!S.admList().length)console.log('Chưa có tài khoản quản trị. Tạo bằng: node server/nvc-server.js quan-tri chu');
-    const daily=()=>{try{S.clean();console.log('Đã sao lưu: '+S.backup(bdir))}catch(e){console.log('[LỖI] Sao lưu: '+e.message)}};
+    const daily=()=>{try{S.clean();console.log('Đã sao lưu: '+S.backup(bdir))}catch(e){console.log('[LỖI] Sao lưu: '+e.message)}try{const c=S.bakCheck();if(c)console.log('Kiểm tra sao lưu: '+(c.ok?'đọc được, '+c.msg:'HỎNG, '+c.msg))}catch(e){}};
     setTimeout(daily,60e3);setInterval(daily,DAY);setInterval(()=>{try{S.holdSweep()}catch(e){console.log('[PUSH] '+e.message)}},30e3);
     const stop=()=>{L.close().then(()=>{try{S.db.close()}catch(e){}process.exit(0)})};process.on('SIGTERM',stop);process.on('SIGINT',stop);
   })();

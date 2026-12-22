@@ -106,4 +106,4 @@ VC.faceCardA=(()=>{const esc=E,when=VC.when,showPh=VC.showPh;return function(D){
      <div style="display:flex;gap:10px;margin-top:6px;flex-wrap:wrap"><div><div class="small">Ảnh không đạt</div>${im(d.fvLock.pic,'Ảnh không đạt của '+d.n)}</div><div><div class="small">Ảnh đạt gần nhất</div>${im(ok&&ok.pic,'Ảnh đạt gần nhất của '+d.n)}</div></div>
      <div class="chips" style="margin-top:6px"><button class="btn b1 sm" data-fvok="${esc(d.id)}">Đúng người, mở khoá</button><button class="btn b3 sm" data-fvno="${esc(d.id)}">Không đúng người, khoá tài khoản</button></div></div>`}).join('')}`:''}
    <h3>Ảnh gần đây</h3>${R.length?`<div style="display:flex;gap:10px;flex-wrap:wrap">${R.map(({d,x})=>`<div style="width:110px">${im(x.pic,'Ảnh '+d.n+' '+when(x.t))}<div class="small"><b>${esc(d.n)}</b> ${x.ok?'✅':'❌'}<br>${esc(when(x.t))}<br>${esc(x.why)}${x.err?' · '+esc(x.err):''}</div></div>`).join('')}</div>`:'<p class="small">Chưa có ảnh nào.</p>'}</div>`}})();
-VC.fvAdm=card;VC.fvAi=aiRun;VC.fvFull=full;VC.fvAvs=avsMake;VC.fvHours=hours;VC.fvCsv=csv})();
+VC.fvAdm=card;VC.fvAi=aiRun;VC.fvBad=badN;VC.fvFull=full;VC.fvAvs=avsMake;VC.fvHours=hours;VC.fvCsv=csv})();
