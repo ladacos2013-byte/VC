@@ -93,6 +93,13 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
   - **Chuông báo đơn** (app tài xế đang mở): kêu to, lặp lại tới khi tài xế bấm Nhận/Bỏ qua, tối đa 30 giây. Tắt/bật và nghe thử ở tab Tôi › Thông báo. Khi app đóng hoặc tắt màn hình, điện thoại rung dài theo thông báo đẩy (trình duyệt không cho phát nhạc chuông riêng).
   - Xem lỗi gửi: `journalctl -u nvc | grep PUSH`.
 
+- **Bảo mật trang quản lý** (từ bản 2.19.0), ở tab **Bảo mật**:
+  - **Vân tay / Face ID cho quản trị**: bấm **Bật trên máy này** rồi quét vân tay. Lần sau màn đăng nhập quản trị có nút **🔐 Đăng nhập bằng vân tay**. Vân tay không rời máy, máy chủ chỉ giữ khoá công khai. Đăng nhập vân tay sai nhiều lần cũng bị tạm khoá 15 phút như mật khẩu. Bật thêm máy thì chủ nhận thông báo.
+  - **Thiết bị đang đăng nhập**: bảng mọi máy đang vào trang quản lý (tài khoản, tên máy, IP, giờ dùng gần nhất). Bấm **Đăng xuất** từng máy hoặc **Đăng xuất mọi máy khác** khi mất điện thoại hay nghi lộ mật khẩu. Chủ thấy máy của mọi nhân viên; nhân viên chỉ thấy máy của mình.
+  - **Chế độ bảo trì** (chỉ chủ): bật trước khi `nvc khoi-phuc` hay sửa máy chủ. App khách hiện dải vàng "NVC đang bảo trì" kèm lời nhắn và không nhận đơn mới; chuyến đang chạy, tài xế, quản trị vẫn dùng bình thường. Xong việc nhớ bấm **Tắt bảo trì**.
+- **Báo chủ khi có việc bất thường** (từ bản 2.19.0): nhân viên tải file dữ liệu (CSV, PDF, danh sách khách…) thì nhật ký ghi "Tải dữ liệu" và chủ nhận thông báo. Một tài khoản quản trị sửa hoặc xoá hơn 20 bản ghi trong 10 phút thì nhật ký ghi "Thao tác hàng loạt" và chủ nhận thông báo (tối đa 1 lần mỗi giờ). Đổi ngưỡng: biến môi trường `NVC_BULK`.
+- **Tab Tài xế nhanh hơn** (từ bản 2.19.0): bảng tài xế vẽ 50 người đầu, bấm **Xem thêm** để vẽ tiếp; tìm nhanh một tài xế vẫn nhảy đúng dòng.
+
 ## Phân quyền trên máy chủ
 
 | Ai | Thấy | Sửa được |

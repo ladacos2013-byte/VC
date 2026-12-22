@@ -277,6 +277,12 @@ async function browser2(){console.log('6. Trình duyệt: mã không hiện trê
     ok(await until(a,()=>/Dung lượng máy chủ/.test((document.querySelector('#storCard')||{}).textContent||'')&&/Còn trống/.test(document.querySelector('#storCard').textContent)),'Tổng quan: thẻ dung lượng máy chủ (ảnh, sao lưu, chỗ trống)');
     ok(/Máy chủ chạy liên tục .* tải về máy gần nhất chưa có/.test(await a.locator('#srvSt').textContent().catch(()=>'')),'thẻ dung lượng: tình trạng máy chủ (chạy bao lâu, sao lưu, lần tải về)');
     ok(/Việc cần làm hôm nay/.test(await a.locator('#todoCard').textContent().catch(()=>''))||!(await a.locator('#storCard #bakGo').count()),'thẻ Việc cần làm hôm nay hiện khi có việc (sao lưu chưa tải về)');
+    // Tab Bảo mật: thiết bị đang đăng nhập, vân tay, chế độ bảo trì
+    a.on('dialog',d=>d.accept().catch(()=>{}));await a.click('[data-tab="sec"]');
+    ok(await until(a,()=>/máy này/.test((document.querySelector('#sessCard')||{}).textContent||'')&&!!document.querySelector('#apkCard')),'tab Bảo mật: danh sách máy đang đăng nhập (có máy này), thẻ vân tay');
+    await a.click('#mtOn');ok(await until(a,()=>/Đang bảo trì/.test((document.querySelector('#maintCard')||{}).textContent||'')),'chủ bật chế độ bảo trì');
+    {const m=await pg('index.html');ok(await until(m,()=>/đang bảo trì/.test((document.querySelector('#mtBar')||{}).textContent||'')),'app khách: hiện dải "NVC đang bảo trì"');await m.close()}
+    await a.click('#mtOff');ok(await until(a,()=>!!document.querySelector('#mtOn')),'tắt bảo trì');await a.click('[data-tab="dash"]');
     const code=(await a.locator('#otpDesk b[style*="letter-spacing"]').first().textContent()).trim();ok(/^\d{6}$/.test(code),'quản trị thấy mã 6 số',code);
     await c.fill('#otpIn',code);
     ok(await until(c,()=>VC.srv.has('c')),'khách nhập mã quản trị đọc: đăng nhập được');
@@ -366,6 +372,18 @@ async function pk(){console.log('8. Đăng nhập bằng vân tay / Face ID (pas
   sync({a:ta},[{tbl:'drivers',key:'D1',rec:{id:'D1',n:'Minh',ph:'0901000001',veh:'bike',plate:'59X',on:false,lock:true},base:S.dump().tables.drivers.D1._sv}]);
   ok(lg(K)[1].err==='locked','tài xế bị khoá: vân tay cũng không vào được');
   ok(A('pkdel',{toks:{d:tk}})[1].ok&&A('pkopt',{ph:'0901000001'})[1].err==='nopk','tài xế tắt vân tay: phải dùng mã');
+  // Quản trị: vân tay / Face ID
+  {const KA=phoneKey(),ta2=A('login',{role:'a',u:'chu',pw:'matkhau123',dev:'iPhone của chủ'})[1].tok;
+   ok(A('apkopt',{u:'chu'})[1].err==='nopk','quản trị chưa bật vân tay: báo dùng mật khẩu');ok(A('apkregopt',{toks:{d:tk}})[0]===401,'tài xế không bật được vân tay quản trị');
+   const o=A('apkregopt',{toks:{a:ta2}})[1];ok(A('apkreg',{toks:{a:ta2},...KA.create(o.ch),nm:'iPhone'})[1].ok&&A('apklist',{toks:{a:ta2}})[1].n===1,'quản trị bật vân tay');
+   ok(A('pkopt',{ph:'0901000001'})[1].err==='nopk','vân tay quản trị không dùng cho đăng nhập tài xế');
+   const x=A('apkopt',{u:'chu'})[1],r=A('apklogin',{...KA.get(x.ch),dev:'iPhone'})[1];ok(r.tok&&r.role==='a'&&r.ar==='chu','quản trị đăng nhập bằng vân tay, không cần mật khẩu');
+   const y=A('apkopt',{u:'chu'})[1];ok(A('apklogin',KA.get(y.ch,{bad:true}))[1].err==='pk','chữ ký sai: không vào được');
+   // Thiết bị đang đăng nhập
+   const L=A('asess',{toks:{a:r.tok}})[1].list;ok(L.length>=3&&L.some(z=>z.me&&z.dev==='iPhone')&&L.some(z=>z.dev==='iPhone của chủ'&&z.ip==='4.4.4.4'),'xem các máy đang đăng nhập quản trị (tên máy, IP)',L);
+   const one=L.find(z=>z.dev==='iPhone của chủ');ok(A('asess',{toks:{a:r.tok},del:one.id})[1].n===1&&A('me',{toks:{a:ta2}})[1].bad.includes('a'),'đăng xuất một máy: thẻ của máy đó hết hiệu lực');
+   ok(A('asess',{toks:{a:r.tok},del:'all'})[1].n>=1&&A('me',{toks:{a:ta}})[1].bad.includes('a')&&!A('me',{toks:{a:r.tok}})[1].bad.length,'đăng xuất mọi máy khác, giữ máy đang dùng');
+   ok(A('apkdel',{toks:{a:r.tok}})[1].ok&&A('apkopt',{u:'chu'})[1].err==='nopk','tắt vân tay quản trị');}
   S.db.close()}
 function media(){console.log('10. Ảnh lên máy chủ, quên kết thúc ca, dọn ảnh cũ');
   let t=Date.UTC(2026,11,22,3);const S=makeServer({otp:'show',now:()=>t,push:false}),A=(p,b,ip='1.1.1.1')=>S.api('POST','/api/'+p,b,ip),sync=(toks,changes,x)=>A('sync',{toks,changes,since:0,...x})[1];
@@ -417,6 +435,18 @@ function media(){console.log('10. Ảnh lên máy chủ, quên kết thúc ca, d
    const r=A('mmiss',{toks:{a:tA}})[1];ok(r.n===1&&r.list[0].key==='D1'&&r.list[0].nm==='Minh'&&A('mmiss',{toks:{d:t1}})[0]===401,'quản trị thấy hồ sơ có ảnh mà máy chủ chưa có (để nhắc gửi bù)',r)}
   {const tA=A('login',{role:'a',u:'chu',pw:'matkhau123'})[1].tok,r1=A('nudge',{toks:{a:tA},id:'D1'}),r2=A('nudge',{toks:{a:tA},id:'D1'});
    ok(r1[0]===200&&!r1[1].again&&r2[1].again&&A('nudge',{toks:{a:tA},id:'X9'})[0]===404&&A('nudge',{toks:{d:t1},id:'D1'})[0]===401,'quản trị nhắc tài xế mở app gửi bù ảnh (mỗi ngày một lần)')}
+  // Chế độ bảo trì, thao tác hàng loạt, nhật ký tải dữ liệu
+  {const tA=A('login',{role:'a',u:'chu',pw:'matkhau123'})[1].tok;S.admSet('kt2','matkhau789','kt');const tK=A('login',{role:'a',u:'kt2',pw:'matkhau789'})[1].tok;
+   ok(A('maint',{toks:{a:tK},on:true})[0]===403,'chỉ tài khoản chủ bật được chế độ bảo trì');
+   ok(A('maint',{toks:{a:tA},on:true,msg:'Nâng cấp máy chủ'})[1].on&&S.api('GET','/api/health',null,'')[1].maint.msg==='Nâng cấp máy chủ','bật bảo trì: máy chủ báo cho mọi app');
+   const tc=A('login',{ph:'0912000111',code:A('otp',{ph:'0912000111',role:'c'})[1].demo,role:'c'})[1].tok;
+   const r=sync({c:tc},[{tbl:'orders',key:'VC990001',rec:{id:'VC990001',uid:'0912000111',s:0,t,fee:30000},base:0}]);
+   ok(r.maint&&r.rejected.length===1&&!S.dump().tables.orders.VC990001,'đang bảo trì: khách không tạo được đơn mới',r);
+   A('maint',{toks:{a:tA},on:false});ok(!S.api('GET','/api/health',null,'')[1].maint,'tắt bảo trì');
+   const recs=[];for(let i=0;i<22;i++)recs.push({tbl:'promos',key:'BK'+i,rec:{code:'BK'+i,pct:5},base:0});sync({a:tA},recs);
+   const sv=S.dump().tables.promos;sync({a:tK},recs.map(x=>({tbl:'promos',key:x.key,rec:null,base:sv[x.key]._sv})));
+   ok(S.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Thao tác hàng loạt' AND who='a:kt2'").get().n===1,'nhân viên xoá hơn 20 bản ghi trong 10 phút: ghi nhật ký, báo chủ');
+   ok(A('exlog',{toks:{a:tK},what:'Danh sách khách (CSV)',n:120})[1].ok&&S.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Tải dữ liệu' AND who='a:kt2'").get().n===1&&A('exlog',{toks:{}})[0]===401,'nhân viên tải dữ liệu khách: ghi nhật ký, báo chủ')}
   // Tài xế ẩn ảnh với khách: link theo dõi chưa đăng nhập không tải được nữa
   {const ka=cu('D1').avS.split('#m=')[1];sync({d:t1},[{tbl:'drivers',key:'D1',rec:{...cu('D1'),avOff:true},base:sv('D1')}]);
    t+=61e3;ok(A('m',{toks:{},k:[ka]})[0]===401,'tài xế tắt "hiện ảnh cho khách": khách chưa đăng nhập không tải được ảnh')}
@@ -450,6 +480,16 @@ async function browser3(){console.log('9. Trình duyệt + máy chủ thật: v�
     ok(await until(()=>!!document.getElementById('vtGo')),'đăng xuất: màn đăng nhập có nút vân tay');await d.click('#vtGo');
     ok(await until(()=>VC.srv.has('d')&&!document.getElementById('nav').classList.contains('hide')),'đăng nhập bằng vân tay qua máy chủ: vào app, không cần mã');
     ok(S.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Đăng nhập bằng vân tay'").get().n===1,'nhật ký ghi lần đăng nhập bằng vân tay');
+    // Trang quản lý: bật vân tay ở tab Bảo mật, đăng xuất, đăng nhập lại bằng vân tay
+    {const m=await c.newPage();m.on('pageerror',e=>E.push(e.message));m.on('dialog',x=>x.accept().catch(()=>{}));await m.goto(U+'admin.html');await m.waitForSelector('#pu');
+     const cm=await c.newCDPSession(m);await cm.send('WebAuthn.enable');await cm.send('WebAuthn.addVirtualAuthenticator',{options:{protocol:'ctap2',transport:'internal',hasResidentKey:true,hasUserVerification:true,isUserVerified:true,automaticPresenceSimulation:true}});
+     const u2=(fn,ms=12000)=>m.waitForFunction(fn,null,{timeout:ms,polling:200}).then(()=>true,()=>false);
+     await m.fill('#pu','chu');await m.fill('#pw','matkhau123');await m.click('#pgo');await m.waitForSelector('#tabs:not(.hide)');await m.click('[data-tab="sec"]');
+     ok(await u2(()=>!!document.getElementById('apkAdd')),'quản trị: thẻ bật vân tay');await m.click('#apkAdd');
+     ok(await u2(()=>/Đã bật trên 1 máy/.test(document.getElementById('apkCard').textContent))&&S.db.prepare("SELECT COUNT(*) n FROM pk WHERE did='a:chu'").get().n===1,'quản trị bật vân tay: máy chủ lưu khoá công khai');
+     await m.evaluate(()=>{VC.srv.logout('a');sessionStorage.clear()});await m.goto(U+'admin.html');
+     ok(await u2(()=>!!document.getElementById('apkGo')),'màn đăng nhập quản trị có nút vân tay');await m.click('#apkGo');
+     ok(await u2(()=>VC.srv.has('a')&&!document.getElementById('tabs').classList.contains('hide')),'quản trị đăng nhập bằng vân tay, không cần mật khẩu');await m.close()}
   }finally{await b.close();await L.close()}
   ok(E.length===0,'không có lỗi JavaScript trên trang',E)}
 async function bakHttp(){console.log('12. Tải bản sao lưu qua http');
