@@ -58,6 +58,18 @@ function clash(q,kn,s){const i=rid(s.tbl,s.key),e=q[i];kn[i]=s.sv;
   const m=merge(s.tbl,e.prev,e.rec,s.rec);apply(s.tbl,s.key,m.local?m.rec:s.rec);
   if(m.local){e.rec=m.rec;e.prev=s.rec;e.t=Date.now()}else delete q[i];
   if(m.why.l.length+m.why.s.length+m.why.x.length)log({tbl:s.tbl,key:s.key,keep:m.local?(m.why.s.length?'merge':'local'):(m.why.l.length?'merge':'server'),l:m.why.l,s:m.why.s,x:m.why.x,xw:m.lw?'local':'server'})}
+// Ảnh: bản ghi chỉ mang "mã ảnh"; ảnh thật gửi máy chủ một lần (kèm lần đồng bộ), vc_media_up nhớ ảnh máy chủ đã có.
+// Ảnh tải từ máy chủ về (vc-srv.js) cũng ghi vào đây. Cứ 20 lần đồng bộ rà lại mọi ảnh trên máy, gửi nốt ảnh cũ chưa lên.
+let mRun=0;
+async function mediaOut(ch){const M=VC.media;if(!M||!M.ok||!M.keysIn)return null;const up=new Set(rd('vc_media_up',[])),need=new Set();
+  for(const c of ch)if(c.rec)M.keysIn(J(c.rec)).forEach(k=>up.has(k)||need.add(k));
+  if(!(mRun++%20))try{for(const k of M.used())if(!up.has(k))need.add(k)}catch(e){}
+  if(!need.size)return null;await M.ready();const o={};let b=0;
+  for(const k of need){const d=M.get(M.PRE+k);if(!d||!/^data:image\//.test(d))continue;if(b&&b+d.length>4e6)break;o[k]=d;b+=d.length}
+  return Object.keys(o).length?o:null}
+function mediaAck(r,med){const M=VC.media;if(!M||!M.keysIn)return;const up=new Set(rd('vc_media_up',[])),n0=up.size;
+  for(const k of r.mok||[])up.add(k);
+  if(up.size!==n0)put('vc_media_up',[...up].slice(-20000));if(med&&r.mok&&Object.keys(med).some(k=>!up.has(k)))soon(2000)}
 // Gửi lên máy chủ: thay VC.sync.send để dùng máy chủ khác (Supabase, Firebase…) với cùng dữ liệu vào/ra
 async function send(body){const u=String(cfg().url||'').replace(/\/+$/,'');if(!u)throw new Error('no url');
   const r=await fetch(u+'/sync',{method:'POST',headers:{'content-type':'application/json'},body:J(body),cache:'no-store'});if(!r.ok)throw new Error('http '+r.status);return r.json()}
@@ -68,8 +80,8 @@ let busy=null;
 function now_(){if(busy)return busy;busy=run().finally(()=>{busy=null});return busy}
 async function run(){if(!on())return {off:true};if(!lead())return {follower:true};
   const c=cfg(),q0=Q(),kn0=KN(),sent={};const ch=Object.entries(q0).map(([i,e])=>{sent[i]=e.t;return {tbl:e.tbl,key:e.key,rec:e.rec,base:kn0[i]||0}});
-  st({try:Date.now()});let r;
-  try{r=await sync.send({client:c.client,since:+rd('vc_sync_cur',0)||0,changes:ch});if(!r||!Array.isArray(r.ok))throw new Error('bad reply')}
+  st({try:Date.now()});let r;const med=await mediaOut(ch);
+  try{r=await sync.send({client:c.client,since:+rd('vc_sync_cur',0)||0,changes:ch,...(med?{media:med}:{})});if(!r||!Array.isArray(r.ok))throw new Error('bad reply')}
   catch(e){const off=typeof navigator!=='undefined'&&navigator.onLine===false;st({err:off||/fetch|network|Failed/i.test(e.message)?'net':'srv',msg:String(e.message).slice(0,120),n:Object.keys(Q()).length});return {err:e.message}}
   const q=Q(),kn=KN();let nc=0;
   for(const a of r.ok){const i=rid(a.tbl,a.key);kn[i]=a.sv;const e=q[i];
@@ -80,6 +92,7 @@ async function run(){if(!on())return {off:true};if(!lead())return {follower:true
   for(const s of r.rejected||[]){const i=rid(s.tbl,s.key);kn[i]=s.sv;delete q[i];apply(s.tbl,s.key,s.rec);log({tbl:s.tbl,key:s.key,keep:'server',x:'denied'})}
   for(const s of r.conflicts||[]){nc++;clash(q,kn,s)}
   for(const s of r.changes||[]){const i=rid(s.tbl,s.key);if((kn[i]||0)>=s.sv)continue;if(q[i]){nc++;clash(q,kn,s)}else{kn[i]=s.sv;apply(s.tbl,s.key,s.rec)}}
+  mediaAck(r,med);
   put('vc_sync_q',q);put('vc_sync_known',kn);put('vc_sync_cur',r.cursor||0);
   const n=Object.keys(q).length;st({ok:Date.now(),err:'',msg:'',n,sent:ch.length,got:(r.changes||[]).length,nc});if((n&&nc)||r.more)soon(300);
   return {sent:ch.length,got:(r.changes||[]).length,conflicts:nc,left:n}}
@@ -98,7 +111,8 @@ function take(L){const q=Q(),kn=KN();for(const s of L||[]){const i=rid(s.tbl,s.k
 const restart=()=>put('vc_sync_cur',0);
 // Xoá dữ liệu đồng bộ trên máy này (đăng xuất trên máy dùng chung); không gửi lệnh xoá lên máy chủ
 function wipe(){quietly(()=>{for(const [t,[sk]] of Object.entries(T))put(sk,t==='users'?{}:[])});put('vc_sync_q',{});put('vc_sync_known',{});put('vc_sync_cur',0);AR.clear()}
-const sync={enable,disable,now:now_,status,send,merge,quietly,take,restart,wipe,iv:5000,tables:Object.keys(T)};
+const mediaUp=ks=>{const up=new Set(rd('vc_media_up',[]));ks.forEach(k=>up.add(k));put('vc_media_up',[...up].slice(-20000))};
+const sync={enable,disable,now:now_,status,send,merge,quietly,take,restart,wipe,mediaUp,iv:5000,tables:Object.keys(T)};
 try{const tk=()=>setTimeout(()=>{if(on())now_();tk()},sync.iv||5000);tk();
   addEventListener('online',()=>{if(on())now_()});addEventListener('visibilitychange',()=>{if(on()&&!document.hidden)now_()})}catch(e){}
 

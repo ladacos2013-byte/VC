@@ -57,6 +57,15 @@ function rules(){console.log('1. Quy tắc máy chủ');
   r=sync({d:t1},[{tbl:'drivers',key:'D1',rec:{id:'D1',n:'Minh',ph:'0999999999',veh:'van',plate:'59-X1',lock:false,on:true,settle:[{id:'s1',a:900000,st:'Đã xác nhận'}]},base:sv1}]);
   const fx=r.ok[0].rec;ok(fx&&fx.ph==='0901000001'&&fx.veh==='bike'&&fx.on===true,'tài xế bật nhận đơn được, không tự đổi số điện thoại, loại xe',fx);
   ok(fx.settle.find(x=>x.id==='s1').st==='Chờ xác nhận'&&fx.settle.find(x=>x.id==='s0'),'tài xế không tự xác nhận khoản trả nợ, không xoá được khoản cũ',fx.settle);
+  // Ảnh khuôn mặt: chỉ thêm, không xoá; không tự đánh dấu đã chụp bắt đầu ca
+  {const sv=()=>S.dump().tables.drivers.D1._sv,cu=()=>{const y={...S.dump().tables.drivers.D1};delete y._sv;return y},dk='2026-12-22';
+   r=sync({d:t1},[{tbl:'drivers',key:'D1',rec:{...cu(),fvLog:[{t:t-1000,why:'Bắt đầu ca (bật nhận đơn)',ok:false,err:'Ảnh quá tối'}],fv:{day:dk,ok:[],fails:1}},base:sv()}]);
+   r=sync({d:t1},[{tbl:'drivers',key:'D1',rec:{...cu(),fvLog:[],fv:{day:dk,ok:[],fails:0,inT:t}},base:sv()}]);
+   let x=cu();ok(x.fvLog.length===1&&!x.fvLog[0].ok&&x.fv.fails===1&&!x.fv.inT,'tài xế không xoá được ảnh khuôn mặt cũ, không tự xoá số lần sai, không tự ghi đã chụp bắt đầu ca',{L:x.fvLog,fv:x.fv});
+   r=sync({d:t1},[{tbl:'drivers',key:'D1',rec:{...cu(),fvLog:[{t:t-500,why:'Bắt đầu ca (bật nhận đơn)',ok:true},...cu().fvLog],fv:{day:dk,ok:[],fails:0,inT:t-500}},base:sv()}]);
+   x=cu();ok(x.fvLog.length===2&&x.fv.inT===t-500&&x.fv.fails===0,'có ảnh mới đạt: ghi bắt đầu ca, xoá số lần sai',x.fv);
+   r=sync({d:t1},[{tbl:'drivers',key:'D1',rec:{...cu(),fvLog:[{t:t+9e6,ok:true},...cu().fvLog],fvHist:[],fvAdm:{t:1,st:'Đúng người'}},base:sv()}]);
+   x=cu();ok(x.fvLog.length===2&&!x.fvAdm,'không thêm ảnh ghi giờ tương lai, không tự ghi kết quả đối chiếu của NVC')}
   r=sync({d:t1},[{tbl:'drivers',key:'D2',rec:{id:'D2',n:'X'},base:S.dump().tables.drivers.D2._sv}]);ok(r.rejected.length===1,'tài xế không sửa được hồ sơ tài xế khác');
   // Chở người: khách 1 chuyến chưa xong, tài xế đang chở khách không nhận thêm
   const R=(id,o)=>({tbl:'orders',key:id,rec:{id,uid:'0909123456',kind:'ride',manual:true,s:0,total:25000,...o},base:0}),sv=k=>S.dump().tables.orders[k]._sv;
@@ -353,6 +362,31 @@ async function pk(){console.log('8. Đăng nhập bằng vân tay / Face ID (pas
   ok(lg(K)[1].err==='locked','tài xế bị khoá: vân tay cũng không vào được');
   ok(A('pkdel',{toks:{d:tk}})[1].ok&&A('pkopt',{ph:'0901000001'})[1].err==='nopk','tài xế tắt vân tay: phải dùng mã');
   S.db.close()}
+function media(){console.log('10. Ảnh lên máy chủ, quên kết thúc ca, dọn ảnh cũ');
+  let t=Date.UTC(2026,11,22,3);const S=makeServer({otp:'show',now:()=>t,push:false}),A=(p,b,ip='1.1.1.1')=>S.api('POST','/api/'+p,b,ip),sync=(toks,changes,x)=>A('sync',{toks,changes,since:0,...x})[1];
+  S.admSet('chu','matkhau123','chu');const ta=A('login',{role:'a',u:'chu',pw:'matkhau123'})[1].tok;
+  sync({a:ta},[{tbl:'drivers',key:'D1',rec:{id:'D1',n:'Minh',ph:'0901000001',veh:'bike',plate:'59-X1',lock:false},base:0},{tbl:'drivers',key:'D2',rec:{id:'D2',n:'Hà',ph:'0901000002',veh:'van',plate:'51K-1',own:{loai:'cty'},lock:false},base:0}]);
+  const dl=ph=>{const c=A('otp',{ph,role:'d'})[1].demo;return A('login',{ph,code:c,role:'d'})[1].tok},t1=dl('0901000001'),t2=dl('0901000002');
+  const pic='data:image/jpeg;base64,'+Buffer.from('anh-khuon-mat-'.repeat(200)).toString('base64'),k=S.mHash(pic),PRE='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7#m=';
+  const cu=id=>{const y={...S.dump().tables.drivers[id]};delete y._sv;return y},sv=id=>S.dump().tables.drivers[id]._sv;
+  let r=sync({d:t1},[{tbl:'drivers',key:'D1',rec:{...cu('D1'),on:true,fvLog:[{t:t-100,why:'Bắt đầu ca (bật nhận đơn)',ok:true,pic:PRE+k}]},base:sv('D1')}],{media:{[k]:pic,abc123:pic,['x'+k]:'javascript:1'}});
+  ok(r.mok&&r.mok.length===1&&r.mok[0]===k,'ảnh gửi kèm đồng bộ: máy chủ lưu đúng ảnh có khoá khớp, bỏ khoá sai và thứ không phải ảnh',r.mok);
+  ok(A('m',{toks:{a:ta},k:[k,'khong']})[1].m[k]===pic,'quản trị máy khác tải được ảnh theo mã');
+  ok(A('m',{toks:{},k:[k]})[0]===401,'chưa đăng nhập thì không tải được ảnh');
+  // Quên kết thúc ca: xe 1 lái đang nhận đơn, app không mở quá 2 giờ
+  sync({d:t2},[{tbl:'drivers',key:'D2',rec:{...cu('D2'),on:true},base:sv('D2')}]);
+  t+=30*6e4;ok(S.shiftSweep(t).length===0,'chưa tới 2 giờ: chưa tắt');
+  t+=2*36e5;const off=S.shiftSweep(t),x1=cu('D1');
+  ok(off.join()==='D1'&&!x1.on&&x1.fvMiss&&/kết thúc ca/.test(x1.fvMiss[0].why)&&cu('D2').on,'xe 1 lái quên kết thúc ca, app không mở 2 giờ: máy chủ tự tắt nhận đơn, ghi lại cho NVC; xe 2 lái không bị tắt',x1.fvMiss);
+  r=sync({d:t1},[{tbl:'drivers',key:'D1',rec:{...cu('D1'),fvMiss:[]},base:sv('D1')}]);ok(cu('D1').fvMiss.length===1,'tài xế không tự xoá được lần quên kết thúc ca');
+  sync({d:t1},[{tbl:'drivers',key:'D1',rec:{...cu('D1'),on:true},base:sv('D1')}]);sync({a:ta},[{tbl:'orders',key:'VC1',rec:{id:'VC1',uid:'0909',dId:'D1',s:2,total:1},base:0}]);
+  t+=3*36e5;ok(S.shiftSweep(t).length===0,'đang chạy đơn (app ở nền lâu): không tự tắt');
+  // Dọn ảnh: quá 90 ngày, ảnh không còn dùng
+  const old='data:image/png;base64,'+Buffer.from('anh-cu-'.repeat(300)).toString('base64'),ko=S.mHash(old);
+  sync({d:t1},[{tbl:'drivers',key:'D1',rec:{...cu('D1'),fvLog:[{t:t+1,why:'Sau đơn',ok:true,pic:PRE+ko},...cu('D1').fvLog]},base:sv('D1')}],{media:{[ko]:old}});
+  t+=91*864e5;const g=S.mediaSweep(t),x2=cu('D1');
+  ok(g.fv===2&&x2.fvLog.length===0&&!A('m',{toks:{d:t1},k:[k,ko]})[1].m[k],'ảnh khuôn mặt quá 90 ngày: tự dọn, xoá cả ảnh trên máy chủ',g);
+  S.db.close()}
 async function browser3(){console.log('9. Trình duyệt + máy chủ thật: vân tay (máy quét ảo của Chrome)');
   const {chromium}=require('playwright');
   const L=await listen({port:0,static:path.join(__dirname,'..'),otp:'show'}),U=`http://localhost:${L.port}/`,S=L.S;S.admSet('chu','matkhau123','chu');
@@ -372,4 +406,26 @@ async function browser3(){console.log('9. Trình duyệt + máy chủ thật: v�
     ok(S.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Đăng nhập bằng vân tay'").get().n===1,'nhật ký ghi lần đăng nhập bằng vân tay');
   }finally{await b.close();await L.close()}
   ok(E.length===0,'không có lỗi JavaScript trên trang',E)}
-(async()=>{rules();await push();apply();await desk();await hs();await pk();if(!process.env.NO_BROWSER){await browser();await browser2();await browser3()}console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});
+async function browser4(){console.log('11. Trình duyệt + máy chủ thật: ảnh tài xế chụp, máy khác xem được');
+  const {chromium}=require('playwright');
+  const L=await listen({port:0,static:path.join(__dirname,'..'),otp:'show'}),U=`http://localhost:${L.port}/`,S=L.S;S.admSet('chu','matkhau123','chu');
+  const ta=S.api('POST','/api/login',{role:'a',u:'chu',pw:'matkhau123'},'')[1].tok;S.sync({toks:{a:ta},changes:[{tbl:'drivers',key:'D1',rec:{id:'D1',n:'Minh',ph:'0901000001',veh:'bike',plate:'59X1-123.45',on:false},base:0}]});
+  const b=await chromium.launch(),E=[];
+  try{const c=await b.newContext({viewport:{width:390,height:844}});await require('./gates-off.js')(c);await c.addInitScript(()=>{localStorage.setItem('vc_tour_d','1');localStorage.setItem('vc_pk_no','1')});
+    const d=await c.newPage();d.on('pageerror',e=>E.push(e.message));await d.goto(U+'driver.html');await d.waitForTimeout(2500);
+    const until=(p,fn,ms=15000)=>p.waitForFunction(fn,null,{timeout:ms,polling:200}).then(()=>true,()=>false);
+    await d.fill('#ph','0901000001');await d.click('#go');await d.waitForSelector('#demoOtp');await d.fill('#otp',await d.textContent('#demoOtp'));
+    await until(d,()=>VC.srv.has('d'));
+    const ref=await d.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=200;const g=c.getContext('2d');g.fillStyle='#c98';g.fillRect(0,0,200,200);g.fillStyle='#222';g.fillRect(60,70,20,20);
+      const pic=c.toDataURL('image/jpeg',0.8),ref=VC.media.put(pic),D=VC.drivers(),x=D.find(y=>y.id==='D1');x.fvLog=[{t:Date.now(),why:'Bắt đầu ca (bật nhận đơn)',ok:true,pic:ref},...(x.fvLog||[])];VC.saveDrivers(D);return ref});
+    const k=ref.split('#m=')[1];
+    ok(await (async()=>{for(let i=0;i<40;i++){if(S.db.prepare('SELECT 1 FROM med WHERE k=?').get(k))return true;await d.waitForTimeout(300)}return false})(),'ảnh khuôn mặt tài xế chụp: tự gửi lên máy chủ');
+    ok(/#m=/.test(JSON.stringify(S.dump().tables.drivers.D1.fvLog)),'trong hồ sơ trên máy chủ chỉ có mã ảnh (đồng bộ nhẹ)');
+    const c2=await b.newContext();await c2.addInitScript(([t])=>{if(!localStorage.getItem('vc_srv'))localStorage.setItem('vc_srv',JSON.stringify({on:true,toks:{a:t},t:Date.now()}))},[ta]);
+    const a=await c2.newPage();a.on('pageerror',e=>E.push(e.message));await a.goto(U+'index.html');await a.waitForTimeout(1500);
+    const got=await a.evaluate(r=>VC.media.load(r),ref);
+    ok(typeof got==='string'&&got.startsWith('data:image/jpeg'),'máy khác (quản trị) tải được ảnh thật theo mã từ máy chủ');
+    ok(await a.evaluate(r=>new Promise(res=>{const i=document.createElement('img');i.src=r;document.body.appendChild(i);setTimeout(()=>res(i.getAttribute('src').startsWith('data:image/jpeg')),1500)}),ref),'thẻ ảnh mang mã ảnh tự hiện ảnh thật');
+  }finally{await b.close();await L.close()}
+  ok(E.length===0,'không có lỗi JavaScript trên trang',E)}
+(async()=>{rules();await push();apply();await desk();await hs();await pk();media();if(!process.env.NO_BROWSER){if(process.env.ONLY4){await browser4()}else{await browser();await browser2();await browser3();await browser4()}}console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});

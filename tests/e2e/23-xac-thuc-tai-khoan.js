@@ -55,7 +55,7 @@ ok(await d.evaluate(()=>!VC.faceSolo(VC.drivers().find(x=>x.id==='D1'))),'xe đ�
    ok(await see(d.locator('#fvCard'),/Kết thúc ca/)&&await d.evaluate(()=>VC.drivers().find(x=>x.id==='D1').on),'bấm tắt nhận đơn: phải chụp ảnh kết thúc ca trước');
    ok(await d.locator('[data-take]').count()===0,'đang chờ chụp kết thúc ca: không nhận thêm đơn');
    await d.click('#fvBack');ok(await until(d,()=>!document.getElementById('fvCard')&&VC.drivers().find(x=>x.id==='D1').on),'bấm "Chưa tắt": nhận đơn tiếp');
-   await d.evaluate(()=>{const s=document.getElementById('onSw');s.checked=false;s.dispatchEvent(new Event('change'))});await d.waitForTimeout(400);await snap(d,'ok');
+   await d.evaluate(()=>{const s=document.getElementById('onSw');s.checked=false;s.dispatchEvent(new Event('change'))});await d.waitForTimeout(400);await snap(d,'ok');await until(d,()=>!VC.drivers().find(x=>x.id==='D1').on);
    {const r=await d.evaluate(()=>{const x=VC.drivers().find(y=>y.id==='D1');return {on:x.on,L:x.fvLog.slice(0,2).map(l=>l.why)}});
     ok(!r.on&&r.L[0]==='Kết thúc ca (tắt nhận đơn)'&&r.L[1]==='Bắt đầu ca (bật nhận đơn)','chụp đạt: tắt nhận đơn; nhật ký ảnh ghi bắt đầu ca và kết thúc ca',r)}
    await d.evaluate(()=>{const s=document.getElementById('onSw');s.checked=true;s.dispatchEvent(new Event('change'))});await d.waitForTimeout(400);
@@ -66,6 +66,22 @@ ok(await d.evaluate(()=>!VC.faceSolo(VC.drivers().find(x=>x.id==='D1'))),'xe đ�
    await snap(d,'ok');
    ok(await until(d,()=>!localStorage.vc_driver_session&&!VC.drivers().find(x=>x.id==='D1').on&&VC.drivers().find(x=>x.id==='D1').fvLog[0].why==='Kết thúc ca (tắt nhận đơn)'),'chụp đạt: tắt nhận đơn rồi đăng xuất');
    await d.evaluate(()=>{const D=VC.drivers(),x=D.find(y=>y.id==='D1');x.on=false;VC.saveDrivers(D);localStorage.vc_orders='[]'});
+   // Quên kết thúc ca: đang nhận đơn, app không mở quá 2 giờ → tự tắt, ghi lại cho NVC
+   {const r=await d.evaluate(()=>{const D=VC.drivers(),x=D.find(y=>y.id==='D1');x.on=true;VC.saveDrivers(D);localStorage.vc_fv_seen_D1=String(Date.now()-3*36e5);
+     const m=VC.faceAlive('D1'),y=VC.drivers().find(z=>z.id==='D1');return {m:!!m,on:y.on,miss:(y.fvMiss||[]).length,again:!!VC.faceAlive('D1')}});
+    ok(r.m&&!r.on&&r.miss===1&&!r.again,'xe 1 lái quên kết thúc ca, 2 giờ không mở app: tự tắt nhận đơn, ghi "quên kết thúc ca"',r)}
+   ok(await d.evaluate(()=>/chưa chụp ảnh kết thúc ca/.test(VC.faceCard(VC.drivers().find(x=>x.id==='D1'),{why:'in'},''))),'lần mở app sau: thẻ chụp ảnh báo tài xế đã quên kết thúc ca');
+   // Quản trị: ca làm, đối chiếu ảnh với ảnh chân dung, giờ nhận đơn, cách chụp riêng
+   await a.evaluate(()=>{const D=VC.drivers(),x=D.find(y=>y.id==='D1');x.regPic={av:x.fvLog.find(f=>f.ok).pic};const y0=new Date(Date.now()-864e5).setHours(7,0,0,0);x.onLog=[[y0,y0+11*36e5]];VC.saveDrivers(D)});
+   await a.click('[data-tab="dash"]').catch(()=>{});await a.click('[data-tab="drv"]');
+   ok(await see(a.locator('#fvCa'),/Quên kết thúc ca/)&&await a.locator('#fvCa img[alt^="Ảnh chân dung"]').count()>0,'quản trị thấy ảnh ca đặt cạnh ảnh chân dung, danh sách quên kết thúc ca');
+   ok(await see(a.locator('#fvCa'),/11,0 g ⚠️/),'giờ nhận đơn quá 10 giờ một ngày: tô đỏ cảnh báo',T(await a.locator('#fvCa table').innerText()).slice(0,200));
+   {const [dl]=await Promise.all([a.waitForEvent('download'),a.click('[data-fvcsv]')]);ok(/gio-lam-tai-xe-.*\.csv$/.test(dl.suggestedFilename()),'tải bảng giờ làm CSV',dl.suggestedFilename())}
+   await a.locator('[data-fvc="D1"][data-fvv="no"]').first().click();
+   ok(await until(a,()=>{const x=VC.drivers().find(y=>y.id==='D1');return x.fvLock&&x.fvLock.st==='Chờ duyệt'&&/đối chiếu/.test(x.fvLock.why)&&x.fvLog.some(f=>f.chk==='no')}),'bấm "Không phải người này": tạm dừng nhận đơn, ảnh vào mục Chờ duyệt');
+   await a.locator('[data-fvc="D1"][data-fvv="ok"]').first().click();ok(await until(a,()=>VC.drivers().find(y=>y.id==='D1').fvLog.some(f=>f.chk==='ok')),'bấm "Đúng người": ảnh đã đối chiếu, không hiện lại');
+   await a.selectOption('[data-fvmode="D1"]','don');ok(await until(a,()=>{const x=VC.drivers().find(y=>y.id==='D1');return x.fvMode==='don'&&!VC.faceSolo(x)}),'quản trị đổi riêng tài xế xe cá nhân sang chụp theo đơn');
+   await a.evaluate(()=>{const D=VC.drivers(),x=D.find(y=>y.id==='D1');delete x.fvMode;delete x.fvLock;delete x.fvMiss;x.on=false;VC.saveDrivers(D)});await a.click('[data-tab="dash"]').catch(()=>{});await a.click('[data-tab="drv"]');await a.waitForSelector('#dn');
    // Xe dùng chung: cá nhân 1 tài xế, hộ/công ty tối đa 2
    const add=async(n,ph,pl,own)=>{await a.fill('#dn',n);await a.fill('#dp',ph);await a.fill('#dpl',pl);await a.selectOption('#dow',own);await a.click('#dadd');await a.waitForTimeout(300);return T(await a.locator('#de').innerText().catch(()=>''))};
    {const e1=await add('Tú','0901999001','59-X1 234.56','canhan');ok(/chỉ 1 tài xế/.test(e1),'xe cá nhân kinh doanh đã có tài xế: không thêm người thứ hai',e1)}

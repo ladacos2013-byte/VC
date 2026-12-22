@@ -47,6 +47,9 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Chụp ảnh khuôn mặt tài xế** (từ bản 2.13.0):
   - **Xe 1 lái** (xe đứng tên cá nhân kinh doanh): mỗi ngày chụp 2 lần: lần đầu bật nhận đơn trong ngày (bắt đầu ca) và khi bấm tắt nhận đơn (kết thúc ca). Chưa chụp kết thúc ca thì app chưa tắt, cũng không nhận thêm đơn; bấm "Chưa tắt, nhận đơn tiếp" để quay lại. Bấm Đăng xuất khi đang nhận đơn cũng phải chụp ảnh kết thúc ca, chụp xong mới đăng xuất. Không chụp theo đơn nữa.
   - **Xe 2 lái** (xe đứng tên hộ kinh doanh hoặc công ty, tối đa 2 tài xế thay nhau lái): giữ như cũ: chụp khi mở app, sau đơn đầu tiên và 7 đơn ngẫu nhiên trong ngày.
+  - **Quên kết thúc ca:** xe 1 lái đang nhận đơn mà không mở app quá 2 giờ (và không có chuyến đang chạy) thì máy chủ tự tắt nhận đơn, báo tài xế và quản trị. Đổi số giờ bằng biến `NVC_SHIFT_IDLE` (mili giây) trong dịch vụ `nvc`.
+  - **Trang quản lý › Tài xế › 🕘 Ca làm và đối chiếu ảnh:** ảnh ca đặt cạnh ảnh chân dung lúc đăng ký (bấm "Đúng người" hoặc "Không phải người này" để tạm dừng nhận đơn), danh sách quên kết thúc ca, giờ nhận đơn 7 ngày (đỏ khi quá 10 giờ/ngày), tải CSV, và đổi cách chụp riêng cho từng tài xế.
+  - **Ảnh trên máy chủ** (từ bản 2.14.0): ảnh khuôn mặt, ảnh lấy/giao hàng được gửi lên máy chủ một lần (bảng `med` trong nvc.db), máy khác cần thì tải về. Mỗi ngày máy chủ xoá ảnh khuôn mặt quá 90 ngày và ảnh không còn đơn/hồ sơ nào dùng. Ảnh chụp trước bản này chỉ còn trên máy đã chụp; máy đó mở app là tự gửi bù.
   - Ảnh nào cũng vào hồ sơ tài xế ở trang quản lý (ghi "Bắt đầu ca", "Kết thúc ca"). Sai 3 lần thì tạm dừng nhận đơn, chờ NVC duyệt.
 - **Tài xế đăng nhập bằng vân tay / Face ID** (từ bản 2.12.0):
   - Lần đầu tài xế đăng nhập bằng mã; app hỏi "Lần sau đăng nhập bằng vân tay?", bấm **Bật ngay** rồi quét vân tay. Cũng bật / tắt được ở tab **Tôi**.

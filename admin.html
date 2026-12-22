@@ -228,7 +228,7 @@ details summary{cursor:pointer;color:var(--brand);font-weight:600;margin-top:8px
 <script src="vc-srv.js"></script>
 <script src="vc-ops.js"></script>
 <script src="vc-acc.js"></script>
-<script src="vc-reg.js"></script><script src="vc-hs.js"></script>
+<script src="vc-reg.js"></script><script src="vc-hs.js"></script><script src="vc-fv.js"></script>
 <script>
 // Sửa bảng giá cước (chạy khi mở tab Bảng giá)
 // Giá đi xe mặc định (khi gia-cuoc.json chưa có mục diXe)
@@ -1111,7 +1111,7 @@ function cashCardA(O){const now=Date.now(),L=O.filter(o=>o.cashAsk&&!o.cashOk&&(
 function faceCardA(D){const C=VC.EX.xacThuc,Q=D.filter(d=>d.fvLock&&d.fvLock.st==='Chờ duyệt'),R=D.flatMap(d=>(d.fvLog||[]).slice(0,3).map(x=>({d,x}))).sort((a,b)=>b.x.t-a.x.t).slice(0,12);
   if(!C.bat&&!Q.length&&!R.length)return '';
   const im=(src,alt)=>src?`<img src="${esc(src)}" alt="${esc(alt)}" style="width:96px;height:96px;object-fit:cover;border-radius:10px">`:'<div class="small">Không có ảnh</div>';
-  return `<div class="card" id="fvAdm"><h2>🙂 Xác thực khuôn mặt tài xế</h2><p class="hint">${C.bat?`Tài xế chụp khi mở app nhận đơn, sau đơn đầu tiên và khoảng ${C.ngauNhien} đơn ngẫu nhiên mỗi ngày. Sai ${C.thuLai} lần thì tạm dừng nhận đơn chờ NVC xem ảnh.`:'Đang tắt xác thực khuôn mặt (Bảng giá › Xác thực khuôn mặt tài xế).'} So khớp khuôn mặt tự động làm ở giai đoạn 3; bây giờ NVC đối chiếu bằng mắt.</p>
+  return `<div class="card" id="fvAdm"><h2>🙂 Xác thực khuôn mặt tài xế</h2><p class="hint">${C.bat?`Xe 1 lái chụp khi bắt đầu và kết thúc ca. Xe 2 lái chụp khi mở app nhận đơn, sau đơn đầu tiên và khoảng ${C.ngauNhien} đơn ngẫu nhiên mỗi ngày. Sai ${C.thuLai} lần thì tạm dừng nhận đơn chờ NVC xem ảnh.`:'Đang tắt xác thực khuôn mặt (Bảng giá › Xác thực khuôn mặt tài xế).'} So khớp khuôn mặt tự động làm ở giai đoạn 3; bây giờ NVC đối chiếu bằng mắt.</p>
    ${Q.length?`<h3>Chờ duyệt (${Q.length})</h3>${Q.map(d=>{const ok=(d.fvLog||[]).find(x=>x.ok),o=VC.ownOf(d);return `<div class="tk"><b>${esc(d.n)}</b> · ${esc(d.id)} · ${esc(d.plate)} <span class="pill bad">Khoá ${esc(when(d.fvLock.t))}</span>
      <div class="small">Lỗi lần cuối: ${esc(d.fvLock.why)} · ${esc(VC.OWN[o.loai])}${o.ten?' '+esc(o.ten):''}${o.ph?' · đã báo chủ xe '+esc(showPh(o.ph)):''}</div>
      <div style="display:flex;gap:10px;margin-top:6px;flex-wrap:wrap"><div><div class="small">Ảnh không đạt</div>${im(d.fvLock.pic,'Ảnh không đạt của '+d.n)}</div><div><div class="small">Ảnh đạt gần nhất</div>${im(ok&&ok.pic,'Ảnh đạt gần nhất của '+d.n)}</div></div>
@@ -1126,7 +1126,7 @@ VC.regWatch(n=>{toast(`🆕 ${n.length} tài xế mới đăng ký, xem tab Tài
 function drv(){
   const DA=drivers(),D=DA.filter(d=>!d.pend),O=VC.orders();
   const AP=O.filter(o=>o.appeal&&o.appeal.st==='Chờ duyệt');
-  $('pDrv').innerHTML=VC.admPush()+regCard(DA.filter(d=>d.pend))+delCard(D)+cashCardA(O)+faceCardA(D)+qualCard(D,O)+docsCard(D)+covCard(D,O)+(AP.length?`<div class="card"><h2>Kháng cáo đánh giá (${AP.length})</h2><p class="hint">Gỡ đánh giá thì không tính vào điểm tài xế. Xem ảnh lúc giao và lời khách trước khi quyết định.</p>
+  $('pDrv').innerHTML=VC.admPush()+regCard(DA.filter(d=>d.pend))+delCard(D)+cashCardA(O)+faceCardA(D)+(VC.fvAdm?VC.fvAdm(D):'')+qualCard(D,O)+docsCard(D)+covCard(D,O)+(AP.length?`<div class="card"><h2>Kháng cáo đánh giá (${AP.length})</h2><p class="hint">Gỡ đánh giá thì không tính vào điểm tài xế. Xem ảnh lúc giao và lời khách trước khi quyết định.</p>
    ${AP.map(o=>`<div class="tk"><b>${esc(o.id)} · tài xế ${esc(o.drv?.[0]||'')}</b> <span style="color:#f5a623">${'★'.repeat(o.rate.star)}</span>
     <div class="small">Khách ${esc(o.sn||'')}: ${esc((o.rate.tags||[]).join(', ')||'không chọn thẻ')}${o.rate.msg?' · “'+esc(o.rate.msg)+'”':''}</div>
     ${o.want&&o.dId===o.want?`<div class="small" style="color:#b45309;font-weight:700">⭐ Khách đã trả thêm ${fmt(o.pickFee||0)} để chọn riêng tài xế này</div>`:o.want?`<div class="small">🔄 Tài xế nhận thay ${esc(o.wantN||'tài xế khách chọn')}</div>`:''}<p style="margin:6px 0"><b>Tài xế:</b> ${esc(o.appeal.why)}</p>${o.dp?`<img src="${esc(o.dp)}" alt="Ảnh lúc giao">`:'<div class="small">Không có ảnh lúc giao</div>'}
