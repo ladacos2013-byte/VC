@@ -50,6 +50,9 @@ async function pushSub(){try{const T=toks(),pk=cfg().pk,R=['d','c','a'].filter(r
   const P={};let ok=false;for(const r of R){const x=await call('push',{toks:{[r]:T[r]},role:r,sub:s.toJSON()});if(x.ok){P[r]=s.endpoint;ok=true}}
   set({push:null,pushR:P,pk0:pk});return ok}catch(e){return false}}
 const verify=(ph,code,role)=>login({ph,code,role});
+// Chưa có SMS: máy chủ không trả mã về app, nhân viên NVC xem mã ở trang quản lý rồi nhắn Zalo / gọi đọc mã
+const waitTxt=ph=>`Nhân viên NVC sẽ <b>nhắn Zalo hoặc gọi</b> báo mã cho ${String(VC.showPh(ph)).replace(/[<>&"]/g,"")}. Mã dùng 15 phút, đừng đưa ai.`;
+const desk=async()=>{const r=await call('otpdesk',{toks:{a:toks().a}},8000);return r.list||null};
 // Gửi hồ sơ đăng ký làm tài xế (kèm mã OTP vai trò 'r'): máy chủ lưu hồ sơ chờ quản trị duyệt
 async function apply(b){const r=await call('apply',b);return r.ok?{ok:true,id:r.id}:{err:r.err||'server',msg:msg(r)}}
 const admin=(u,pw)=>login({role:'a',u,pw});
@@ -57,7 +60,7 @@ const admin=(u,pw)=>login({role:'a',u,pw});
 async function logout(role){const tok=toks()[role];if(!tok)return;try{await VC.sync.now()}catch(e){}
   {const P=pushR();if(P[role]){call('push',{toks:{[role]:tok},role,off:P[role]},5000);delete P[role];set({push:null,pushR:P})}}
   const T={...toks()};delete T[role];set({toks:T});call('logout',{tok},5000);wipe();VC.sync.restart();VC.sync.now()}
-VC.srv={get on(){return on()},api:API,otp,verify,apply,admin,logout,detect,pushSub,has:r=>!!toks()[r],get showOtp(){return cfg().otp!=='log'},
+VC.srv={get on(){return on()},api:API,otp,verify,apply,waitTxt,desk,admin,logout,detect,pushSub,has:r=>!!toks()[r],get showOtp(){return cfg().otp!=='log'},
   get pushOn(){return pushFor('d')},pushFor,canPush};
 function pushFor(r){return !!pushR()[r]&&canPush()&&Notification.permission==='granted'}
 detect();

@@ -42,7 +42,7 @@ function reg(){
 function regOtp(f,demo){
   const SV=demo!==null,o={code:SV?'':otp6(),exp:Date.now()+5*60000,tries:0};
   $('main').innerHTML=`<div class="card regv" id="regOtp"><h2>Xác nhận số điện thoại</h2><p class="mute" style="margin:0">Nhập mã 6 số gửi tới <b>${esc(showPh(f.ph))}</b>. <button class="link" id="back">Sửa thông tin</button></p>
-   ${SV?(demo?`<div class="note">Máy chủ chạy thử chưa gửi SMS thật. Mã của bạn là <b id="demoOtp">${esc(demo)}</b></div>`:''):`<div class="note">Bản chạy thử chưa gửi SMS thật. Mã của bạn là <b id="demoOtp">${o.code}</b></div>`}
+   ${SV?(demo?`<div class="note">Máy chủ chạy thử chưa gửi SMS thật. Mã của bạn là <b id="demoOtp">${esc(demo)}</b></div>`:`<div class="note">${VC.srv.waitTxt(f.ph)}</div>`):`<div class="note">Bản chạy thử chưa gửi SMS thật. Mã của bạn là <b id="demoOtp">${o.code}</b></div>`}
    <label for="otp">Mã 6 số</label><input id="otp" class="otpin" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="······"><div class="err" id="er"></div>
    <button class="btn1" id="ok" style="margin-top:12px">Gửi hồ sơ đăng ký</button></div>`;
   $('back').onclick=()=>{reg();$('rn').value=f.n;$('rph').value=showPh(f.ph);$('rveh').value=f.veh;$('rpl').value=f.plate;$('ryr').value=f.yr||'';$('rar').value=f.area};
@@ -79,3 +79,10 @@ VC.admPush=()=>{const V=VC.srv;if(!V||!V.on||!V.has('a')||!V.canPush()||V.pushFo
   return `<div class="card" id="apNote"><b>🔔 Thông báo cho quản trị</b><p class="hint">${no?'Trình duyệt đang chặn thông báo. Mở cài đặt trang web, cho phép Thông báo.':'Bật để máy này báo ngay khi có tài xế mới đăng ký, kể cả khi đã đóng trang.'}</p>${no?'':'<button class="btn b1 sm" id="apGo">Bật thông báo</button>'}</div>`};
 document.addEventListener('click',async e=>{if(!e.target.closest('#apGo'))return;const p=await Notification.requestPermission();if(p!=='granted')return;
   const ok=await VC.srv.pushSub();if(ok){const n=document.getElementById('apNote');if(n)n.remove()}VC.toast(ok?'Đã bật thông báo quản trị':'Chưa bật được, thử lại sau')});
+// Trang quản lý: mã đăng nhập đang chờ (máy chủ không gửi mã về app). Nhân viên nhắn Zalo / gọi đọc mã cho đúng số điện thoại.
+(()=>{if(!/admin\.html/.test(location.pathname))return;let last='';const RL={c:'Khách',d:'Tài xế',r:'Đăng ký tài xế'};
+  async function tick(){const V=VC.srv,P=document.getElementById('pDash');if(!V||!V.on||!V.has('a')||V.showOtp||!P||document.hidden)return;
+    const L=await V.desk();if(!L)return;const h=L.length?`<div class="card" id="otpDesk"><b>🔑 Mã đăng nhập đang chờ (${L.length})</b><p class="hint">Chưa có SMS: nhắn Zalo hoặc gọi đúng số điện thoại để đọc mã. Không đọc mã cho số khác.</p>${L.map(x=>`<div class="row" style="align-items:center;gap:8px"><span>${RL[x.role]||''} <b>${VC.showPh(x.ph)}</b> · còn ${Math.max(1,Math.ceil((x.exp-Date.now())/6e4))} phút</span><b style="font-size:22px;letter-spacing:3px">${x.code}</b><a class="btn2" href="https://zalo.me/${x.ph}" target="_blank" rel="noopener">Zalo</a><a class="btn2" href="tel:${x.ph}">Gọi</a></div>`).join('')}</div>`:'';
+    let el=document.getElementById('otpDesk');if(h===last&&(el||!h))return;last=h;
+    if(!h){el&&el.remove();return}if(el)el.outerHTML=h;else P.insertAdjacentHTML('afterbegin',h)}
+  setInterval(tick,5000);setTimeout(tick,800)})();

@@ -36,8 +36,12 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 ## Điều gì thay đổi khi máy chủ chạy
 
 - Trang nào mở từ nvc68.com sẽ tự nhận ra máy chủ. Lần đầu, trang **xoá dữ liệu chạy thử trên máy đó** (đơn mẫu, tài xế mẫu), rồi lấy dữ liệu thật từ máy chủ.
-- **Mã OTP do máy chủ tạo.** Chưa có SMS nên mã vẫn hiện trên màn hình (chế độ `NVC_OTP=show`). Nghĩa là ai biết số điện thoại cũng đăng nhập được, nên chỉ dùng để chạy thử với người quen. Khi nối SMS (giai đoạn 3) sẽ tắt chế độ này.
-  - Muốn giấu mã khỏi màn hình ngay bây giờ: sửa `/etc/nvc/nvc.env` thành `NVC_OTP=log`, rồi chạy `systemctl restart nvc`. Mã lúc đó chỉ xem được trên VPS bằng `journalctl -u nvc -f`, và bạn tự đọc mã cho người cần đăng nhập.
+- **Mã OTP không còn hiện trên màn hình** (từ bản 2.10.1). Trước đây ai biết số điện thoại cũng đăng nhập được vì app hiện sẵn mã; nay máy chủ không trả mã về app.
+  - Chưa có SMS nên **nhân viên NVC đọc mã**: trang quản lý › Tổng quan có ô **🔑 Mã đăng nhập đang chờ** (tự cập nhật 5 giây/lần), có nút Zalo và Gọi. Máy quản trị đã bật thông báo cũng được báo mỗi khi có người xin mã.
+  - Chỉ đọc mã cho **đúng số điện thoại** đang xin mã (nhắn Zalo tới số đó hoặc gọi số đó). Mã dùng 15 phút, sai 5 lần phải xin mã mới.
+  - Mã vẫn ghi trong nhật ký VPS: `journalctl -u nvc -f | grep OTP`.
+  - Không cần sửa gì trên VPS: `NVC_OTP=show` cũ nay cũng được hiểu là giấu mã. Chỉ khi muốn chạy thử hiện mã trên màn hình mới đặt `NVC_OTP=demo` (không dùng với khách thật).
+  - Khi nối SMS (giai đoạn 3), mã gửi thẳng tới điện thoại, nhân viên không cần đọc mã nữa.
 - **Thanh toán:** chỉ còn Tiền mặt, Chuyển khoản, Người nhận trả. Ví NVC, thẻ, ví liên kết vẫn là mô phỏng nên tạm ẩn cho tới khi nối PayOS.
 - Tài xế mô phỏng bị tắt. Mọi đơn chờ tài xế thật nhận.
 - Đổi số điện thoại khách: khách nhắn NVC, quản trị đổi giúp.

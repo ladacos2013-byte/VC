@@ -30,7 +30,7 @@ NVC_HOST=127.0.0.1
 NVC_DB=$DATA/nvc.db
 NVC_BACKUP=$DATA/sao-luu
 # show: hiện mã OTP trên màn hình (chưa có SMS) · log: chỉ ghi vào nhật ký máy chủ (journalctl -u nvc)
-NVC_OTP=show
+NVC_OTP=log
 EOF
 fi
 ok "Dữ liệu lưu ở $DATA, cấu hình ở $ENVF"
