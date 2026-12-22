@@ -146,8 +146,14 @@ function makeServer(o={}){
     const over=q("SELECT COUNT(*) n FROM kv WHERE k LIKE 'rest10:%' AND substr(k,-10)>=?").get(vnDay(t7)).n;
     return {miss,no,over,drivers:D.length}}
   function weekSweep(t){const dd=new Date(t+7*36e5);if(dd.getUTCDay()!==1||dd.getUTCHours()<7)return null;const k='wkrep:'+vnDay(t);if(S.kvGet.get(k))return null;S.kvPut.run(k,'1');
-    const x=weekReport(t);audit('máy chủ','Báo cáo tuần ca làm',J(x));
+    const x=weekReport(t);audit('máy chủ','Báo cáo tuần ca làm',J(x));try{x.bak=bakNag(t)}catch(e){}
     if(o.push!==false)pushAdm({title:'📋 Báo cáo tuần: ca làm tài xế',body:`${x.miss} lần quên kết thúc ca · ${x.no} ảnh không phải người này · ${x.over} lần lái quá 10 giờ/ngày`,url:'admin.html?tab=drv',tag:'wkrep'});return x}
+  // Nhắc tài khoản chủ tải bản sao lưu về máy khi đã quá 7 ngày (chạy cùng báo cáo tuần, thứ Hai)
+  function bakNag(t){if(!BDIR)return false;const dl=+((S.kvGet.get('bakdl')||{}).v||0);if(t-dl<7*DAY)return false;
+    let n=0;try{n=fs.readdirSync(BDIR).filter(x=>/^nvc-.*\.db$/.test(x)).length}catch(e){}if(!n)return false;
+    audit('máy chủ','Nhắc tải bản sao lưu',dl?'Lần tải gần nhất: '+new Date(dl+7*36e5).toISOString().slice(0,10):'Chưa tải lần nào');
+    if(o.push!==false)for(const a of S.aAll.all())if(a.role==='chu'&&!a.off)pushTo('a:'+a.u,{icon:'icon-192.png',title:'💾 Đã 7 ngày chưa tải bản sao lưu về máy',body:'Sao lưu đang nằm cùng ổ đĩa VPS. Mở Tổng quan › 💾 › Tải bản sao lưu mới nhất.',url:'admin.html?tab=dash#storCard',tag:'baknag'});
+    return true}
   function shiftSweep(t){const out=[];
     for(const r of S.tbl.all('drivers')){const d=P(r.rec);if(!d||!d.on||d.pend||d.fvMode==='don'||(d.fvMode!=='ca'&&d.own&&d.own.loai&&d.own.loai!=='canhan'))continue;
       if(t-Math.max(LAST.get(d.id)||0,T0)<SHIFT_IDLE)continue;
@@ -266,7 +272,7 @@ function makeServer(o={}){
   function storInfo(){const f=o.file&&o.file!==':memory:'?o.file:null,m=q('SELECT COUNT(*) n,COALESCE(SUM(LENGTH(d)),0) b FROM med').get();let free=null,total=null;
     try{const st=fs.statfsSync(f?path.dirname(f):'.');free=st.bavail*st.bsize;total=st.blocks*st.bsize}catch(e){}
     const db=f?(()=>{let n=0;for(const x of [f,f+'-wal'])try{n+=fs.statSync(x).size}catch(e){}return n})():0;
-    return {db,img:m.b,imgN:m.n,bak:BDIR?dirSize(BDIR):0,bakN:BDIR?(()=>{try{return fs.readdirSync(BDIR).filter(x=>/^nvc-.*\.db$/.test(x)).length}catch(e){return 0}})():0,free,total,t:now()}}
+    return {db,img:m.b,imgN:m.n,bak:BDIR?dirSize(BDIR):0,bakN:BDIR?(()=>{try{return fs.readdirSync(BDIR).filter(x=>/^nvc-.*\.db$/.test(x)).length}catch(e){return 0}})():0,free,total,t:now(),up:now()-T0,watch:+((S.kvGet.get('watchrs')||{}).v||0),bakT:BDIR?(()=>{let m=0;try{for(const x of fs.readdirSync(BDIR))if(/^nvc-.*\.db$/.test(x))m=Math.max(m,fs.statSync(path.join(BDIR,x)).mtimeMs)}catch(e){}return Math.round(m)})():0,dl:+((S.kvGet.get('bakdl')||{}).v||0)}}
   // Ảnh có trong hồ sơ/đơn nhưng máy chủ chưa có (chụp trước bản 2.14.0, máy đã chụp chưa gửi bù)
   function mediaMiss(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];const L=[];let n=0;
     for(const w of q("SELECT tbl,key,rec FROM rec WHERE rec IS NOT NULL AND rec LIKE '%#m=%'").all()){const K=new Set([...String(w.rec).matchAll(/#m=([a-z0-9]+)/g)].map(m=>m[1]));
@@ -274,12 +280,17 @@ function makeServer(o={}){
       if(L.length<200){const r=P(w.rec)||{};L.push({tbl:w.tbl,key:w.key,n:miss,nm:w.tbl==='drivers'?r.n||'':r.rn||r.sn||'',ph:w.tbl==='drivers'?r.ph||'':'',dId:r.dId||''})}}
     return [200,{n,list:L}]}
   // Bản sao lưu mới nhất (chỉ tài khoản chủ): listen() gửi thẳng file về trình duyệt
+  function nudge(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];const id=String(b.id||'');const d=recOf(row('drivers',id));if(!d)return [404,{err:'none'}];
+    const k='nudge:'+id+':'+new Date(now()+7*36e5).toISOString().slice(0,10);if(S.kvGet.get(k))return [200,{ok:true,again:true}];S.kvPut.run(k,'1');
+    audit('a:'+v.a.u,'Nhắc tài xế mở app gửi bù ảnh',id);
+    if(o.push!==false)pushTo(id,{icon:'icon-192.png',title:'📷 NVC cần bạn mở app một lần',body:'Một số ảnh (giấy tờ, ảnh xác thực) chưa lên máy chủ. Mở app NVC Tài xế khi có mạng, app sẽ tự gửi.',url:'driver.html',tag:'nudge'});
+    return [200,{ok:true}]}
   function bakFile(b){const {v}=viewer(b&&b.toks);if(!v.a||v.a.role!=='chu')return [403,{err:'chu'}];if(!BDIR)return [404,{err:'none'}];
     let L=[];try{L=fs.readdirSync(BDIR).filter(x=>/^nvc-\d{4}-\d\d-\d\d\.db$/.test(x)).sort()}catch(e){}
-    if(!L.length)return [404,{err:'none'}];audit('a:'+v.a.u,'Tải bản sao lưu',L[L.length-1]);return [200,{file:path.join(BDIR,L[L.length-1]),name:L[L.length-1]}]}
+    if(!L.length)return [404,{err:'none'}];audit('a:'+v.a.u,'Tải bản sao lưu',L[L.length-1]);S.kvPut.run('bakdl',String(now()));return [200,{file:path.join(BDIR,L[L.length-1]),name:L[L.length-1]}]}
   // Máy chủ chạy lại do nvc-watch (treo, không trả lời): báo quản trị
   function bootNote(){const f=o.file&&o.file!==':memory:'?path.join(path.dirname(o.file),'watch-restart'):null;if(!f||!fs.existsSync(f))return false;
-    try{fs.unlinkSync(f)}catch(e){}audit('nvc-watch','Máy chủ không trả lời, đã tự khởi động lại','');say('[WATCH] máy chủ vừa được nvc-watch khởi động lại');
+    try{fs.unlinkSync(f)}catch(e){}S.kvPut.run('watchrs',String(now()));audit('nvc-watch','Máy chủ không trả lời, đã tự khởi động lại','');say('[WATCH] máy chủ vừa được nvc-watch khởi động lại');
     if(o.push!==false)try{pushAdm({title:'🔄 Máy chủ NVC vừa tự khởi động lại',body:'Máy chủ không trả lời 2 phút nên đã được khởi động lại. Dữ liệu vẫn còn. Xem nhật ký: journalctl -t nvc-watch',url:'admin.html',tag:'watch'})}catch(e){}
     return true}
   function stor(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];return [200,storInfo()]}
@@ -469,7 +480,7 @@ function makeServer(o={}){
     try{
       if(method==='GET'&&p==='/api/health')return [200,{ok:true,v:1,otp:OTP,t:now(),pk:VK.pub}];
       if(method!=='POST')return [404,{err:'not found'}];
-      switch(p){case '/api/sync':return sync(b);case '/api/m':return mediaGet(b);case '/api/stor':return stor(b);case '/api/mmiss':return mediaMiss(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
+      switch(p){case '/api/sync':return sync(b);case '/api/m':return mediaGet(b);case '/api/stor':return stor(b);case '/api/mmiss':return mediaMiss(b);case '/api/nudge':return nudge(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
         case '/api/logout':return logout(b);case '/api/me':return me(b);case '/api/push':return pushSub(b);case '/api/apply':return apply(b,ip);case '/api/otpdesk':return otpDesk(b);case '/api/regst':return regSt(b,ip);case '/api/pkregopt':case '/api/pkreg':case '/api/pklist':case '/api/pkdel':case '/api/pkopt':case '/api/pklogin':return pk(p.slice(5),b,ip)}
       return [404,{err:'not found'}]}
     catch(e){say('[LỖI] '+(e&&e.stack||e));return [500,{err:'server'}]}}
@@ -484,7 +495,7 @@ function makeServer(o={}){
     const L=fs.readdirSync(dir).filter(x=>/^nvc-\d{4}-\d\d-\d\d\.db$/.test(x)).sort();for(const x of L.slice(0,Math.max(0,L.length-keep)))fs.unlinkSync(path.join(dir,x));return f}
   function clean(){const t=now();db.exec(`DELETE FROM otp WHERE exp<${t-36e5};DELETE FROM sess WHERE exp<${t};DELETE FROM log WHERE t<${t-365*DAY}`)}
   const dump=()=>{const o={};for(const t of TBL)o[t]={};for(const w of q('SELECT * FROM rec').all())if(w.rec!=null)o[w.tbl][w.key]={...P(w.rec),_sv:w.sv};return {seq,tables:o}};
-  return {api,sync,admSet,admOff,admList:()=>S.aAll.all(),backup,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,storInfo,storSweep,bakFile,bootNote,mediaMiss}}
+  return {api,sync,admSet,admOff,admList:()=>S.aAll.all(),backup,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge}}
 
 // ---- Phát trang tĩnh khi thử trên máy (NVC_STATIC)
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};

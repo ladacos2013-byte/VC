@@ -79,6 +79,8 @@ ok(await d.evaluate(()=>!VC.faceSolo(VC.drivers().find(x=>x.id==='D1'))),'xe đ�
    {const [dl]=await Promise.all([a.waitForEvent('download'),a.click('[data-fvcsv]')]);ok(/gio-lam-tai-xe-.*\.csv$/.test(dl.suggestedFilename()),'tải bảng giờ làm CSV',dl.suggestedFilename())}
    await a.click('[data-fvai]');ok(await until(a,()=>VC.drivers().find(y=>y.id==='D1').fvLog.some(x=>x.sim!=null),null,40000),'máy chấm điểm giống nhau (face-api) chạy trên trình duyệt, ghi điểm vào ảnh');
    ok(await see(a.locator('#fvCa'),/Ảnh chân dung không rõ mặt|Không thấy mặt|Giống|Khác/),'hiện nhãn điểm cạnh ảnh');
+   await a.evaluate(()=>{const D=VC.drivers(),x=D.find(y=>y.id==='D1').fvLog.find(e=>e.sim!=null);x.sim=0.72;VC.saveDrivers(D)});await a.click('[data-tab="dash"]').catch(()=>{});await a.click('[data-tab="drv"]');
+   ok(await until(a,()=>/1 ảnh ca khác ảnh chân dung cần xem/.test((document.querySelector('#fvWarn')||{}).textContent||'')),'máy chấm thấy ảnh khác: báo ngay đầu tab Tài xế');
    await a.locator('[data-fvc="D1"][data-fvv="no"]').first().click();
    ok(await until(a,()=>{const x=VC.drivers().find(y=>y.id==='D1');return x.fvLock&&x.fvLock.st==='Chờ duyệt'&&/đối chiếu/.test(x.fvLock.why)&&x.fvLog.some(f=>f.chk==='no')}),'bấm "Không phải người này": tạm dừng nhận đơn, ảnh vào mục Chờ duyệt');
    await a.locator('[data-fvc="D1"][data-fvv="ok"]').first().click();ok(await until(a,()=>VC.drivers().find(y=>y.id==='D1').fvLog.some(f=>f.chk==='ok')),'bấm "Đúng người": ảnh đã đối chiếu, không hiện lại');

@@ -273,6 +273,7 @@ async function browser2(){console.log('6. Trình duyệt: mã không hiện trê
     ok(await c.locator('#demoOtp').count()===0,'app khách: không hiện mã trên màn hình');
     ok(await until(a,()=>!!document.querySelector('#otpDesk')&&/0909/.test(document.querySelector('#otpDesk').textContent)),'trang quản lý hiện mã đang chờ của số 0909…');
     ok(await until(a,()=>/Dung lượng máy chủ/.test((document.querySelector('#storCard')||{}).textContent||'')&&/Còn trống/.test(document.querySelector('#storCard').textContent)),'Tổng quan: thẻ dung lượng máy chủ (ảnh, sao lưu, chỗ trống)');
+    ok(/Máy chủ chạy liên tục .* tải về máy gần nhất chưa có/.test(await a.locator('#srvSt').textContent().catch(()=>'')),'thẻ dung lượng: tình trạng máy chủ (chạy bao lâu, sao lưu, lần tải về)');
     const code=(await a.locator('#otpDesk b[style*="letter-spacing"]').first().textContent()).trim();ok(/^\d{6}$/.test(code),'quản trị thấy mã 6 số',code);
     await c.fill('#otpIn',code);
     ok(await until(c,()=>VC.srv.has('c')),'khách nhập mã quản trị đọc: đăng nhập được');
@@ -411,6 +412,8 @@ function media(){console.log('10. Ảnh lên máy chủ, quên kết thúc ca, d
   // Ảnh máy chủ chưa có (chụp trước bản 2.14.0)
   {const tA=A('login',{role:'a',u:'chu',pw:'matkhau123'})[1].tok;sync({d:t1},[{tbl:'drivers',key:'D1',rec:{...cu('D1'),fvLog:[{t:t+5,why:'Bắt đầu ca (bật nhận đơn)',ok:true,pic:PRE+'mat0abc'},...cu('D1').fvLog]},base:sv('D1')}]);
    const r=A('mmiss',{toks:{a:tA}})[1];ok(r.n===1&&r.list[0].key==='D1'&&r.list[0].nm==='Minh'&&A('mmiss',{toks:{d:t1}})[0]===401,'quản trị thấy hồ sơ có ảnh mà máy chủ chưa có (để nhắc gửi bù)',r)}
+  {const tA=A('login',{role:'a',u:'chu',pw:'matkhau123'})[1].tok,r1=A('nudge',{toks:{a:tA},id:'D1'}),r2=A('nudge',{toks:{a:tA},id:'D1'});
+   ok(r1[0]===200&&!r1[1].again&&r2[1].again&&A('nudge',{toks:{a:tA},id:'X9'})[0]===404&&A('nudge',{toks:{d:t1},id:'D1'})[0]===401,'quản trị nhắc tài xế mở app gửi bù ảnh (mỗi ngày một lần)')}
   // Tài xế ẩn ảnh với khách: link theo dõi chưa đăng nhập không tải được nữa
   {const ka=cu('D1').avS.split('#m=')[1];sync({d:t1},[{tbl:'drivers',key:'D1',rec:{...cu('D1'),avOff:true},base:sv('D1')}]);
    t+=61e3;ok(A('m',{toks:{},k:[ka]})[0]===401,'tài xế tắt "hiện ảnh cho khách": khách chưa đăng nhập không tải được ảnh')}
@@ -419,8 +422,10 @@ function media(){console.log('10. Ảnh lên máy chủ, quên kết thúc ca, d
    const X=makeServer({file:f,backupDir:bd,push:false});X.admSet('chu','matkhau123','chu');X.admSet('ketoan','matkhau456','kt');
    const lg=(u,pw)=>X.api('POST','/api/login',{role:'a',u,pw},'')[1].tok;ok(X.bakFile({toks:{a:lg('chu','matkhau123')}})[0]===404,'chưa có bản sao lưu: báo chưa có');
    X.backup(bd);const r=X.bakFile({toks:{a:lg('chu','matkhau123')}});ok(r[0]===200&&fs.existsSync(r[1].file)&&X.bakFile({toks:{a:lg('ketoan','matkhau456')}})[0]===403,'tài khoản chủ tải được bản sao lưu mới nhất; kế toán thì không',r[1]);
+   {const T=Date.now();ok(X.bakNag(T)===false,'vừa tải sao lưu: không nhắc');ok(X.bakNag(T+8*864e5)===true,'quá 7 ngày chưa tải sao lưu: nhắc tài khoản chủ');
+    const si=X.storInfo();ok(si.dl>0&&si.bakT>0&&si.up>=0,'thẻ dung lượng có: lần tải về gần nhất, bản sao lưu mới nhất, thời gian máy chạy',si)}
    ok(X.bootNote()===false,'khởi động bình thường: không báo');fs.writeFileSync(path.join(dir,'watch-restart'),'1');
-   ok(X.bootNote()===true&&!fs.existsSync(path.join(dir,'watch-restart'))&&X.db.prepare("SELECT COUNT(*) n FROM log WHERE what LIKE 'Máy chủ không trả lời%'").get().n===1,'nvc-watch vừa khởi động lại: máy chủ ghi nhật ký, báo quản trị');
+   ok(X.bootNote()===true&&X.storInfo().watch>0&&!fs.existsSync(path.join(dir,'watch-restart'))&&X.db.prepare("SELECT COUNT(*) n FROM log WHERE what LIKE 'Máy chủ không trả lời%'").get().n===1,'nvc-watch vừa khởi động lại: máy chủ ghi nhật ký, báo quản trị');
    X.db.close();fs.rmSync(dir,{recursive:true,force:true})}
   t+=91*864e5;const g=S.mediaSweep(t),x2=cu('D1');
   ok(g.fv===3&&x2.fvLog.length===0&&!A('m',{toks:{d:t1},k:[k,ko]})[1].m[k],'ảnh khuôn mặt quá 90 ngày: tự dọn, xoá cả ảnh trên máy chủ',g);

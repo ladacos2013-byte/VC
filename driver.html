@@ -848,16 +848,7 @@ function debtCard(d,S){const b=CTY.nganHang,info=`TX ${d.id} ${d.ph}`;
    <div class="row"><span class="mute">Ngân hàng</span><span>${esc(b.ten)}</span></div><div class="row"><span class="mute">Số tài khoản</span><span><b>${esc(b.soTk)}</b></span></div>
    <div class="row"><span class="mute">Chủ tài khoản</span><span>${esc(b.chuTk)}</span></div><div class="row"><span class="mute">Nội dung</span><span><b>${esc(info)}</b></span></div>
    <button class="btn1" data-pay="1" style="margin-top:8px">Tôi đã chuyển khoản</button></div>`}
-function wdSheet(d){const S=VC.debtState(d),C=VC.EX.taiKhoan,B=d.bank||{};
-  sheet(`<h2>Rút tiền về ngân hàng</h2><p class="mute" style="margin:0">Có thể rút <b>${fmt(S.avail)}</b>${S.wd?` (đang chờ duyệt ${fmt(S.wd)})`:''}. NVC duyệt rồi chuyển khoản, thường trong ngày làm việc.</p>
-   <label for="wdA">Số tiền rút</label><input id="wdA" inputmode="numeric" value="${S.avail}">
-   <label for="wdB">Ngân hàng</label><input id="wdB" value="${esc(B.ten||'')}" placeholder="Ví dụ: Vietcombank">
-   <label for="wdN">Số tài khoản</label><input id="wdN" inputmode="numeric" value="${esc(B.soTk||'')}">
-   <label for="wdC">Tên chủ tài khoản</label><input id="wdC" value="${esc(B.chuTk||d.n)}" style="text-transform:uppercase">
-   <div class="err" id="wdE"></div><button class="btn1" id="wdGo" style="margin-top:8px">Gửi yêu cầu rút</button>
-   <p class="mute" style="font-size:13px;margin:6px 0 0">Rút tối thiểu ${fmt(C.rutToiThieu)}. Tài khoản phải đứng tên bạn.</p>`,r=>{
-    r.querySelector('#wdGo').onclick=()=>{const v=+String(r.querySelector('#wdA').value).replace(/\D/g,''),err=VC.wdReq(d.id,v,{ten:r.querySelector('#wdB').value.trim(),soTk:r.querySelector('#wdN').value.replace(/\D/g,''),chuTk:r.querySelector('#wdC').value.trim()});
-      if(err){r.querySelector('#wdE').textContent=err;return}closeSheet();toast('Đã gửi yêu cầu rút '+fmt(v)+', chờ NVC duyệt',4000);app()}})}
+const wdSheet=d=>DX('wd',d),DX=(k,...a)=>VC.need('vc-dx.js').then(()=>VC.dx[k]({sheet,closeSheet,toast,esc,fmt,app,drivers,saveDrivers,updOrder},...a),()=>toast('Không tải được. Kiểm tra mạng rồi thử lại.'));
 $('main').addEventListener('click',e=>{
   {const m=e.target.closest('[data-mv],[data-ropt]');if(m){const id=m.dataset.mv||m.dataset.ropt,o=VC.orders().find(z=>z.id===id);if(!o)return;let seq;
     if(m.dataset.ropt){const op=VC.routeOpt(o);if(!op)return;seq=op.seq}else{seq=VC.seqOf(o);const k=+m.dataset.k,d=+m.dataset.d,und=seq.filter(z=>!VC.stopDone(o,z)),i=und.indexOf(k),j=i+d;if(i<0||j<0||j>=und.length)return;
@@ -872,12 +863,10 @@ $('main').addEventListener('click',e=>{
   if(x.map){mapOpen.has(x.map)?mapOpen.delete(x.map):mapOpen.add(x.map);app();return}
   if(b.id==='scanBtn'){scanSheet(d);return}
   if(b.id==='mstGo'){const v=$('mstIn').value.replace(/[\s.-]/g,'');if(!VC.mstOk(v)){toast('Mã số thuế gồm 10 hoặc 12 chữ số');return}const A=drivers(),z=A.find(y=>y.id===d.id);if(z.mst===v&&z.mstSt==='ok'){toast('Mã số thuế không đổi');return}z.mst=v;z.mstSt='wait';z.mstT=Date.now();saveDrivers(A);toast('Đã gửi mã số thuế, chờ NVC duyệt');app();return}
-  if(b.id==='instB'){VC.pwa.install.go().then(r=>{if(r==='ios')sheet(`<h2>Cài app trên iPhone, iPad</h2><ol style="padding-left:20px;line-height:1.6"><li>Bấm nút Chia sẻ ở thanh dưới của Safari</li><li>Chọn <b>Thêm vào MH chính</b></li><li>Bấm <b>Thêm</b></li></ol><button class="btn2" id="iosX" style="width:100%">Đã hiểu</button>`,r=>{r.querySelector('#iosX').onclick=closeSheet});else if(r==='accepted')toast('Đã cài app');app()});return}
+  if(b.id==='instB'){DX('inst');return}
   if(b.id==='myExp'){const u=URL.createObjectURL(new Blob([JSON.stringify(VC.drvExport(d.id),null,2)],{type:'application/json'})),l=document.createElement('a');
     l.href=u;l.download=`nvc-tai-xe-${d.id}.json`;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('Đã tải dữ liệu của bạn');return}
-  if(b.id==='delAsk'){const why=VC.drvDelBlock(d.id);sheet(`<h2>Yêu cầu xoá tài khoản?</h2><p class="mute">NVC đối soát tiền và giữ hồ sơ thuế theo luật, rồi xoá tên, số điện thoại, biển số và giấy tờ của bạn. Tài khoản bị khoá khi xoá xong.</p>${why?`<div class="note">${esc(why)} <span>NVC sẽ liên hệ để xử lý.</span></div>`:''}
-    <div class="g3" style="margin-top:12px"><button class="btn2" id="daN">Giữ tài khoản</button><button class="btnx" id="daY">Gửi yêu cầu</button></div>`,r=>{r.querySelector('#daN').onclick=closeSheet;
-    r.querySelector('#daY').onclick=()=>{const A=drivers(),z=A.find(y=>y.id===d.id);z.delReq={t:Date.now()};saveDrivers(A);VC.audit('Tài xế yêu cầu xoá tài khoản',d.id,'','');closeSheet();toast('Đã gửi yêu cầu xoá');app()}});return}
+  if(b.id==='delAsk'){DX('del',d);return}
   if(b.id==='delUn'){const A=drivers(),z=A.find(y=>y.id===d.id);z.delReq=null;saveDrivers(A);toast('Đã rút lại yêu cầu');app();return}
   if(b.id==='mPrint'){VC.printDoc('drvMonthHtml',d,VC.drvMonth(d.id,mk),VC.drvTax(d.id,mk));return}
   if(x.cx){const t=$('cx_'+x.cx),v=t?t.value.trim():'';if(v.length<5){toast('Viết rõ hơn một chút để NVC hiểu');t?.focus();return}VC.claimExplain(x.cx,d.id,v);toast('Đã gửi giải trình cho NVC');app();return}
@@ -926,20 +915,9 @@ $('main').addEventListener('click',e=>{
        skip.add(x.drop);sessionStorage.setItem('vc_skip',JSON.stringify([...skip]));const lk=VC.drvLog(d.id,'drops',{id:x.drop});closeSheet();tab='new';app();
        const C=VC.EX.chatLuong;if(lk==='lock')toast(`Bạn đã trả ${C.huyKhoa} đơn trong 7 ngày: tạm khoá nhận đơn ${C.khoaGio} giờ`,5000);else if(lk==='warn')toast(`Bạn đã trả nhiều đơn trong 7 ngày. Trả tới ${C.huyKhoa} đơn sẽ bị tạm khoá ${C.khoaGio} giờ.`,5000)}});return}
   if(x.chat)chat(x.chat);
-  if(x.goal){const g=d.goal||500000;sheet(`<h2>Mục tiêu thu nhập hôm nay</h2><p class="mute">Đặt mục tiêu vừa sức để theo dõi tiến độ mỗi chuyến.</p>
-    <div class="chips">${[300000,500000,800000,1000000,1500000].map(v=>`<button class="chip${v===g?' on':''}" data-g="${v}">${fmt(v)}</button>`).join('')}</div>
-    <h3 style="margin:14px 0 6px;font-size:15px">Mục tiêu tuần</h3><div class="chips">${[2000000,3000000,5000000,7000000,10000000].map(v=>`<button class="chip${v===(d.goalW||g*6)?' on':''}" data-gw="${v}">${fmt(v)}</button>`).join('')}</div>`,r=>{
-     r.onclick=e=>{const b=e.target.closest('[data-g],[data-gw]');if(!b)return;const a=drivers(),z=a.find(y=>y.id===d.id),w=!!b.dataset.gw;if(w)z.goalW=+b.dataset.gw;else z.goal=+b.dataset.g;saveDrivers(a);closeSheet();toast(`Đã đặt mục tiêu ${w?'tuần':'ngày'} `+fmt(w?z.goalW:z.goal));app()}});return}
-  if(x.reply||x.pkexp){const id=x.reply||x.pkexp,rp=!!x.reply;sheet(`<h2>${rp?'Trả lời đánh giá đơn '+esc(id):'Giải trình yêu cầu hoàn phí đơn '+esc(id)}</h2><p class="mute">${rp?'Câu trả lời hiện công khai cho khách khác khi xem đánh giá của bạn. Lịch sự, ngắn gọn; NVC có thể ẩn câu trả lời không phù hợp.':'NVC đọc giải trình của bạn trước khi quyết định có hoàn phí chọn tài xế cho khách hay không.'}</p><textarea id="rpTx" style="min-height:90px;width:100%" placeholder="${rp?'Ví dụ: Cảm ơn anh chị, lần sau em sẽ gọi báo trước khi đến.':'Ví dụ: Kẹt xe trên cao tốc, em đã nhắn khách báo trễ 20 phút.'}"></textarea><button class="btn1" id="rpGo" style="margin-top:10px;width:100%">Gửi</button>`,
-      r=>r.querySelector('#rpGo').onclick=()=>{const v=r.querySelector('#rpTx').value.trim();if(v.length<3){toast('Nhập nội dung');return}updOrder(id,o=>{if(rp)o.rate.reply={x:v,t:Date.now(),st:'Hiện'};else if(o.pkRf)o.pkRf.drv=v});closeSheet();toast(rp?'Đã đăng câu trả lời':'Đã gửi giải trình');app()});return}
-  if(x.appeal){const R=['Khách đánh giá nhầm tài xế','Đã giao đúng, có ảnh lúc giao','Trễ do khách bắt chờ lâu','Hàng đã hỏng từ trước khi lấy','Khác'];let why=R[0];
-    sheet(`<h2>Kháng cáo đánh giá đơn ${esc(x.appeal)}</h2><p class="mute">NVC xem xét trong 48 giờ. Đánh giá được gỡ sẽ không tính vào điểm của bạn.</p>
-     <div class="chips" id="apR">${R.map((t,i)=>`<button class="chip${i===0?' on':''}" data-r="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-     <label for="apT">Giải thích thêm</label><textarea id="apT" style="min-height:80px" placeholder="Ví dụ: khách nhận hàng đủ, có ảnh lúc giao"></textarea>
-     <div class="err" id="apE"></div><button class="btn1" id="apGo" style="margin-top:10px">Gửi kháng cáo</button>`,r=>{
-      r.querySelector('#apR').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;why=b.dataset.r;r.querySelectorAll('#apR .chip').forEach(c=>c.classList.toggle('on',c===b))};
-      r.querySelector('#apGo').onclick=()=>{const t=r.querySelector('#apT').value.trim();if(t.length<5){r.querySelector('#apE').textContent='Giải thích ngắn gọn để NVC xử lý nhanh hơn.';return}
-        updOrder(x.appeal,o=>{o.appeal={t:Date.now(),why:why+': '+t,st:'Chờ duyệt'}});closeSheet();toast('Đã gửi kháng cáo');app()}});return}
+  if(x.goal){DX('goal',d);return}
+  if(x.reply||x.pkexp){DX('reply',x.reply||x.pkexp,!!x.reply);return}
+  if(x.appeal){DX('appeal',x.appeal);return}
 });
 $('main').addEventListener('change',async e=>{const t=e.target,id=t.dataset.pp||t.dataset.dp;if(!id||!t.files[0])return;
   const img=await shrink(t.files[0],360);if(!img)return;updOrder(id,o=>{o[t.dataset.pp?'pp':'dp']=img});app()});

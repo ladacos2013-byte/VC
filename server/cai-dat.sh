@@ -35,9 +35,10 @@ EOF
 fi
 ok "Dữ liệu lưu ở $DATA, cấu hình ở $ENVF"
 
-# 3. Lệnh tắt "nvc" để quản trị: nvc quan-tri chu · nvc ds-quan-tri · nvc sao-luu
+# 3. Lệnh tắt "nvc" để quản trị: nvc quan-tri chu · nvc ds-quan-tri · nvc sao-luu · nvc khoi-phuc <file>
 cat > /usr/local/bin/nvc <<EOF
 #!/bin/bash
+[ "\$1" = khoi-phuc ] && exec bash $APP/server/nvc-restore.sh "\$2" "\$3"
 set -a; . $ENVF; set +a
 cd $DATA && exec runuser -u nvc -- /usr/bin/node --disable-warning=ExperimentalWarning $APP/server/nvc-server.js "\$@"
 EOF
