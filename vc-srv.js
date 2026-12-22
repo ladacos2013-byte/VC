@@ -30,7 +30,7 @@ if(on()){
   if(!VC.sync.status().on)VC.sync.enable(API.replace(/\/$/,''));else setTimeout(()=>VC.sync.now(),0);
 }
 const ERR={ph:'Số điện thoại chưa đúng.','not-driver':'Số này chưa đăng ký làm tài xế NVC.',pending:'Hồ sơ tài xế của bạn đang chờ NVC duyệt. NVC sẽ gọi cho bạn.',exists:'Số này đã đăng ký làm tài xế. Bấm Đăng nhập.',form:'Điền đủ họ tên, loại xe và biển số.',pics:'Chụp đủ ảnh CCCD 2 mặt, bằng lái và đăng ký xe.',locked:'Tài khoản đang bị khoá. Liên hệ NVC.',
-  wait:'Bạn gửi mã nhiều quá. Chờ một lát rồi thử lại.',exp:'Mã đã hết hạn. Bấm Gửi lại mã.',tries:'Nhập sai quá 5 lần. Bấm Gửi lại mã để nhận mã mới.',
+  wait:'Bạn gửi mã nhiều quá. Chờ một lát rồi thử lại.',exp:'Mã đã hết hạn. Bấm Gửi lại mã.',tries:'Nhập sai quá 5 lần. Bấm Gửi lại mã để nhận mã mới.',phlock:'Số này tạm khoá 1 giờ vì nhập sai mã nhiều lần. Gọi NVC nếu cần.',
   code:'Mã chưa đúng.',pw:'Tên đăng nhập hoặc mật khẩu chưa đúng.',off:'Tài khoản quản trị này đã bị khoá.',net:'Chưa kết nối được máy chủ NVC. Kiểm tra mạng rồi thử lại.',server:'Máy chủ NVC đang lỗi. Thử lại sau ít phút.'};
 const msg=r=>r.err==='wait'&&r.wait?`Chờ ${r.wait} giây rồi gửi lại mã.`:r.err==='code'&&r.left!=null?`Mã chưa đúng, còn ${r.left} lần thử.`:r.err==='locked'&&r.min?`Nhập sai quá nhiều lần. Thử lại sau ${r.min} phút.`:ERR[r.err]||ERR.server;
 // Gửi mã OTP: trả về {ok, demo (mã hiện trên màn hình khi máy chủ chưa gửi SMS)} hoặc {err, msg}
@@ -60,7 +60,7 @@ const admin=(u,pw)=>login({role:'a',u,pw});
 async function logout(role){const tok=toks()[role];if(!tok)return;try{await VC.sync.now()}catch(e){}
   {const P=pushR();if(P[role]){call('push',{toks:{[role]:tok},role,off:P[role]},5000);delete P[role];set({push:null,pushR:P})}}
   const T={...toks()};delete T[role];set({toks:T});call('logout',{tok},5000);wipe();VC.sync.restart();VC.sync.now()}
-VC.srv={get on(){return on()},api:API,otp,verify,apply,waitTxt,desk,admin,logout,detect,pushSub,has:r=>!!toks()[r],get showOtp(){return cfg().otp!=='log'},
+VC.srv={get on(){return on()},api:API,otp,verify,apply,waitTxt,desk,regSt:ph=>call('regst',{ph},8000),admin,logout,detect,pushSub,has:r=>!!toks()[r],get showOtp(){return cfg().otp!=='log'},
   get pushOn(){return pushFor('d')},pushFor,canPush};
 function pushFor(r){return !!pushR()[r]&&canPush()&&Notification.permission==='granted'}
 detect();

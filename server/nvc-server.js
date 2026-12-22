@@ -49,7 +49,7 @@ const validPh=p=>/^0(3|5|7|8|9)\d{8}$/.test(p);
 const DAY=864e5,TTL={c:180*DAY,d:180*DAY,a:7*DAY};
 const ROLES=['chu','kt','cs','dp'];
 // Trường hồ sơ tài xế chỉ quản trị được đổi; trường khách không được thấy
-const D_ADMIN=['id','ph','lock','veh','plate','own','qLock','qLockN'];
+const D_ADMIN=['id','ph','lock','veh','plate','own','qLock','qLockN','docs','docNote','pend']; // docs: số và hạn giấy tờ NVC đã duyệt (tài xế gửi cập nhật vào docReq)
 const D_PRIVATE=['reg','regPic','settle','fvLog','fvHist','fvLock','fv','bank','docs','docReq','mst','mstSt','mstOkT','own','delReq','delNo','onLog','goal','goalW','miss','blkU','qLock','qLockN','cfg','base','wd','pay','debt','note'];
 const SETTLE_NEW=['Chờ xác nhận','Chờ duyệt rút'];
 const isOpen=o=>!!o&&!o.cancel&&!o.dId&&(o.s||0)===0;
@@ -119,12 +119,25 @@ function makeServer(o={}){
         url:'driver.html?go=new&oid='+encodeURIComponent(x.id),tag:'o'+x.id,icon:'icon-d-192.png',vib:busy?null:[600,250,600,250,600,250,600,250,1000],
         acts:busy?null:[{action:me?'nowant':'skip',title:me?'Không nhận được':'Bỏ qua'},{action:'take',title:ride?'Nhận chuyến':'Nhận đơn'}]})}}}
   // Quét đơn hết giờ giữ cho tài xế được chọn mà chưa ai nhận: mở cho tài xế khác (chạy mỗi 30 giây khi máy chủ bật)
+  let docT=0;
   function holdSweep(){const t=now(),L=[];
+    for(const [k,x] of DESK){if(x.exp<=t||!S.otpGet.get(x.ph,x.role)){DESK.delete(k);continue}if(!x.re&&t-x.t>120000){x.re=1;try{pushAdm({title:`⏰ ${x.ph} chờ mã đăng nhập đã 2 phút`,body:`Mã ${x.code}. Nhắn Zalo hoặc gọi báo mã ngay, khách đang đợi.`,url:'admin.html?tab=dash',tag:'otp'+x.ph})}catch(e){}}}
+    if(t-docT>36e5){docT=t;try{docSweep(t)}catch(e){say('[PUSH] '+(e&&e.message||e))}}
     for(const r of S.wants.all(t-3*864e5)){const x=P(r.rec);if(!isOpen(x)||!x.want||x.wantNo||held(x,t))continue;
       if(t-holdEnd(x)>15*60000||S.kvGet.get(relKey(x)))continue; // hết giờ quá lâu (máy chủ tắt) thì thôi, tránh báo lại
       L.push(x)}
     if(L.length)try{pushNew(L,true)}catch(e){say('[PUSH] '+(e&&e.message||e))}
     return L.length}
+  // Giấy tờ tài xế (d.docs[k].exp 'YYYY-MM-DD'): báo tài xế và quản trị khi còn 30 ngày, 7 ngày, và khi hết hạn (mỗi mốc một lần)
+  const DOCN={bl:'Bằng lái xe',dk:'Đăng kiểm xe',bh:'Bảo hiểm xe'};
+  function docSweep(t){let n=0;for(const r of S.tbl.all('drivers')){const d=P(r.rec);if(!d||d.pend||!d.docs)continue;
+    for(const [k,nm] of Object.entries(DOCN)){const x=d.docs[k];if(!x||!/^\d{4}-\d{2}-\d{2}$/.test(x.exp||''))continue;
+      const days=Math.floor((new Date(x.exp+'T23:59:59+07:00').getTime()-t)/864e5),m=days<0?'x':days<=7?'7':days<=30?'30':'';if(!m)continue;
+      const key='docw:'+d.id+':'+k+':'+x.exp+':'+m;if(S.kvGet.get(key))continue;S.kvPut.run(key,'1');n++;
+      const ti=m==='x'?`${nm} đã hết hạn: tạm khoá nhận đơn`:`${nm} còn ${days} ngày hết hạn`;
+      if(o.push!==false){pushTo(d.id,{title:ti,body:m==='x'?'Gửi giấy tờ mới ở tab Tôi để nhận đơn lại.':`Hết hạn ngày ${x.exp.split('-').reverse().join('/')}. Gia hạn sớm rồi gửi ảnh ở tab Tôi.`,url:'driver.html?go=me',tag:'doc'+k,icon:'icon-d-192.png'});
+        if(m!=='30')pushAdm({title:`📄 ${d.n}: ${ti.toLowerCase()}`,body:`${d.plate||''} · ${d.ph}`,url:'admin.html?tab=drv',tag:'doc'+d.id+k})}}}
+    return n}
   // Đăng ký nhận thông báo đẩy: tài xế (did = mã tài xế), khách ('c:'+SĐT), quản trị ('a:'+tên). Một máy có thể nhận cho nhiều vai trò.
   function pushSub(b){const {v}=viewer(b&&b.toks),role=b&&b.role||'d',who=role==='d'?v.d:role==='c'?(v.c&&'c:'+v.c):role==='a'?(v.a&&'a:'+v.a.u):null;
     if(!who)return [401,{err:'login'}];
@@ -231,6 +244,7 @@ function makeServer(o={}){
       if(!nr&&!w){ok.push({tbl:t,key:k,sv:0});continue}
       const g=canWrite(v,t,k,nr,cur);
       if(!g){back();audit(who,'Không cho sửa',t+' '+k);continue}
+      if(t==='drivers'&&v.a&&!nr&&cur&&cur.pend&&cur.ph)S.kvPut.run('regno:'+cur.ph,J({t:now()})); // từ chối hồ sơ đăng ký: người đăng ký tra được kết quả
       if(t==='orders'&&cur&&g.rec&&g.rec.uid&&v.c!==g.rec.uid)cev.push([cur,g.rec]); // khách không tự báo mình
       if(t==='orders'&&isOpen(g.rec)){const x=g.rec,tn=now();
         if(!isOpen(cur)||(held(x,tn)&&x.want!==cur.want))fresh.push(x); // đơn mới đang chờ nhận (hoặc khách chọn lại tài xế): báo sau khi lưu xong
@@ -254,18 +268,28 @@ function makeServer(o={}){
     if(role==='d'){const d=driverByPh(ph);if(!d)return [404,{err:'not-driver'}];if(d.pend)return [403,{err:'pending'}];if(d.lock)return [403,{err:'locked'}]}
     else if(role==='r'){if(driverByPh(ph))return [409,{err:'exists'}]} // đăng ký làm tài xế: số chưa có trong danh sách tài xế
     else{const u=recOf(row('users',ph));if(u&&u.lock)return [403,{err:'locked'}]}
+    {const m=phLock(ph);if(m)return [429,{err:'phlock',min:m}]}
     const o0=S.otpGet.get(ph,role),t=now();
     if(o0&&t-o0.sent<30000)return [429,{err:'wait',wait:Math.ceil((30000-(t-o0.sent))/1000)}];
-    const w=limit('ph:'+ph,6,36e5)||limit('ip:'+ip,40,36e5);if(w)return [429,{err:'wait',wait:w}];
+    const w=limit('ph:'+ph,6,36e5)||limit('ip:'+ip,40,36e5);if(w){if(!RL.get('w:'+ph)){RL.set('w:'+ph,[t]);audit(ip,'Xin mã quá nhiều lần',ph)}return [429,{err:'wait',wait:w}]}
     const ttl=OTP==='show'?5:15,code=otp6();S.otpPut.run(ph,role,sha(ph+':'+role+':'+code),t+ttl*60000,0,t); // quản trị đọc mã thủ công: cho 15 phút
     const who=role==='d'?'tài xế':role==='r'?'đăng ký tài xế':'khách';say(`[OTP] ${who} ${ph}: ${code}`);
     if(OTP!=='show'){for(const [k,x] of DESK)if(x.exp<t)DESK.delete(k);DESK.set(ph+':'+role,{ph,role,code,t,exp:t+ttl*60000});
       try{pushAdm({title:`🔑 Mã đăng nhập ${who} ${ph}`,body:`Mã ${code} · hết hạn sau ${ttl} phút. Nhắn Zalo hoặc gọi đọc mã cho người này.`,url:'admin.html?tab=dash',tag:'otp'+ph})}catch(e){}}
     return [200,{ok:true,exp:ttl*60,...(OTP==='show'?{demo:code}:{})}]}
+  // Người đăng ký xem hồ sơ của mình: chờ duyệt / đã duyệt / chưa được duyệt (không trả thông tin cá nhân)
+  function regSt(b,ip){const ph=normPh(b&&b.ph);if(!validPh(ph))return [400,{err:'ph'}];const w=limit('rs:'+ip,30,36e5);if(w)return [429,{err:'wait',wait:w}];
+    const d=driverByPh(ph);if(d)return [200,{st:d.pend?'cho':d.lock?'khoa':'ok'}];
+    const x=P((S.kvGet.get('regno:'+ph)||{}).v);return [200,{st:x?'no':'none'}]}
   // Quản trị xem mã còn hạn (mới nhất trước)
   function otpDesk(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];const t=now(),L=[];
     for(const [k,x] of DESK){if(x.exp<t||!S.otpGet.get(x.ph,x.role)){DESK.delete(k);continue}L.push(x)}
     return [200,{list:L.sort((a,b)=>b.t-a.t)}]}
+  // Số điện thoại bị dò mã: sai mã 10 lần trong 1 giờ (cộng mọi lần xin mã) thì khoá số 1 giờ, ghi nhật ký, báo quản trị
+  const BAD=new Map(),phLock=ph=>{const x=P((S.kvGet.get('phlock:'+ph)||{}).v);return x&&x.until>now()?Math.ceil((x.until-now())/60000):0};
+  function badCode(ph,role,ip){const t=now(),a=(BAD.get(ph)||[]).filter(x=>t-x<36e5);a.push(t);BAD.set(ph,a);
+    if(a.length<10)return;BAD.delete(ph);S.kvPut.run('phlock:'+ph,J({until:t+36e5,ip}));S.otpDel.run(ph,role);
+    audit(ip,'Khoá số 1 giờ vì nhập sai mã nhiều lần',ph);try{pushAdm({title:'🚨 Khoá số '+ph+' 1 giờ',body:'Nhập sai mã đăng nhập 10 lần trong 1 giờ. Có thể có người đang dò mã để chiếm tài khoản.',url:'admin.html?tab=log',tag:'lk'+ph})}catch(e){}}
   function login(b,ip){
     if(b&&b.role==='a'){const u=String(b.u||'').trim().toLowerCase(),lk=locked('a:'+u)||locked('aip:'+ip);
       if(lk)return [429,{err:'locked',min:lk}];
@@ -275,10 +299,11 @@ function makeServer(o={}){
       fails.delete('a:'+u);audit('a:'+u,'Quản trị đăng nhập',ip);return [200,{tok:sessNew('a',u),role:'a',id:u,ar:a.role}]}
     const ph=normPh(b&&b.ph),role=b&&b.role,code=String((b&&b.code)||'').replace(/\D/g,'');
     if(role!=='c'&&role!=='d')return [400,{err:'role'}];
+    {const m=phLock(ph);if(m)return [429,{err:'phlock',min:m}]}
     const o=S.otpGet.get(ph,role);
     if(!o||now()>o.exp)return [400,{err:'exp'}];
     if(o.tries>=5)return [400,{err:'tries'}];
-    if(!same(sha(ph+':'+role+':'+code),o.h)){S.otpTry.run(ph,role);return [400,{err:'code',left:Math.max(0,4-o.tries)}]}
+    if(!same(sha(ph+':'+role+':'+code),o.h)){S.otpTry.run(ph,role);badCode(ph,role,ip);return [400,{err:'code',left:Math.max(0,4-o.tries)}]}
     S.otpDel.run(ph,role);
     let id=ph;if(role==='d'){const d=driverByPh(ph);if(!d)return [404,{err:'not-driver'}];if(d.lock)return [403,{err:'locked'}];id=d.id}
     audit(role+':'+id,'Đăng nhập',ip);
@@ -296,7 +321,7 @@ function makeServer(o={}){
     const o=S.otpGet.get(ph,'r');
     if(!o||now()>o.exp)return [400,{err:'exp'}];
     if(o.tries>=5)return [400,{err:'tries'}];
-    if(!same(sha(ph+':r:'+code),o.h)){S.otpTry.run(ph,'r');return [400,{err:'code',left:Math.max(0,4-o.tries)}]}
+    if(!same(sha(ph+':r:'+code),o.h)){S.otpTry.run(ph,'r');badCode(ph,'r',ip);return [400,{err:'code',left:Math.max(0,4-o.tries)}]}
     S.otpDel.run(ph,'r');
     const D=S.tbl.all('drivers').map(r=>P(r.rec)).filter(Boolean);
     if(D.some(d=>d.ph===ph))return [409,{err:'exists'}];
@@ -313,7 +338,7 @@ function makeServer(o={}){
       if(method==='GET'&&p==='/api/health')return [200,{ok:true,v:1,otp:OTP,t:now(),pk:VK.pub}];
       if(method!=='POST')return [404,{err:'not found'}];
       switch(p){case '/api/sync':return sync(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
-        case '/api/logout':return logout(b);case '/api/me':return me(b);case '/api/push':return pushSub(b);case '/api/apply':return apply(b,ip);case '/api/otpdesk':return otpDesk(b)}
+        case '/api/logout':return logout(b);case '/api/me':return me(b);case '/api/push':return pushSub(b);case '/api/apply':return apply(b,ip);case '/api/otpdesk':return otpDesk(b);case '/api/regst':return regSt(b,ip)}
       return [404,{err:'not found'}]}
     catch(e){say('[LỖI] '+(e&&e.stack||e));return [500,{err:'server'}]}}
 
@@ -327,7 +352,7 @@ function makeServer(o={}){
     const L=fs.readdirSync(dir).filter(x=>/^nvc-\d{4}-\d\d-\d\d\.db$/.test(x)).sort();for(const x of L.slice(0,Math.max(0,L.length-keep)))fs.unlinkSync(path.join(dir,x));return f}
   function clean(){const t=now();db.exec(`DELETE FROM otp WHERE exp<${t-36e5};DELETE FROM sess WHERE exp<${t};DELETE FROM log WHERE t<${t-365*DAY}`)}
   const dump=()=>{const o={};for(const t of TBL)o[t]={};for(const w of q('SELECT * FROM rec').all())if(w.rec!=null)o[w.tbl][w.key]={...P(w.rec),_sv:w.sv};return {seq,tables:o}};
-  return {api,sync,admSet,admOff,admList:()=>S.aAll.all(),backup,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep}}
+  return {api,sync,admSet,admOff,admList:()=>S.aAll.all(),backup,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,docSweep}}
 
 // ---- Phát trang tĩnh khi thử trên máy (NVC_STATIC)
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};
