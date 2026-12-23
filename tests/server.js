@@ -108,6 +108,9 @@ function rules(){console.log('1. Quy tắc máy chủ');
      q("INSERT INTO rec SELECT * FROM bkx");q("DROP TABLE bkx");ok(!X.bakOld(true,L[1]).drop.length,'đủ lại như bản cũ: hết báo')}
     // Thử khôi phục hoàn toàn: dựng máy chủ chạy thử từ bản mới nhất, đăng nhập, tải dữ liệu, xem đơn cũ, bảng giá, báo cáo
     {const k=X.bakRun(true);ok(k&&k.ok&&k.name===L[2]&&k.steps.length===6&&k.steps.every(x=>x.ok),'thử khôi phục hoàn toàn bản mới nhất: mở, đăng nhập, tải dữ liệu, xem đơn cũ, đọc bảng giá, tính báo cáo đều được',k);
+     X.db.exec('CREATE TABLE thu_doi(x)');{const z=X.bakRun();ok(z&&z.ok,'cấu trúc dữ liệu vừa đổi: thử khôi phục ngay, không chờ 30 ngày',z);X.db.exec('DROP TABLE thu_doi');X.bakRun()}
+     {const D=864e5,b=Math.floor(Date.now()/D)*D,c={cron:'/khong/co'},n=()=>X.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Kiểm tra buổi sáng có lỗi'").get().n,h=x=>b+(x-7)*36e5;
+      ok(X.mornSweep(h(6),c)===null&&n()===0,'trước 7 giờ sáng: chưa tự kiểm tra');const r=X.mornSweep(h(8),c);ok(r.some(x=>/thiếu nvc-watch/.test(x))&&n()===1&&X.mornSweep(h(12),c)===null,'sau 7 giờ: tự kiểm tra, có lỗi thì ghi nhật ký, báo chủ một lần',r);ok(X.mornSweep(h(8)+D,c)&&n()===2,'hôm sau kiểm tra lại')}
      ok(X.bakRun()===null&&X.storInfo().run.name===L[2],'mỗi tháng thử một lần; thẻ Sức khoẻ thấy kết quả lần thử');
      {const D=864e5,t0=k.t,n=()=>X.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Thử khôi phục hằng tháng không chạy'").get().n;
       ok(!X.staleCheck(t0+30*D).length,'thử khôi phục mới chạy 30 ngày trước: chưa nhắc');const s1=X.staleCheck(t0+36*D),s2=X.staleCheck(t0+38*D),s3=X.staleCheck(t0+44*D);
