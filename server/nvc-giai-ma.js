@@ -2,6 +2,7 @@
 // NVC – mã hoá / giải mã file sao lưu tải về (AES-256-GCM, khoá dẫn từ mật khẩu bằng scrypt).
 // Định dạng: "NVCENC1\n" (8 byte) + salt 16 + iv 12 + dữ liệu mã hoá + tag 16.
 // Giải mã: node nvc-giai-ma.js <file.nvc> <file-ra.db>   (hỏi mật khẩu, hoặc đọc biến NVC_PW)
+// Mã hoá: NVC_PW=... node nvc-giai-ma.js --ma-hoa <file.db> <file-ra.nvc>
 'use strict';
 const crypto=require('crypto'),fs=require('fs');
 const MAGIC=Buffer.from('NVCENC1\n'),N={N:16384,r:8,p:1};
@@ -21,7 +22,11 @@ function decFile(inF,outF,pw){return new Promise((ok,no)=>{const st=fs.statSync(
   out.on('error',()=>{});let done=false;const bad=e=>{if(done)return;done=true;src.destroy();out.once('close',()=>{try{fs.unlinkSync(outF)}catch(x){}no(e)});out.destroy()};
   src.on('error',bad);src.on('data',c=>out.write(d.update(c)));src.on('end',()=>{let f;try{f=d.final()}catch(e){return bad(new Error('Sai mật khẩu hoặc file đã hỏng'))}out.end(f,()=>ok(outF))})})}
 module.exports={encStream,decFile,isEnc,MAGIC};
-if(require.main===module){const [inF,outF]=process.argv.slice(2);
+// Mã hoá (cho nvc-offsite.sh): NVC_PW=... node nvc-giai-ma.js --ma-hoa <file.db> <file-ra.nvc>
+if(require.main===module&&process.argv[2]==='--ma-hoa'){const [,,,inF,outF]=process.argv,pw=process.env.NVC_PW||'';
+  if(!inF||!outF||pw.length<8){console.error('Cách dùng: NVC_PW=<mật khẩu từ 8 ký tự> node nvc-giai-ma.js --ma-hoa <file.db> <file-ra.nvc>');process.exit(1)}
+  const {pipeline}=require('stream');pipeline(fs.createReadStream(inF),encStream(pw),fs.createWriteStream(outF,{mode:0o600}),e=>{if(e){console.error('❌ '+e.message);try{fs.unlinkSync(outF)}catch(x){}process.exit(2)}})}
+else if(require.main===module){const [inF,outF]=process.argv.slice(2);
   if(!inF||!outF){console.log('Cách dùng: node nvc-giai-ma.js <file sao lưu .nvc> <file ra .db>');process.exit(1)}
   const go=pw=>decFile(inF,outF,pw).then(f=>{console.log('Đã giải mã: '+f)},e=>{console.error('❌ '+e.message);process.exit(2)});
   if(process.env.NVC_PW)go(process.env.NVC_PW);

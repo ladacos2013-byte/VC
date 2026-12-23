@@ -5,14 +5,22 @@ const $=id=>document.getElementById(id),E=s=>String(s??'').replace(/[&<>"']/g,c=
 const qr=async url=>{try{await VC.need('vc-print.js');return VC.qrSvg(url,'Mã QR để thêm vào app xác thực')}catch(e){return ''}};
 // ---- Màn đăng nhập: tài khoản có mã 2 lớp thì hiện ô nhập mã 6 số
 function askTotp(){if($('ptp')){$('ptp').focus();return}const pw=$('pw');if(!pw)return;
-  pw.insertAdjacentHTML('afterend','<label for="ptp" style="margin-top:10px">Mã 6 số trong app xác thực</label><input id="ptp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456">');$('ptp').focus()}
+  pw.insertAdjacentHTML('afterend','<label for="ptp" style="margin-top:10px">Mã 6 số trong app xác thực</label><input id="ptp" inputmode="numeric" autocomplete="one-time-code" maxlength="9" placeholder="123456"><button type="button" class="btn b2 sm" id="ptpBk" style="margin-top:6px">Mất điện thoại? Dùng mã dự phòng</button>');$('ptp').focus();
+  $('ptpBk').onclick=()=>{const i=$('ptp');i.inputMode='text';i.autocomplete='off';i.placeholder='abcd-ef23';i.previousElementSibling.textContent='Mã dự phòng (8 ký tự, mỗi mã dùng 1 lần)';$('ptpBk').remove();i.value='';i.focus()}}
+// ---- 10 mã dự phòng: hiện một lần ngay khi bật hoặc tạo bộ mới, chép hoặc tải về để cất
+function codes(el,C,done){const t='Mã dự phòng 2 lớp NVC (mỗi mã dùng 1 lần khi mất điện thoại):\n'+C.join('\n');
+  el.innerHTML=`<div class="note" id="tpbkBox" style="margin-top:8px"><b>🔑 10 mã dự phòng</b><p class="small" style="margin:4px 0">Mất điện thoại có app xác thực thì nhập một mã này thay cho mã 6 số. Mỗi mã dùng một lần. Mã chỉ hiện lần này: chép hoặc tải về, cất nơi an toàn (không lưu trong điện thoại có app xác thực).</p>
+   <pre id="tpbkList" style="font-size:16px;line-height:1.6;columns:2;margin:6px 0">${C.map(E).join('\n')}</pre><div class="chips"><button class="btn b2 sm" id="tpbkCopy">📋 Chép</button><button class="btn b2 sm" id="tpbkDl">⬇️ Tải tệp</button><button class="btn b1 sm" id="tpbkDone">Tôi đã cất các mã</button></div></div>`;
+  $('tpbkCopy').onclick=()=>{try{navigator.clipboard.writeText(t);VC.toast('Đã chép 10 mã')}catch(e){}};
+  $('tpbkDl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));a.download='nvc-ma-du-phong.txt';HTMLAnchorElement.prototype.click.call(a)};
+  $('tpbkDone').onclick=done}
 // ---- Khung bật mã 2 lớp: quét QR (hoặc gõ khoá) vào app, nhập mã 6 số để xác nhận
 async function totpBox(el,done){el.textContent='Đang tạo mã…';const n=await VC.srv.adm('atotp',{step:'new'});if(!n.sec){el.innerHTML='<p class="err">Chưa tạo được mã, thử lại.</p>';return}
   el.innerHTML=`<ol class="small" style="padding-left:18px;margin:6px 0"><li>Cài app <b>Google Authenticator</b> (hoặc Microsoft Authenticator) trên điện thoại.</li><li>Trong app bấm <b>+</b> › <b>Quét mã QR</b>, quét mã dưới đây. Không quét được thì chọn <b>Nhập khoá</b> và gõ khoá bên dưới.</li><li>Nhập mã 6 số app hiện ra.</li></ol>
    <div style="max-width:200px;background:#fff">${await qr(n.url)}</div><p class="small">Khoá: <code id="tpSec" style="word-break:break-all">${E(n.sec.replace(/(.{4})/g,'$1 ').trim())}</code></p>
    <label for="tpCode">Mã 6 số</label><input id="tpCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6"><button class="btn b1" id="tpOn" style="margin-top:8px;width:100%">Bật mã 2 lớp</button><div class="err" id="tpE"></div>`;
   $('tpOn').onclick=async()=>{const b=$('tpOn');b.disabled=true;const r=await VC.srv.adm('atotp',{step:'on',code:$('tpCode').value});b.disabled=false;
-    if(r.ok){VC.toast('Đã bật mã 2 lớp');done()}else $('tpE').textContent=r.err==='exp'?'Quá 15 phút, tải lại trang để tạo mã mới.':'Mã chưa đúng. Kiểm tra giờ trên điện thoại rồi nhập mã mới.'}}
+    if(r.ok){VC.toast('Đã bật mã 2 lớp');r.codes?codes(el,r.codes,done):done()}else $('tpE').textContent=r.err==='exp'?'Quá 15 phút, tải lại trang để tạo mã mới.':'Mã chưa đúng. Kiểm tra giờ trên điện thoại rồi nhập mã mới.'}}
 // Chủ bắt buộc mà nhân viên chưa bật: sau mật khẩu đúng thì phải bật ngay mới vào được
 function setupTotp(done){const G=$('gate');if(!G)return done();
   G.innerHTML=`<div class="card" id="tpSetup"><h2>🔐 Bật mã 2 lớp</h2><p class="hint">Chủ NVC yêu cầu mọi tài khoản nhân viên dùng mã 2 lớp. Bật xong mới vào được trang quản lý. Lần sau đăng nhập: mật khẩu và mã 6 số trong app (hoặc vân tay).</p><div id="tpBox"></div></div>`;
@@ -20,18 +28,21 @@ function setupTotp(done){const G=$('gate');if(!G)return done();
 // ---- Thêm vào tab Bảo mật (vc-sec.js gọi sau khi vẽ)
 function more(el,C,L){const me=L.find(x=>x.me)||{},ST=C.staff||[],chu=!!C.noex,ap=el.querySelector('#apkCard');if(!ap)return;
   ap.insertAdjacentHTML('afterend',`<div class="card" id="totpCard"><h2>🔢 Mã 2 lớp khi đăng nhập bằng mật khẩu</h2><p class="hint">Ngoài mật khẩu phải nhập mã 6 số đổi mỗi 30 giây trong app trên điện thoại. Lộ mật khẩu thì người khác vẫn không vào được. Đăng nhập bằng vân tay không cần mã.</p>
-    ${C.totp?`<p style="margin:0">✅ Tài khoản này đã bật mã 2 lớp.</p>${C.totpReq&&!chu?'':`<label for="tpOff" style="margin-top:8px">Nhập mã 6 số để tắt</label><input id="tpOff" inputmode="numeric" maxlength="6"><button class="btn b2 sm" id="tpOffGo" style="margin-top:8px">Tắt mã 2 lớp</button>`}`
+    ${C.totp?`<p style="margin:0">✅ Tài khoản này đã bật mã 2 lớp. <span id="tpbkN"></span></p><div id="tpbkNew"></div>${C.totpReq&&!chu?'':`<label for="tpOff" style="margin-top:8px">Nhập mã 6 số để tắt</label><input id="tpOff" inputmode="numeric" maxlength="6"><button class="btn b2 sm" id="tpOffGo" style="margin-top:8px">Tắt mã 2 lớp</button>`}`
      :'<button class="btn b1 sm" id="tpNew">Bật mã 2 lớp</button><div id="tpBox"></div>'}
     ${chu?`<label class="row" style="gap:8px;margin-top:12px"><input type="checkbox" id="tpReq"${C.totpReq?' checked':''}> Bắt buộc mọi nhân viên dùng mã 2 lớp</label>
      ${ST.length?`<p class="small" style="margin:4px 0 0">${ST.map(a=>`${E(a.u)}: ${a.totp?'✅ đã bật':'⚠️ chưa bật'}`).join(' · ')}</p>`:''}
      <p class="hint">Nhân viên chưa bật sẽ phải bật ngay ở lần đăng nhập tới. Ai mất điện thoại: trên VPS chạy <code>nvc tat-2-lop &lt;tên&gt;</code>.</p>`:''}<div class="err" id="tpE2"></div></div>`);
+  if(C.totp)VC.srv.adm('atotp',{step:'info'}).then(r=>{const x=$('tpbkN');if(!x||!r||r.bk==null)return;x.textContent=`Còn ${r.bk} mã dự phòng.`;if(r.bk<=2)x.className='err';
+    $('tpbkNew').innerHTML=`<label for="tpbkC" style="margin-top:8px">Tạo 10 mã dự phòng mới (bộ cũ hết hiệu lực): nhập mã 6 số</label><input id="tpbkC" inputmode="numeric" maxlength="6"><button class="btn b2 sm" id="tpbkGo" style="margin-top:8px">Tạo bộ mã dự phòng mới</button>`});
   const ac=el.querySelector('#acfgCard');if(ac)ac.insertAdjacentHTML('beforeend',`<label for="aIps" style="margin-top:12px">Chỉ cho nhân viên vào trang quản lý từ các IP này</label>
     <textarea id="aIps" rows="3" placeholder="Ví dụ: 203.0.113.25">${E((C.ips||[]).join('\n'))}</textarea>
     <p class="hint">Mỗi dòng một IP. Kết thúc bằng dấu chấm để cho cả dải, ví dụ <code>203.0.113.</code>. Để trống: vào từ mọi nơi. IP của máy này lúc đăng nhập: <b>${E(me.ip||'không rõ')}</b>. Tài khoản chủ luôn vào được.</p>
     <button class="btn b2 sm" id="ipSave">Lưu danh sách IP</button>`)}
-document.addEventListener('click',async e=>{const b=e.target.closest('#tpNew,#tpOffGo,#ipSave');if(!b)return;
+document.addEventListener('click',async e=>{const b=e.target.closest('#tpNew,#tpOffGo,#ipSave,#tpbkGo');if(!b)return;
   if(b.id==='tpNew'){b.remove();totpBox($('tpBox'),()=>VC.sec.card());return}
   b.disabled=true;
+  if(b.id==='tpbkGo'){const r=await VC.srv.adm('atotp',{step:'codes',code:$('tpbkC').value});b.disabled=false;if(!r.codes){$('tpE2').textContent='Mã 6 số chưa đúng.';return}codes($('tpbkNew'),r.codes,()=>VC.sec.card());return}
   if(b.id==='tpOffGo'){const r=await VC.srv.adm('atotp',{step:'off',code:$('tpOff').value});if(!r.ok){$('tpE2').textContent=r.err==='req'?'Chủ đang bắt buộc mã 2 lớp, không tắt được.':'Mã chưa đúng.';b.disabled=false;return}VC.toast('Đã tắt mã 2 lớp')}
   if(b.id==='ipSave'){const L=$('aIps').value.split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean),r=await VC.srv.adm('acfg',{set:{ips:L}});
     if(!r.ok){VC.toast('Chưa lưu được, thử lại');b.disabled=false;return}VC.toast(r.ips.length<L.length?`Đã lưu ${r.ips.length} IP, bỏ ${L.length-r.ips.length} dòng không phải IP`:r.ips.length?`Đã lưu ${r.ips.length} IP`:'Đã bỏ giới hạn IP')}

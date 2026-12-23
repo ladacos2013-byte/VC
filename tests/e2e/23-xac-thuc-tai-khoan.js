@@ -10,7 +10,9 @@ module.exports=async({nc,page,phone,ok,see,until,T,U,ERR})=>{
   const pic=async(p,kind)=>Buffer.from(await p.evaluate(k=>{const c=document.createElement('canvas');c.width=c.height=240;const g=c.getContext('2d');
     if(k==='dark'){g.fillStyle='#050505';g.fillRect(0,0,240,240)}else{const gr=g.createLinearGradient(0,0,240,240);gr.addColorStop(0,'#f1c8a5');gr.addColorStop(1,'#5a3b2a');g.fillStyle=gr;g.fillRect(0,0,240,240);g.fillStyle='#222';g.beginPath();g.arc(85,100,12,0,7);g.arc(155,100,12,0,7);g.fill()}
     return c.toDataURL('image/png').split(',')[1]},kind),'base64');
-  const snap=async(d,kind)=>{await d.setInputFiles('#fvIn',{name:'mat.png',mimeType:'image/png',buffer:await pic(d,kind)});await d.waitForTimeout(900)};
+  // Chụp như tài xế: bấm "Chụp ảnh khuôn mặt" rồi chọn ảnh trong hộp chọn tệp (thẻ có thể được vẽ lại trong lúc đang chọn)
+  const snap=async(d,kind)=>{const buf=await pic(d,kind);await d.waitForSelector('#fvGo:not([disabled])',{timeout:8000});
+    const [fc]=await Promise.all([d.waitForEvent('filechooser',{timeout:8000}),d.click('#fvGo')]);await fc.setFiles({name:'mat.png',mimeType:'image/png',buffer:buf});await d.waitForTimeout(900)};
 
   // ===== Xác thực khuôn mặt =====
   {const ctx=await nc({...phone,__gates:1}),d=await page(ctx,'driver.html');
@@ -23,15 +25,21 @@ ok(await d.evaluate(()=>!VC.faceSolo(VC.drivers().find(x=>x.id==='D1'))),'xe đ�
    ok(P.a.length===8&&P.a[0]===1&&P.a.slice(1).every((x,i,r)=>x>=2&&x<=30&&(i===0||x>r[i-1]))&&P.same&&P.diff,'mốc chụp mỗi ngày: đơn đầu tiên + 7 đơn ngẫu nhiên (2–30), riêng từng tài xế',P);
    await snap(d,'dark');
    ok(await see(d.locator('#fvCard'),/Ảnh quá tối\. Còn 2 lần thử/),'ảnh tối: báo lỗi, còn 2 lần thử, kèm mẹo chụp',T(await d.locator('#fvCard').innerText()).slice(0,160));
+   {const buf=await pic(d,'dark'),[fc]=await Promise.all([d.waitForEvent('filechooser'),d.click('#fvGo')]);await d.evaluate(()=>app()); // trang vẽ lại thẻ trong lúc tài xế đang chụp
+    await fc.setFiles({name:'mat.png',mimeType:'image/png',buffer:buf});
+    ok(await until(d,()=>{const x=VC.drivers().find(y=>y.id==='D1');return x.fv&&x.fv.fails===2}),'trang vẽ lại trong lúc đang chụp: ảnh vẫn được nhận và kiểm tra')}
    await snap(d,'ok');
    ok(await until(d,()=>!document.getElementById('fvCard'))&&await d.evaluate(()=>!VC.faceNeed(VC.drivers().find(x=>x.id==='D1'))),'ảnh đạt: hết yêu cầu, nhận đơn bình thường');
-   ok(await d.evaluate(()=>{const L=VC.drivers().find(x=>x.id==='D1').fvLog;return L.length===2&&L[0].ok&&!L[1].ok&&!!L[0].pic}),'lưu ảnh từng lần chụp để NVC đối chiếu');
+   ok(await d.evaluate(()=>{const L=VC.drivers().find(x=>x.id==='D1').fvLog;return L.length===3&&L[0].ok&&!L[1].ok&&!L[2].ok&&!!L[0].pic}),'lưu ảnh từng lần chụp để NVC đối chiếu');
    // Xong đơn đầu tiên trong ngày → chụp lại
    await d.evaluate(o=>{localStorage.vc_orders=JSON.stringify([o])},mkO('VC800001',0.5,40000,'Ví NVC'));await d.evaluate(()=>app());
    ok(await see(d.locator('#fvCard'),/Bạn vừa xong đơn thứ 1 hôm nay/),'xong đơn đầu tiên trong ngày: yêu cầu chụp lại');
    await d.evaluate(()=>{for(const o of VC.drivers())if(o.id==='D1')o.on=true});
    ok(await d.evaluate(()=>{document.querySelector('nav [data-t="new"]').click();return true})&&await d.locator('[data-take]').count()===0,'chưa chụp thì không nhận được đơn mới');
-   for(let i=0;i<3;i++){await snap(d,'dark');await until(d,n=>{const x=VC.drivers().find(y=>y.id==='D1');return x.fvLock||(x.fv&&x.fv.fails>=n)},i+1)}
+   // Mỗi lần chụp chờ máy đếm xong lần sai đó (số lần sai tăng lên) rồi mới chụp tiếp, khỏi gửi ảnh khi lần trước chưa xử lý xong
+   for(let i=0;i<3;i++){const f0=await d.evaluate(()=>{const x=VC.drivers().find(y=>y.id==='D1');return (x.fv&&x.fv.fails)||0});await snap(d,'dark');
+     await until(d,f0=>{const x=VC.drivers().find(y=>y.id==='D1');return x.fvLock||((x.fv&&x.fv.fails)||0)>f0},f0,8000)}
+   await until(d,()=>{const x=VC.drivers().find(y=>y.id==='D1');return x.fvLock&&x.fvLock.pic},null,8000);
    const lk=await d.evaluate(()=>{const x=VC.drivers().find(y=>y.id==='D1');return {lock:x.fvLock&&x.fvLock.st,on:x.on,pic:!!(x.fvLock&&x.fvLock.pic)}});
    ok(lk.lock==='Chờ duyệt'&&!lk.on&&lk.pic&&await see(d.locator('#main'),/Tạm dừng nhận đơn/),'sai 3 lần: tạm dừng nhận đơn, gửi ảnh cho NVC duyệt',lk);
    const a=await ctx.newPage();await a.setViewportSize({width:1280,height:900});a.on('pageerror',e=>ERR.push('admin.html: '+e.message));a.on('dialog',x=>x.accept(x.defaultValue()));
@@ -55,7 +63,7 @@ ok(await d.evaluate(()=>!VC.faceSolo(VC.drivers().find(x=>x.id==='D1'))),'xe đ�
    ok(await see(d.locator('#fvCard'),/Kết thúc ca/)&&await d.evaluate(()=>VC.drivers().find(x=>x.id==='D1').on),'bấm tắt nhận đơn: phải chụp ảnh kết thúc ca trước');
    ok(await d.locator('[data-take]').count()===0,'đang chờ chụp kết thúc ca: không nhận thêm đơn');
    await d.click('#fvBack');ok(await until(d,()=>!document.getElementById('fvCard')&&VC.drivers().find(x=>x.id==='D1').on),'bấm "Chưa tắt": nhận đơn tiếp');
-   await d.evaluate(()=>{const s=document.getElementById('onSw');s.checked=false;s.dispatchEvent(new Event('change'))});await d.waitForTimeout(400);await snap(d,'ok');await until(d,()=>!VC.drivers().find(x=>x.id==='D1').on);
+   await d.evaluate(()=>{const s=document.getElementById('onSw');s.checked=false;s.dispatchEvent(new Event('change'))});await see(d.locator('#fvCard'),/Kết thúc ca/);await snap(d,'ok');await until(d,()=>!VC.drivers().find(x=>x.id==='D1').on);
    {const r=await d.evaluate(()=>{const x=VC.drivers().find(y=>y.id==='D1');return {on:x.on,L:x.fvLog.slice(0,2).map(l=>l.why)}});
     ok(!r.on&&r.L[0]==='Kết thúc ca (tắt nhận đơn)'&&r.L[1]==='Bắt đầu ca (bật nhận đơn)','chụp đạt: tắt nhận đơn; nhật ký ảnh ghi bắt đầu ca và kết thúc ca',r)}
    await d.evaluate(()=>{const s=document.getElementById('onSw');s.checked=true;s.dispatchEvent(new Event('change'))});await d.waitForTimeout(400);
