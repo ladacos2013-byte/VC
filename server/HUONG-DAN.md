@@ -113,7 +113,7 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
   - **Mã 2 lớp**: tab Bảo mật › Mã 2 lớp › **Bật mã 2 lớp**, quét mã QR bằng Google Authenticator (hoặc Microsoft Authenticator) rồi nhập mã 6 số. Từ đó đăng nhập bằng mật khẩu phải nhập thêm mã 6 số; đăng nhập bằng vân tay không cần. Mỗi mã chỉ dùng được một lần. Đúng mật khẩu mà sai mã 5 lần thì tạm khoá 15 phút và báo chủ (dấu hiệu mật khẩu đã lộ).
   - **Bắt buộc mã 2 lớp** (chủ): đánh dấu ô "Bắt buộc mọi nhân viên dùng mã 2 lớp". Nhân viên chưa bật thì sau khi nhập đúng mật khẩu chỉ thấy màn bật mã, bật xong mới vào được. Ai mất điện thoại: trên VPS chạy `nvc tat-2-lop <tên>`.
   - **Chỉ vào từ mạng tin cậy** (chủ): tab Bảo mật › ô danh sách IP. Mỗi dòng một IP (`203.0.113.25`) hoặc một dải, kết thúc bằng dấu chấm (`203.0.113.`). Nhân viên đăng nhập từ IP khác bị từ chối và chủ được báo. Tài khoản chủ luôn vào được. Thẻ hiện IP của máy đang dùng để dễ nhập. Lưu ý: mạng di động thường đổi IP, chỉ nên dùng khi văn phòng có IP cố định.
-- **Nhật ký trên máy chủ** (từ bản 2.21.0): tab Nhật ký có thêm thẻ "🗄️ Nhật ký trên máy chủ" ghi mọi đăng nhập, tải dữ liệu, đổi cài đặt, khoá tài khoản của mọi máy, lưu 1 năm. Lọc theo người, việc, thời gian, tìm chữ; **⬇️ Tải CSV** để lưu. Chủ xem tất cả, nhân viên chỉ xem việc của mình.
+- **Nhật ký trên máy chủ** (từ bản 2.21.0): tab Nhật ký có thêm thẻ "🗄️ Nhật ký trên máy chủ" ghi mọi đăng nhập, tải dữ liệu, đổi cài đặt, khoá tài khoản của mọi máy, lưu 1 năm trên bảng, cũ hơn thì nén theo tháng, chủ tải lại được (từ bản 2.34.0). Lọc theo người, việc, thời gian, tìm chữ; **⬇️ Tải CSV** để lưu. Chủ xem tất cả, nhân viên chỉ xem việc của mình.
 - **Kiểm tra sao lưu kỹ hơn** (từ bản 2.21.0): mỗi ngày sau khi sao lưu, máy chủ mở bản sao lưu, đếm đơn, khách, tài xế và so với dữ liệu đang chạy. Bản sao lưu ít hơn 80% (với loại có từ 20 bản ghi trở lên) thì chủ nhận thông báo "⚠️ Bản sao lưu mới nhất thiếu dữ liệu". Thẻ 💾 ở Tổng quan hiện số đếm.
 - **App tài xế nhanh hơn** (từ bản 2.21.0): tab Thu nhập với tài xế chạy vài trăm chuyến mở trong khoảng 0,17 giây (trước 0,3 giây); báo cáo thuế ở trang quản lý cũng nhanh hơn.
 
@@ -135,6 +135,16 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.34.0**:
+  - **Lời mời tài xế** (tab Điều phối): lời mời hết hạn sau 30 phút, có nút "Huỷ mời"; tài xế bấm "Không tiện" thì máy chủ mời ngay người gần kế tiếp. Hai người gần như nhau thì ưu tiên người hay nhận lời. Đánh dấu được khu không mời. Báo cáo có giờ mời hiệu quả nhất. Tài xế tắt được nhận lời mời trong tab Tôi.
+  - **Bảng giá**: so sánh hai bảng giá, xuất và nhập file JSON, bảng giá tạm tự quay về bảng cũ đúng giờ, tăng giá riêng thứ 7 và chủ nhật (mặc định 0%), cảnh báo khi giá mỗi km thấp hơn chi phí xăng và khấu hao (sửa chi phí ở mục Lợi nhuận).
+  - **App khách**: xem cách tính giá, đặt chuyến hẹn giờ ngay trước khi giá đổi, số phút tài xế gần nhất tới nơi, gợi ý lưu địa chỉ sau 3 lần đặt.
+  - **App tài xế**: gợi ý mục tiêu tuần, nhắc trước giờ đông quen 15 phút, bản đồ khu sắp đông, tải thu nhập theo tháng (CSV).
+  - **Thông báo đẩy tiếng Anh**: tài xế, khách để app tiếng Anh thì nhận thông báo tiếng Anh, tính từ lần mở app kế tiếp. Thông báo cho quản trị vẫn là tiếng Việt.
+  - **Nhật ký quản trị quá 1 năm không bị xoá nữa** mà được nén theo tháng; chủ tải lại ở tab Nhật ký.
+  - **Thẻ sức khoẻ** (tab Bảo mật): lần `nvc-update` gần nhất, dung lượng theo bảng, nút tải bản sao lưu đã mã hoá (dùng mật khẩu `NVC_OFFSITE_PW`, chỉ hiện khi đã đặt). Máy cài từ bản cũ: chạy một lần `nvc sua-lich` để bắt đầu ghi giờ `nvc-update`.
+  - **`nvc kiem-tra`**: xem nhanh bản app, chứng chỉ, sao lưu, lịch tự chạy, ổ đĩa, máy đang kết nối. Mục nào ✗ là cần sửa.
+  - **Kiểm thử**: cập nhật bản mới không mất dữ liệu, màn hình 320 px, phím Tab ở trang theo dõi đơn, CI so với trung bình 10 lần chạy trước.
 - **Bản 2.33.0**:
   - **Lời mời 2 giờ qua** (tab Điều phối): mời ai, tới khu nào, máy chủ hay điều phối mời, tài xế trả lời gì, đã có đơn ở khu đó chưa.
   - **Tài xế xem lời mời đã nhận**: tab Thu nhập ghi "7 ngày qua được mời N lần, nhận lời x, có đơn sau khi tới y lần".
@@ -243,6 +253,7 @@ Thêm vài quy tắc riêng:
 | Danh sách tài khoản quản trị | `nvc ds-quan-tri` |
 | Tắt mã 2 lớp cho người mất điện thoại | `nvc tat-2-lop lan` |
 | Bật / tắt chế độ bảo trì | `nvc bao-tri bat "Lời nhắn"` · `nvc bao-tri tat` |
+| Xem nhanh tình trạng: bản app, chứng chỉ, sao lưu, lịch tự chạy, ổ đĩa, máy đang kết nối | `nvc kiem-tra` |
 | Sao lưu ngay | `nvc sao-luu` |
 | Gửi bản sao lưu ra ngoài VPS ngay | `bash /var/www/nvc/server/nvc-offsite.sh` |
 | Gia hạn chứng chỉ HTTPS | `certbot renew && systemctl reload nginx` |

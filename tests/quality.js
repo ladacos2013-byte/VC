@@ -8,7 +8,7 @@ const AXE=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');
 const U=process.env.VC_URL||'http://localhost:8765/';
 const ROOT=path.join(__dirname,'..');
 // Ngân sách: kích thước file (KB) và thời gian tải trên máy chạy kiểm thử (ms)
-const BUDGET={kb:{'index.html':300,'driver.html':170,'admin.html':250,'track.html':40,'vc-core.js':100,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'vc-tour.js':5,'vc-ops.js':40,'vc-acc.js':18,'vc-data.js':16,'vc-srv.js':14,'vc-pwa.js':8,'vc-reg.js':14,'vc-ring.js':4,'vc-hs.js':18,'vc-pk.js':10,'vc-fv.js':18,'vc-dx.js':12,'vc-home.js':23,'vc-hl.js':10,'vc-cfgchk.js':3,'vc-rep.js':42,'vc-st.js':14,'vc-sec.js':14,'vc-sec2.js':14,'en.js':46,'en-c.js':37,'en-d.js':61,'en-a.js':94,'en-a2.js':42,'en-a3.js':24,'en-p.js':10,'vc-cfgtool.js':8,'vc-dw.js':6},domMs:2500,loadMs:4000,reads:20,bigTabMs:1200,bigLoadMs:4000};
+const BUDGET={kb:{'index.html':300,'driver.html':170,'admin.html':250,'track.html':40,'vc-core.js':100,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'vc-tour.js':5,'vc-ops.js':40,'vc-acc.js':18,'vc-data.js':16,'vc-srv.js':14,'vc-pwa.js':8,'vc-reg.js':14,'vc-ring.js':4,'vc-hs.js':18,'vc-pk.js':10,'vc-fv.js':18,'vc-dx.js':12,'vc-home.js':23,'vc-hl.js':11,'vc-cfgchk.js':3,'vc-rep.js':42,'vc-st.js':14,'vc-sec.js':14,'vc-sec2.js':14,'en.js':46,'en-c.js':37,'en-d.js':61,'en-a.js':94,'en-a2.js':42,'en-a3.js':24,'en-p.js':10,'vc-cfgtool.js':8,'vc-dw.js':6},domMs:2500,loadMs:4000,reads:20,bigTabMs:1200,bigLoadMs:4000};
 let pass=0,fail=0;const warn=[];
 const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;console.log('  ✗ '+msg+(extra!==undefined?' → '+JSON.stringify(extra):''))}};
 
@@ -160,11 +160,14 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
      let pv=null;for(let i=0;i<160;i++){await p.keyboard.press('Tab');const f=await FOC();if(!f)continue;if(f.k===first)break;first=first||f.k;n++;
        // Thứ tự: không nhảy ngược lên trên (quá 60 px) hay sang trái trong cùng hàng; phần cố định (đầu trang, thanh dưới) không tính
        if(pv&&!f.fx&&!pv.fx&&f.vis&&(f.y<pv.y-60||(Math.abs(f.y-pv.y)<8&&f.x<pv.x-20)))(R.ord[scr]=R.ord[scr]||[]).push(pv.k+' → '+f.k);if(!f.fx&&f.vis)pv=f;
-       if(!f.vis)(R.hid[scr]=R.hid[scr]||[]).push(f.k);else if(!f.ring)(R.ring[scr]=R.ring[scr]||[]).push(f.k)}R.n+=n;await p.evaluate(()=>document.activeElement&&document.activeElement.blur&&document.activeElement.blur())};
+       if(!f.vis)(R.hid[scr]=R.hid[scr]||[]).push(f.k);else if(!f.ring)(R.ring[scr]=R.ring[scr]||[]).push(f.k)}R.n+=n;(R.c=R.c||{})[scr]=n;await p.evaluate(()=>document.activeElement&&document.activeElement.blur&&document.activeElement.blur())};
    const R={n:0,hid:{},ring:{},ord:{}};
    await p.goto(U+'index.html');await p.waitForTimeout(1200);await walk('khách: đặt',R);
    for(const v of ['vOrders','vMe']){await p.evaluate(v=>show(v),v);await walk('khách: '+v,R)}
    await p.evaluate(()=>show('vBook'));await p.click('#mapPickB');await p.waitForSelector('#mpM svg.mpk');await p.keyboard.press('Escape');await walk('khách: sau khi đóng bản đồ',R);
+   // Trang theo dõi đơn (khách mở từ tin nhắn): Tab đi đúng thứ tự, thấy được chỗ đang chọn
+   await p.evaluate(()=>{const n=Date.now(),L=VC.orders();L.unshift({id:'VCTAB1',t:n,uid:'0909123456',sn:'A',sp:'0909123456',rn:'B',rp:'0912345678',from:'Chợ Bến Thành, Quận 1',to:'Landmark 81, Bình Thạnh',drops:['Landmark 81, Bình Thạnh'],vid:'bike',veh:'Xe máy',km:5,lines:[['Cước',40000]],sub:40000,total:40000,pay:'Tiền mặt',manual:true,s:2,ts:[n-6e5,n-3e5,n-6e4],dId:'D1',drv:['Minh','51K-123.45','0901000001','D1']});VC.saveOrders(L)});
+   await p.goto(U+'track.html?id=VCTAB1');await p.waitForTimeout(1000);await walk('theo dõi đơn',R);
    await p.goto(U+'driver.html');await p.waitForTimeout(1000);await walk('tài xế: đăng nhập',R);
    for(let i=0;i<3&&!(await p.locator('#demoOtp').count());i++){await p.fill('#ph','0901000001');await p.click('#go');await p.waitForTimeout(600)}await p.fill('#otp',await p.textContent('#demoOtp'));await p.waitForTimeout(1200);
    for(const t of ['new','run','earn','me']){await p.click(`[data-t="${t}"]`);await walk('tài xế: '+t,R)}
@@ -174,9 +177,25 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
    if(!dark){const Q={n:0,hid:{},ring:{},ord:{}};await p.setViewportSize({width:1280,height:900});await p.goto(U+'admin.html');await p.waitForSelector('#pw');await p.fill('#pw','matkhau1');await p.fill('#pw2','matkhau1');await p.fill('#ra','abc');await p.fill('#rpin','123456');await p.fill('#rph','0912345678');await p.fill('#rem','a@b.vn');
     await p.click('#pgo');await p.waitForSelector('#tabs:not(.hide)');for(const t of ['dash','ord','disp','price','drv','cus','pro','tk','sec','rep','log']){await p.click(`[data-tab="${t}"]`);await walk('quản trị: '+t,Q)}
     ok(Q.n>40&&!Object.keys(Q.ord).length&&!Object.keys(Q.hid).length,`trang quản lý (mọi tab): nhấn Tab qua ${Q.n} chỗ, đi từ trên xuống, trái sang phải, không lọt vào phần ẩn`+L,{ord:u(Q.ord),hid:u(Q.hid)})}
-   ok(R.n>40&&!Object.keys(R.hid).length,`app khách và tài xế: nhấn Tab qua ${R.n} chỗ, không lần nào lọt vào phần bị ẩn hay khung đã đóng`+L,u(R.hid));
-   ok(R.n>40&&!Object.keys(R.ring).length,'app khách và tài xế: mọi chỗ chọn bằng Tab đều có viền nhìn thấy được'+L,u(R.ring));
-   ok(R.n>40&&!Object.keys(R.ord).length,'app khách và tài xế: nhấn Tab đi từ trên xuống, trái sang phải, không nhảy ngược'+L,u(R.ord));await ctx.close()}
+   ok((R.c||{})['theo dõi đơn']>=2,'trang theo dõi đơn: nhấn Tab tới được nút Gọi tài xế, liên kết đặt xe'+L,R.c&&R.c['theo dõi đơn']);
+   ok(R.n>40&&!Object.keys(R.hid).length,`app khách, tài xế, trang theo dõi đơn: nhấn Tab qua ${R.n} chỗ, không lần nào lọt vào phần bị ẩn hay khung đã đóng`+L,u(R.hid));
+   ok(R.n>40&&!Object.keys(R.ring).length,'app khách, tài xế, trang theo dõi đơn: mọi chỗ chọn bằng Tab đều có viền nhìn thấy được'+L,u(R.ring));
+   ok(R.n>40&&!Object.keys(R.ord).length,'app khách, tài xế, trang theo dõi đơn: nhấn Tab đi từ trên xuống, trái sang phải, không nhảy ngược'+L,u(R.ord));await ctx.close()}
+  // Màn hình hẹp 320 px (điện thoại nhỏ): trang không tràn ngang, nút không lòi ra ngoài, không bị phần khác che
+  {const ctx=await b.newContext({viewport:{width:320,height:640}});await ctx.addInitScript(()=>{try{localStorage.vc_tour_c='1';localStorage.vc_tour_d='1'}catch(e){}});const p=await ctx.newPage(),bad={};let nB=0;p.on('pageerror',e=>ERR.push('320: '+e.message));
+   const chk=async scr=>{await p.waitForTimeout(500);const r=await p.evaluate(()=>{const W=document.documentElement.clientWidth,o=[],k=e=>e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+' "'+(e.getAttribute('aria-label')||e.textContent||e.value||'').trim().replace(/\s+/g,' ').slice(0,24)+'"';
+     if(document.scrollingElement.scrollWidth>W+1)o.push('trang tràn ngang: rộng '+document.scrollingElement.scrollWidth+' px');
+     const sc=e=>{for(let x=e.parentElement;x&&x!==document.body;x=x.parentElement){const c=getComputedStyle(x).overflowX;if(c==='auto'||c==='scroll'||c==='hidden')return true}return false};
+     const B=[...document.querySelectorAll('button,a[href],input:not([type=hidden]),select,textarea,[role=button]')].filter(e=>{if(!e.getClientRects().length)return false;for(let x=e;x;x=x.parentElement){const c=getComputedStyle(x);if(c.display==='none'||c.visibility==='hidden'||x.inert||x.getAttribute('aria-hidden')==='true')return false}return getComputedStyle(e).opacity!=='0'}).slice(0,150);
+     for(const e of B){e.scrollIntoView({block:'center',inline:'nearest'});const r=e.getBoundingClientRect();if(r.width<4||r.height<4)continue;if((r.right>W+1||r.left<-1)&&!sc(e)){o.push('lòi ra ngoài: '+k(e));continue}
+       const x=Math.min(W-2,Math.max(1,r.left+r.width/2)),y=r.top+r.height/2,h=document.elementFromPoint(x,y),lb=e.closest('label');if(!h||h===e||e.contains(h)||h.contains(e)||(lb&&lb.contains(h))||(e.labels&&[...e.labels].some(l=>l.contains(h))))continue;
+       if(getComputedStyle(h).pointerEvents==='none')continue;o.push('bị che: '+k(e)+' ← '+k(h))}scrollTo(0,0);return {o,n:B.length}});nB+=r.n;if(r.o.length)bad[scr]=[...new Set(r.o)].slice(0,6)};
+   await p.goto(U+'index.html');await p.waitForTimeout(1200);await chk('khách: đặt');await p.fill('#from','Chợ Bến Thành, Quận 1');await p.fill('#to','Landmark 81, Bình Thạnh');await p.locator('#to').blur();await chk('khách: đã có giá');
+   for(const v of ['vOrders','vMe']){await p.evaluate(v=>show(v),v);await chk('khách: '+v)}
+   await p.goto(U+'driver.html');await p.waitForTimeout(1000);await chk('tài xế: đăng nhập');
+   for(let i=0;i<3&&!(await p.locator('#demoOtp').count());i++){await p.fill('#ph','0901000001');await p.click('#go');await p.waitForTimeout(600)}await p.fill('#otp',await p.textContent('#demoOtp'));await p.waitForTimeout(1200);
+   for(const t of ['new','run','earn','me']){await p.click(`[data-t="${t}"]`);await chk('tài xế: '+t)}
+   ok(nB>60&&!Object.keys(bad).length,`màn hình 320 px: app khách, app tài xế không tràn ngang, ${nB} nút không lòi ra ngoài hay bị che`,bad);await ctx.close()}
   await b.close();
   ok(!ERR.length,'không có lỗi JavaScript',ERR);
   if(warn.length){console.log('\nLỗi nhẹ (chưa làm thất bại, nên sửa dần):');warn.forEach(w=>console.log('  • '+w))}

@@ -799,7 +799,12 @@ function logPage(){const K0=[...new Set(VC.auditLog().map(r=>r.k))].sort();
    <div class="lgf"><div><label for="lgK">Việc</label><select id="lgK"><option value="">Tất cả việc</option>${K0.map(k=>`<option${k===lgK?' selected':''}>${esc(k)}</option>`).join('')}</select></div>
     <div><label for="lgD">Thời gian</label><select id="lgD">${[['1','24 giờ qua'],['7','7 ngày'],['30','30 ngày'],['all','Tất cả']].map(([v,t])=>`<option value="${v}"${v===lgD?' selected':''}>${t}</option>`).join('')}</select></div>
     <div><label for="lgQ">Tìm</label><input id="lgQ" type="search" placeholder="Mã đơn, tên, số điện thoại…" value="${esc(lgQ)}"></div>
-    <div><button class="btn b2" id="lgCsv" style="width:100%">⬇️ Tải CSV</button></div></div><div id="lgT">${logTable()}</div></div>`}
+    <div><button class="btn b2" id="lgCsv" style="width:100%">⬇️ Tải CSV</button></div></div><div id="lgT">${logTable()}</div></div><div id="logzBox"></div>`;logzList()}
+// Nhật ký trên máy chủ quá 1 năm đã nén theo tháng: chủ tải lại được dạng CSV
+async function logzList(){if(!(VC.srv&&VC.srv.on&&VC.srv.atok()))return;const r=await VC.srv.adm('logz',{}).catch(()=>null),el=$('logzBox');if(!el||!r||!r.L||!r.L.length)return;
+  el.innerHTML=`<div class="card" id="logzCard"><h2>🗜️ Nhật ký cũ hơn 1 năm (đã nén)</h2><p class="hint">Máy chủ nén nhật ký quá 1 năm theo tháng cho nhẹ. Bấm để tải lại dạng CSV.</p><div style="display:flex;gap:6px;flex-wrap:wrap">${r.L.map(x=>`<button class="btn b3 sm" data-logz="${esc(x.m)}">${esc(x.m.split('-').reverse().join('/'))} · ${x.n.toLocaleString('vi-VN')} dòng</button>`).join('')}</div></div>`}
+$('pLog').addEventListener('click',async e=>{const b=e.target.closest('[data-logz]');if(!b)return;b.disabled=true;const r=await VC.srv.adm('logz',{m:b.dataset.logz}).catch(()=>null);b.disabled=false;
+  if(!r||!r.csv){toast('Chưa tải được, thử lại');return}dlTxt(`nhat-ky-quan-tri-${r.m}.csv`,r.csv,'text/csv;charset=utf-8');toast(`Đã tải ${r.n} dòng nhật ký tháng ${r.m.split('-').reverse().join('/')}`)});
 $('pLog').addEventListener('input',e=>{const t=e.target;if(t.id==='lgQ')lgQ=t.value;else if(t.id==='lgK')lgK=t.value;else if(t.id==='lgD')lgD=t.value;else return;$('lgT').innerHTML=logTable()});
 $('pLog').addEventListener('click',e=>{if(e.target.id!=='lgCsv')return;const L=logRows();dlTxt(`nhat-ky-quan-tri-${VC.dKey(Date.now())}.csv`,VC.auditCsv(L),'text/csv;charset=utf-8');toast(`Đã tải ${L.length} dòng nhật ký`)});
 $('pRep').addEventListener('change',e=>{if(e.target.id==='taxSel'){taxM=e.target.value;repPage()}});

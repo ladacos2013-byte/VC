@@ -53,7 +53,7 @@ async function pushSub(){try{const T=toks(),pk=cfg().pk,R=['d','c','a'].filter(r
   const W=navigator.serviceWorker;if(!(await W.getRegistration()))await W.register('sw.js');const reg=await W.ready;let s=await reg.pushManager.getSubscription();
   if(s&&cfg().pk0&&cfg().pk0!==pk){await s.unsubscribe();s=null} // máy chủ đổi khoá: đăng ký lại
   s=s||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(pk)});
-  const P={};let ok=false;for(const r of R){const x=await call('push',{toks:{[r]:T[r]},role:r,sub:s.toJSON()});if(x.ok){P[r]=s.endpoint;ok=true}}
+  const P={};let ok=false;for(const r of R){const x=await call('push',{toks:{[r]:T[r]},role:r,sub:s.toJSON(),lang:VC.enOn()?'en':'vi'});if(x.ok){P[r]=s.endpoint;ok=true}}
   set({push:null,pushR:P,pk0:pk});return ok}catch(e){return false}}
 const verify=(ph,code,role)=>login({ph,code,role});
 // Chưa có SMS: máy chủ không trả mã về app, nhân viên NVC xem mã ở trang quản lý rồi nhắn Zalo / gọi đọc mã
