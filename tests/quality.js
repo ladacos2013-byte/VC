@@ -126,7 +126,7 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
      localStorage.vc_users=JSON.stringify(Us);localStorage.vc_orders=JSON.stringify(O)});
    await a.reload();await a.waitForSelector('#pw');await a.fill('#pw','matkhau1');await a.fill('#pw2','matkhau1');await a.fill('#ra','abc');await a.fill('#rpin','123456');await a.fill('#rph','0912345678');await a.fill('#rem','a@b.vn');
    await a.click('#pgo');await a.waitForSelector('#tabs:not(.hide)');
-   for(const tb of ['ord','disp','cus','drv','tk','rep','bak','dash']){await a.waitForTimeout(400); // chờ phần vẽ chậm của tab trước xong, khỏi tính nhầm sang tab này
+   for(const tb of ['ord','disp','cus','drv','tk','rep','bak','dash']){await a.waitForLoadState('networkidle');await a.waitForTimeout(400); // chờ tệp tải xong và phần vẽ chậm của tab trước xong, khỏi tính nhầm sang tab này
      const [ms,n]=await a.evaluate(async tb=>{window.__R=0;const t0=performance.now();document.querySelector(`[data-tab="${tb}"]`).click();await new Promise(r=>requestAnimationFrame(()=>setTimeout(r)));return [Math.round(performance.now()-t0),window.__R]},tb);
      ok(ms<=BUDGET.bigTabMs&&n<=BUDGET.reads,`quản trị, tab ${tb}: vẽ xong sau ${ms} ms (ngân sách ${BUDGET.bigTabMs} ms), đọc kho ${n} lần (tối đa ${BUDGET.reads})`)}
    ok(await a.evaluate(()=>document.querySelectorAll('#pOrd tbody tr').length<=60),'tab Đơn hàng chỉ vẽ 50 đơn đầu (không vẽ cả 5.000 đơn)');
