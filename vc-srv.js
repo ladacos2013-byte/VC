@@ -21,21 +21,21 @@ function wipe(){VC.sync.wipe();wr('vc_drv_v',999);try{sessionStorage.removeItem(
 function first(h){VC.sync.disable();for(const k of Object.values(SESS))localStorage.removeItem(k);wipe();
   set({on:true,otp:h.otp,pk:h.pk,t:Date.now(),toks:{}});VC.sync.enable(API.replace(/\/$/,''));setTimeout(()=>location.reload(),50)}
 async function detect(){if(skip)return false;const h=await call('health',null,6000);if(h.code!==200||h.ok!==true)return false;
-  if(!on()){first(h);return true}set({otp:h.otp,pk:h.pk,seen:Date.now(),maint:h.maint||null});pushSub();return true}
+  if(!on()){first(h);return true}set({otp:h.otp,pk:h.pk,seen:Date.now(),maint:h.maint||null,tat:h.tat||null});mEv();pushSub();return true}
 // Thẻ hết hạn hoặc bị thu hồi: đăng xuất vai trò đó trên máy này
 function drop(roles){const T={...toks()};let ch=false;for(const r of roles||[])if(T[r]){delete T[r];ch=true;if(SESS[r])localStorage.removeItem(SESS[r])}
   if(!ch)return;set({toks:T});setTimeout(()=>{wipe();location.reload()},0)}
 if(on()){
   VC.sync.iv=3000;
-  VC.sync.send=async body=>{const r=await call('sync',{...body,v:VC.VERSION||'',toks:toks(),...(toks().a?{recent:60}:{})},30000);if(r.code!==200)throw new Error(r.code?'http '+r.code:'network');if(r.bad&&r.bad.length)drop(r.bad);if(r.maint&&!cfg().maint){set({maint:{t:Date.now()}});mEv()}return r};
-  setInterval(async()=>{if(document.hidden)return;const h=await call('health',null,6000);if(h.code!==200)return;const m=h.maint||null;if(J(m)!==J(cfg().maint||null)){set({maint:m});mEv()}},12e4);
+  VC.sync.send=async body=>{const r=await call('sync',{...body,v:VC.VERSION||'',toks:toks(),...(toks().a?{recent:60}:{})},30000);if(r.code!==200)throw new Error(r.code?'http '+r.code:'network');if(r.bad&&r.bad.length)drop(r.bad);if(r.maint&&!cfg().maint){set({maint:{t:Date.now()}});mEv()}if(r.tat){set({tat:r.tat});mEv();if(body.changes.some(c=>c.tbl==='orders'&&c.rec&&!c.rec.recur))VC.toast('NVC vừa tạm ngưng dịch vụ này nên đơn chưa được nhận. Bạn chưa bị trừ tiền.',6000)}return r};
+  setInterval(async()=>{if(document.hidden)return;const h=await call('health',null,6000);if(h.code!==200)return;const m=h.maint||null,t=h.tat||null;if(J([m,t])!==J([cfg().maint||null,cfg().tat||null])){set({maint:m,tat:t});mEv()}},12e4);
   // Ảnh máy khác chụp: gom các mã cần trong 60 ms rồi tải một lần
   if(VC.media){let W=null;VC.media.fetch=k=>new Promise(res=>{if(!W){W=new Map();setTimeout(async()=>{const M=W;W=null;const K=[...M.keys()];
     for(let i=0;i<K.length;i+=40){const ks=K.slice(i,i+40),r=await call('m',{k:ks,toks:toks()},30000),m=r.m||{};ks.forEach(x=>M.get(x).forEach(f=>f(m[x]||null)));if(r.m)VC.sync.mediaUp(Object.keys(m))}},60)}
     (W.get(k)||W.set(k,[]).get(k)).push(res)})}
   if(!VC.sync.status().on)VC.sync.enable(API.replace(/\/$/,''));else setTimeout(()=>VC.sync.now(),0);
 }
-const ERR={totp:'Nhập mã 6 số trong app xác thực (Google Authenticator…).',totpbad:'Mã 6 số chưa đúng hoặc đã dùng. Chờ mã mới rồi nhập lại.',ip:'Máy này không nằm trong mạng được phép vào trang quản lý. Nhờ chủ thêm IP ở tab Bảo mật.',ph:'Số điện thoại chưa đúng.','not-driver':'Số này chưa đăng ký làm tài xế NVC.',pending:'Hồ sơ tài xế của bạn đang chờ NVC duyệt. NVC sẽ gọi cho bạn.',exists:'Số này đã đăng ký làm tài xế. Bấm Đăng nhập.',form:'Điền đủ họ tên, loại xe và biển số.',pics:'Chụp đủ ảnh CCCD 2 mặt, bằng lái và đăng ký xe.',locked:'Tài khoản đang bị khoá. Liên hệ NVC.',
+const ERR={totp:'Nhập mã 6 số trong app xác thực (Google Authenticator…).',totpbad:'Mã 6 số chưa đúng hoặc đã dùng. Chờ mã mới rồi nhập lại.',ip:'Máy này không nằm trong mạng được phép vào trang quản lý. Nhờ chủ thêm IP ở tab Bảo mật.',ph:'Số điện thoại chưa đúng.','not-driver':'Số này chưa đăng ký làm tài xế NVC.',pending:'Hồ sơ tài xế của bạn đang chờ NVC duyệt. NVC sẽ gọi cho bạn.',exists:'Số này đã đăng ký làm tài xế. Bấm Đăng nhập.',form:'Điền đủ họ tên, loại xe và biển số.',off:'NVC tạm ngưng nhận hồ sơ tài xế mới. Bạn thử lại sau.',pics:'Chụp đủ ảnh CCCD 2 mặt, bằng lái và đăng ký xe.',locked:'Tài khoản đang bị khoá. Liên hệ NVC.',
   wait:'Bạn gửi mã nhiều quá. Chờ một lát rồi thử lại.',exp:'Mã đã hết hạn. Bấm Gửi lại mã.',tries:'Nhập sai quá 5 lần. Bấm Gửi lại mã để nhận mã mới.',nopk:'Máy chủ chưa có vân tay của bạn. Đăng nhập bằng mã rồi bật lại ở tab Tôi.',pk:'Không xác thực được vân tay. Thử lại hoặc dùng mã.',phlock:'Số này tạm khoá 1 giờ vì nhập sai mã nhiều lần. Gọi NVC nếu cần.',
   code:'Mã chưa đúng.',pw:'Tên đăng nhập hoặc mật khẩu chưa đúng.',off:'Tài khoản quản trị này đã bị khoá.',net:'Chưa kết nối được máy chủ NVC. Kiểm tra mạng rồi thử lại.',server:'Máy chủ NVC đang lỗi. Thử lại sau ít phút.'};
 const msg=r=>r.err==='wait'&&r.wait?`Chờ ${r.wait} giây rồi gửi lại mã.`:r.err==='code'&&r.left!=null?`Mã chưa đúng, còn ${r.left} lần thử.`:r.err==='locked'&&r.min?`Nhập sai quá nhiều lần. Thử lại sau ${r.min} phút.`:ERR[r.err]||ERR.server;
@@ -68,7 +68,7 @@ const admin=(u,pw,totp)=>login({role:'a',u,pw,totp,dev:VC.devName?VC.devName():'
 async function logout(role){const tok=toks()[role];if(!tok)return;try{await VC.sync.now()}catch(e){}
   {const P=pushR();if(P[role]){call('push',{toks:{[role]:tok},role,off:P[role]},5000);delete P[role];set({push:null,pushR:P})}}
   const T={...toks()};delete T[role];set({toks:T});call('logout',{tok},5000);wipe();VC.sync.restart();VC.sync.now()}
-VC.srv={get on(){return on()},api:API,old,otp,verify,apply,waitTxt,desk,stor:()=>call('stor',{toks:{a:toks().a}},8000),adm:(p,b)=>call(p,{...b,toks:{a:toks().a}},15000),atok:()=>toks().a,regSt:ph=>call('regst',{ph},8000),pk:(p,b)=>call(p,{...b,toks:{d:toks().d}}),pkLogin:(b,p)=>login(b,p||'pklogin'),get maint(){return cfg().maint||null},admin,logout,detect,pushSub,has:r=>!!toks()[r],get showOtp(){return cfg().otp!=='log'},
+VC.srv={get on(){return on()},api:API,old,otp,verify,apply,waitTxt,desk,stor:()=>call('stor',{toks:{a:toks().a}},8000),adm:(p,b)=>call(p,{...b,toks:{a:toks().a}},15000),atok:()=>toks().a,regSt:ph=>call('regst',{ph},8000),pk:(p,b)=>call(p,{...b,toks:{d:toks().d}}),pkLogin:(b,p)=>login(b,p||'pklogin'),get maint(){return cfg().maint||null},get tat(){return cfg().tat||{}},admin,logout,detect,pushSub,has:r=>!!toks()[r],get showOtp(){return cfg().otp!=='log'},
   get pushOn(){return pushFor('d')},pushFor,canPush};
 function pushFor(r){return !!pushR()[r]&&canPush()&&Notification.permission==='granted'}
 detect();

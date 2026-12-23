@@ -165,3 +165,6 @@ if(window.VCEN){Object.assign(VCEN.D,{"⬇️ CSV theo tháng":"⬇️ CSV by mo
  VCEN.P.unshift([/^🗺️ Khu sắp đông lúc (\d+)h$/,'🗺️ Areas getting busy at $1:00'],[/^(.+)\. Tính theo đơn 14 ngày qua cùng giờ\.$/,(m,a)=>a.replace(/ \((\d+) đơn\)/g,' ($1 orders)')+'. Based on orders in the last 14 days at this hour.'],[/^Gợi ý theo (\d+) tuần qua \(trung bình (.+)\/tuần\):$/,'Suggested from the last $1 weeks (average $2/week):'],[/^Đã tải thu nhập (\d+) tháng$/,'Downloaded earnings for $1 months'],
   [/^⏰ 15 phút nữa tới giờ đông đơn ở (.+)$/,'⏰ 15 minutes until the busy hour in $1'],[/^Bạn thường nhận nhiều đơn ở (.+) lúc (\d+):00\. Bật nhận đơn và tới sớm để nhận cuốc đầu\.$/,'You usually get many orders in $1 at $2:00. Go online and get there early for the first trip.'],[/^(\d+)\. (.+): thường có (\d+) đơn lúc (\d+)h$/,'$1. $2: usually $3 orders at $4:00'])}
 window.VCEN&&Object.assign(VCEN.D,{"Bản đồ khu sắp đông":"Map of areas getting busy","Bản đồ khu sắp đông: các điểm":"Map of areas getting busy: stops","Bản đồ khu sắp đông: stops":"Map of areas getting busy: stops"});
+
+VCEN&&VCEN.P.unshift([/^, sắp chạm hạn mức (.+?)\. Trả trước để không bị tạm dừng nhận đơn\.$/,', close to your $1 limit. Pay early so your orders are not paused.']);
+VCEN&&Object.assign(VCEN.D,{"⚠️ Bạn đang nợ NVC":"⚠️ You owe NVC"});

@@ -216,7 +216,7 @@ function opsStats(O,U,D,now,days){now=now||Date.now();days=days||30;const from=n
   return {from,now,days,drv,all,byArea,bySlot,ret,cohorts,weeks}}
 // ===== Cảnh báo bất thường (gia-cuoc.json › batThuong): so 24 giờ qua với 28 ngày trước đó =====
 // Mỗi cảnh báo: {k: khoá để không báo trùng trong ngày, lv: 'warn' | 'bad', t: tiêu đề, b: chi tiết, go: tab/bộ lọc để mở}
-function anomalies(O,D,now,C){now=now||Date.now();O=O||orders();D=D||drivers();C={...EX.batThuong,...(C||{})};
+function anomalies(O,D,now,C){now=now||Date.now();O=O||orders();D=D||drivers();C={capDon:6,xaKm:2,...EX.batThuong,...(C||{})};
   const a=now-864e5,b0=a-28*864e5,out=[],R=O.filter(o=>o.t>=a&&o.t<=now),B=O.filter(o=>o.t>=b0&&o.t<a);
   // Khu vực giao chậm: số giữa thời gian giao xong
   const del=L=>{const G={};L.forEach(o=>{if(o.cancel||!o.ts||!o.ts[4]||stage(o)!==4)return;const k=areaOf(o.from);(G[k]=G[k]||[]).push(o.ts[4]-t0Of(o))});return G};
@@ -232,6 +232,16 @@ function anomalies(O,D,now,C){now=now||Date.now();O=O||orders();D=D||drivers();C
   // Đơn chờ tài xế quá lâu
   const W=O.filter(o=>o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0&&now-t0Of(o)>C.choPhut*6e4);
   if(W.length){const m=Math.max(...W.map(o=>now-t0Of(o)));out.push({k:'cho',lv:W.length>=3?'bad':'warn',t:`${W.length} đơn chờ tài xế quá ${C.choPhut} phút`,b:`Đơn chờ lâu nhất: ${Math.round(m/6e4)} phút. Mở để giao tay cho tài xế.`,go:'wait'})}
+  // Nghi đơn giả để lấy thưởng: tài xế tự đặt đơn của mình; một khách chiếm phần lớn chuyến của một tài xế; giao xong nhanh hơn mức xe chạy được
+  const byD={};for(const o of O)if(o.dId&&!o.cancel&&o.t>=now-7*864e5&&o.t<=now&&stage(o)===4)(byD[o.dId]=byD[o.dId]||[]).push(o);const ids=L=>L.slice(0,5).map(o=>o.id).join(', ')+(L.length>5?'…':'');
+  D.forEach(d=>{const L=byD[d.id];if(!L)return;const me=L.filter(o=>d.ph&&(o.uid===d.ph||o.sp===d.ph||(o.rcv||[]).some(r=>r&&r.p===d.ph)));
+    if(me.length)out.push({k:'tudat:'+d.id,lv:'bad',t:`${d.n} chạy ${me.length} đơn có số điện thoại của chính mình`,b:`7 ngày qua: ${ids(me)}. Kiểm tra trước khi trả thưởng.`,go:'rep'});
+    const G={};L.forEach(o=>{if(o.uid&&o.uid!==d.ph)(G[o.uid]=G[o.uid]||[]).push(o)});const T=Object.values(G).sort((x,y)=>y.length-x.length)[0];
+    if(C.capDon>0&&T&&T.length>=C.capDon&&T.length>=L.length*.5)out.push({k:'cap:'+d.id+T[0].uid,lv:'warn',t:`${d.n} và khách ${T[0].sn||''} đi cùng nhau ${T.length}/${L.length} đơn trong 7 ngày`,b:`Có thể là khách quen thật. Gọi hỏi khách nếu tài xế sắp nhận thưởng tuần: ${ids(T)}.`,go:'rep'});
+    const F=L.filter(o=>o.manual&&o.km>=2&&o.ts&&o.ts[1]&&o.ts[4]&&o.ts[4]>=a&&o.ts[4]-o.ts[1]<o.km/80*36e5);
+    if(F.length>=2)out.push({k:'nhanh:'+d.id,lv:'warn',t:`${d.n} giao xong ${F.length} đơn nhanh bất thường trong 24 giờ`,b:`Từ lúc nhận tới lúc giao nhanh hơn xe chạy 80 km/giờ: ${ids(F)}.`,go:'rep'});
+    const X=L.filter(o=>C.xaKm>0&&o.farD>C.xaKm&&(o.ts&&o.ts[4]||o.t)>=a);
+    if(X.length)out.push({k:'xa:'+d.id,lv:X.length>1?'bad':'warn',t:`${d.n} bấm đã giao khi còn ở xa điểm giao (${X.length} đơn)`,b:`${X.slice(0,5).map(o=>o.id+' cách '+String(o.farD).replace('.',',')+' km').join(', ')}. Gọi người nhận hỏi đã có hàng chưa.`,go:'rep'})});
   return out}
 // Tóm tắt một ngày (mặc định: hôm qua) cho thông báo buổi sáng
 function daySummary(O,now){now=now||Date.now();O=O||orders();const d=new Date(now);d.setHours(0,0,0,0);const b=d.getTime(),a=b-864e5,L=O.filter(o=>o.t>=a&&o.t<b);

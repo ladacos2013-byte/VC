@@ -113,5 +113,11 @@ const capOut=()=>{const c=+VC.EX.veNha.ngayToiDa||0;return c>0&&!VC.srvOn()&&spe
 const disc=o=>{const X=VC.EX.veNha,p=+X.giamPhanTram||0;if(!p||o.hmOff||!(o.total>0)||capOut())return 0;
   const x=Math.min(VC.vnd(o.total*p/100),+X.giamToiDa||Infinity,o.total);if(x<=0)return 0;o.hmOff=x;o.hmT=Date.now();o.total-=x;o.disc=(o.disc||0)+x;o.hmTx=VC.vnd(x*Math.min(100,+X.taiXeChiuPhanTram||0)/100);if(!VC.isCash(o))o.hmWal=x;
   o.lines=[...(o.lines||[]),['🏠 Giảm cuốc thuận đường',-x]];return x};
-VC.home={share,invOf,lastInv,invGone,spot,idle,idleFor,idleTxt,match,tag,sort,bar,card,watch,tick,pos,earn,disc,spent,capOut,turnOn:a=>turnOn(me(),a)};
+// Nợ sắp chạm hạn mức (từ 80%): nhắc trước khi bị tạm dừng nhận đơn
+const near=d=>{const l=+VC.EX.taiKhoan.hanMuc||0;if(!l)return '';const S=VC.debtState(d),b=S.bal-Math.max(0,S.wait);if(S.lock||b<l*.8)return '';
+  return `<div class="note" id="debtNear" role="status" style="margin:0 0 12px">⚠️ Bạn đang nợ NVC <b>${VC.fmt(b)}</b>, sắp chạm hạn mức ${VC.fmt(l)}. Trả trước để không bị tạm dừng nhận đơn. <button class="btn2" data-pay="1" style="margin-top:8px;width:100%">Chuyển khoản trả nợ</button></div>`};
+// Vừa bấm đã giao: máy đang ở cách điểm giao bao xa (chỉ khi đã cho phép vị trí và điểm giao có toạ độ thật). Chỉ lưu số km, không lưu vị trí
+function far(o){const p=o.gk&&Array.isArray(o.gp)?o.gp[VC.seqOf(o).slice(-1)[0]+1]:null;if(!p||!navigator.geolocation||!navigator.permissions)return;
+  navigator.permissions.query({name:'geolocation'}).then(s=>{if(s.state==='granted')navigator.geolocation.getCurrentPosition(g=>{const c=g.coords;if(c.accuracy>500)return;const k=Math.round(VC.hav([c.latitude,c.longitude],p)/1.35*10)/10;VC.updOrder(o.id,z=>{z.farD=k})},()=>{},{enableHighAccuracy:true,maximumAge:3e4,timeout:15e3})}).catch(()=>{})}
+VC.home={near,far,share,invOf,lastInv,invGone,spot,idle,idleFor,idleTxt,match,tag,sort,bar,card,watch,tick,pos,earn,disc,spent,capOut,turnOn:a=>turnOn(me(),a)};
 })();
