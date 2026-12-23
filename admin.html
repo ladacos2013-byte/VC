@@ -1368,8 +1368,8 @@ document.addEventListener('keydown',e=>{if(e.key!=='/'||e.ctrlKey||e.metaKey||e.
 function awatch(){if(!sessionStorage.getItem('vc_adm_ok'))return;
   const first=!localStorage.getItem('vc_adm_ev'),ev=load('vc_adm_ev',{});let ch=false;
   const once=(k,v,f)=>{if(ev[k]===v)return;ev[k]=v;ch=true;if(!first)f()};
-  const now=Date.now();
-  for(const o of VC.orders()){const s=stage(o),r=`${o.from} → ${(o.drops||[o.to]).slice(-1)[0]}`;
+  const now=Date.now();let O=VC.orders(); // chạy 2 giây một lần: đọc kho một lần rồi dùng chung, không đọc lại cho từng mục
+  for(const o of O){const s=stage(o),r=`${o.from} → ${(o.drops||[o.to]).slice(-1)[0]}`;
     once('o'+o.id,1,()=>anotify(VC.isRide(o)?`Chuyến đi mới ${o.id} · ${fmt(o.total)}`:`Đơn mới ${o.id} · ${fmt(o.total)}`,`${r} · ${o.veh}${VC.isRide(o)?' · '+(o.pax||1)+' người':''}${o.at?(VC.isRide(o)?' · hẹn đón ':' · hẹn lấy ')+when(o.at):''}`,'ord'));
     if(o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0&&now-(o.at||o.t)>WAIT_MIN*60000)once('w'+o.id,1,()=>anotify(`Đơn ${o.id} chờ tài xế quá ${WAIT_MIN} phút`,`${r}. Gán tài xế ở tab Đơn hàng.`,'ord'));
     if(o.cancel)once('x'+o.id,1,()=>anotify(`Đơn ${o.id} đã huỷ`,`${o.cancel.by?o.cancel.by+' huỷ':''}${o.cancel.why?': '+o.cancel.why:''}`,'ord'));
@@ -1378,25 +1378,26 @@ function awatch(){if(!sessionStorage.getItem('vc_adm_ok'))return;
     if(o.pkRf&&o.pkRf.st==='Chờ duyệt')once('rf'+o.id,1,()=>anotify(`Khách yêu cầu hoàn phí chọn tài xế · đơn ${o.id}`,`${o.drv?o.drv[0]:''} · ${o.pkRf.why}`,'drv'));
     if(o.appeal&&o.appeal.st==='Chờ duyệt')once('a'+o.id,1,()=>anotify(`Tài xế kháng cáo đánh giá đơn ${o.id}`,o.appeal.why||'','drv'));
   }
-  for(const o of VC.orders()){(o.sos||[]).forEach((x,i)=>{if(x.st==='Mới')once('sos'+o.id+'_'+i,1,()=>anotify(`🚨 SOS ${o.id}: ${x.by} báo khẩn cấp`,`${x.x?x.x+' · ':''}Tài xế ${o.drv?o.drv[0]+' '+o.drv[1]:''}. Gọi ngay cho khách và tài xế.`,'dash'))});
+  for(const o of O){(o.sos||[]).forEach((x,i)=>{if(x.st==='Mới')once('sos'+o.id+'_'+i,1,()=>anotify(`🚨 SOS ${o.id}: ${x.by} báo khẩn cấp`,`${x.x?x.x+' · ':''}Tài xế ${o.drv?o.drv[0]+' '+o.drv[1]:''}. Gọi ngay cho khách và tài xế.`,'dash'))});
     const lt=VC.rideLate(o);if(lt)once('lt'+o.id,1,()=>anotify(`Chuyến ${o.id} đi lâu bất thường`,`Đã đi ${lt.m} phút, dự kiến ${lt.need} phút. Gọi hỏi thăm khách.`,'dash'));
     if(o.vat&&!o.vat.done)once('vat'+o.id,1,()=>anotify(`Yêu cầu hoá đơn VAT · đơn ${o.id}`,`${o.vat.name} · MST ${o.vat.mst}`,'cus'))}
   VC.claimSweep();
   if(load('vc_ret_day','')!==VC.dKey(now)){save('vc_ret_day',VC.dKey(now));const r=VC.retSweep(now);VC.kho.run(now).then(n=>{if(n)VC.audit('Cất đơn cũ vào IndexedDB',`Đơn xong / huỷ quá ${VC.EX.luuTru.catThang} tháng`,'',`${n} đơn`)}).finally(()=>VC.media.gc());save('vc_ret_last',now);if(r.warn||r.gone)anotify('Đã dọn dữ liệu theo thời hạn lưu trữ',`Nhắc ${r.warn} khách lâu không dùng · ẩn thông tin ${r.gone} khách · ${r.media+r.old} đơn cũ.`,'bak')}
-  for(const o of VC.orders())if(VC.claimLate(o.claim))once('cll'+o.id+'_'+(o.claim.add||[]).length+(o.claim.ap?'a':''),1,()=>anotify(`Khiếu nại bồi thường đơn ${o.id} quá hạn xử lý`,`Khách đã chờ ${VC.claimAge(o.claim)} ngày làm việc. Xử lý ở tab Khiếu nại.`,'tk'));
-  for(const d of drivers())if(d.delReq&&!d.del)once('dl'+d.id+d.delReq.t,1,()=>anotify(`Tài xế ${d.n} xin xoá tài khoản`,`Đối soát rồi xử lý ở tab Tài xế.`,'drv'));
-  for(const d of drivers())if(d.mst&&d.mstSt!=='ok')once('mst'+d.id+d.mst,1,()=>anotify(`Tài xế ${d.n} khai mã số thuế`,`MST ${d.mst}. Duyệt ở tab Báo cáo › Thu nhập và thuế.`,'rep'));
-  for(const o of VC.orders())if(o.claim&&o.claim.st==='Chờ duyệt')once('cl'+o.id,1,()=>anotify(`Yêu cầu bồi thường · đơn ${o.id}`,`${o.claim.kind}, khai ${fmt(o.claim.val)}. Duyệt ở tab Khiếu nại.`,'tk'));
-  for(const u of Object.values(users())){const n=VC.repN(u);if(n>=VC.EX.chatLuong.baoKhach)once('rp'+u.ph,n,()=>anotify(`Khách ${u.n} bị ${n} tài xế báo`,`Lần gần nhất: ${(u.rep||[]).slice(-1)[0]?.why||''}. Xem ở tab Khách hàng.`,'cus'))}
-  {const O=VC.orders().filter(o=>o.cRate);for(const u of Object.values(users())){const c=VC.custScore(u.ph,O);if(c.low)once('cs'+u.ph,c.n,()=>anotify(`Khách ${u.n} bị tài xế chấm thấp ★ ${c.txt}`,`${c.n} lượt chấm${c.top.length?' · '+c.top.map(x=>x[0]).join(', '):''}. Xem ở tab Khách hàng.`,'cus'))}}
-  for(const d of drivers())if(d.qLock&&d.qLock>Date.now())once('ql'+d.id,d.qLock,()=>anotify(`Tài xế ${d.n} bị tạm khoá vì trả nhiều đơn`,`Trả ${d.qLockN||''} đơn trong 7 ngày. Khoá tới ${when(d.qLock)}.`,'drv'));
-  for(const d of drivers())for(const k in (d.docReq||{}))once('dq'+d.id+k+d.docReq[k].t,1,()=>anotify(`Tài xế ${d.n} gửi giấy tờ mới`,`${(VC.DOCS.find(x=>x[0]===k)||[,''])[1]} · hạn ${d.docReq[k].exp}. Duyệt ở tab Tài xế.`,'drv'));
+  O=VC.orders();const US=Object.values(users()),DR=drivers(); // đọc lại sau khi dọn khiếu nại, dữ liệu cũ
+  for(const o of O)if(VC.claimLate(o.claim))once('cll'+o.id+'_'+(o.claim.add||[]).length+(o.claim.ap?'a':''),1,()=>anotify(`Khiếu nại bồi thường đơn ${o.id} quá hạn xử lý`,`Khách đã chờ ${VC.claimAge(o.claim)} ngày làm việc. Xử lý ở tab Khiếu nại.`,'tk'));
+  for(const d of DR)if(d.delReq&&!d.del)once('dl'+d.id+d.delReq.t,1,()=>anotify(`Tài xế ${d.n} xin xoá tài khoản`,`Đối soát rồi xử lý ở tab Tài xế.`,'drv'));
+  for(const d of DR)if(d.mst&&d.mstSt!=='ok')once('mst'+d.id+d.mst,1,()=>anotify(`Tài xế ${d.n} khai mã số thuế`,`MST ${d.mst}. Duyệt ở tab Báo cáo › Thu nhập và thuế.`,'rep'));
+  for(const o of O)if(o.claim&&o.claim.st==='Chờ duyệt')once('cl'+o.id,1,()=>anotify(`Yêu cầu bồi thường · đơn ${o.id}`,`${o.claim.kind}, khai ${fmt(o.claim.val)}. Duyệt ở tab Khiếu nại.`,'tk'));
+  for(const u of US){const n=VC.repN(u);if(n>=VC.EX.chatLuong.baoKhach)once('rp'+u.ph,n,()=>anotify(`Khách ${u.n} bị ${n} tài xế báo`,`Lần gần nhất: ${(u.rep||[]).slice(-1)[0]?.why||''}. Xem ở tab Khách hàng.`,'cus'))}
+  {const CR=O.filter(o=>o.cRate);for(const u of US){const c=VC.custScore(u.ph,CR);if(c.low)once('cs'+u.ph,c.n,()=>anotify(`Khách ${u.n} bị tài xế chấm thấp ★ ${c.txt}`,`${c.n} lượt chấm${c.top.length?' · '+c.top.map(x=>x[0]).join(', '):''}. Xem ở tab Khách hàng.`,'cus'))}}
+  for(const d of DR)if(d.qLock&&d.qLock>Date.now())once('ql'+d.id,d.qLock,()=>anotify(`Tài xế ${d.n} bị tạm khoá vì trả nhiều đơn`,`Trả ${d.qLockN||''} đơn trong 7 ngày. Khoá tới ${when(d.qLock)}.`,'drv'));
+  for(const d of DR)for(const k in (d.docReq||{}))once('dq'+d.id+k+d.docReq[k].t,1,()=>anotify(`Tài xế ${d.n} gửi giấy tờ mới`,`${(VC.DOCS.find(x=>x[0]===k)||[,''])[1]} · hạn ${d.docReq[k].exp}. Duyệt ở tab Tài xế.`,'drv'));
   for(const t of tickets())once('t'+t.id,1,()=>anotify(`Khiếu nại mới ${t.id}`,`${t.type||''}${t.oid?' · đơn '+t.oid:''}: ${t.text||''}`,'tk'));
-  for(const u of Object.values(users()))if(u.biz&&u.biz.st==='pending')once('b'+u.ph+(u.biz.t||''),1,()=>anotify(`Đăng ký doanh nghiệp: ${u.biz.name||u.n}`,`${u.n} · ${showPh(u.ph)} chờ duyệt.`,'cus'));
-  for(const o of VC.orders())if(o.cashRep&&!o.cashOk)once('cr'+o.id+o.cashRep.t,1,()=>anotify(`Tài xế ${o.drv?.[0]||''} báo sự cố tiền · đơn ${o.id}`,`${o.cashRep.why}. Xác nhận thay ở tab Tài xế.`,'drv'));
-  for(const d of drivers()){if(d.fvLock&&d.fvLock.st==='Chờ duyệt')once('fv'+d.id+d.fvLock.t,1,()=>anotify(`Tài xế ${d.n} xác thực khuôn mặt không đạt`,`Sai ${d.fvLock.n||''} lần, đã tạm dừng nhận đơn. Xem ảnh ở tab Tài xế.`,'drv'));
+  for(const u of US)if(u.biz&&u.biz.st==='pending')once('b'+u.ph+(u.biz.t||''),1,()=>anotify(`Đăng ký doanh nghiệp: ${u.biz.name||u.n}`,`${u.n} · ${showPh(u.ph)} chờ duyệt.`,'cus'));
+  for(const o of O)if(o.cashRep&&!o.cashOk)once('cr'+o.id+o.cashRep.t,1,()=>anotify(`Tài xế ${o.drv?.[0]||''} báo sự cố tiền · đơn ${o.id}`,`${o.cashRep.why}. Xác nhận thay ở tab Tài xế.`,'drv'));
+  for(const d of DR){if(d.fvLock&&d.fvLock.st==='Chờ duyệt')once('fv'+d.id+d.fvLock.t,1,()=>anotify(`Tài xế ${d.n} xác thực khuôn mặt không đạt`,`Sai ${d.fvLock.n||''} lần, đã tạm dừng nhận đơn. Xem ảnh ở tab Tài xế.`,'drv'));
     for(const x of (d.settle||[]))if(x.st==='Chờ duyệt rút')once('w'+x.id,1,()=>anotify(`Tài xế ${d.n} xin rút ${fmt(-x.a)}`,`${x.note||''}. Duyệt ở tab Tài xế › Đối soát.`,'drv'))}
-  for(const d of drivers())for(const x of (d.settle||[]))if(x.st==='Chờ xác nhận')once('s'+x.id,1,()=>anotify(`Tài xế ${d.n} báo đã nộp ${fmt(x.a)}`,`${x.how||''}. Kiểm tra sao kê rồi xác nhận.`,'drv'));
+  for(const d of DR)for(const x of (d.settle||[]))if(x.st==='Chờ xác nhận')once('s'+x.id,1,()=>anotify(`Tài xế ${d.n} báo đã nộp ${fmt(x.a)}`,`${x.how||''}. Kiểm tra sao kê rồi xác nhận.`,'drv'));
   if(ch||first)save('vc_adm_ev',ev);
   // Bất thường: 5 phút xét một lần, mỗi việc báo một lần mỗi ngày. Tóm tắt hôm qua: một lần mỗi sáng, sau 7 giờ
   if(now-anomT>3e5||!localStorage.getItem('vc_anom_seen')){anomT=now;const dk=VC.dKey(now),seen=load('vc_anom_seen',{});if(seen.d!==dk){seen.d=dk;seen.k=[]}

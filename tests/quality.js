@@ -115,7 +115,7 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
   console.log('3. Dữ liệu lớn (5.000 đơn, 1.000 khách)');
   {const c3=await b.newContext({viewport:{width:1280,height:900}});
    // Đếm số lần đọc kho đơn/khách: vẽ một tab không được đọc lại kho cho từng dòng (lỗi từng làm tab Cuốc mới mất 14 giây)
-   await c3.addInitScript(()=>{const g=Storage.prototype.getItem;window.__R=0;Storage.prototype.getItem=function(k){if(k==='vc_orders'||k==='vc_users')window.__R++;return g.call(this,k)}});await c3.addInitScript(()=>{try{for(const k of ['vc_tour_c','vc_tour_d'])localStorage.setItem(k,'1')}catch(e){}});
+   await c3.addInitScript(()=>{const g=Storage.prototype.getItem;window.__R=0;Error.stackTraceLimit=30;Storage.prototype.getItem=function(k){if(k==='vc_orders'||k==='vc_users'){if(/\bawatch\b/.test(new Error().stack))window.__W=(window.__W||0)+1;else window.__R++}return g.call(this,k)}});await c3.addInitScript(()=>{try{for(const k of ['vc_tour_c','vc_tour_d'])localStorage.setItem(k,'1')}catch(e){}});
    const a=await c3.newPage();a.on('pageerror',e=>ERR.push('big admin: '+e.message));await a.goto(U+'admin.html');await a.waitForSelector('#pw');
    await a.evaluate(()=>{const now=Date.now(),Us={},O=[],A=['Quận 1','Quận 3','Quận 5','Quận 7','Bình Thạnh','Thủ Đức','Gò Vấp','Tân Bình'];
      for(let i=0;i<1000;i++){const ph='09'+String(10000000+i).padStart(8,'0');Us[ph]={ph,n:'Khách '+i,t:now-400*864e5+i*3e5,ref:'VC'+(100000+i),saved:[],pays:{wallet:0,links:[],cards:[],def:'Tiền mặt',tx:[]},vouchers:[],inbox:[],chat:[]}}
@@ -129,6 +129,8 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
    for(const tb of ['ord','disp','cus','drv','tk','rep','bak','dash']){await a.waitForLoadState('networkidle');await a.waitForTimeout(400); // chờ tệp tải xong và phần vẽ chậm của tab trước xong, khỏi tính nhầm sang tab này
      const [ms,n]=await a.evaluate(async tb=>{window.__R=0;const t0=performance.now();document.querySelector(`[data-tab="${tb}"]`).click();await new Promise(r=>requestAnimationFrame(()=>setTimeout(r)));return [Math.round(performance.now()-t0),window.__R]},tb);
      ok(ms<=BUDGET.bigTabMs&&n<=BUDGET.reads,`quản trị, tab ${tb}: vẽ xong sau ${ms} ms (ngân sách ${BUDGET.bigTabMs} ms), đọc kho ${n} lần (tối đa ${BUDGET.reads})`)}
+   // Bộ canh thông báo chạy nền 2 giây một lần, đếm riêng (có thể rơi trúng lúc vẽ tab)
+   {const n=await a.evaluate(()=>{window.__W=0;awatch();return window.__W});ok(n>0&&n<=5,`quản trị: mỗi lượt canh thông báo đọc kho ${n} lần (tối đa 5)`)}
    ok(await a.evaluate(()=>document.querySelectorAll('#pOrd tbody tr').length<=60),'tab Đơn hàng chỉ vẽ 50 đơn đầu (không vẽ cả 5.000 đơn)');
    for(const [f,sel] of [['index.html','#go'],['driver.html','#ph']]){const p=await c3.newPage();p.on('pageerror',e=>ERR.push('big '+f+': '+e.message));const t0=Date.now();await p.goto(U+f);await p.waitForSelector(sel);const ms=Date.now()-t0;
      ok(ms<=BUDGET.bigLoadMs,`${f} mở với dữ liệu lớn sau ${ms} ms (ngân sách ${BUDGET.bigLoadMs} ms)`);await p.close()}
