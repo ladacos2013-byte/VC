@@ -334,7 +334,7 @@ function makeServer(o={}){
   function storInfo(){const f=o.file&&o.file!==':memory:'?o.file:null,m=q('SELECT COUNT(*) n,COALESCE(SUM(LENGTH(d)),0) b FROM med').get();let free=null,total=null;
     try{const st=fs.statfsSync(f?path.dirname(f):'.');free=st.bavail*st.bsize;total=st.blocks*st.bsize}catch(e){}
     const db=f?(()=>{let n=0;for(const x of [f,f+'-wal'])try{n+=fs.statSync(x).size}catch(e){}return n})():0;
-    return {db,img:m.b,imgN:m.n,bak:BDIR?dirSize(BDIR):0,bakN:BDIR?(()=>{try{return fs.readdirSync(BDIR).filter(x=>BAKRE.test(x)).length}catch(e){return 0}})():0,free,total,t:now(),up:now()-T0,watch:+((S.kvGet.get('watchrs')||{}).v||0),bakT:BDIR?(()=>{let m=0;try{for(const x of fs.readdirSync(BDIR))if(/^nvc-.*\.db$/.test(x))m=Math.max(m,fs.statSync(path.join(BDIR,x)).mtimeMs)}catch(e){}return Math.round(m)})():0,dl:+((S.kvGet.get('bakdl')||{}).v||0),chk:P((S.kvGet.get('bakchk')||{}).v)||null,old:P((S.kvGet.get('bakold')||{}).v)||null,cert:P((S.kvGet.get('cert')||{}).v)||null,off:(x=>x?{...x,last:x.ok?x.t:+((S.kvGet.get('offok')||{}).v||0)}:null)(offGet()),offT:offGet('offsite-test.json'),cerr:cerrSum()}}
+    return {db,img:m.b,imgN:m.n,bak:BDIR?dirSize(BDIR):0,bakN:BDIR?(()=>{try{return fs.readdirSync(BDIR).filter(x=>BAKRE.test(x)).length}catch(e){return 0}})():0,free,total,t:now(),up:now()-T0,watch:+((S.kvGet.get('watchrs')||{}).v||0),bakT:BDIR?(()=>{let m=0;try{for(const x of fs.readdirSync(BDIR))if(/^nvc-.*\.db$/.test(x))m=Math.max(m,fs.statSync(path.join(BDIR,x)).mtimeMs)}catch(e){}return Math.round(m)})():0,dl:+((S.kvGet.get('bakdl')||{}).v||0),chk:P((S.kvGet.get('bakchk')||{}).v)||null,old:P((S.kvGet.get('bakold')||{}).v)||null,run:P((S.kvGet.get('bakrun')||{}).v)||null,cert:P((S.kvGet.get('cert')||{}).v)||null,off:(x=>x?{...x,last:x.ok?x.t:+((S.kvGet.get('offok')||{}).v||0)}:null)(offGet()),offT:offGet('offsite-test.json'),cerr:cerrSum()}}
   // Chứng chỉ HTTPS (Let's Encrypt hạn 90 ngày, certbot tự gia hạn): mỗi ngày đọc hạn của chứng chỉ trang đang dùng.
   // Còn dưới 14 ngày (certbot không tự gia hạn được) thì báo chủ mỗi ngày một lần kèm lệnh gia hạn. o.certExp(host) thay cách đọc (để thử).
   const certGet=host=>new Promise((ok,no)=>{const s=require('tls').connect({host,port:443,servername:host,rejectUnauthorized:false,timeout:15000},()=>{const c=s.getPeerCertificate();s.end();
@@ -389,6 +389,29 @@ function makeServer(o={}){
     if(!ok){audit('máy chủ','Bản sao lưu cũ bị hỏng',name+': '+msg);say('[SAO LƯU CŨ HỎNG] '+name+': '+msg);pushChu({title:'❌ Một bản sao lưu cũ bị hỏng',body:`${name} giải nén hoặc đọc không được (${msg.slice(0,80)}). Các bản khác vẫn dùng được; xem ổ đĩa VPS.`,url:'admin.html?tab=sec',tag:'bakold'})}
     return r}
   // Kiểm tra bản sao lưu mới nhất còn đọc được (mở chỉ đọc, PRAGMA quick_check). Hỏng thì báo tài khoản chủ.
+  // Thử khôi phục hoàn toàn (hằng tháng): chép bản sao lưu mới nhất ra file tạm, dựng một máy chủ chạy thử trên đó, làm như người dùng thật
+  // (đăng nhập quản trị, tải toàn bộ dữ liệu, xem đơn cũ, đọc bảng giá, tính báo cáo tuần), rồi xoá file tạm. Bước nào lỗi thì báo chủ
+  function bakRun(force,pick){if(!BDIR)return null;const last=P((S.kvGet.get('bakrun')||{}).v);if(!force&&last&&now()-last.t<30*DAY)return null;
+    let L=[];try{L=fs.readdirSync(BDIR).filter(x=>/^nvc-\d{4}-\d\d-\d\d\.db$/.test(x)).sort()}catch(e){}if(!L.length)return {none:1};
+    const name=typeof pick==='string'?pick:L[L.length-1];if(!L.includes(name))return {none:1};
+    const tmp=path.join(BDIR,'.khoi-phuc-'+process.pid+'.db'),steps=[],ip='127.0.0.1';let X=null,tok=null;
+    const st=(n,f)=>{const t0=Date.now();let r;try{r=f()}catch(e){r='lỗi: '+(e&&e.message||e)}steps.push({n,ok:r===true,ms:Date.now()-t0,...(r===true?{}:{m:String(r).slice(0,160)})});return r===true};
+    try{fs.copyFileSync(path.join(BDIR,name),tmp);
+      if(st('Mở bản sao lưu',()=>{X=makeServer({file:tmp,now,push:false,ex:o.ex});return true})){
+        const want={};for(const t of ['orders','users','drivers'])want[t]=X.db.prepare('SELECT COUNT(*) n FROM rec WHERE tbl=? AND rec IS NOT NULL').get(t).n;
+        const u='kiem-tra-khoi-phuc',pw=require('crypto').randomBytes(12).toString('hex');
+        if(st('Đăng nhập quản trị',()=>{X.admSet(u,pw,'chu');const r=X.api('POST','/api/login',{role:'a',u,pw},ip);tok=r[1]&&r[1].tok;return r[0]===200&&!!tok||'mã '+r[0]})){
+          let got={orders:0,users:0,drivers:0};
+          st('Tải toàn bộ dữ liệu',()=>{let since=0,k=0;for(;;){const r=X.api('POST','/api/sync',{toks:{a:tok},since,changes:[]},ip);if(r[0]!==200)return 'mã '+r[0];for(const c of r[1].changes)if(c.rec!=null&&got[c.tbl]!==undefined)got[c.tbl]++;since=r[1].cursor;if(!r[1].more||++k>500)break}
+            const bad=['users','drivers'].filter(t=>got[t]<want[t]);return !bad.length||bad.map(t=>`${t} ${got[t]}/${want[t]}`).join(', ')});
+          st('Xem đơn cũ',()=>{const r=X.api('POST','/api/old',{toks:{a:tok},days:3650,lim:2000},ip);if(r[0]!==200)return 'mã '+r[0];const n=got.orders+((r[1].orders||r[1].list||[]).length);return want.orders===0||n>0||'không thấy đơn nào'});
+          st('Đọc bảng giá',()=>{const r=X.api('POST','/api/cfg',{},ip);return r[0]===200||'mã '+r[0]});
+          st('Tính báo cáo tuần',()=>{const r=X.weekReport(now());return !!r||'không có kết quả'})}}}
+    finally{try{X&&X.db.close()}catch(e){}for(const f of [tmp,tmp+'-wal',tmp+'-shm'])try{fs.unlinkSync(f)}catch(e){}}
+    const ok=steps.length>0&&steps.every(x=>x.ok),r={t:now(),name,ok,steps,ms:steps.reduce((a,x)=>a+x.ms,0)};S.kvPut.run('bakrun',J(r));
+    if(!ok){const b=steps.filter(x=>!x.ok).map(x=>x.n+(x.m?': '+x.m:'')).join('; ');audit('máy chủ','Thử khôi phục bản sao lưu thất bại',name+': '+b);say('[KHÔI PHỤC LỖI] '+name+': '+b);
+      pushChu({title:'❌ Thử khôi phục bản sao lưu thất bại',body:`${name}: ${b}. Đừng xoá bản sao lưu nào; chạy: nvc thu-khoi-phuc để xem chi tiết.`,url:'admin.html?tab=sec',tag:'bakrun'})}
+    return r}
   function bakCheck(){if(!BDIR)return null;let L=[];try{L=fs.readdirSync(BDIR).filter(x=>/^nvc-\d{4}-\d\d-\d\d\.db$/.test(x)).sort()}catch(e){}if(!L.length)return null;
     const name=L[L.length-1];let ok=false,msg='',cnt=null,live=null,low=[];try{const x=new DatabaseSync(path.join(BDIR,name),{readOnly:true});try{const r=x.prepare('PRAGMA quick_check').all().map(z=>Object.values(z)[0]);ok=r.length===1&&r[0]==='ok';msg=ok?'':r.slice(0,3).join('; ');
       if(ok){const n=x.prepare('SELECT COUNT(*) n FROM rec').get().n;msg=n+' bản ghi';const C=db=>{const o={};for(const t of ['orders','users','drivers'])o[t]=db.prepare('SELECT COUNT(*) n FROM rec WHERE tbl=? AND rec IS NOT NULL').get(t).n;return o};
@@ -463,18 +486,25 @@ function makeServer(o={}){
   // của cuốc mới (trả bản đã sửa về máy tài xế); vừa chạm mức thì báo chủ một lần mỗi ngày. Cuốc cuối có thể vượt nhẹ.
   // Bảng giá: gia-cuoc.json (GitHub) ghép với bản chủ lưu trên máy chủ (kv excfg, sửa ở Bảng giá › Lưu lên máy chủ). Mỗi mục là object thì ghép từng trường.
   const exMerge=(a,b)=>{const r={...(a||{})};for(const [k,v] of Object.entries(b||{}))r[k]=v&&typeof v==='object'&&!Array.isArray(v)&&r[k]&&typeof r[k]==='object'&&!Array.isArray(r[k])?{...r[k],...v}:v;return r};
-  const cfgGet=()=>P((S.kvGet.get('excfg')||{}).v)||null;
+  // Bảng giá hẹn giờ (kv excfgn): tới giờ thì lần đọc đầu tiên đưa nó thành bảng giá đang dùng (mốc t = giờ hẹn, app thấy đổi qua lần đồng bộ)
+  const cfgNext=()=>P((S.kvGet.get('excfgn')||{}).v)||null;
+  const cfgGet=()=>{const n=cfgNext();if(n&&n.at<=now()){const cur=P((S.kvGet.get('excfg')||{}).v);if(cur&&cur.cfg)S.kvPut.run('excfgh',J([cur,...(P((S.kvGet.get('excfgh')||{}).v)||[])].slice(0,10)));
+      S.kvPut.run('excfg',J({cfg:n.cfg,t:n.at,by:n.by}));S.kvPut.run('excfgn','null');audit('máy chủ','Áp dụng bảng giá hẹn giờ','bản '+n.by+' hẹn lúc '+new Date(n.at+7*36e5).toISOString().slice(0,16).replace('T',' '))}
+    return P((S.kvGet.get('excfg')||{}).v)||null};
   let exC=null,exT=0;const exGet=()=>{if(o.ex)return exMerge(o.ex,(cfgGet()||{}).cfg);if(now()-exT>6e4){exT=now();try{exC=JSON.parse(fs.readFileSync(path.join(__dirname,'..','gia-cuoc.json'),'utf8'))}catch(e){exC=exC||{}}}return exMerge(exC||{},(cfgGet()||{}).cfg)};
   // /api/cfg (ai cũng đọc được, như gia-cuoc.json): bản chủ lưu. /api/cfgset (chỉ chủ): lưu bản mới, cfg null = bỏ, quay về gia-cuoc.json
   function cfgPub(b){const c=cfgGet(),{v}=viewer(b&&b.toks);if(!v.a)return [200,{cfg:c?c.cfg:null,t:c?c.t:0}]; // ai lưu, lịch sử: chỉ quản trị thấy
-    return [200,{cfg:c?c.cfg:null,t:c?c.t:0,by:c?c.by:'',hist:(P((S.kvGet.get('excfgh')||{}).v)||[]).map(x=>({t:x.t,by:x.by}))}]}
+    const n=cfgNext();return [200,{cfg:c?c.cfg:null,t:c?c.t:0,by:c?c.by:'',next:n?{at:n.at,by:n.by,t:n.t}:null,hist:(P((S.kvGet.get('excfgh')||{}).v)||[]).map(x=>({t:x.t,by:x.by}))}]}
   function cfgSet(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];if(v.a.role!=='chu')return [403,{err:'chu'}];const c=b.cfg;
     const cur=cfgGet(),hist=()=>P((S.kvGet.get('excfgh')||{}).v)||[],push=()=>{if(cur&&cur.cfg)S.kvPut.run('excfgh',J([cur,...hist()].slice(0,10)))};
     if(b.undo){const H=hist();if(!H.length)return [409,{err:'none'}];const [p,...rest]=H;S.kvPut.run('excfg',J(p));S.kvPut.run('excfgh',J(rest));audit('a:'+v.a.u,'Quay lại bảng giá trước','bản lưu lúc '+new Date(p.t).toISOString().slice(0,16).replace('T',' ')+' bởi '+p.by);return [200,{ok:true,cfg:p.cfg,t:p.t,by:p.by}]}
+    if(b.next===null){const n=cfgNext();if(!n)return [409,{err:'none'}];S.kvPut.run('excfgn','null');audit('a:'+v.a.u,'Huỷ bảng giá hẹn giờ','bản hẹn của '+n.by);return [200,{ok:true}]}
     if(c===null){push();S.kvPut.run('excfg','null');audit('a:'+v.a.u,'Bỏ bảng giá trên máy chủ','dùng lại gia-cuoc.json');return [200,{ok:true}]}
     if(!c||typeof c!=='object'||Array.isArray(c)||J(c).length>3e5)return [400,{err:'bad'}];
     {const bad=require('../vc-cfgchk.js').cfgCheck(c);if(bad.length)return [400,{err:'check',bad}]} // giá âm, phần trăm quá 100, bậc km sai thứ tự...
     const old=(cfgGet()||{}).cfg||{},ch=Object.keys({...old,...c}).filter(k=>J(old[k])!==J(c[k]));
+    if(b.at!==undefined){const at=+b.at;if(!(at>now()+6e4&&at<now()+60*DAY))return [400,{err:'at'}]; // hẹn giờ: từ 1 phút tới 60 ngày
+      S.kvPut.run('excfgn',J({cfg:c,at,by:v.a.u,t:now()}));audit('a:'+v.a.u,'Hẹn giờ bảng giá mới','áp dụng lúc '+new Date(at+7*36e5).toISOString().slice(0,16).replace('T',' ')+(ch.length?' · đổi mục: '+ch.join(', ').slice(0,300):''));return [200,{ok:true,changed:ch,at}]}
     push();S.kvPut.run('excfg',J({cfg:c,t:now(),by:v.a.u}));audit('a:'+v.a.u,'Lưu bảng giá lên máy chủ',ch.length?'Đổi mục: '+ch.join(', ').slice(0,400):'Không đổi mục nào');return [200,{ok:true,changed:ch}]}
   const hmSpent=(t,skip)=>{const d0=day0VN(t);let n=0;for(const w of S.hmDay.all(d0-2*DAY)){if(w.key===skip)continue;const x=recOf(w);if(x&&x.hmOff&&!x.cancel&&(x.hmT||x.t||0)>=d0)n+=x.hmOff-(x.hmTx||0)}return n};
   function hmCap(x,k){const cap=+((exGet().veNha||{}).ngayToiDa)||0;if(cap<=0)return x;const t=now(),used=hmSpent(t,k),dk='hmcap:'+vnDay(t);
@@ -765,7 +795,7 @@ function makeServer(o={}){
     const L=fs.readdirSync(dir).filter(x=>BAKRE.test(x)).sort();for(const x of L.slice(0,Math.max(0,L.length-keep)))fs.unlinkSync(path.join(dir,x));return f}
   function clean(){const t=now();db.exec(`DELETE FROM otp WHERE exp<${t-36e5};DELETE FROM sess WHERE exp<${t};DELETE FROM log WHERE t<${t-365*DAY}`)}
   const dump=()=>{const o={};for(const t of TBL)o[t]={};for(const w of q('SELECT * FROM rec').all())if(w.rec!=null)o[w.tbl][w.key]={...P(w.rec),_sv:w.sv};return {seq,tables:o}};
-  return {api,sync,hotp:(s,c)=>hotp(b32d(s),c),admSet,admOff,admList:()=>S.aAll.all(),backup,bakOld,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,homeSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck,certCheck,offCheck,cerrSum,offTestCheck,staleSweep,nightCheck,secWeek,secText}}
+  return {api,sync,hotp:(s,c)=>hotp(b32d(s),c),admSet,admOff,admList:()=>S.aAll.all(),backup,bakOld,bakRun,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,homeSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck,certCheck,offCheck,cerrSum,offTestCheck,staleSweep,nightCheck,secWeek,secText}}
 
 // ---- Phát trang tĩnh khi thử trên máy (NVC_STATIC)
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};
@@ -819,6 +849,9 @@ if(require.main===module){
       const S=makeServer({file});S.maintSet(on,A.slice(1).join(' '),'dòng lệnh');console.log(on?'Đã bật chế độ bảo trì: app khách tạm không nhận đơn mới.':'Đã tắt chế độ bảo trì.');try{S.db.close()}catch(e){}return}
     if(cmd==='sao-luu'){console.log('Đã sao lưu: '+makeServer({file}).backup(bdir));return}
     // nvc thu-sao-luu-cu: giải nén thử một bản .db.gz ngẫu nhiên ngay (không chờ lịch hằng tuần) · thêm tên file để thử đúng bản đó · thêm "het" để thử mọi bản
+    if(cmd==='thu-khoi-phuc'){const S=makeServer({file,backupDir:bdir,push:false}),r=S.bakRun(true,A[0]||undefined);
+      if(!r||r.none){console.log('Không có bản sao lưu '+(A[0]||'nào')+' trong '+bdir);process.exit(1)}
+      console.log('Thử khôi phục '+r.name+':');for(const x of r.steps)console.log((x.ok?'  ✅ ':'  ❌ ')+x.n+' ('+x.ms+' ms)'+(x.m?': '+x.m:''));console.log(r.ok?'Khôi phục được.':'Có bước lỗi: đừng xoá bản sao lưu nào.');process.exit(r.ok?0:2)}
     if(cmd==='thu-sao-luu-cu'){const S=makeServer({file,backupDir:bdir,push:false});let L=[];try{L=fs.readdirSync(bdir).filter(x=>/\.db\.gz$/.test(x)).sort()}catch(e){}
       if(!L.length){console.log('Chưa có bản sao lưu nén nào trong '+bdir+' (bản cũ hơn bản mới nhất mới được nén)');process.exit(1)}
       const R=A[0]==='het'?L.map(n=>S.bakOld(true,n)):[S.bakOld(true,A[0]||undefined)];let bad=0;if(R[0].none){console.log('Không có '+A[0]+' trong '+bdir+'. Các bản nén: '+L.join(', '));process.exit(1)}
@@ -830,7 +863,7 @@ if(require.main===module){
     console.log(`Máy chủ NVC chạy ở http://${E.NVC_HOST||'127.0.0.1'}:${L.port} · dữ liệu: ${file} · mã OTP: ${otp==='show'?'HIỆN TRÊN MÀN HÌNH (chỉ chạy thử, ai biết số cũng đăng nhập được)':'không trả về app, quản trị xem ở trang quản lý'}`);
     setTimeout(()=>{try{S.bootNote()}catch(e){}},5e3);
     if(!S.admList().length)console.log('Chưa có tài khoản quản trị. Tạo bằng: node server/nvc-server.js quan-tri chu');
-    const daily=()=>{try{S.clean();console.log('Đã sao lưu: '+S.backup(bdir))}catch(e){console.log('[LỖI] Sao lưu: '+e.message)}try{const c=S.bakCheck();if(c)console.log('Kiểm tra sao lưu: '+(c.ok?'đọc được, '+c.msg:'HỎNG, '+c.msg))}catch(e){}try{const o=S.bakOld();if(o)console.log('Thử giải nén '+o.name+': '+(o.ok?'đọc được, '+o.msg:'HỎNG, '+o.msg))}catch(e){}
+    const daily=()=>{try{S.clean();console.log('Đã sao lưu: '+S.backup(bdir))}catch(e){console.log('[LỖI] Sao lưu: '+e.message)}try{const c=S.bakCheck();if(c)console.log('Kiểm tra sao lưu: '+(c.ok?'đọc được, '+c.msg:'HỎNG, '+c.msg))}catch(e){}try{const k=S.bakRun();if(k&&!k.none)console.log('Thử khôi phục '+k.name+': '+(k.ok?'được, '+k.ms+' ms':'LỖI, '+k.steps.filter(x=>!x.ok).map(x=>x.n).join(', ')))}catch(e){}try{const o=S.bakOld();if(o)console.log('Thử giải nén '+o.name+': '+(o.ok?'đọc được, '+o.msg:'HỎNG, '+o.msg))}catch(e){}
       try{const z=S.staleSweep();if(z.length)console.log('Tự khoá tài khoản không dùng: '+z.join(', '))}catch(e){}
       try{S.offTestCheck()}catch(e){}
       try{const f=S.offCheck();if(f&&f.bad)console.log('Sao lưu ra ngoài VPS: '+(f.ok?'quá 2 ngày chưa gửi':'lỗi '+f.err))}catch(e){}

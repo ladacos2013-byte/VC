@@ -35,7 +35,7 @@ EOF
 fi
 ok "Dữ liệu lưu ở $DATA, cấu hình ở $ENVF"
 
-# 3. Lệnh tắt "nvc" để quản trị: nvc quan-tri chu · nvc ds-quan-tri · nvc sao-luu · nvc thu-sao-luu-cu · nvc khoi-phuc <file> · nvc bao-tri bat|tat · nvc ngoai-vps
+# 3. Lệnh tắt "nvc" để quản trị: nvc quan-tri chu · nvc ds-quan-tri · nvc sao-luu · nvc thu-sao-luu-cu · nvc thu-khoi-phuc · nvc khoi-phuc <file> · nvc bao-tri bat|tat · nvc ngoai-vps
 cat > /usr/local/bin/nvc <<EOF
 #!/bin/bash
 [ "\$1" = khoi-phuc ] && exec bash $APP/server/nvc-restore.sh "\${@:2}"

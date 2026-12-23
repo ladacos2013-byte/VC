@@ -1056,6 +1056,7 @@ function dwatch(){const d=meD();if(!d)return;const all=VC.orders(),first=!localS
     if(m>0&&m<=60)once('sh'+s.dt+s.b,1,()=>dnotify(d,`Ca ${s.b}h hôm nay bắt đầu sau ${Math.ceil(m)} phút`,s.pk?`Ca cao điểm: chạy ${s.need} chuyến để nhận ${fmt(VC.EX.caTruc.thuong)}. Nhớ bật nhận đơn.`:'Nhớ bật nhận đơn khi vào ca.','earn'));
     if(s.bonus)once('shb'+s.dt+s.b,1,()=>dnotify(d,`Đạt thưởng ca ${s.b}h: +${fmt(s.bonus)}`,'Thưởng cộng vào bảng kê tuần này.','earn'))}
   // NVC nhắc giữ chất lượng cho khách chọn riêng
+  {const v=VC.home&&VC.home.invOf(d);if(v)once('inv',v.t,()=>dnotify(d,`📍 NVC mời bạn tới khu ${v.a}`,'Giờ tới khu này thường đông đơn. Mở tab Đơn mới để xem đường đi.','new'))}
   if(d.pkWarn)once('pw',d.pkWarn.t,()=>dnotify(d,'NVC nhắc: giữ chất lượng cho khách chọn bạn',d.pkWarn.msg,'me'));
   for(const o of all.filter(o=>o.dId===d.id)){
     // Sắp tới giờ đón chuyến đặt trước
