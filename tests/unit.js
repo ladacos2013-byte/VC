@@ -144,7 +144,7 @@ console.log('9. Giá theo nhu cầu, giờ chạy và nghỉ giữa ca của tà
  let d={id:'D1',on:true,onLog:[[now-5*h,now-3.5*h],[now-3.5*h+10*m,0]]};let W=VC.work(d,now);
  ok(W.cont===300&&W.needRest&&W.today===290&&!W.over,'nghỉ 10 phút (ngắn hơn 20 phút) vẫn tính chạy liên tục 5 giờ: nhắc nghỉ',W);
  d.onLog=[[now-5*h,now-3*h],[now-2*h,0]];W=VC.work(d,now);ok(W.cont===120&&!W.needRest,'đã nghỉ 1 giờ: tính lại từ lần bật sau',W);
- VC.restStart(d,now);W=VC.work(d,now+5*m);ok(!d.on&&W.rest===now+20*m&&!W.open,'nghỉ giữa ca 20 phút: tắt nhận đơn, có giờ hết nghỉ',W);
+ VC.restStart(d,now);W=VC.work(d,now+5*m);ok(!d.on&&W.rest===now+20*m&&!W.open,'nghỉ giữa ca 20 phút: tắt nhận đơn, có giờ hết nghỉ',W);{const z=structuredClone(d);VC.restStart(z,now,45);ok(z.rest.until===now+45*m,'tài xế chọn số phút nghỉ')}
  VC.onLog(d,true,now+25*m);ok(!d.rest&&VC.work(d,now+30*m).cont===5,'bật lại sau khi nghỉ: không còn trạng thái nghỉ, chạy liên tục tính lại');
  d.onLog=[[now-11*h,0]];ok(VC.work(d,now).over,'bật nhận đơn 11 giờ trong ngày: vượt giờ tối đa');
  // Mục tiêu

@@ -9,7 +9,7 @@ const round1=x=>Math.round(x*10)/10;
 const dayOf=t=>new Date(t).setHours(0,0,0,0);
 function onLog(d,on,now){now=now||Date.now();const L=(d.onLog||[]).filter(x=>!x[1]||x[1]>now-8*864e5),o=L.find(x=>!x[1]);
   if(on&&!o)L.push([now,0]);if(!on&&o)o[1]=now;d.onLog=L;if(on)delete d.rest;return d}
-function restStart(d,now){now=now||Date.now();onLog(d,false,now);d.on=false;d.rest={t:now,until:now+EX.taiXe.nghiPhut*6e4};return d}
+function restStart(d,now,min){now=now||Date.now();onLog(d,false,now);d.on=false;d.rest={t:now,until:now+(min||EX.taiXe.nghiPhut)*6e4};return d}
 // Phút đã bật nhận đơn hôm nay, phút chạy liên tục (nghỉ ngắn hơn nghiPhut vẫn tính là liên tục), có cần nghỉ, có vượt giờ tối đa trong ngày
 function work(d,now){now=now||Date.now();const C=EX.taiXe,z=dayOf(now),L=(d.onLog||[]).map(x=>[x[0],x[1]||now]).sort((a,b)=>a[0]-b[0]),open=(d.onLog||[]).some(x=>!x[1]);
   const today=Math.round(L.reduce((s,[a,b])=>s+Math.max(0,Math.min(b,now)-Math.max(a,z)),0)/6e4);let cont=0;
