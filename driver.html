@@ -224,7 +224,7 @@ details.how summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;
 <script src="vc-hs.js"></script>
 <script src="vc-pk.js"></script>
 <script src="vc-home.js"></script>
-<script src="vc-dw.js"></script>
+<script src="vc-dw.js"></script><script src="vc-tx.js"></script>
 <script>
 {
 const {$,esc,fmt,load,save,K,FEE,stage,when,day,label,showPh,normPh,validPh,updOrder,drivers,saveDrivers,drvStats,earn,shrink,toast,otp6,applyTheme,settings,money,isCash,ledger,addSettle,qrPay,doneAt}=VC;
@@ -260,7 +260,7 @@ function goalCard(d){const G=VC.goalStat(d),g=G.g,e=todayEarn(d.id),p=Math.min(1
    <div class="gw"><div class="row"><span>Tuần này: <b>${fmt(G.week)}</b> / ${fmt(G.gw)}</span><span>${pw}%</span></div><div class="bar sm" role="progressbar" aria-valuenow="${pw}" aria-valuemin="0" aria-valuemax="100" aria-label="Tiến độ mục tiêu tuần"><i style="width:${pw}%"></i></div></div>
    <div class="row" style="font-size:13px;opacity:.92;margin-top:4px;flex-wrap:wrap;gap:4px 10px"><span>${G.streak>1?`🔥 ${G.streak} ngày liên tiếp đạt mục tiêu`:G.streak?'🔥 Đạt mục tiêu 1 ngày':'Đạt mục tiêu mỗi ngày để có chuỗi 🔥'}</span><span>⏱️ Đã nhận đơn ${hm(G.mins)} hôm nay</span></div></div>`}
 // Chỉ đường: có toạ độ (khách ghim trên bản đồ hoặc tìm được địa chỉ) thì dẫn tới đúng điểm, không thì tìm theo địa chỉ
-const navLink=(a,p)=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(p&&isFinite(p[0])&&isFinite(p[1])?p[0]+','+p[1]:a);
+const navLink=VC.tx.nav;
 
 let shRel=null;
 function sheet(h,bind){if(shRel){shRel();shRel=null}$('shBody').innerHTML=h;$('sheet').classList.remove('hide');bind&&bind($('shBody'));shRel=VC.trap($('sheet').querySelector('[role=dialog]'))}
@@ -347,7 +347,7 @@ function app(){
     {const S=VC.debtState(d);if(S.lock){m.innerHTML=debtCard(d,S);return}}
     {const F=VC.faceNeed(d);if(F&&F.lock){m.innerHTML=faceCard(d,F);return}}
     if(!d.on){const W=VC.work(d),sg=VC.surge().p,rs=d.rest&&d.rest.until;
-      m.innerHTML=`<div class="card" style="text-align:center" id="offCard">${W.rest?`<h2>☕ Đang nghỉ giữa ca</h2><p class="mute">Nghỉ tới ${when(W.rest).slice(0,5)} (còn ${Math.max(1,Math.ceil((W.rest-Date.now())/6e4))} phút). Uống nước, vươn vai, nghỉ mắt cho an toàn.</p>`:rs?`<h2>Hết giờ nghỉ</h2><p class="mute">Bạn đã nghỉ đủ ${VC.EX.taiXe.nghiPhut} phút. Sẵn sàng thì bật nhận đơn lại.</p>`:'<h2>Bạn đang nghỉ</h2><p class="mute">Bật công tắc ở góc trên để bắt đầu nhận đơn.</p>'}
+      m.innerHTML=`<div class="card" style="text-align:center" id="offCard">${W.rest?`<h2>☕ Đang nghỉ giữa ca</h2><p class="mute">Nghỉ tới ${when(W.rest).slice(0,5)} (còn ${Math.max(1,Math.ceil((W.rest-Date.now())/6e4))} phút). Uống nước, vươn vai, nghỉ mắt cho an toàn.</p>`:rs?`<h2>Hết giờ nghỉ</h2><p class="mute">Bạn đã nghỉ đủ ${Math.round((rs-d.rest.t)/6e4)} phút. Sẵn sàng thì bật nhận đơn lại.</p>`:'<h2>Bạn đang nghỉ</h2><p class="mute">Bật công tắc ở góc trên để bắt đầu nhận đơn.</p>'}
        ${sg?`<p class="surgeD">⚡ Đang nhiều đơn: cước tăng ${sg}%, thu nhập mỗi chuyến cao hơn.</p>`:''}<button class="btn1" id="turnOn">${W.rest?'Bật nhận đơn ngay':'Bật nhận đơn'}</button></div>`;$('turnOn').onclick=()=>setOn(true);return}
     {const F=VC.faceNeed(d);if(F){m.innerHTML=faceCard(d,F);return}}
     const sim=settings().sim;
@@ -358,11 +358,11 @@ function app(){
        ${o.eta?etaHtml(drvEta(o),1):''}${o.pool?wayNote(o,pool,act):''}
        <div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">${VC.isTow(o)?'Xe hỏng ở':VC.isRide(o)?'Đón khách':'Lấy hàng'}</small>${esc(o.from)}</span><i style="background:#d9480f"></i><span><small class="cap">${VC.isTow(o)?'Gara':VC.isRide(o)?'Đến':'Giao đến'}</small>${esc(o.to)}</span></div>
        <div class="what">${VC.isTow(o)?'🚙':VC.isRide(o)?'👤':'📦'} ${esc(o.what)}${o.bv?' · bê vác '+esc(o.bv):''}${o.note?` <span class="mute">· ${esc(o.note)}</span>`:''}</div>${VC.isRide(o)?rideExtras(o):''}
-       ${o.cod?`<div class="note">💵 <b>Thu hộ ${fmt(o.cod)}</b>: bạn ứng trước tiền mặt cho người gửi lúc lấy hàng, rồi thu lại của người nhận. Phí thu hộ <b>+${fmt(money(o).cd)}</b> cho bạn.</div>`:''}
+       ${o.cod?`<div class="note">💵 <b>Thu hộ ${fmt(o.cod)}</b>: bạn ứng trước tiền mặt cho người gửi lúc lấy hàng, rồi thu lại của người nhận. Phí thu hộ <b>+${fmt(money(o).cd)}</b> cho bạn.</div>`:''}${VC.tx.cod(o)}
        <span class="tag ${isCash(o)?'cash':'online'}">${isCash(o)?`💵 Thu tiền mặt ${fmt(o.total)}${VC.isRide(o)?' khi khách xuống xe':o.pay==='Người nhận trả'?' của người nhận':''}`:'✅ Khách trả qua app'}</span>
        <div class="g2" style="margin-top:10px"><button class="btn2" data-${forMe(o)?'nowant':'skip'}="${esc(o.id)}">${forMe(o)?'Không nhận được':'Bỏ qua'}</button>${busy?`<button class="btn1" disabled style="min-height:44px;font-size:15px">Đang chở khách</button>`:`<button class="btn1" data-take="${esc(o.id)}" style="min-height:44px;font-size:16px"${offNet()?' disabled':''}>${forMe(o)&&o.at?'Xác nhận lịch':'Nhận đơn'}</button>`}</div></div>`).join('')
      :`<div class="card" style="text-align:center"><h2>Chưa có đơn mới</h2><p class="mute">Đơn ${esc(VN[d.veh]||d.veh)} sẽ hiện ở đây ngay khi khách đặt.</p>
-       ${sim?'<div class="note">App khách đang bật <b>Tài xế mô phỏng</b> nên đơn tự chạy, không về đây. Tắt ở app khách: Tài khoản › Cài đặt › Chạy thử.</div>':''}</div>`)+restNote(d)+(busy||!VC.dw?'':VC.dw.mapCard(d))+goalCard(d);
+       ${sim?'<div class="note">App khách đang bật <b>Tài xế mô phỏng</b> nên đơn tự chạy, không về đây. Tắt ở app khách: Tài khoản › Cài đặt › Chạy thử.</div>':''}</div>`)+restNote(d)+VC.tx.rest()+(busy||!VC.dw?'':VC.dw.mapCard(d))+goalCard(d);
   }
   if(tab==='run'){
     m.innerHTML=CW.map(cashCard).join('')+(act.length?`<button class="btn1" id="driveB" style="width:100%;margin:0 0 10px">🚗 Chế độ lái xe: nút to, đọc to điểm đến</button>`:'')+`<button class="btn2" id="scanBtn" style="width:100%;margin:0 0 12px">📷 Quét mã QR trên gói hàng</button>`+stopsCard(d,all)+alongCard(d,all)+(act.length?act.map(trip).join(''):`<div class="card" style="text-align:center"><h2>Không có chuyến nào</h2><p class="mute">Nhận đơn ở tab Đơn mới.</p></div>`)+crCards(mine);
@@ -371,7 +371,7 @@ function app(){
   if(tab==='me'){
     m.innerHTML=`<div class="card"><h2>${esc(d.n)}</h2><div class="row"><span class="mute">Số điện thoại</span><span>${esc(showPh(d.ph))}</span></div>
      <div class="row"><span class="mute">Xe</span><span>${esc(VN[d.veh]||d.veh)} · ${esc(d.plate)}</span></div><div class="row"><span class="mute">Đánh giá</span><span>★ ${String(ds.rate).replace('.',',')} · ${ds.trips} chuyến</span></div></div>
-     ${pickCard(d,all)}${VC.home?VC.home.card(d):''}
+     ${pickCard(d,all)}${VC.home?VC.home.card(d):''}${VC.tx.navCard()}
      <div class="card" id="noInvC"><label style="display:flex;gap:10px;align-items:center;margin:0"><input type="checkbox" id="noInvT"${d.noInv?'':' checked'} style="width:22px;height:22px"><span><b>Nhận lời mời tới khu đông</b><br><span class="mute" style="font-size:14px">NVC mời bạn tới khu giờ tới thường đông đơn. Tắt nếu bạn chỉ muốn chạy quanh khu quen.</span></span></label></div>
      ${qCard(d,all)}
      ${docsCard(d)}
@@ -915,10 +915,11 @@ $('main').addEventListener('click',e=>{
   if(x.take&&(VC.faceBlocked(d)||VC.debtBlocked(d))){toast(VC.debtBlocked(d)?'Trả nợ cho NVC để nhận đơn tiếp':'Chụp ảnh khuôn mặt để nhận đơn tiếp');tab='new';app();return}
   if(x.take&&VC.qLocked(d)){toast('Bạn đang bị tạm khoá nhận đơn tới '+when(d.qLock));app();return}
   if(x.repc){repSheet(d,x.repc);return}
-  if(x.rest){const a=drivers(),z=a.find(y=>y.id===d.id);VC.restStart(z);saveDrivers(a);toast(`Nghỉ ${VC.EX.taiXe.nghiPhut} phút. NVC tạm không gửi đơn mới cho bạn.`);app();return}
+  if(x.rest){const a=drivers(),z=a.find(y=>y.id===d.id);const mi=+x.rest>1?+x.rest:VC.EX.taiXe.nghiPhut;VC.restStart(z,0,mi);saveDrivers(a);toast(`Nghỉ ${mi} phút. NVC tạm không gửi đơn mới cho bạn.`);app();return}
   if(x.take&&offNet()){toast('Mất mạng: chưa nhận đơn được. Có mạng lại hãy thử lại.');return}
   if(x.take){if(VC.docBlocked(d)){toast('Giấy tờ đã hết hạn: cập nhật ở tab Tôi để nhận đơn');app();return}const cur=VC.orders().find(o=>o.id===x.take);
     if(!cur||cur.dId||cur.cancel){toast('Đơn đã có tài xế khác nhận hoặc đã huỷ');app();return}
+    if(!VC.tx.codOk(cur))return;
     const hm=VC.home&&d.home&&d.home.on?VC.home.match(d,cur,VC.orders()):null; // nhận cuốc về nhà: ghi lại để báo cáo chạy xe không
     updOrder(x.take,o=>{o.dId=d.id;o.drv=[d.n,d.plate,d.ph,d.id];o.s=1;o.ts=[o.ts?.[0]||o.t,Date.now()];if(hm){o.hm=Math.round(hm.left*10)/10;if(VC.home.disc)VC.home.disc(o)}});tab='run';toast(cur.at&&cur.want===d.id?`Đã xác nhận lịch ${when(cur.at)}. NVC nhắc bạn trước giờ đón 1 tiếng.`:'Đã nhận đơn '+x.take);app();return}
   if(x.step){stepOrder(x.step,{});return}

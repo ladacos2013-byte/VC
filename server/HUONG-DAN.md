@@ -135,6 +135,10 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.36.0**: đặt đơn nhanh hơn, tài xế đỡ thao tác.
+  - **App khách:** đơn nhập dở được giữ 24 giờ trên máy (không giữ ảnh; đặt xong hoặc đăng xuất thì xoá). Nút Đổi chiều đổi cả người gửi, người nhận. Đọc địa chỉ bằng giọng nói (trình duyệt xử lý, máy không hỗ trợ thì không hiện nút). Nhắc khi hai điểm trùng hoặc cách dưới 100 m. Mô tả có chữ giống hàng cấm thì hỏi lại trước khi đặt; khách vẫn đặt thì đơn ghi `banOk`.
+  - **Lịch sử đơn:** lọc theo tháng, loại, tìm người nhận; tổng chi tháng này; tải CSV. Màn đơn có Đặt chiều ngược lại, Thêm vào lịch (đơn hẹn giờ).
+  - **App tài xế:** chọn Google Maps, Waze hoặc Apple Maps ở tab Tôi; tạm nghỉ 15, 30, 60 phút; nhắc và hỏi lại khi nhận đơn thu hộ từ 1.000.000 đ.
 - **Bản 2.35.0**: an toàn, tiền và cập nhật.
   - **Cập nhật không sợ hỏng.** `nvc-update` mới thử bản mới trước khi đổi: kiểm tra cú pháp, chạy thử máy chủ trên bản sao dữ liệu. Không đạt thì giữ bản cũ và báo chủ. Đổi xong mà máy chủ không trả lời thì tự quay về bản cũ. **Chạy một lần để dùng: `sudo bash /var/www/nvc/server/nvc-lich.sh`** (hoặc `nvc sua-lich`). Bộ cập nhật cũ được giữ ở `/usr/local/bin/nvc-update.cu`.
   - `nvc quay-lai` về bản ngay trước đó, `nvc quay-lai ds` xem các bản đang giữ (5 bản, ở `/var/lib/nvc-ban`), `nvc quay-lai <mã>` về đúng bản đó. Dữ liệu không đổi. Máy bỏ qua bản vừa bỏ tới khi có bản mới hơn; muốn lên ngay thì `nvc cap-nhat`.
