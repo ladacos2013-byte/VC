@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: mediastream:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NVC tài xế</title>
+<meta property="og:image" content="https://nvc68.com/og.png"><title>NVC tài xế</title>
 <meta name="claude:search" content="App tài xế của NVC giao hàng. Tài xế đăng nhập bằng số điện thoại, bật nhận đơn, xem đơn mới cùng loại xe, nhận đơn, chỉ đường, gọi và nhắn khách, chụp ảnh lấy hàng, nhập mã nhận hàng để hoàn tất, xem thu nhập. Giao diện xanh đậm, thanh điều hướng dưới cùng.">
 <meta name="theme-color" content="#0b3a63">
 <meta name="robots" content="noindex">
@@ -34,7 +34,7 @@ main{padding:14px 16px 100px}
 .card h2{font-size:20px;font-weight:800;margin:0 0 10px}
 label{display:block;font-size:15px;color:var(--ink);margin:10px 0 4px;font-weight:600}
 input,textarea{width:100%;font-size:16px;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);min-height:48px}
-input:focus,select:focus,textarea:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 2px var(--blue)}
+input:focus,input:focus-within,select:focus,textarea:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 2px var(--blue)}
 .btn1{background:var(--blue);color:#fff;border:0;border-radius:14px;min-height:54px;padding:0 16px;font-weight:800;width:100%;font-size:17px}
 .btn1:disabled{opacity:.5}
 .btn2{background:var(--brand2);color:var(--ink);border:0;border-radius:12px;min-height:44px;padding:0 14px;font-weight:600;text-decoration:none;display:inline-grid;place-items:center}
@@ -367,7 +367,7 @@ function app(){
   if(tab==='run'){
     m.innerHTML=CW.map(cashCard).join('')+(act.length?`<button class="btn1" id="driveB" style="width:100%;margin:0 0 10px">🚗 Chế độ lái xe: nút to, đọc to điểm đến</button>`:'')+`<button class="btn2" id="scanBtn" style="width:100%;margin:0 0 12px">📷 Quét mã QR trên gói hàng</button>`+stopsCard(d,all)+alongCard(d,all)+(act.length?act.map(trip).join(''):`<div class="card" style="text-align:center"><h2>Không có chuyến nào</h2><p class="mute">Nhận đơn ở tab Đơn mới.</p></div>`)+crCards(mine);
   }
-  if(tab==='earn'){const H=VC.ordersAll();m.innerHTML=claimCard(d,all)+goalCard(d)+cfgSoonD(d,H)+invMine(d,H)+(VC.home?VC.home.earn(d,H):'')+moneyTab(d,H)+monthCard(d,H)+crCards(mine)}
+  if(tab==='earn'){const H=VC.ordersAll();m.innerHTML=claimCard(d,all)+goalCard(d)+cfgSoonD(d,H)+invMine(d,H)+(VC.home?VC.home.earn(d,H):'')+moneyTab(d,H)+monthCard(d,H)+VC.tx.cost(d,mk,H)+crCards(mine)}
   if(tab==='me'){
     m.innerHTML=`<div class="card"><h2>${esc(d.n)}</h2><div class="row"><span class="mute">Số điện thoại</span><span>${esc(showPh(d.ph))}</span></div>
      <div class="row"><span class="mute">Xe</span><span>${esc(VN[d.veh]||d.veh)} · ${esc(d.plate)}</span></div><div class="row"><span class="mute">Đánh giá</span><span>★ ${String(ds.rate).replace('.',',')} · ${ds.trips} chuyến</span></div></div>

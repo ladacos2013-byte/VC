@@ -900,6 +900,23 @@ function cerrOld(){console.log('19. Lỗi app: tự ẩn lỗi chỉ gặp ở b
   S.sync({toks:{a:ta},changes:[],v:'2.24.9'});ok(S.cerrSum(t).av==='2.26.0','máy chạy bản cũ đồng bộ không làm lùi số bản mới nhất');S.db.close()}
 // Bảng giá lưu trên máy chủ: ai cũng đọc được, chỉ chủ lưu được; ghép từng trường lên gia-cuoc.json
 // Máy chủ tự mời tài xế rảnh tới khu sắp đông
+function noiBoT(){console.log('34. Ghi chú nội bộ, giao khiếu nại');let t=1.8e12;const S=makeServer({otp:'show',now:()=>t,push:false}),A=(p,b)=>S.api('POST','/api/'+p,b,'7.7.7.7');
+  S.admSet('chu','matkhau123','chu');S.admSet('cs1','matkhau456','cs');const L=(u,pw)=>A('login',{role:'a',u,pw})[1].tok,a=L('chu','matkhau123'),c=L('cs1','matkhau456'),nb=(tok,b={})=>A('noibo',{toks:{a:tok},...b});
+  const x=A('otp',{ph:'0909123456',role:'c'})[1],k=A('login',{ph:'0909123456',code:x.demo,role:'c'})[1].tok;
+  ok(A('noibo',{toks:{c:k}})[0]===401&&A('noibo',{toks:{}})[0]===401,'khách, người chưa đăng nhập: không đọc được ghi chú nội bộ');
+  let r=nb(a,{op:'add',k:'u:0909123456',x:'  Khách hay đổi giờ  '})[1];const id=r.n['u:0909123456'][0].id;ok(r.n['u:0909123456'][0].x==='Khách hay đổi giờ'&&r.n['u:0909123456'][0].by==='chu'&&r.staff.join()==='chu,cs1','lưu ghi chú, ghi tên người viết');
+  ok(nb(c)[1].n['u:0909123456'].length===1&&nb(c,{op:'del',k:'u:0909123456',id})[0]===403,'nhân viên khác đọc được nhưng không xoá được');
+  ok(nb(a,{op:'add',k:'__proto__',x:'a'})[0]===400&&nb(a,{op:'add',k:'u:1',x:' '})[0]===400&&nb(a,{op:'la',x:'a'})[0]===400,'từ chối khoá lạ, nội dung trống, thao tác lạ');
+  const y=JSON.stringify([S.sync({toks:{c:k},since:0,changes:[]})[1],S.sync({toks:{},since:0,changes:[]})[1]]);ok(!y.includes('hay đổi giờ'),'đồng bộ không gửi ghi chú cho khách');
+  if(!S.sync({toks:{a},since:0,changes:[]})[1].changes.some(z=>z.tbl==='users'))S.sync({toks:{a},changes:[{tbl:'users',key:'0909123456',rec:{ph:'0909123456',n:'K',t},base:0}]});
+  const cur=S.sync({toks:{a},since:0,changes:[]})[1].changes.find(z=>z.tbl==='users'&&z.key==='0909123456');
+  S.sync({toks:{a},changes:[{tbl:'tickets',key:'K1',rec:{id:'K1',uid:'0909123456',t,st:'Mới',text:'x'},base:0},{tbl:'tickets',key:'K2',rec:{id:'K2',uid:'0909123456',t,st:'Đã giải quyết',text:'x'},base:0}]});
+  ok(nb(a,{op:'giao',k:'t:K1',u:'ai-do',ngay:1})[0]===400&&nb(a,{op:'giao',k:'u:1',u:'cs1'})[0]===400,'chỉ giao khiếu nại, cho nhân viên có thật');
+  r=nb(a,{op:'giao',k:'t:K1',u:'cs1',ngay:2})[1];nb(a,{op:'giao',k:'t:K2',u:'cs1',ngay:1});ok(r.g['t:K1'].u==='cs1'&&r.g['t:K1'].due===t+2*864e5,'giao khiếu nại kèm hạn');
+  ok(!S.gkSweep(t+36e5).length,'chưa tới hạn: không nhắc');ok(S.gkSweep(t+3*864e5).join()==='K1'&&!S.gkSweep(t+4*864e5).length,'quá hạn: nhắc một lần, bỏ khiếu nại đã giải quyết');ok(!nb(a)[1].g['t:K2'],'khiếu nại đã xong: bỏ khỏi danh sách giao');
+  r=nb(c,{op:'mau',x:'Chào bạn'})[1];ok(r.m.length===1&&nb(a,{op:'mauxoa',id:r.m[0].id})[1].m.length===0,'thêm câu mẫu; chủ xoá được');
+  if(cur){S.sync({toks:{a},changes:[{tbl:'users',key:'0909123456',rec:null,base:cur.sv}]});ok(!nb(a)[1].n['u:0909123456'],'xoá tài khoản khách: ghi chú mất theo')}else ok(false,'có hồ sơ khách để xoá');
+  S.sync({toks:{a},changes:[{tbl:'drivers',key:'D1',rec:{id:'D1',n:'Minh',ph:'0901000001',veh:'bike',cost:[{id:'1',d:'2026-12-01',k:'Xăng',a:50000}]},base:0}]});const z=S.sync({toks:{},since:0,changes:[]})[1].changes.find(q=>q.key==='D1');ok(!z||!z.rec.cost,'sổ chi phí tài xế: khách không thấy');S.db.close()}
 function autoInvT(){console.log('21. Tự mời tài xế tới khu sắp đông');const D=864e5,T=Date.UTC(2026,11,20,3,0);let t=T;const S=makeServer({otp:'show',now:()=>t,push:false});
   S.admSet('chu','matkhau123','chu');S.admSet('dp1','matkhau456','dp');S.admSet('kt1','matkhau789','kt');const A=(p,b)=>S.api('POST','/api/'+p,b,'5.5.5.5'),tk=(u,pw)=>A('login',{role:'a',u,pw})[1].tok,a=tk('chu','matkhau123');
   const ch=[];for(let k=1;k<=4;k++)ch.push({tbl:'orders',key:'BS'+k,rec:{id:'BS'+k,uid:'0909123456',t:T-k*D+70*6e4,s:4,from:k+' Đường Thử, Biên Hoà',to:'x',drops:['x'],gp:[[10.955,106.842],[10.96,106.85]],total:30000},base:0});
@@ -1004,4 +1021,4 @@ async function big(){console.log('16. Dữ liệu lớn: đồng bộ và nén')
    const p2=await get('/icon-192.png','gzip');ok(!p2.h['content-encoding'],'ảnh PNG đã nén sẵn: gửi nguyên');await L2.close()}
   await L.close();S.db.close()}
 // CI chạy hai phần song song: NO_BROWSER=1 (chỉ máy chủ) và BROWSER_ONLY=1 (chỉ phần mở trình duyệt)
-(async()=>{if(!process.env.BROWSER_ONLY){rules();await push();await cert();await offsite();await stale();oldOrd();hmCap();cerrOld();cfgSrv();autoInvT();logzT();await pushEn();await require('./cap-nhat.js')({ok,makeServer});await big();apply();await desk();await hs();await pk();media();await bakHttp()}if(!process.env.NO_BROWSER){if(process.env.ONLY4){await browser4()}else{await browser();await browser2();await browser3();await browser4()}}console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});
+(async()=>{if(!process.env.BROWSER_ONLY){rules();await push();await cert();await offsite();await stale();oldOrd();hmCap();cerrOld();cfgSrv();autoInvT();noiBoT();logzT();await pushEn();await require('./cap-nhat.js')({ok,makeServer});await big();apply();await desk();await hs();await pk();media();await bakHttp()}if(!process.env.NO_BROWSER){if(process.env.ONLY4){await browser4()}else{await browser();await browser2();await browser3();await browser4()}}console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});
