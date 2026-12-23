@@ -102,7 +102,7 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,seed,T,U,SH,ERR})=>{
    await a.evaluate(()=>{localStorage.removeItem('vc_anom_seen');localStorage.removeItem('vc_sum_day')});
    await until(a,()=>JSON.parse(localStorage.vc_adm_inbox||'[]').filter(x=>/^⚠️/.test(x.ti)).length>=4);await a.waitForTimeout(2500);
    const nb=await a.evaluate(()=>{const L=JSON.parse(localStorage.vc_adm_inbox||'[]');return {anom:L.filter(x=>/^⚠️/.test(x.ti)).map(x=>x.ti+'|'+x.go),sum:L.find(x=>/Tóm tắt hôm qua/.test(x.ti)),h:new Date().getHours()}});
-   ok(nb.anom.length===4&&nb.anom.some(x=>/\|wait$/.test(x)),'chuông thông báo: 4 cảnh báo, mỗi việc một lần',nb);
+   ok(nb.anom.length===5&&nb.anom.some(x=>/đi cùng nhau/.test(x))&&nb.anom.some(x=>/\|wait$/.test(x)),'chuông thông báo: 5 cảnh báo, mỗi việc một lần',nb);
    ok(nb.h<7?!nb.sum:!!(nb.sum&&/Hôm qua: \d+ đơn/.test(nb.sum.b)&&nb.sum.go==='rep'),'sau 7 giờ sáng: thông báo tóm tắt hôm qua (một lần mỗi ngày)',nb.sum);
    // Ngưỡng trong Bảng giá
    await a.click('[data-tab="price"]');ok(await see(a.locator('#pPrice'),/Cảnh báo bất thường[\s\S]*Khu vực giao chậm hơn thường lệ/),'Bảng giá có mục Cảnh báo bất thường để đổi ngưỡng');

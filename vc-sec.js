@@ -26,7 +26,7 @@ async function gateBtn(done){const G=$('gate'),pg=$('pgo');if(!G||!pg||$('apkGo'
   $('apkGo').onclick=async()=>{const b=$('apkGo');b.disabled=true;const r=await pkLogin(u);b.disabled=false;if(r.err){$('pe').textContent=r.err;return}done(r)}}
 // ---- Thẻ ở tab Bảo mật
 async function card(){const P=$('pSec');if(!P||!SV())return;let el=$('secSrv');if(!el){P.insertAdjacentHTML('beforeend','<div id="secSrv"></div>');el=$('secSrv')}
-  const [S,K,M,C]=await Promise.all([VC.srv.adm('asess',{}),VC.srv.adm('apklist',{}),VC.srv.adm('maint',{}),cfgLoad()]);const ok=await can(),ST=C.staff||[];
+  const [TT,S,K,M,C]=await Promise.all([VC.srv.adm('tat',{}),VC.srv.adm('asess',{}),VC.srv.adm('apklist',{}),VC.srv.adm('maint',{}),cfgLoad()]);const ok=await can(),ST=C.staff||[];
   const L=S.list||[];
   el.innerHTML=`<div class="card" id="apkCard"><h2>👆 Đăng nhập bằng vân tay / Face ID</h2><p class="hint">Vân tay không rời máy; máy chủ chỉ giữ khoá công khai. Không còn mật khẩu để người khác đoán. Mật khẩu vẫn dùng được khi cần.</p>
     <p style="margin:0">${K.n?`Đã bật trên ${K.n} máy: ${K.list.map(x=>E(x.nm||'máy không tên')).join(', ')}.`:'Chưa bật trên máy nào.'}</p>
@@ -38,6 +38,8 @@ async function card(){const P=$('pSec');if(!P||!SV())return;let el=$('secSrv');i
    <div class="card" id="maintCard"${M.on?' style="border:2px solid #e67700"':''}><h2>🛠️ Chế độ bảo trì</h2><p class="hint">Bật trước khi khôi phục dữ liệu hay sửa máy chủ: app khách báo đang bảo trì và tạm không nhận đơn mới. Chuyến đang chạy vẫn tiếp tục bình thường.</p>
     ${M.on?`<p style="margin:0"><b>Đang bảo trì</b> từ ${ago(M.t)}${M.msg?': '+E(M.msg):''}.</p><button class="btn b1 sm" id="mtOff" style="margin-top:8px">Tắt bảo trì, nhận đơn lại</button>`
      :`<label for="mtMsg">Lời nhắn cho khách (không bắt buộc)</label><input id="mtMsg" maxlength="200" placeholder="Ví dụ: NVC đang nâng cấp, quay lại sau 15 phút"><button class="btn b2 sm" id="mtOn" style="margin-top:8px">Bật bảo trì</button>`}</div>
+   ${TT.names?`<div class="card" id="tatCard"><h2>🔌 Tắt nhanh từng tính năng</h2><p class="hint">Một phần bị lỗi thì tắt riêng phần đó, các phần khác vẫn chạy. App khách tự biết trong khoảng 2 phút; máy chủ từ chối đơn mới ngay. Đơn đã đặt không bị ảnh hưởng.</p>
+    ${Object.entries(TT.names).map(([k,n])=>`<label class="row" style="gap:8px;margin:6px 0"><input type="checkbox" data-tatk="${E(k)}"${TT.off[k]?'':' checked'}> <span>${E(n)}</span>${TT.off[k]?` <span class="small" style="color:#c92a2a">Đang tắt từ ${ago(TT.off[k])}</span>`:''}</label>`).join('')}</div>`:''}
    ${C.noex?`<div class="card" id="acfgCard"><h2>⏱️ Tự khoá và quyền tải dữ liệu</h2>
     <label for="aIdle">Tự khoá trang quản lý khi không dùng</label><select id="aIdle">${[[15,'15 phút'],[30,'30 phút'],[60,'1 giờ'],[120,'2 giờ'],[0,'Không tự khoá']].map(([v,t])=>`<option value="${v}"${+C.idle===v?' selected':''}>${t}</option>`).join('')}</select>
     <p class="hint">Mở lại phải đăng nhập (bằng vân tay chỉ mất 1 giây). Áp dụng cho mọi tài khoản quản trị.</p>
@@ -47,6 +49,9 @@ async function card(){const P=$('pSec');if(!P||!SV())return;let el=$('secSrv');i
 // ---- Cài đặt từ máy chủ: số phút tự khoá, có được tải dữ liệu không
 let CF=null;
 async function cfgLoad(){if(!SV()||!VC.srv.has('a'))return {};const r=await VC.srv.adm('acfg',{});if(r&&r.idle!=null)CF=r;return r||{}}
+document.addEventListener('change',async e=>{const t=e.target,k=t.dataset&&t.dataset.tatk;if(!k)return;const off=!t.checked,n=t.parentElement.querySelector('span').textContent;
+  if(off&&!confirm(`Tắt "${n}"? Khách sẽ tạm không dùng được phần này.`)){t.checked=true;return}
+  const r=await VC.srv.adm('tat',{k,off});VC.toast(r.code===403?'Chỉ tài khoản chủ bật, tắt tính năng được':r.ok?(off?`Đã tắt: ${n}`:`Đã bật lại: ${n}`):'Chưa lưu được, thử lại');card()});
 document.addEventListener('change',async e=>{const t=e.target;if(t.id!=='aIdle'&&!t.dataset.exu)return;
   const set=t.id==='aIdle'?{idle:+t.value}:{noex:[...document.querySelectorAll('[data-exu]')].filter(x=>!x.checked).map(x=>x.dataset.exu)};
   const r=await VC.srv.adm('acfg',{set});if(r.ok){CF={...CF,...r};VC.toast('Đã lưu')}else VC.toast('Chưa lưu được, thử lại')});

@@ -35,11 +35,12 @@ EOF
 fi
 ok "Dữ liệu lưu ở $DATA, cấu hình ở $ENVF"
 
-# 3. Lệnh tắt "nvc" để quản trị: nvc quan-tri chu · nvc ds-quan-tri · nvc sao-luu · nvc thu-sao-luu-cu · nvc thu-khoi-phuc · nvc khoi-phuc <file> · nvc bao-tri bat|tat · nvc ngoai-vps · nvc sua-lich
+# 3. Lệnh tắt "nvc" để quản trị: nvc quan-tri chu · nvc ds-quan-tri · nvc sao-luu · nvc thu-sao-luu-cu · nvc thu-khoi-phuc · nvc khoi-phuc <file> · nvc bao-tri bat|tat · nvc ngoai-vps · nvc sua-lich · nvc cap-nhat · nvc quay-lai
 cat > /usr/local/bin/nvc <<EOF
 #!/bin/bash
 [ "\$1" = khoi-phuc ] && exec bash $APP/server/nvc-restore.sh "\${@:2}"
 [ "\$1" = ngoai-vps ] && exec bash $APP/server/nvc-offsite.sh
+case "\$1" in cap-nhat|quay-lai) grep -qs NVC_BAN /usr/local/bin/nvc-update || { echo "Chạy trước: sudo bash $APP/server/nvc-lich.sh"; exit 1; }; exec bash /usr/local/bin/nvc-update "\$@";; esac
 [ "\$1" = sua-lich ] && exec bash $APP/server/nvc-lich.sh "\${@:2}"
 set -a; . $ENVF; set +a
 cd $DATA && exec runuser -u nvc -- /usr/bin/node --disable-warning=ExperimentalWarning $APP/server/nvc-server.js "\$@"

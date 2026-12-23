@@ -230,7 +230,9 @@
     "huyPhanTram": 30,
     "boDon": 5,
     "choPhut": 10,
-    "minDon": 3
+    "minDon": 3,
+    "capDon": 6,
+    "xaKm": 2
   },
   "nhuCau": {
     "tiLe1": 1.5,

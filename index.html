@@ -226,6 +226,7 @@ label.addBtn{display:grid;place-items:center;cursor:pointer}
 .svc button[data-svc=ride].on{border-color:#fff;box-shadow:0 0 0 3px #6d28d9,0 8px 26px rgb(109 40 217/.45)}.svc button[data-svc=ride].on .si{background:#ffffff40}
 .svc button[data-svc=tow]{grid-column:1/-1;min-height:62px;padding:8px 12px;background:linear-gradient(135deg,#c62828,#ef5350);color:#fff;border-color:transparent}
 .svc button[data-svc=tow] small{color:#ffffffe6}.svc button[data-svc=tow] .si{width:40px;height:40px;font-size:22px;background:#ffffff2e}
+.svc button[data-tat],[data-tat]{opacity:.45;filter:grayscale(1)}
 .svc button[data-svc=tow].on{border-color:#fff;box-shadow:0 0 0 3px #c62828,0 8px 26px rgb(198 40 40/.4)}
 #vBook.tow .notow,#vBook:not(.tow) .towonly{display:none!important}
 .svc .new{position:absolute;top:-9px;right:12px;background:#ffb300;color:#2b1a00;font-size:11px;font-weight:800;letter-spacing:.3px;padding:2px 9px;border-radius:99px;box-shadow:0 2px 6px rgb(0 0 0/.2)}
@@ -1038,9 +1039,17 @@ function oneRide(x){sheet(`<h2 id="shT">Bạn đang có 1 chuyến chưa xong</h
 // Chế độ bảo trì (máy chủ): dải báo trên cùng, tạm không đặt đơn mới
 function mBar(){const m=VC.srv&&VC.srv.maint,el=$('mtBar');if(!m){if(el)el.remove();return}if(el)return;
   document.body.insertAdjacentHTML('afterbegin',`<div id="mtBar" role="status" style="background:#fff3bf;color:#5c3c00;padding:10px 14px;text-align:center;font-weight:600">🛠️ NVC đang bảo trì, tạm chưa nhận đơn mới${m.msg?': '+esc(m.msg):''}. Chuyến đang chạy vẫn tiếp tục.</div>`)}
-addEventListener('vc-maint',mBar);setTimeout(mBar,300);
+// Tính năng chủ đang tạm tắt (công tắc nhanh ở trang quản lý): làm mờ nút, chặn lúc đặt
+const tatOn=()=>(VC.srv&&VC.srv.tat)||{},TATN={goods:'Giao hàng',ride:'Đi xe',tow:'Cứu hộ ô tô',later:'Đặt hẹn giờ',pick:'Chọn tài xế',promo:'Mã giảm giá',bulk:'Đặt đơn hàng loạt'},
+  tatMsg=k=>toast(`${TATN[k]} đang tạm ngưng. Bạn thử lại sau.`,4000);
+function tatUI(){const T=tatOn(),f=(el,k)=>{if(!el||!!el.dataset.tat===!!T[k])return;if(T[k])el.dataset.tat=k;else delete el.dataset.tat};
+  document.querySelectorAll('#svc [data-svc]').forEach(b=>f(b,b.dataset.svc));f(document.querySelector('#when [data-w="later"]'),'later');f($('promo').closest('.inrow'),'promo')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tat]');if(b&&tatOn()[b.dataset.tat]){e.stopPropagation();e.preventDefault();tatMsg(b.dataset.tat)}},true);
+const tatOf=()=>{const T=tatOn();return T[st.svc]?st.svc:T.later&&st.when==='later'?'later':T.promo&&st.promo?'promo':T.pick&&st.want?'pick':''};
+addEventListener('vc-maint',()=>{mBar();tatUI()});setTimeout(()=>{mBar();tatUI()},300);
 function book(){
   if(VC.srv&&VC.srv.maint){mBar();toast('NVC đang bảo trì, tạm chưa nhận đơn mới. Bạn thử lại sau ít phút.',5000);return}
+  {const k=tatOf();if(k){tatMsg(k);return}}
   const c=calc();if(!c)return;
   if(tow()&&!$('carP').value.trim()){toast('Nhập biển số xe cần cứu hộ');$('carP').focus();return}
   if(ride()){if(st.rOv&&(!st.rOv.n.trim()||!validPh(st.rOv.p))){toast('Nhập đủ tên và số điện thoại người đi');$('rdn')?.focus();return}
@@ -1054,7 +1063,7 @@ function book(){
   if(st.sOv&&(!st.sOv.n.trim()||!validPh(st.sOv.p))){toast('Nhập đủ tên và số điện thoại người gửi');$('sn')?.focus();return}
   auth(u=>confirmBook(u),'Đăng nhập để đặt xe. Thông tin bạn đã nhập vẫn được giữ nguyên.');
 }
-function confirmBook(u){
+function confirmBook(u){{const k=tatOf();if(k){tatMsg(k);return}}
   if(u.lock){toast('Tài khoản đang bị tạm khoá. Liên hệ hỗ trợ NVC.');return}
   // Chở người: mỗi khách 1 chuyến chưa xong (kể cả chuyến hẹn giờ). Xong hoặc huỷ chuyến đó mới đặt chuyến mới
   if(ride()){const x=VC.custRide(u.ph);if(x){oneRide(x);return}}
@@ -1075,7 +1084,7 @@ function confirmBook(u){
     pool:st.mode==='pool'?poolDay():'',bv:(BV()[+$('bv').value]||[''])[0],
     geo:(a=>a&&{a:[a.lat,a.lng],b:(z=>[z.lat,z.lng])(place(dl[dl.length-1].a))})(place($('from').value)),
     gp:[$('from').value,...dl.map(d=>d.a)].map(place).map(p=>p?[p.lat,p.lng]:null),
-    eta:etaPromise(c),manual,want:want?want.id:'',wantN:want?want.n:'',pickFee:want?c.pf:0,...(want?{pickCut:VC.pickCfg().hoaHongPhanTram/100,wantMin:VC.pickHoldMin(atTime()),wantT:Date.now(),...(c.pdisc?{pickDisc:c.pdisc}:{})}:{}),s:0,ts:[Date.now()],drv:manual?null:[pick.n,pick.plate,pick.ph,pick.id],chat:[]};
+    gk:(p=>p&&p.known?1:0)(place(dl[dl.length-1].a)),eta:etaPromise(c),manual,want:want?want.id:'',wantN:want?want.n:'',pickFee:want?c.pf:0,...(want?{pickCut:VC.pickCfg().hoaHongPhanTram/100,wantMin:VC.pickHoldMin(atTime()),wantT:Date.now(),...(c.pdisc?{pickDisc:c.pdisc}:{})}:{}),s:0,ts:[Date.now()],drv:manual?null:[pick.n,pick.plate,pick.ph,pick.id],chat:[]};
   if(ride()){const R=st.rOv?{n:st.rOv.n.trim(),p:normPh(st.rOv.p)}:{n:u.n,p:u.ph};
     Object.assign(o,{kind:'ride',pax:st.pax,lug:st.lug,rn:R.n,rp:R.p,rcv:[],otp:[String(1000+Math.floor(Math.random()*9000))],pics:[],val:0,ins:false,
       what:`${st.pax} người${st.lug?' · '+LUG[st.lug].toLowerCase():''}`,cod:0,codFee:0,codDrv:0,bv:'',pool:'',retFee:0,sn:u.n,sp:u.ph});
@@ -1114,8 +1123,21 @@ function safeBox(o,s){if(!VC.isRide(o)||s<1||s>3)return '';const u=me(),T=(u&&u.
     :lt?`<div class="sosOn">Chuyến đang lâu hơn dự kiến ${lt.m-lt.need} phút. Bạn vẫn ổn chứ? Cần giúp, bấm SOS.</div>`:''}
    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btnsos" id="sosBtn">🚨 SOS</button><button class="btn2" id="shareBtn">📤 Chia sẻ</button></div>
    ${T.length?`<p class="mute" style="margin:6px 0 0;font-size:13px">Người thân nhận hành trình: ${T.map(x=>esc(x.n)).join(', ')}${o.shared?' · đã gửi':''}</p>`:''}</div>`}
-function safeBind(o){const sb=$('sosBtn');if(sb)sb.onclick=()=>confirmBox('Gửi báo khẩn cấp?',`NVC gọi ngay cho bạn và tài xế ${o.drv?o.drv[0]+' ('+o.drv[1]+')':''}, theo dõi chuyến tới khi bạn an toàn. Nguy hiểm, hãy gọi 113.`,'Gửi SOS',()=>{VC.sosAdd(o.id,'Khách','');orders=VC.orders();cur=orders.find(x=>x.id===o.id)||cur;paintKey='';paint();toast('Đã báo NVC. Giữ máy, NVC gọi bạn ngay.',4000)},1);
+function safeBind(o){const sb=$('sosBtn');if(sb)sb.onclick=()=>confirmBox('Gửi báo khẩn cấp?',`NVC gọi ngay cho bạn và tài xế ${o.drv?o.drv[0]+' ('+o.drv[1]+')':''}, theo dõi chuyến tới khi bạn an toàn. Nguy hiểm, hãy gọi 113.`,'Gửi SOS',()=>{const r=VC.sosAdd(o.id,'Khách','');orders=VC.orders();cur=orders.find(x=>x.id===o.id)||cur;paintKey='';paint();toast('Đã báo NVC. Giữ máy, NVC gọi bạn ngay.',4000);setTimeout(()=>sosSheet(o,r&&r.t),0)},1);
   const sh=$('shareBtn');if(sh)sh.onclick=()=>safeShare(o)}
+// Sau khi bấm SOS: tin nhắn cho người thân soạn sẵn, kèm vị trí nếu khách cho phép (không chờ vị trí mới báo NVC)
+function sosSheet(o,t){const u=me(),T=(u&&u.trust)||[],url=VC.trackLink(o,0);let P='';
+  const txt=()=>`KHẨN CẤP: mình cần giúp. Mình đang đi xe NVC ${o.veh||''}${o.drv?`, tài xế ${o.drv[0]}, biển số ${o.drv[1]}, SĐT ${o.drv[2]}`:''}.${P?` Vị trí của mình: ${P}`:''} Theo dõi chuyến: ${url}`,href=p=>`sms:${p}?body=${encodeURIComponent(txt())}`;
+  sheet(`<h2>🚨 Đã báo NVC</h2><p style="margin:0 0 8px">NVC đang gọi cho bạn. Nguy hiểm ngay lúc này, hãy gọi:</p>
+   <div class="g3"><a class="btnsos" style="display:grid;place-items:center;text-decoration:none" href="tel:113">113 · Công an</a><a class="btnsos" style="display:grid;place-items:center;text-decoration:none" href="tel:115">115 · Cấp cứu</a></div>
+   ${T.length?`<h3 style="margin:14px 0 0">Nhắn cho người thân</h3><p class="mute" style="margin:2px 0 0" id="sosPos">Đang lấy vị trí của bạn…</p>${T.map(x=>`<div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px"><a class="btn1" style="display:grid;place-items:center;text-decoration:none" data-sosms="${esc(x.ph)}" href="${esc(href(x.ph))}">💬 Nhắn ${esc(x.n)}</a><a class="btn2" style="display:grid;place-items:center;text-decoration:none;padding:0 16px" href="tel:${esc(x.ph)}" aria-label="Gọi ${esc(x.n)}">📞</a></div>`).join('')}`
+    :'<p class="mute" style="margin-top:12px" id="sosPos">Đang lấy vị trí của bạn…</p><button class="btn2" id="sosOth" style="width:100%;margin-top:8px">📤 Gửi tin cầu cứu cho người thân</button>'}
+   <button class="btn2" id="sosX" style="width:100%;margin-top:12px">Đóng</button>`,r=>{r.querySelector('#sosX').onclick=()=>closeSheet();
+    const say=x=>{const e=r.querySelector('#sosPos');if(e)e.textContent=x},no=()=>say('Chưa lấy được vị trí. Tin nhắn vẫn có link theo dõi chuyến.');
+    const sb=r.querySelector('#sosOth');if(sb)sb.onclick=async()=>{try{if(navigator.share){await navigator.share({title:'Khẩn cấp',text:txt()});return}}catch(e){if(e.name==='AbortError')return}try{await navigator.clipboard.writeText(txt());toast('Đã sao chép tin nhắn, dán gửi cho người thân')}catch(e){toast(txt(),8000)}};
+    if(!navigator.geolocation){no();return}
+    navigator.geolocation.getCurrentPosition(g=>{const p=[+g.coords.latitude.toFixed(5),+g.coords.longitude.toFixed(5)];P=`https://www.google.com/maps?q=${p[0]},${p[1]}`;
+      orders=updOrder(o.id,x=>{const s=(x.sos||[]).find(z=>z.t===t);if(s)s.p=p});say('📍 Đã gửi vị trí của bạn cho NVC và thêm vào tin nhắn.');r.querySelectorAll('[data-sosms]').forEach(a=>a.href=href(a.dataset.sosms))},no,{enableHighAccuracy:true,timeout:10000,maximumAge:30000})})}
 function safeShare(o){const u=me(),T=(u&&u.trust)||[],url=VC.trackLink(o,0),txt=`Mình đang đi xe NVC ${o.veh||''}${o.drv?`, tài xế ${o.drv[0]}, biển số ${o.drv[1]}`:''}. Theo dõi hành trình: ${url}`;
   const mark=()=>{orders=updOrder(o.id,x=>x.shared=Date.now())};
   sheet(`<h2>Chia sẻ hành trình</h2><p class="mute" style="margin:0 0 8px">Người nhận mở link là thấy xe đang ở bước nào, tài xế và biển số.</p>
@@ -1604,7 +1626,7 @@ function bulkPv(){const B=BULK;if(B.err)return `<div class="err" style="margin-t
   return `<p style="margin:10px 0 6px" role="status"><b>${okR.length}/${B.rows.length} dòng hợp lệ</b>${bad?` · <span style="color:var(--bad)">${bad} dòng lỗi (sửa trong file rồi chọn lại, hoặc đặt trước các dòng hợp lệ)</span>`:''} · Tổng cước <b>${fmt(sum)}</b></p>
    <div style="max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px">${B.rows.map(r=>`<div class="opt" style="padding:8px 10px;${r.E.length?'background:light-dark(#fdecea,#3a1414)':''}"><span style="flex:1;min-width:0">Dòng ${r.n}: ${esc(r.from||'?')} → ${esc(r.to||'?')}<small>${esc(r.rn||'')}${r.v?' · '+esc(r.v.n):''}${r.km?' · '+String(r.km).replace('.',',')+' km':''}${r.cod?' · thu hộ '+fmt(r.cod):''}${r.E.length?` · <b style="color:var(--bad)">${esc(r.E.join('; '))}</b>`:''}</small></span><b style="white-space:nowrap;flex-shrink:0">${r.E.length?'✗':fmt(r.total)}</b></div>`).join('')}</div>
    ${okR.length?`<button class="btn1" id="bulkGo" style="width:100%;margin-top:10px">Đặt ${okR.length} đơn · ${fmt(sum)} vào công nợ</button>`:''}`}
-function bulkPlace(){const u=me();if(!u||!BULK||!BULK.rows)return 0;if(u.lock){toast('Tài khoản đang bị tạm khoá. Liên hệ hỗ trợ NVC.');return 0}const own=VC.bizOf(u.ph);if(!own){toast('Chỉ tài khoản doanh nghiệp đã duyệt mới đặt hàng loạt');return 0}
+function bulkPlace(){for(const k of ['goods','bulk'])if(tatOn()[k]){tatMsg(k);return 0}const u=me();if(!u||!BULK||!BULK.rows)return 0;if(u.lock){toast('Tài khoản đang bị tạm khoá. Liên hệ hỗ trợ NVC.');return 0}const own=VC.bizOf(u.ph);if(!own){toast('Chỉ tài khoản doanh nghiệp đã duyệt mới đặt hàng loạt');return 0}
   if(VC.bizLock(own.ph)){toast('Công nợ doanh nghiệp đang quá hạn thanh toán, chưa đặt hàng loạt được.',4000);return 0}const lot='LO'+Date.now().toString(36).toUpperCase().slice(-6);
   const S=settings(),manual=!S.sim,dv=drivers().filter(d=>!d.lock),A=VC.orders(),ids=new Set(A.map(o=>o.id)),now=Date.now(),made=[];let n=0;
   for(const r of BULK.rows.filter(r=>!r.E.length)){let id;do{id='VC'+String(now+n++).slice(-6)}while(ids.has(id));ids.add(id);

@@ -21,6 +21,14 @@ if [ -f "$WR" ] && ! grep -q 'sua-lich' "$WR"; then
   sed -i "2i [ \"\\\$1\" = sua-lich ] \&\& exec bash $APP/server/nvc-lich.sh \"\\\${@:2}\"" "$WR" && ok "Lệnh nvc đã biết: nvc sua-lich"
 fi
 
+if [ -f "$WR" ] && ! grep -q 'quay-lai' "$WR"; then
+  U=${NVC_UPD:-/usr/local/bin/nvc-update}; T=$(mktemp)
+  { head -1 "$WR"; cat <<EOF
+case "\$1" in cap-nhat|quay-lai) grep -qs NVC_BAN $U || { echo "Chạy trước: sudo bash $APP/server/nvc-lich.sh"; exit 1; }; exec bash $U "\$@";; esac
+EOF
+    tail -n +2 "$WR"; } > "$T" && cat "$T" > "$WR" && ok "Lệnh nvc đã biết: nvc cap-nhat, nvc quay-lai"; rm -f "$T"
+fi
+
 # 2. Kiểm tra máy chủ mỗi phút
 if [ -f "$APP/server/nvc-watch.sh" ]; then
   [ -n "$NVC_CRON_DIR" ] || install -m 755 "$APP/server/nvc-watch.sh" /usr/local/bin/nvc-watch
@@ -35,6 +43,15 @@ else echo "· Chưa cấu hình sao lưu ngoài VPS (NVC_RCLONE): bỏ qua lịc
 
 # 4. Tự cập nhật app: chỉ kiểm tra (lịch này cài khi dựng VPS, không thuộc kho mã)
 UPD=${NVC_UPD:-/usr/local/bin/nvc-update}
+# Thay bộ cập nhật cũ bằng nvc-cap-nhat.sh: thử bản mới trước khi đổi, lỗi thì tự quay về, có nvc quay-lai. Bản cũ giữ ở nvc-update.cu
+BAN=${NVC_BAN:-/var/lib/nvc-ban}
+if [ -f "$UPD" ] && [ -f "$APP/server/nvc-cap-nhat.sh" ] && ! grep -q 'NVC_BAN' "$UPD"; then
+  R=$(grep -oE 'https://[^ "'"'"']*github\.com/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+' "$UPD" | head -1); R=${NVC_REPO:-${R:-https://github.com/ladacos2013-byte/VC}}
+  if command -v git >/dev/null && git ls-remote "${R%.git}.git" refs/heads/main 2>/dev/null | grep -q .; then
+    mkdir -p "$BAN" && (umask 077; echo "${R%.git}.git" > "$BAN/repo") && cp -p "$UPD" "$UPD.cu" && install -m 755 "$APP/server/nvc-cap-nhat.sh" "$UPD" \
+      && ok "nvc-update bản an toàn: thử bản mới trước khi đổi, lỗi thì giữ bản cũ (bản cập nhật cũ cất ở $UPD.cu)"
+  else echo "· Chưa thay nvc-update: máy chưa có git hoặc không đọc được kho mã. Vẫn dùng bộ cập nhật cũ"; fi
+fi
 if [ -f "$UPD" ] && ! grep -q 'nvc-update.t' "$UPD"; then
   echo "date +%s > ${NVC_DATA:-/var/lib/nvc}/nvc-update.t || true" >> "$UPD" && ok "nvc-update ghi giờ chạy (thẻ Sức khoẻ hệ thống báo khi quá 1 ngày không cập nhật)"
 fi

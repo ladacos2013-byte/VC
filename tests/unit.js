@@ -115,11 +115,17 @@ console.log('7. Cảnh báo bất thường và tóm tắt ngày');
  O.push(mkO('W1',now-20*mn,{manual:true}));                                          // chờ tài xế 20 phút
  const D=[{id:'D1',n:'Minh',miss:[1,2,3].map(i=>({t:now-i*h})),drops:[1,2].map(i=>({t:now-i*h}))},{id:'D2',n:'Lan',miss:[{t:now-h}]}];
  const A=VC.anomalies(O,D,now),k=A.map(a=>a.k).sort();
- ok(eq(k,['bo:D1','cham:Quận 1','cho','huy']),'đủ 4 loại cảnh báo',k);
+ ok(eq(k,['bo:D1','cap:D10904444444','cham:Quận 1','cho','huy']),'đủ 5 loại cảnh báo',k);
  const c=A.find(a=>a.k==='cham:Quận 1');ok(c&&/100%/.test(c.t)&&c.lv==='bad'&&c.go==='rep','khu vực chậm gấp đôi là gấp',c);
  ok(A.find(a=>a.k==='cho').go==='wait'&&A.find(a=>a.k==='huy').go==='cx','nút mở đúng bộ lọc');
- ok(VC.anomalies(O,D,now,{chamPhanTram:150,huyPhanTram:60,boDon:6,choPhut:30}).length===0,'nâng ngưỡng thì hết cảnh báo');
+ ok(VC.anomalies(O,D,now,{chamPhanTram:150,huyPhanTram:60,boDon:6,choPhut:30,capDon:8}).length===0,'nâng ngưỡng thì hết cảnh báo');
  ok(VC.anomalies(O.filter(o=>o.id[0]!=='B'),D,now,{boDon:9,choPhut:60}).every(a=>a.k!=='cham:Quận 1'),'thiếu dữ liệu so sánh thì không báo chậm');
+ {const F=(id,x)=>({...done(id,now-3*h,40),km:3,manual:true,dId:'D3',uid:'09'+id.padEnd(8,'0'),sp:'x',...x}),D3=[{id:'D3',n:'Tú',ph:'0901000003'}],Q=(L,C)=>VC.anomalies(L,D3,now,{chamPhanTram:999,...C}).map(a=>a.k),t=now-2*h;
+  const six=[1,2,3,4,5,6].map(i=>F('P'+i,{uid:'0904000001',sn:'Hà',t:now-i*864e5+h}));
+  ok(eq(Q(six),['cap:D30904000001'])&&!Q(six,{capDon:7}).length&&!Q([...six,...[1,2,3,4,5,6,7].map(i=>F('O'+i))]).length,'một khách chiếm phần lớn chuyến của một tài xế: báo; tài xế có nhiều khách khác thì không',Q(six));
+  ok(eq(Q([F('S1',{uid:'0901000003'})]),['tudat:D3'])&&eq(Q([F('S2',{rcv:[{n:'a',p:'0901000003'}]})]),['tudat:D3']),'tài xế chạy đơn có số của chính mình: báo');
+  const q=i=>F('N'+i,{km:20,ts:[t,t+mn,t+2*mn,t+3*mn,t+6*mn]});ok(eq(Q([q(1),q(2)]),['nhanh:D3'])&&!Q([q(1)]).length,'giao nhanh hơn 80 km/giờ từ 2 đơn: báo');
+  ok(eq(Q([F('X1',{farD:5.2})]),['xa:D3'])&&!Q([F('X2',{farD:1.5})]).length&&!Q([F('X3',{farD:5})],{xaKm:0}).length,'bấm đã giao cách xa điểm giao: báo; 0 là tắt')}
  const S=VC.daySummary(O,now+864e5);ok(S.n===7&&S.done===3&&S.cx===3&&S.delMed===60&&/7 đơn, 3 xong, 3 huỷ, giao giữa 60 phút/.test(S.txt),'tóm tắt hôm qua',S);
  ok(/không có đơn/.test(VC.daySummary([],now).txt),'ngày không có đơn');}
 
