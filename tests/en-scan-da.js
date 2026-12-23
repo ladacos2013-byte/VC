@@ -21,7 +21,7 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
 function extra(){const now=Date.now(),A='0909123456',M=['Minh','59-X1 234.56','0901000001','D1'];
   const g={uid:A,sn:'Nguyễn Văn A',sp:A,from:'Chợ Bến Thành, Quận 1',what:'Tài liệu',vid:'bike',veh:'Xe máy',km:6.2,lines:[['Cước xe máy (6,2 km)',38000]],sub:38000,disc:0,total:38000,pay:'Tiền mặt',chat:[],pics:[],manual:true,gp:[[10.772,106.698],[10.795,106.722]],eta:now+20*60000};
   const L=VC.orders();L.unshift(
-   {...g,id:'VC600001',t:now-6e4,to:'Landmark 81, Bình Thạnh',drops:['Landmark 81, Bình Thạnh'],rcv:[{n:'Trần B',p:'0912345678'}],otp:['1111'],s:0,ts:[now-6e4],drv:null},
+   {...g,cfgT:0,id:'VC600001',t:now-6e4,to:'Landmark 81, Bình Thạnh',drops:['Landmark 81, Bình Thạnh'],rcv:[{n:'Trần B',p:'0912345678'}],otp:['1111'],s:0,ts:[now-6e4],drv:null},
    {...g,id:'VC600002',t:now-6e5,to:'Thảo Điền',drops:['Landmark 81, Bình Thạnh','Thảo Điền'],rcv:[{n:'Trần B',p:'0912345678'},{n:'Lê C',p:'0987654321'}],otp:['1234','5678'],gp:[[10.772,106.698],[10.795,106.722],[10.80,106.73]],s:3,ts:[now-6e5,now-5e5,now-4e5,now-3e5],drv:M,dId:'D1',cod:200000,codFee:15000},
    {...g,id:'VC600003',t:now-5e5,to:'Quận 3',drops:['Quận 3'],rcv:[{n:'Trần B',p:'0912345678'}],otp:['2222'],gp:[[10.775,106.69],[10.78,106.68]],s:1,ts:[now-5e5,now-4e5],drv:M,dId:'D1'},
    {...g,id:'VC600004',t:now-3*864e5,to:'Quận 7',drops:['Quận 7'],rcv:[{n:'Trần B',p:'0912345678'}],otp:['3333'],s:4,ts:[0,1,2,3,4].map(k=>now-3*864e5+k*6e5),drv:M,dId:'D1',claim:{t:now-864e5,kind:'Hàng bị hư hỏng',val:300000,why:'Vỡ ly',pic:null,cap:1000000,st:'Chờ duyệt'}},

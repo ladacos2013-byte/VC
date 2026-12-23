@@ -135,6 +135,13 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.31.0**:
+  - **Bảng giá trên từng đơn**: tab Đơn hàng ghi mỗi đơn tính theo bảng giá lưu lúc nào, ai lưu (hoặc "file gia-cuoc.json").
+  - **Nhắc trước bảng giá hẹn giờ**: trước giờ áp dụng 1 giờ, máy chủ nhắc chủ (đổi mấy mục, cước tăng/giảm khoảng bao nhiêu, còn kịp huỷ) và báo tài xế "Giá cước đổi từ …". App khách hiện "Từ … cước tăng khoảng x%" khi giá sắp tăng.
+  - **Tự mời tài xế**: chủ hoặc điều phối bật ở tab Điều phối. Mỗi 10 phút, khu nào giờ tới thường đông mà không có tài xế rảnh trong 3 km thì máy chủ mời tài xế rảnh gần nhất trong 5 km (mỗi tài xế nhiều nhất 1 lời mời mỗi giờ). Báo cáo so sánh mời tự động với mời tay.
+  - **Độ chính xác theo từng khu**: báo cáo liệt kê khu hay đoán sai; khu báo đông từ 5 lần mà đúng dưới 30% thì tab Điều phối thôi báo.
+  - **Thử khôi phục bản ngoài VPS đầy đủ hơn**: ngày 1 hằng tháng, sau khi tải về và giải mã, máy chủ dựng thử trên bản đó (đăng nhập, tải dữ liệu, xem đơn cũ, bảng giá, báo cáo). Chạy tay với một file bất kỳ: `nvc thu-khoi-phuc /đường/dẫn/file.db`.
+  - **Kiểm thử**: thứ tự phím Tab phải đi từ trên xuống, trái sang phải; CI có bảng thời gian từng phần so với lần trước (chậm hơn 30% thì đánh dấu ⚠️).
 - **Bản 2.30.0**:
   - **Tính lại đơn thật trước khi lưu bảng giá**: dưới bảng cước 3/5/10 km có dòng tính lại 20 đơn gần nhất theo giá mới: tổng cước trước → sau, phần trăm, và đơn đổi nhiều nhất (giờ thường, chưa tính cao điểm, khuyến mãi).
   - **Hẹn giờ áp dụng bảng giá**: chọn giờ trong ô **Hoặc hẹn giờ áp dụng** rồi bấm **Hẹn giờ** (từ 1 phút tới 60 ngày). Máy chủ giữ bản chờ; tới giờ thì tự dùng, các app đang mở nhận qua lần đồng bộ, nhật ký ghi lại. Đầu tab Bảng giá ghi "Bảng giá mới áp dụng sau …", có nút **Huỷ hẹn giờ**. Bảng giá hẹn giờ cũng được kiểm tra như khi lưu ngay.

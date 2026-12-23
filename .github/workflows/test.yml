@@ -7,6 +7,7 @@ on:
 # Chỉ cho quyền đọc mã nguồn: kiểm thử không cần ghi gì lên GitHub
 permissions:
   contents: read
+  actions: read # bước tóm tắt đọc thời gian chạy của các phần
 jobs:
   # PR chỉ đổi tiếng Anh (en*.js) hoặc tài liệu (.md): e2e chỉ chạy các mục có tiếng Anh, bỏ kiểm thử máy chủ. Đẩy lên main thì luôn chạy hết
   scope:
@@ -212,3 +213,18 @@ jobs:
           sleep 2
       - name: Thử chèn mã độc (XSS) vào app khách, trang theo dõi, app tài xế, trang quản trị
         run: node tests/xss.js
+  # Cuối cùng: bảng thời gian từng phần so với lần chạy thành công gần nhất trên main (chậm hơn quá 30% thì đánh dấu)
+  summary:
+    name: tóm tắt thời gian
+    needs: [scope, e2e, quality, server, security]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v5
+      - name: Thời gian từng phần
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+        run: node tests/ci-times.js

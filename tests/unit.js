@@ -159,6 +159,12 @@ console.log('9. Giá theo nhu cầu, giờ chạy và nghỉ giữa ca của tà
  ok(P.veh['Xe van'].n===1&&P.veh['Xe máy'].n===1&&P.svc.goods.n===2&&Object.values(P.days).reduce((s,x)=>s+x.n,0)===2,'chia theo loại xe, dịch vụ, ngày');
  VC.EX.loiNhuan.chiPhiThang=0}
 
+console.log('11. Bảng thời gian chạy CI');
+{const {table}=require('./ci-times.js'),J=(name,s,c='success')=>({name,conclusion:c,started_at:'2026-12-01T00:00:00Z',completed_at:new Date(Date.parse('2026-12-01T00:00:00Z')+s*1000).toISOString()});
+ const r=table([J('e2e (phần 1)',200),J('máy chủ NVC (api)',16),J('chất lượng trang',130),J('máy chủ NVC (trình duyệt)',0,'skipped')],[J('e2e (phần 1)',140),J('máy chủ NVC (api)',10),J('chất lượng trang',125)]);
+ ok(r.slow===1&&/\| ⚠️ e2e \(phần 1\) \| 3:20 \| 2:20 \| \+60 s \(\+43%\) \|/.test(r.md)&&/\| máy chủ NVC \(api\) \| 0:16 \| 0:10 \| \+6 s \(\+60%\) \|/.test(r.md)&&!/trình duyệt/.test(r.md),'chậm hơn quá 30% và quá 20 giây thì đánh dấu; chênh vài giây không tính; phần bị bỏ qua không ghi',r.md);
+ ok(/Phần lâu nhất: 3:20\. \*\*1 phần chậm hơn lần trước quá 30%\.\*\*/.test(r.md)&&/Không phần nào chậm đi đáng kể/.test(table([J('x',50)],[]).md)&&/\| x \| 0:50 \| – \| – \|/.test(table([J('x',50)],[]).md),'dòng tóm tắt ghi phần lâu nhất; chưa có lần trước thì để trống')}
+
 console.log('10. Bảo mật: ô CSV không bị chèn công thức');
 {const {VC}=env(),q=VC.csvQ;
  ok(q('=HYPERLINK("http://x","bấm")')==='"\'=HYPERLINK(""http://x"",""bấm"")"','ô bắt đầu bằng = được thêm dấu \' và bọc ngoặc kép',q('=HYPERLINK("http://x","bấm")'));
