@@ -90,6 +90,16 @@ function rules(){console.log('1. Quy tắc máy chủ');
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'nvc-')),f=path.join(dir,'nvc.db');
   {const X=makeServer({file:f});X.admSet('chu','matkhau123');X.sync({toks:{a:X.api('POST','/api/login',{role:'a',u:'chu',pw:'matkhau123'},'')[1].tok},changes:[{tbl:'promos',key:'A1',rec:{code:'A1'},base:0}]});
     const b=X.backup(path.join(dir,'sao-luu'));ok(fs.existsSync(b),'sao lưu ra file');X.db.close()}
+  // Bản cũ hơn nén gzip, bản mới nhất để nguyên; giữ đủ số bản tính cả hai loại; khôi phục đọc được bản nén
+  {let t=Date.UTC(2026,0,10,12);const bd=path.join(dir,'nen'),X=makeServer({file:path.join(dir,'nen.db'),backupDir:bd,now:()=>t}),zlib=require('zlib');X.admSet('chu','matkhau123');
+   X.sync({toks:{a:X.api('POST','/api/login',{role:'a',u:'chu',pw:'matkhau123'},'')[1].tok},changes:Array.from({length:300},(_,i)=>({tbl:'orders',key:'Z'+i,rec:{id:'Z'+i,uid:'0909123456',from:i+' Lê Lợi, Quận 1',to:'Trần Phú',total:35000,s:4},base:0}))});
+   for(let i=0;i<4;i++){X.backup(bd,3);t+=864e5}const L=fs.readdirSync(bd).sort();
+   ok(L.join()==='nvc-2026-01-11.db.gz,nvc-2026-01-12.db.gz,nvc-2026-01-13.db','4 lần sao lưu, giữ 3: 2 bản cũ đã nén, bản mới nhất để nguyên',L);
+   const raw=fs.statSync(path.join(bd,L[2])).size,gz=fs.statSync(path.join(bd,L[0])).size;ok(gz*4<raw,`bản nén nhỏ hơn 4 lần (${Math.round(raw/1024)} KB → ${Math.round(gz/1024)} KB)`);
+   const un=path.join(dir,'giai-nen.db');fs.writeFileSync(un,zlib.gunzipSync(fs.readFileSync(path.join(bd,L[0]))));const {DatabaseSync}=require('node:sqlite'),Y=new DatabaseSync(un,{readOnly:true});
+   ok(Y.prepare("SELECT COUNT(*) n FROM rec WHERE tbl='orders'").get().n===300,'giải nén bản cũ: đủ 300 đơn');Y.close();
+   const c=X.bakCheck();ok(c&&c.ok&&c.name===L[2],'kiểm tra sao lưu vẫn đọc bản mới nhất (chưa nén)');ok(X.storInfo().bakN===3,'đếm số bản sao lưu tính cả bản nén');
+   const sh=fs.readFileSync(path.join(__dirname,'..','server','nvc-restore.sh'),'utf8');ok(/1f8b/.test(sh)&&/gzip -dc/.test(sh),'lệnh khôi phục nhận ra file nén và giải nén trước');X.db.close()}
   {const X=makeServer({file:f});ok(X.dump().tables.promos.A1&&X.dump().seq===1,'khởi động lại máy chủ vẫn còn dữ liệu');X.db.close()}
   fs.rmSync(dir,{recursive:true,force:true})}
 
@@ -111,6 +121,14 @@ async function browser(){console.log('2. Ba máy dùng chung máy chủ thật')
     await a.evaluate(()=>{const b=[...document.querySelectorAll('#tabs button')].find(x=>/Bảo mật/.test(x.textContent));b&&b.click()});ok(await until(a,()=>/Tài khoản quản trị trên máy chủ/.test(document.querySelector('#pSec').textContent)&&!document.querySelector('#sgo1')),'tab Bảo mật: chỉ hướng dẫn tài khoản máy chủ, không còn ô mật khẩu cũ');
     await a.evaluate(()=>{const D=VC.drivers();D.push({id:'D1',n:'Minh',ph:'0901000001',plate:'59-X1 234.56',veh:'bike',on:true,lock:false,yr:2016});VC.saveDrivers(D)});
     ok(await until(a,()=>VC.sync.status().pending===0),'tài xế quản trị thêm đã lên máy chủ');ok(!!S.dump().tables.drivers.D1,'máy chủ có tài xế mới');
+    // Đơn 90 ngày không ai sửa: quản trị đồng bộ không tải về, bấm "Tải hết đơn cũ" mới có
+    {const tk=S.api('POST','/api/login',{role:'a',u:'chu',pw:'matkhau123'},'9.9.9.9')[1].tok,ot=Date.now()-90*864e5;
+     S.api('POST','/api/sync',{toks:{a:tk},since:0,changes:[{tbl:'orders',key:'OLD1',base:0,rec:{id:'OLD1',t:ot,uid:'0909000111',sn:'Khách cũ',from:'12 Phố Cũ',to:'34 Ngõ Xưa',total:30000,s:4,ts:[ot,ot,ot,ot,ot],lines:[['Cước',30000]],pay:'Tiền mặt',veh:'Xe máy'}}]});
+     S.db.prepare("UPDATE rec SET t=? WHERE tbl='orders' AND key='OLD1'").run(ot);
+     await a.evaluate(()=>VC.sync.now());ok(await a.evaluate(()=>!VC.orders().some(o=>o.id==='OLD1')),'quản trị đồng bộ: không tải đơn 90 ngày không ai sửa');
+     await a.click('[data-tab="ord"]');await a.waitForSelector('#oldBox');await a.click('[data-old="all"]');
+     ok(await until(a,()=>VC.orders().some(o=>o.id==='OLD1')&&/Đã tải 1 đơn cũ/.test(document.body.textContent)),'bấm "Tải hết đơn cũ": đơn cũ về máy, báo số đơn đã tải');
+     ok(await a.evaluate(()=>VC.sync.status().pending===0),'đơn cũ tải về không bị gửi ngược lên máy chủ')}
     // Tài xế
     const d=await pg('driver.html');
     ok(await d.evaluate(()=>VC.srv.on&&VC.settings().sim===false),'app tài xế nhận máy chủ');
@@ -689,6 +707,42 @@ async function stale(){console.log('15. Tự khoá tài khoản không dùng');c
     ok(S.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Lỗi tăng đột biến trên máy người dùng'").get().n===1,'một lỗi gặp 30 lần trong 1 giờ: báo chủ ngay, một lần');
     for(let i=0;i<5;i++)E({m:'spike',src:'b.js',ln:2,pg:'driver.html'},'5.6.'+i+'.1');ok(S.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Lỗi tăng đột biến trên máy người dùng'").get().n===1,'không báo lặp')}
   S.db.close()}
+// Quản trị đồng bộ bỏ đơn lâu không ai sửa (recent), tải sau qua /api/old
+function oldOrd(){console.log('17. Đơn cũ: không tự tải cho quản trị, tìm và tải khi cần');let t=1e12;const D=864e5,S=makeServer({otp:'show',now:()=>t,push:false});S.admSet('chu','matkhau123');
+  const A=(p,b)=>S.api('POST','/api/'+p,b,'1.1.1.1'),ta=A('login',{role:'a',u:'chu',pw:'matkhau123'})[1].tok,mk=(id,x)=>({tbl:'orders',key:id,base:0,rec:{id,t,uid:'0910000005',sn:'An',from:id+' Lê Lợi',to:'Trần Phú',total:30000,s:4,lines:[],...x}});
+  S.sync({toks:{a:ta},changes:['O1','O2','O3','O4','O5'].map(k=>mk(k))});t+=70*D;
+  const tk=A('login',{role:'a',u:'chu',pw:'matkhau123'})[1].tok,sv3=S.dump().tables.orders.O3;S.sync({toks:{a:tk},changes:[mk('N1'),mk('N2')]});
+  const r0=A('sync',{toks:{a:tk},changes:[],since:0,recent:60})[1],o3=r0.changes.find(c=>c.key==='O3');
+  const x=A('sync',{toks:{a:tk},changes:[{tbl:'orders',key:'O3',base:A('sync',{toks:{a:tk},changes:[],since:0})[1].changes.find(c=>c.key==='O3').sv,rec:{...sv3,adminNote:'xem lại'}}],since:0,recent:60})[1];
+  const K=x.changes.filter(c=>c.tbl==='orders').map(c=>c.key).sort();
+  ok(!o3&&r0.changes.filter(c=>c.tbl==='orders').length===2,'recent:60: không gửi 5 đơn 70 ngày không ai sửa, chỉ 2 đơn mới',r0.changes.map(c=>c.key));
+  ok(x.ok.length===1&&A('sync',{toks:{a:tk},changes:[],since:0,recent:60})[1].changes.some(c=>c.key==='O3'),'đơn cũ vừa có người sửa: gửi lại như thường',K);
+  ok(A('sync',{toks:{a:tk},changes:[],since:0})[1].changes.filter(c=>c.tbl==='orders').length===7,'không có recent: gửi đủ mọi đơn');
+  const o=A('old',{toks:{a:tk}})[1];ok(o.total===4&&o.list.length===4&&o.list[0].key==='O5'&&!o.more,'/api/old: 4 đơn cũ, mới nhất trước',o);
+  const p1=A('old',{toks:{a:tk},lim:3})[1],p2=A('old',{toks:{a:tk},lim:3,before:p1.next})[1];ok(p1.more&&p1.list.length===3&&p2.list.length===1&&!p2.more,'/api/old: chia trang bằng before');
+  ok(A('old',{toks:{a:tk},q:'O2 Lê'})[1].list.map(c=>c.key).join()==='O2','/api/old: tìm theo chữ trong đơn');ok(A('old',{toks:{a:tk},q:'%'})[1].list.length===0,'tìm dấu % không thành tìm tất cả');
+  const xc=A('otp',{ph:'0910000005',role:'c'})[1],tc=A('login',{ph:'0910000005',code:xc.demo,role:'c'})[1].tok;ok(A('old',{toks:{c:tc}})[0]===401,'khách không gọi được /api/old');
+  ok(A('sync',{toks:{c:tc},changes:[],since:0,recent:60})[1].changes.filter(c=>c.tbl==='orders').length===7,'recent chỉ áp cho quản trị: khách vẫn có đủ đơn của mình');S.db.close()}
+// Mức NVC chịu tối đa mỗi ngày cho giảm cuốc thuận đường: máy chủ giữ mức (máy tài xế chỉ thấy đơn của mình)
+function hmCap(){console.log('18. Giảm thuận đường: mức tối đa mỗi ngày');let t=Date.parse('2026-03-10T09:00:00+07:00');const S=makeServer({otp:'show',now:()=>t,push:false,ex:{veNha:{ngayToiDa:10000}}});S.admSet('chu','matkhau123');
+  const A=(p,b)=>S.api('POST','/api/'+p,b,'1.1.1.1'),ta=A('login',{role:'a',u:'chu',pw:'matkhau123'})[1].tok,N=w=>S.db.prepare("SELECT COUNT(*) n FROM log WHERE what=?").get(w).n,W='Hết mức giảm cuốc thuận đường hôm nay';
+  const mk=(id,off,x)=>({tbl:'orders',key:id,base:0,rec:{id,t,uid:'0910000005',from:'A',to:'B',total:60000-off,disc:off,hmOff:off,hmTx:0,hmT:t,lines:[['Cước',60000],['🏠 Giảm cuốc thuận đường',-off]],s:1,...x}}),put=(id,off,x)=>S.sync({toks:{a:ta},changes:[mk(id,off,x)]})[1].ok[0];
+  ok(!put('H0',4000,{cancel:{by:'Khách',why:'x'}}).rec&&!put('H1',6000).rec,'chưa chạm mức: giữ nguyên phần giảm (cuốc huỷ không tính)');ok(N(W)===0,'chưa chạm mức: chưa báo chủ');
+  ok(!put('H2',6000).rec&&N(W)===1,'cuốc làm tổng vượt mức: vẫn giảm, báo chủ một lần');
+  const r=put('H3',5000),y=r.rec;ok(y&&!y.hmOff&&y.total===60000&&y.disc===0&&y.hmCap===1&&y.lines.length===1,'đã hết mức: máy chủ bỏ phần giảm, trả bản đã sửa về máy tài xế',y);
+  ok(!S.dump().tables.orders.H3.hmOff&&N(W)===1,'lưu bản không giảm; không báo lại trong ngày');
+  t+=864e5;ok(!put('H4',5000).rec,'sang ngày mới (giờ VN): giảm lại như thường');
+  const S2=makeServer({otp:'show',now:()=>t,push:false,ex:{veNha:{ngayToiDa:0}}});S2.admSet('chu','matkhau123');const tb=S2.api('POST','/api/login',{role:'a',u:'chu',pw:'matkhau123'},'')[1].tok;
+  ok([1,2,3].every(i=>!S2.sync({toks:{a:tb},changes:[mk('Q'+i,9000)]})[1].ok[0].rec),'mức 0 = không giới hạn');S.db.close();S2.db.close()}
+// Lỗi chỉ gặp ở bản cũ: có bản mới chạy rồi mà lỗi không gặp lại thì tự ẩn khỏi thẻ Sức khoẻ
+function cerrOld(){console.log('19. Lỗi app: tự ẩn lỗi chỉ gặp ở bản cũ');let t=Date.parse('2026-05-02T09:00:00+07:00');const S=makeServer({otp:'show',now:()=>t,push:false});S.admSet('chu','matkhau123');
+  const A=(p,b)=>S.api('POST','/api/'+p,b,'3.3.3.3'),E=(m,v)=>A('cerr',{m,src:'driver.html',ln:10,pg:'driver.html',v,ua:'Chrome 120 · Android'}),ta=A('login',{role:'a',u:'chu',pw:'matkhau123'})[1].tok;
+  E('lỗi A','2.25.0');E('lỗi A','2.25.0');E('lỗi B','2.25.0');let c=S.cerrSum(t);ok(c.k===2&&c.old===0,'chưa có bản mới: hiện đủ 2 lỗi',c);
+  t+=36e5;S.sync({toks:{a:ta},changes:[],v:'2.26.0'});A('sync',{toks:{a:ta},changes:[],v:'không phải số bản'});
+  t+=36e5;E('lỗi B','2.26.0');c=S.cerrSum(t);
+  ok(c.k===1&&c.top[0].m==='lỗi B'&&c.old===1&&c.oldN===2&&c.av==='2.26.0','có bản 2.26.0: lỗi A chỉ gặp ở bản cũ thì tự ẩn (đếm riêng), lỗi B gặp lại ở bản mới vẫn hiện',c);
+  t+=36e5;E('lỗi A','2.25.0');c=S.cerrSum(t);ok(c.k===2&&c.old===0,'máy chưa cập nhật vẫn gặp lỗi A sau khi có bản mới: hiện lại',c);
+  S.sync({toks:{a:ta},changes:[],v:'2.24.9'});ok(S.cerrSum(t).av==='2.26.0','máy chạy bản cũ đồng bộ không làm lùi số bản mới nhất');S.db.close()}
 // Dữ liệu lớn: khách đồng bộ lần đầu một lần gọi; trả lời lớn được nén gzip
 async function big(){console.log('16. Dữ liệu lớn: đồng bộ và nén');const S=makeServer({file:':memory:',otp:'show',push:false});S.admSet('chu','matkhau123');
   const A=(p,b)=>S.api('POST','/api/'+p,b,'1.1.1.1'),ta=A('login',{role:'a',u:'chu',pw:'matkhau123'})[1].tok,now=Date.now();let ch=[];
@@ -707,4 +761,4 @@ async function big(){console.log('16. Dữ liệu lớn: đồng bộ và nén')
    const z=await get('/index.html','gzip'),raw=fs.statSync(path.join(__dirname,'..','index.html')).size;ok(z.h['content-encoding']==='gzip'&&zlib.gunzipSync(z.b).length===raw&&z.b.length*2.5<raw,`trang app gửi nén gzip (${Math.round(raw/1024)} KB → ${Math.round(z.b.length/1024)} KB)`);
    const p2=await get('/icon-192.png','gzip');ok(!p2.h['content-encoding'],'ảnh PNG đã nén sẵn: gửi nguyên');await L2.close()}
   await L.close();S.db.close()}
-(async()=>{rules();await push();await cert();await offsite();await stale();await big();apply();await desk();await hs();await pk();media();await bakHttp();if(!process.env.NO_BROWSER){if(process.env.ONLY4){await browser4()}else{await browser();await browser2();await browser3();await browser4()}}console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});
+(async()=>{rules();await push();await cert();await offsite();await stale();oldOrd();hmCap();cerrOld();await big();apply();await desk();await hs();await pk();media();await bakHttp();if(!process.env.NO_BROWSER){if(process.env.ONLY4){await browser4()}else{await browser();await browser2();await browser3();await browser4()}}console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});

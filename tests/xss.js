@@ -18,8 +18,10 @@ const INIT=()=>{window.__xss=(n,el)=>{const c=el&&el.parentElement?el.parentElem
 (async()=>{const b=await chromium.launch(),all=[];const _nc=b.newContext.bind(b);
   b.newContext=async o=>{const c=await _nc(o);await require('./gates-off.js')(c);await c.route(/tile\.openstreetmap|img\.vietqr/,r=>r.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4/+IOAAVNAqRW9JQaAAAAAElFTkSuQmCC','base64')}));
     await c.addInitScript(INIT);c.on('page',p=>p.on('console',m=>{if(/^XSSHIT/.test(m.text()))all.push(m.text())}));return c};
+  // PART=1 chỉ app khách và trang theo dõi; PART=2 chỉ app tài xế và quản trị (GitHub chạy 2 phần song song). Không đặt thì chạy hết
+  const PART=process.env.PART;
   // 1. App khách: mọi màn hình trong bộ quét tiếng Anh, rồi trang theo dõi đơn
-  {const ctx=await b.newContext({viewport:{width:390,height:844}}),p=await ctx.newPage();
+  if(PART!=='2'){const ctx=await b.newContext({viewport:{width:390,height:844}}),p=await ctx.newPage();
    await p.goto(B+'index.html');await p.evaluate(seedEn);
    await p.evaluate(()=>{for(const k of ['vc_orders','vc_users','vc_drivers'])if(localStorage.getItem(k))localStorage.setItem(k,localStorage.getItem(k))});await p.reload();await p.waitForTimeout(1000);
    let n=0;for(const [nm,f] of SCREENS){await p.evaluate(x=>window.__scr=x,nm);try{await f(p);n++}catch(e){}await p.waitForTimeout(250)}
@@ -34,7 +36,7 @@ const INIT=()=>{window.__xss=(n,el)=>{const c=el&&el.parentElement?el.parentElem
      await t.goto(B+u);await t.waitForTimeout(800)}
    await ctx.close()}
   // 2. App tài xế và mọi thẻ quản trị
-  await scanDA(b,B);
+  if(PART!=='1')await scanDA(b,B);
   await b.close();
   const U=[...new Set(all)];
   console.log(U.length?'\n✗ Mã độc chạy được:\n'+U.join('\n'):'\n✓ không có mã độc nào chạy');

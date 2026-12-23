@@ -1,5 +1,5 @@
 #!/bin/bash
-# NVC – khôi phục dữ liệu từ một bản sao lưu: nvc khoi-phuc <file.db>
+# NVC – khôi phục dữ liệu từ một bản sao lưu: nvc khoi-phuc <file.db | file.db.gz | file.nvc>
 # Dừng máy chủ, giữ lại bản đang dùng (nvc.db.truoc-khoi-phuc-<giờ>), chép bản sao lưu vào, sửa quyền, chạy lại, kiểm tra.
 # Tự bật chế độ bảo trì trong lúc khôi phục (app khách tạm không nhận đơn mới) và tự tắt khi máy chủ chạy lại.
 # Thêm --giu-bao-tri để giữ bảo trì, kiểm tra dữ liệu xong thì: nvc bao-tri tat
@@ -13,13 +13,20 @@ DB=${NVC_DB:-/var/lib/nvc/nvc.db}
 PORT=${NVC_PORT:-8780}
 F="$1";ORIG="$1"
 [ "$(id -u)" = 0 ] || { echo "Cần chạy bằng root."; exit 1; }
-[ -n "$F" ] || { echo "Cách dùng: nvc khoi-phuc <file sao lưu .db>"; echo "Các bản trên VPS:"; ls -1t "${NVC_BACKUP:-/var/lib/nvc/sao-luu}"/nvc-*.db 2>/dev/null | head -10; exit 1; }
+[ -n "$F" ] || { echo "Cách dùng: nvc khoi-phuc <file sao lưu .db hoặc .db.gz>"; echo "Các bản trên VPS:"; ls -1t "${NVC_BACKUP:-/var/lib/nvc/sao-luu}"/nvc-*.db* 2>/dev/null | head -10; exit 1; }
 [ -f "$F" ] || { echo "Không thấy file: $F"; exit 1; }
 TMPD=""
-if [ "$(head -c 7 "$F")" = "NVCENC1" ]; then
-  echo "File có mật khẩu (tải từ trang quản lý)."
+# Bản sao lưu cũ đã nén (.db.gz): giải nén ra thư mục tạm
+if [ "$(head -c 2 "$F" | od -An -tx1 | tr -d ' ')" = "1f8b" ]; then
+  echo "File đã nén, đang giải nén…"
   TMPD=$(mktemp -d "$(dirname "$DB")/.khoi-phuc-XXXX" 2>/dev/null || mktemp -d)
   trap 'rm -rf "$TMPD"' EXIT
+  gzip -dc "$F" > "$TMPD/giai-nen.db" || { echo "Không giải nén được (file hỏng)."; exit 1; }
+  F="$TMPD/giai-nen.db"
+fi
+if [ "$(head -c 7 "$F")" = "NVCENC1" ]; then
+  echo "File có mật khẩu (tải từ trang quản lý)."
+  [ -n "$TMPD" ] || { TMPD=$(mktemp -d "$(dirname "$DB")/.khoi-phuc-XXXX" 2>/dev/null || mktemp -d); trap 'rm -rf "$TMPD"' EXIT; }
   node "$(dirname "$(readlink -f "$0")")/nvc-giai-ma.js" "$F" "$TMPD/giai-ma.db" || { echo "Không giải mã được."; exit 1; }
   F="$TMPD/giai-ma.db"
 fi

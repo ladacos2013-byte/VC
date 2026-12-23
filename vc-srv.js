@@ -27,7 +27,7 @@ function drop(roles){const T={...toks()};let ch=false;for(const r of roles||[])i
   if(!ch)return;set({toks:T});setTimeout(()=>{wipe();location.reload()},0)}
 if(on()){
   VC.sync.iv=3000;
-  VC.sync.send=async body=>{const r=await call('sync',{...body,toks:toks()},30000);if(r.code!==200)throw new Error(r.code?'http '+r.code:'network');if(r.bad&&r.bad.length)drop(r.bad);if(r.maint&&!cfg().maint){set({maint:{t:Date.now()}});mEv()}return r};
+  VC.sync.send=async body=>{const r=await call('sync',{...body,v:VC.VERSION||'',toks:toks(),...(toks().a?{recent:60}:{})},30000);if(r.code!==200)throw new Error(r.code?'http '+r.code:'network');if(r.bad&&r.bad.length)drop(r.bad);if(r.maint&&!cfg().maint){set({maint:{t:Date.now()}});mEv()}return r};
   setInterval(async()=>{if(document.hidden)return;const h=await call('health',null,6000);if(h.code!==200)return;const m=h.maint||null;if(J(m)!==J(cfg().maint||null)){set({maint:m});mEv()}},12e4);
   // Ảnh máy khác chụp: gom các mã cần trong 60 ms rồi tải một lần
   if(VC.media){let W=null;VC.media.fetch=k=>new Promise(res=>{if(!W){W=new Map();setTimeout(async()=>{const M=W;W=null;const K=[...M.keys()];
@@ -58,6 +58,8 @@ async function pushSub(){try{const T=toks(),pk=cfg().pk,R=['d','c','a'].filter(r
 const verify=(ph,code,role)=>login({ph,code,role});
 // Chưa có SMS: máy chủ không trả mã về app, nhân viên NVC xem mã ở trang quản lý rồi nhắn Zalo / gọi đọc mã
 const waitTxt=ph=>`Nhân viên NVC sẽ <b>nhắn Zalo hoặc gọi</b> báo mã cho ${String(VC.showPh(ph)).replace(/[<>&"]/g,"")}. Mã dùng 15 phút, đừng đưa ai.`;
+// Quản trị đồng bộ không tải đơn 60 ngày không ai sửa (recent:60). Cần thì tìm (q) hoặc tải hết (all) về máy này
+async function old(q,all){let n=0,bf=0,r;do{r=await call('old',{toks:{a:toks().a},q,before:bf,days:60,lim:500},30000);if(!r.list)return {err:r.err||'server'};VC.sync.take(r.list);n+=r.list.length;bf=r.next}while(all&&r.more);return {n,total:r.total,more:r.more}}
 const desk=async()=>{const r=await call('otpdesk',{toks:{a:toks().a}},8000);return r.list||null};
 // Gửi hồ sơ đăng ký làm tài xế (kèm mã OTP vai trò 'r'): máy chủ lưu hồ sơ chờ quản trị duyệt
 async function apply(b){const r=await call('apply',b);return r.ok?{ok:true,id:r.id}:{err:r.err||'server',msg:msg(r)}}
@@ -66,7 +68,7 @@ const admin=(u,pw,totp)=>login({role:'a',u,pw,totp,dev:VC.devName?VC.devName():'
 async function logout(role){const tok=toks()[role];if(!tok)return;try{await VC.sync.now()}catch(e){}
   {const P=pushR();if(P[role]){call('push',{toks:{[role]:tok},role,off:P[role]},5000);delete P[role];set({push:null,pushR:P})}}
   const T={...toks()};delete T[role];set({toks:T});call('logout',{tok},5000);wipe();VC.sync.restart();VC.sync.now()}
-VC.srv={get on(){return on()},api:API,otp,verify,apply,waitTxt,desk,stor:()=>call('stor',{toks:{a:toks().a}},8000),adm:(p,b)=>call(p,{...b,toks:{a:toks().a}},15000),atok:()=>toks().a,regSt:ph=>call('regst',{ph},8000),pk:(p,b)=>call(p,{...b,toks:{d:toks().d}}),pkLogin:(b,p)=>login(b,p||'pklogin'),get maint(){return cfg().maint||null},admin,logout,detect,pushSub,has:r=>!!toks()[r],get showOtp(){return cfg().otp!=='log'},
+VC.srv={get on(){return on()},api:API,old,otp,verify,apply,waitTxt,desk,stor:()=>call('stor',{toks:{a:toks().a}},8000),adm:(p,b)=>call(p,{...b,toks:{a:toks().a}},15000),atok:()=>toks().a,regSt:ph=>call('regst',{ph},8000),pk:(p,b)=>call(p,{...b,toks:{d:toks().d}}),pkLogin:(b,p)=>login(b,p||'pklogin'),get maint(){return cfg().maint||null},admin,logout,detect,pushSub,has:r=>!!toks()[r],get showOtp(){return cfg().otp!=='log'},
   get pushOn(){return pushFor('d')},pushFor,canPush};
 function pushFor(r){return !!pushR()[r]&&canPush()&&Notification.permission==='granted'}
 detect();
