@@ -35,7 +35,7 @@ if(on()){
     (W.get(k)||W.set(k,[]).get(k)).push(res)})}
   if(!VC.sync.status().on)VC.sync.enable(API.replace(/\/$/,''));else setTimeout(()=>VC.sync.now(),0);
 }
-const ERR={ph:'Số điện thoại chưa đúng.','not-driver':'Số này chưa đăng ký làm tài xế NVC.',pending:'Hồ sơ tài xế của bạn đang chờ NVC duyệt. NVC sẽ gọi cho bạn.',exists:'Số này đã đăng ký làm tài xế. Bấm Đăng nhập.',form:'Điền đủ họ tên, loại xe và biển số.',pics:'Chụp đủ ảnh CCCD 2 mặt, bằng lái và đăng ký xe.',locked:'Tài khoản đang bị khoá. Liên hệ NVC.',
+const ERR={totp:'Nhập mã 6 số trong app xác thực (Google Authenticator…).',totpbad:'Mã 6 số chưa đúng hoặc đã dùng. Chờ mã mới rồi nhập lại.',ip:'Máy này không nằm trong mạng được phép vào trang quản lý. Nhờ chủ thêm IP ở tab Bảo mật.',ph:'Số điện thoại chưa đúng.','not-driver':'Số này chưa đăng ký làm tài xế NVC.',pending:'Hồ sơ tài xế của bạn đang chờ NVC duyệt. NVC sẽ gọi cho bạn.',exists:'Số này đã đăng ký làm tài xế. Bấm Đăng nhập.',form:'Điền đủ họ tên, loại xe và biển số.',pics:'Chụp đủ ảnh CCCD 2 mặt, bằng lái và đăng ký xe.',locked:'Tài khoản đang bị khoá. Liên hệ NVC.',
   wait:'Bạn gửi mã nhiều quá. Chờ một lát rồi thử lại.',exp:'Mã đã hết hạn. Bấm Gửi lại mã.',tries:'Nhập sai quá 5 lần. Bấm Gửi lại mã để nhận mã mới.',nopk:'Máy chủ chưa có vân tay của bạn. Đăng nhập bằng mã rồi bật lại ở tab Tôi.',pk:'Không xác thực được vân tay. Thử lại hoặc dùng mã.',phlock:'Số này tạm khoá 1 giờ vì nhập sai mã nhiều lần. Gọi NVC nếu cần.',
   code:'Mã chưa đúng.',pw:'Tên đăng nhập hoặc mật khẩu chưa đúng.',off:'Tài khoản quản trị này đã bị khoá.',net:'Chưa kết nối được máy chủ NVC. Kiểm tra mạng rồi thử lại.',server:'Máy chủ NVC đang lỗi. Thử lại sau ít phút.'};
 const msg=r=>r.err==='wait'&&r.wait?`Chờ ${r.wait} giây rồi gửi lại mã.`:r.err==='code'&&r.left!=null?`Mã chưa đúng, còn ${r.left} lần thử.`:r.err==='locked'&&r.min?`Nhập sai quá nhiều lần. Thử lại sau ${r.min} phút.`:ERR[r.err]||ERR.server;
@@ -43,7 +43,7 @@ const msg=r=>r.err==='wait'&&r.wait?`Chờ ${r.wait} giây rồi gửi lại mã
 async function otp(ph,role){const r=await call('otp',{ph,role});return r.ok?{ok:true,demo:r.demo||''}:{err:r.err||'server',msg:msg(r)}}
 // Đăng nhập: lưu thẻ, nhận ngay hồ sơ của mình, lấy lại dữ liệu mình được thấy
 async function login(b,p){const r=await call(p||'login',b);if(!r.tok)return {err:r.err||'server',msg:msg(r)};
-  set({toks:{...toks(),[r.role]:r.tok}});VC.sync.take(r.own);VC.sync.restart();VC.sync.now();pushSub();return {ok:true,id:r.id,ar:r.ar}}
+  set({toks:{...toks(),[r.role]:r.tok}});VC.sync.take(r.own);VC.sync.restart();VC.sync.now();pushSub();return {ok:true,id:r.id,ar:r.ar,ts:r.totpSetup}}
 // Thông báo đẩy cho tài xế: máy chủ báo đơn mới tới điện thoại cả khi app chạy nền hoặc màn hình tắt (cần cho phép thông báo)
 const u8=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
 const canPush=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
@@ -61,7 +61,7 @@ const waitTxt=ph=>`Nhân viên NVC sẽ <b>nhắn Zalo hoặc gọi</b> báo mã
 const desk=async()=>{const r=await call('otpdesk',{toks:{a:toks().a}},8000);return r.list||null};
 // Gửi hồ sơ đăng ký làm tài xế (kèm mã OTP vai trò 'r'): máy chủ lưu hồ sơ chờ quản trị duyệt
 async function apply(b){const r=await call('apply',b);return r.ok?{ok:true,id:r.id}:{err:r.err||'server',msg:msg(r)}}
-const admin=(u,pw)=>login({role:'a',u,pw,dev:VC.devName?VC.devName():''});
+const admin=(u,pw,totp)=>login({role:'a',u,pw,totp,dev:VC.devName?VC.devName():''});
 // Đăng xuất một vai trò: gửi nốt thay đổi, huỷ thẻ trên máy chủ, xoá dữ liệu trên máy này (các vai trò khác lấy lại sau)
 async function logout(role){const tok=toks()[role];if(!tok)return;try{await VC.sync.now()}catch(e){}
   {const P=pushR();if(P[role]){call('push',{toks:{[role]:tok},role,off:P[role]},5000);delete P[role];set({push:null,pushR:P})}}

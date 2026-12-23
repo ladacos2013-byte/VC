@@ -42,7 +42,8 @@ async function card(){const P=$('pSec');if(!P||!SV())return;let el=$('secSrv');i
     <label for="aIdle">Tự khoá trang quản lý khi không dùng</label><select id="aIdle">${[[15,'15 phút'],[30,'30 phút'],[60,'1 giờ'],[120,'2 giờ'],[0,'Không tự khoá']].map(([v,t])=>`<option value="${v}"${+C.idle===v?' selected':''}>${t}</option>`).join('')}</select>
     <p class="hint">Mở lại phải đăng nhập (bằng vân tay chỉ mất 1 giây). Áp dụng cho mọi tài khoản quản trị.</p>
     <b>Nhân viên được tải file dữ liệu (CSV, danh sách khách…)</b>${ST.length?ST.map(a=>`<label class="row" style="gap:8px;margin:6px 0"><input type="checkbox" data-exu="${E(a.u)}"${C.noex.includes(a.u)?'':' checked'}> ${E(a.u)} <span class="small">(${E(a.role)})</span></label>`).join(''):'<p class="small">Chưa có tài khoản nhân viên.</p>'}
-    <p class="hint">Bỏ chọn thì người đó bấm tải sẽ bị chặn, nhật ký ghi lại và báo bạn. Chủ luôn tải được.</p></div>`:''}`}
+    <p class="hint">Bỏ chọn thì người đó bấm tải sẽ bị chặn, nhật ký ghi lại và báo bạn. Chủ luôn tải được.</p></div>`:''}`;
+  if(VC.sec.more)VC.sec.more(el,C,L)}
 // ---- Cài đặt từ máy chủ: số phút tự khoá, có được tải dữ liệu không
 let CF=null;
 async function cfgLoad(){if(!SV()||!VC.srv.has('a'))return {};const r=await VC.srv.adm('acfg',{});if(r&&r.idle!=null)CF=r;return r||{}}

@@ -108,6 +108,15 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Báo cáo tuần cho chủ** (từ bản 2.20.0): sáng thứ Hai chủ nhận thông báo số đơn 7 ngày qua, doanh thu đơn giao xong, số đơn huỷ, so với tuần trước, tài xế chạy nhiều nhất, yêu cầu hỗ trợ mới và cảnh báo sao lưu nếu có. Bấm là mở tab Báo cáo.
 - **Trang quản lý nhanh hơn với dữ liệu lớn** (từ bản 2.20.0): với 5.000 đơn, tab Tổng quan, Đơn hàng, Khách hàng mở trong khoảng 0,1–0,15 giây, tab Tài xế khoảng 0,25 giây.
 
+- **Bảo mật tài khoản quản trị** (từ bản 2.21.0):
+  - **Đổi mật khẩu là đăng xuất mọi máy**: chạy `nvc quan-tri <tên> <vai trò>` cho tài khoản đã có thì mọi máy đang đăng nhập tài khoản đó bị đăng xuất ngay, chủ nhận thông báo.
+  - **Mã 2 lớp**: tab Bảo mật › Mã 2 lớp › **Bật mã 2 lớp**, quét mã QR bằng Google Authenticator (hoặc Microsoft Authenticator) rồi nhập mã 6 số. Từ đó đăng nhập bằng mật khẩu phải nhập thêm mã 6 số; đăng nhập bằng vân tay không cần. Mỗi mã chỉ dùng được một lần. Đúng mật khẩu mà sai mã 5 lần thì tạm khoá 15 phút và báo chủ (dấu hiệu mật khẩu đã lộ).
+  - **Bắt buộc mã 2 lớp** (chủ): đánh dấu ô "Bắt buộc mọi nhân viên dùng mã 2 lớp". Nhân viên chưa bật thì sau khi nhập đúng mật khẩu chỉ thấy màn bật mã, bật xong mới vào được. Ai mất điện thoại: trên VPS chạy `nvc tat-2-lop <tên>`.
+  - **Chỉ vào từ mạng tin cậy** (chủ): tab Bảo mật › ô danh sách IP. Mỗi dòng một IP (`203.0.113.25`) hoặc một dải, kết thúc bằng dấu chấm (`203.0.113.`). Nhân viên đăng nhập từ IP khác bị từ chối và chủ được báo. Tài khoản chủ luôn vào được. Thẻ hiện IP của máy đang dùng để dễ nhập. Lưu ý: mạng di động thường đổi IP, chỉ nên dùng khi văn phòng có IP cố định.
+- **Nhật ký trên máy chủ** (từ bản 2.21.0): tab Nhật ký có thêm thẻ "🗄️ Nhật ký trên máy chủ" ghi mọi đăng nhập, tải dữ liệu, đổi cài đặt, khoá tài khoản của mọi máy, lưu 1 năm. Lọc theo người, việc, thời gian, tìm chữ; **⬇️ Tải CSV** để lưu. Chủ xem tất cả, nhân viên chỉ xem việc của mình.
+- **Kiểm tra sao lưu kỹ hơn** (từ bản 2.21.0): mỗi ngày sau khi sao lưu, máy chủ mở bản sao lưu, đếm đơn, khách, tài xế và so với dữ liệu đang chạy. Bản sao lưu ít hơn 80% (với loại có từ 20 bản ghi trở lên) thì chủ nhận thông báo "⚠️ Bản sao lưu mới nhất thiếu dữ liệu". Thẻ 💾 ở Tổng quan hiện số đếm.
+- **App tài xế nhanh hơn** (từ bản 2.21.0): tab Thu nhập với tài xế chạy vài trăm chuyến mở trong khoảng 0,17 giây (trước 0,3 giây); báo cáo thuế ở trang quản lý cũng nhanh hơn.
+
 ## Phân quyền trên máy chủ
 
 | Ai | Thấy | Sửa được |
@@ -128,10 +137,12 @@ Thêm vài quy tắc riêng:
 | Xem máy chủ có chạy không | `systemctl status nvc` |
 | Xem nhật ký (cả mã OTP) | `journalctl -u nvc -f` (thoát: Ctrl+C) |
 | Khởi động lại | `systemctl restart nvc` |
-| Đặt lại mật khẩu quản trị | `nvc quan-tri chu chu` |
+| Đặt lại mật khẩu quản trị (đăng xuất mọi máy của tài khoản đó) | `nvc quan-tri chu chu` |
 | Thêm nhân viên (kế toán `kt`, chăm sóc khách `cs`, điều phối `dp`) | `nvc quan-tri lan kt` |
 | Khoá tài khoản nhân viên | `nvc khoa-quan-tri lan` |
 | Danh sách tài khoản quản trị | `nvc ds-quan-tri` |
+| Tắt mã 2 lớp cho người mất điện thoại | `nvc tat-2-lop lan` |
+| Bật / tắt chế độ bảo trì | `nvc bao-tri bat "Lời nhắn"` · `nvc bao-tri tat` |
 | Sao lưu ngay | `nvc sao-luu` |
 | Xem các bản sao lưu | `ls -lh /var/lib/nvc/sao-luu` |
 

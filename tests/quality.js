@@ -8,7 +8,7 @@ const AXE=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');
 const U=process.env.VC_URL||'http://localhost:8765/';
 const ROOT=path.join(__dirname,'..');
 // Ngân sách: kích thước file (KB) và thời gian tải trên máy chạy kiểm thử (ms)
-const BUDGET={kb:{'index.html':300,'driver.html':170,'admin.html':240,'track.html':40,'vc-core.js':100,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'vc-ops.js':38,'vc-acc.js':18,'vc-data.js':16,'vc-srv.js':10,'vc-pwa.js':8,'vc-reg.js':14,'vc-ring.js':4,'vc-hs.js':18,'vc-pk.js':10,'vc-fv.js':18,'vc-dx.js':12,'vc-rep.js':40,'vc-st.js':14,'vc-sec.js':14,'en.js':40,'en-c.js':35,'en-d.js':50,'en-a.js':94,'en-a2.js':30,'en-p.js':10},domMs:2500,loadMs:4000,bigTabMs:1200,bigLoadMs:4000};
+const BUDGET={kb:{'index.html':300,'driver.html':170,'admin.html':240,'track.html':40,'vc-core.js':100,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'vc-ops.js':38,'vc-acc.js':18,'vc-data.js':16,'vc-srv.js':10,'vc-pwa.js':8,'vc-reg.js':14,'vc-ring.js':4,'vc-hs.js':18,'vc-pk.js':10,'vc-fv.js':18,'vc-dx.js':12,'vc-rep.js':40,'vc-st.js':14,'vc-sec.js':14,'vc-sec2.js':14,'en.js':40,'en-c.js':35,'en-d.js':50,'en-a.js':94,'en-a2.js':30,'en-p.js':10},domMs:2500,loadMs:4000,bigTabMs:1200,bigLoadMs:4000};
 let pass=0,fail=0;const warn=[];
 const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;console.log('  ✗ '+msg+(extra!==undefined?' → '+JSON.stringify(extra):''))}};
 
@@ -89,6 +89,11 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
    ok(await a.evaluate(()=>document.querySelectorAll('#pOrd tbody tr').length<=60),'tab Đơn hàng chỉ vẽ 50 đơn đầu (không vẽ cả 5.000 đơn)');
    for(const [f,sel] of [['index.html','#go'],['driver.html','#ph']]){const p=await c3.newPage();p.on('pageerror',e=>ERR.push('big '+f+': '+e.message));const t0=Date.now();await p.goto(U+f);await p.waitForSelector(sel);const ms=Date.now()-t0;
      ok(ms<=BUDGET.bigLoadMs,`${f} mở với dữ liệu lớn sau ${ms} ms (ngân sách ${BUDGET.bigLoadMs} ms)`);await p.close()}
+   // Tài xế ~500 chuyến, khách có 2.000 đơn: chuyển tab trong app vẫn nhanh
+   await a.evaluate(()=>{const O=JSON.parse(localStorage.vc_orders);for(let i=0;i<2000;i++)O[i].uid='0910000000';localStorage.vc_orders=JSON.stringify(O);localStorage.setItem(VC.K.sess,JSON.stringify('0910000000'));localStorage.setItem(VC.K.dsess,JSON.stringify('D1'))});
+   for(const [f,ready,tabs] of [['driver.html','#nav:not(.hide)',['new','run','earn','me']],['index.html','nav',['vOrders','vMe','vBook']]]){const p=await c3.newPage();p.on('pageerror',e=>ERR.push('big '+f+': '+e.message));await p.goto(U+f);await p.waitForSelector(ready);await p.waitForTimeout(800);
+     for(const t of tabs){const ms=await p.evaluate(async sel=>{const t0=performance.now();document.querySelector(sel).click();await new Promise(r=>requestAnimationFrame(()=>setTimeout(r)));return Math.round(performance.now()-t0)},f==='driver.html'?`[data-t="${t}"]`:`[data-v="${t}"]`);
+       ok(ms<=BUDGET.bigTabMs,`${f}, tab ${t}: vẽ xong sau ${ms} ms (ngân sách ${BUDGET.bigTabMs} ms)`)}await p.close()}
    await c3.close()}
   await b.close();
   ok(!ERR.length,'không có lỗi JavaScript',ERR);

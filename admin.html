@@ -228,7 +228,7 @@ details summary{cursor:pointer;color:var(--brand);font-weight:600;margin-top:8px
 <script src="vc-srv.js"></script>
 <script src="vc-ops.js"></script>
 <script src="vc-acc.js"></script>
-<script src="vc-reg.js"></script><script src="vc-hs.js"></script><script src="vc-fv.js"></script><script src="vc-st.js"></script><script src="vc-sec.js"></script>
+<script src="vc-reg.js"></script><script src="vc-hs.js"></script><script src="vc-fv.js"></script><script src="vc-st.js"></script><script src="vc-sec.js"></script><script src="vc-sec2.js"></script>
 <script>
 // Sửa bảng giá cước (chạy khi mở tab Bảng giá)
 // Giá đi xe mặc định (khi gia-cuoc.json chưa có mục diXe)
@@ -451,8 +451,8 @@ function srvGate(){
    <p class="small" style="margin:10px 0 0">Tài khoản quản trị được tạo trên máy chủ (VPS). Quên mật khẩu: chạy lại lệnh tạo tài khoản trên VPS để đặt mật khẩu mới (xem server/HUONG-DAN.md).</p></div>`;
   let busy=false;
   const go=async()=>{if(busy)return;const u=$('pu').value.trim().toLowerCase(),p=$('pw').value;if(!u||!p){$('pe').textContent='Nhập tên đăng nhập và mật khẩu.';return}
-    busy=true;$('pgo').disabled=true;const r=await VC.srv.admin(u,p);busy=false;$('pgo').disabled=false;
-    if(r.err){$('pe').textContent=r.msg;return}fin(r)};
+    busy=true;$('pgo').disabled=true;const r=await VC.srv.admin(u,p,($('ptp')||{}).value);busy=false;$('pgo').disabled=false;
+    if(r.err){if(/^totp/.test(r.err)&&VC.sec)VC.sec.askTotp();$('pe').textContent=r.msg;return}if(r.ts&&VC.sec)return VC.sec.setupTotp(()=>fin(r));fin(r)};
   const fin=r=>{const role=SRVR[r.ar]||'owner';if(!load('vc_admin',null))save('vc_admin',{srv:1,staff:[]});
     setWho(role==='owner'?{id:'owner',n:'Chủ tài khoản',role:'owner',rn:'Chủ',u:r.id}:{id:'srv:'+r.id,n:r.id,role,rn:ROLES[role].n,srv:1});
     sessionStorage.setItem('vc_adm_ok','1');open()};
@@ -725,7 +725,7 @@ function logTable(){const L=logRows(),S=L.slice(0,200);
   return `<p class="small" style="margin:8px 0" role="status">${L.length} dòng${L.length>S.length?', hiện 200 dòng mới nhất (tải CSV để xem đủ)':''}</p>${S.length?`<div class="scroll"><table class="tbl"><thead><tr><th>Thời gian</th><th>Người làm</th><th>Việc</th><th>Đối tượng</th><th>Trước → Sau</th><th>Ghi chú</th></tr></thead><tbody>
    ${S.map(r=>`<tr><td class="small" style="white-space:nowrap">${esc(when(r.t))}</td><td class="small">${esc(r.who)}</td><td><b>${esc(r.k)}</b></td><td>${esc(r.obj)}</td><td class="small">${r.b||r.a?`${esc(r.b||'–')} → <b>${esc(r.a||'–')}</b>`:''}</td><td class="small">${esc(r.x)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">Chưa có thao tác nào khớp bộ lọc.</p>'}`}
 function logPage(){const K0=[...new Set(VC.auditLog().map(r=>r.k))].sort();
-  $('pLog').innerHTML=`<div class="card"><h2>📜 Nhật ký thao tác quản trị</h2><p class="hint">Ghi tự động mỗi khi quản trị duyệt bồi thường, khoá / mở khoá, sửa bảng giá, gom đơn cũ, khôi phục dữ liệu, đối soát tiền… Khôi phục bản sao lưu không xoá nhật ký. Giữ 2.000 dòng gần nhất.</p>
+  if(VC.sec)setTimeout(VC.sec.slog);$('pLog').innerHTML=`<div class="card"><h2>📜 Nhật ký thao tác quản trị</h2><p class="hint">Ghi tự động mỗi khi quản trị duyệt bồi thường, khoá / mở khoá, sửa bảng giá, gom đơn cũ, khôi phục dữ liệu, đối soát tiền… Khôi phục bản sao lưu không xoá nhật ký. Giữ 2.000 dòng gần nhất.</p>
    <div class="lgf"><div><label for="lgK">Việc</label><select id="lgK"><option value="">Tất cả việc</option>${K0.map(k=>`<option${k===lgK?' selected':''}>${esc(k)}</option>`).join('')}</select></div>
     <div><label for="lgD">Thời gian</label><select id="lgD">${[['1','24 giờ qua'],['7','7 ngày'],['30','30 ngày'],['all','Tất cả']].map(([v,t])=>`<option value="${v}"${v===lgD?' selected':''}>${t}</option>`).join('')}</select></div>
     <div><label for="lgQ">Tìm</label><input id="lgQ" type="search" placeholder="Mã đơn, tên, số điện thoại…" value="${esc(lgQ)}"></div>
