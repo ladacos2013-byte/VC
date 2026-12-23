@@ -11,6 +11,7 @@ function rows(x,C,L){const R=[],now=Date.now();
   if(x.cert&&x.cert.exp)R.push([x.cert.days<7?'bad':x.cert.days<14?'warn':'ok','Chứng chỉ HTTPS',x.cert.days<0?'đã hết hạn':`còn ${x.cert.days} ngày (${E(x.cert.host)})`,x.cert.days<14?'Trên VPS: certbot renew && systemctl reload nginx':'']);
   else R.push(['warn','Chứng chỉ HTTPS',x.cert&&x.cert.err?'chưa đọc được: '+E(x.cert.err):'chưa kiểm tra (máy chủ kiểm tra mỗi ngày)','']);
   R.push([!x.bakT||now-x.bakT>30*36e5?'bad':x.chk&&!x.chk.ok?'bad':'ok','Sao lưu trên VPS',`bản mới nhất ${ago(x.bakT)}${x.chk?x.chk.ok?', đọc được':', bị hỏng':''}`,!x.bakT||now-x.bakT>30*36e5?'Trên VPS: nvc sao-luu':'']);
+  if(x.old)R.push([x.old.ok?'ok':'bad','Bản sao lưu cũ (đã nén)',`${ago(x.old.t)} giải nén thử ${E(x.old.name)}: ${x.old.ok?'đọc được, '+E(x.old.msg):'<b>hỏng</b> ('+E(x.old.msg)+')'} · có ${x.old.of} bản nén`,x.old.ok?'':'Xem ổ đĩa VPS: df -h; các bản khác vẫn dùng được']);
   R.push([!x.dl||now-x.dl>7*D?'warn':'ok','Tải sao lưu về máy',`gần nhất ${ago(x.dl)}`,!x.dl||now-x.dl>7*D?'Tổng quan › Dung lượng máy chủ › Tải bản sao lưu':'']);
   if(x.off)R.push([!x.off.ok||now-x.off.last>2*D?'bad':'ok','Sao lưu ngoài VPS',x.off.ok?`gửi được ${ago(x.off.t)} (${E(x.off.to)})`:`lỗi ${ago(x.off.t)}: ${E(x.off.err)}`,!x.off.ok?'Trên VPS: bash /var/www/nvc/server/nvc-offsite.sh':'']);
   else R.push(['warn','Sao lưu ngoài VPS','chưa cài: VPS hỏng là mất cả bản sao lưu','Xem server/HUONG-DAN.md, mục "Sao lưu ra ngoài VPS"']);

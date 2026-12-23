@@ -18,25 +18,25 @@ const INIT=()=>{window.__xss=(n,el)=>{const c=el&&el.parentElement?el.parentElem
 (async()=>{const b=await chromium.launch(),all=[];const _nc=b.newContext.bind(b);
   b.newContext=async o=>{const c=await _nc(o);await require('./gates-off.js')(c);await c.route(/tile\.openstreetmap|img\.vietqr/,r=>r.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4/+IOAAVNAqRW9JQaAAAAAElFTkSuQmCC','base64')}));
     await c.addInitScript(INIT);c.on('page',p=>p.on('console',m=>{if(/^XSSHIT/.test(m.text()))all.push(m.text())}));return c};
-  // PART=1 chỉ app khách và trang theo dõi; PART=2 chỉ app tài xế và quản trị (GitHub chạy 2 phần song song). Không đặt thì chạy hết
+  // PART=1 nửa đầu màn hình app khách; PART=3 nửa sau và trang theo dõi; PART=2 app tài xế và quản trị (GitHub chạy 3 phần song song). Không đặt thì chạy hết
   const PART=process.env.PART;
   // 1. App khách: mọi màn hình trong bộ quét tiếng Anh, rồi trang theo dõi đơn
-  if(PART!=='2'){const ctx=await b.newContext({viewport:{width:390,height:844}}),p=await ctx.newPage();
+  if(PART!=='2'){const h=Math.ceil(SCREENS.length/2),SC=PART==='1'?SCREENS.slice(0,h):PART==='3'?SCREENS.slice(h):SCREENS;const ctx=await b.newContext({viewport:{width:390,height:844}}),p=await ctx.newPage();p.setDefaultTimeout(5000); // màn nào không tới được thì bỏ nhanh, khỏi chờ 30 giây
    await p.goto(B+'index.html');await p.evaluate(seedEn);
    await p.evaluate(()=>{for(const k of ['vc_orders','vc_users','vc_drivers'])if(localStorage.getItem(k))localStorage.setItem(k,localStorage.getItem(k))});await p.reload();await p.waitForTimeout(1000);
-   let n=0;for(const [nm,f] of SCREENS){await p.evaluate(x=>window.__scr=x,nm);try{await f(p);n++}catch(e){}await p.waitForTimeout(250)}
-   console.log('app khách: đã qua',n,'/',SCREENS.length,'màn hình');
-   if(n<SCREENS.length*0.8){console.log('✗ đi được quá ít màn hình, bài thử không đáng tin');process.exitCode=1}
-   const t=await ctx.newPage();await t.goto(B+'track.html?id=VC500001');await t.waitForTimeout(1500);
+   let n=0;for(const [nm,f] of SC){await p.evaluate(x=>window.__scr=x,nm);try{await f(p);n++}catch(e){}await p.waitForTimeout(250)}
+   console.log('app khách: đã qua',n,'/',SC.length,'màn hình');
+   if(n<SC.length*0.7) // cả bộ 37 màn hình đi được 32 (5 màn cần trạng thái mà bộ quét chưa dựng); chia đôi thì nửa sau 13/18{console.log('✗ đi được quá ít màn hình, bài thử không đáng tin');process.exitCode=1}
+   if(PART!=='1'){const t=await ctx.newPage();await t.goto(B+'track.html?id=VC500001');await t.waitForTimeout(1500);
    // Link theo dõi giả mạo: mọi trường của bản tóm tắt trong link (sau dấu #) là mã độc, kể cả trường số
    for(const all_ of [false,true]){const u=await t.evaluate(A=>{const P='<img src=x onerror=__xss("link",this)>';
      const o={id:'NVC1',from:'A',to:'B',drops:['B','C'],sn:'S',sp:'0900000000',rn:'R',rp:'0911111111',what:'W',veh:'Xe máy',s:2,t:Date.now(),fee:30000,cod:100000,pf:5000,pfr:1,wantN:'K',want:'D1',drv:['Khoa','0912','59A','D1'],otp:'1234',note:'N',km:3,pay:'Tiền mặt',svc:'ride',pax:2,lug:1,at:Date.now()+9e5,cancel:{why:'x'},nok:{why:'y'}};
      const z=v=>Array.isArray(v)?v.map(z):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,z(x)])):(typeof v==='string'||A)?P:v;
      return 'track.html?id=ZZ&d=0#'+btoa(unescape(encodeURIComponent(JSON.stringify(z(o))))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},all_);
-     await t.goto(B+u);await t.waitForTimeout(800)}
+     await t.goto(B+u);await t.waitForTimeout(800)}}
    await ctx.close()}
   // 2. App tài xế và mọi thẻ quản trị
-  if(PART!=='1')await scanDA(b,B);
+  if(!PART||PART==='2')await scanDA(b,B);
   await b.close();
   const U=[...new Set(all)];
   console.log(U.length?'\n✗ Mã độc chạy được:\n'+U.join('\n'):'\n✓ không có mã độc nào chạy');

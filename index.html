@@ -308,9 +308,11 @@ details p{margin:0 0 8px;color:var(--mute)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media print{.app,nav,.bar,.sheet .bg,.sheet .shx,.noprint{display:none!important}.sheet{position:static;display:block}.sheet .in{max-height:none;box-shadow:none;border-radius:0;max-width:none}body{background:#fff;color:#000}}
 .kho{margin-top:12px}.kho .order.old{margin-top:8px;cursor:default}
+.skip{position:fixed;left:8px;top:-80px;z-index:99999;background:#0b1024;color:#fff;padding:12px 16px;border-radius:10px;font-weight:700;text-decoration:none;outline:3px solid #ffb020}.skip:focus{top:8px}
 </style>
 </head>
 <body>
+<a class="skip" href="#main" onclick="event.preventDefault();const m=[...document.querySelectorAll('main')].find(x=>x.getClientRects().length);if(m){m.tabIndex=-1;m.focus();m.scrollIntoView()}">Bỏ qua tới nội dung chính</a>
 <div class="app">
 <header>
   <div class="top">
@@ -901,8 +903,8 @@ let shClose=null,shTimer=null,chatOpen=null;
 function sheet(html,bind,onClose){
   closeSheet(true);$('shBody').innerHTML=html;$('sheet').classList.remove('hide');document.body.style.overflow='hidden';shClose=onClose||null;
   bind&&bind($('shBody'));
+  shRel=VC.trap($('sheet').querySelector('[role=dialog]')); // trước khi đặt con trỏ vào ô nhập: trap ghi nhớ nút đã mở để đóng xong trả con trỏ về đó
   const f=$('shBody').querySelector('input:not([type=radio]):not([type=checkbox]),textarea');if(f&&matchMedia('(pointer:fine)').matches)f.focus();
-  shRel=VC.trap($('sheet').querySelector('[role=dialog]'));
 }
 let shRel=null;
 function closeSheet(silent){

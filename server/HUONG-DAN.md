@@ -135,6 +135,14 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.27.0**:
+  - **Sửa bảng giá không cần GitHub**: Bảng giá › Lưu bảng giá › **Lưu lên máy chủ, áp dụng ngay** (chỉ tài khoản chủ). Máy chủ giữ bản này, ghép lên `gia-cuoc.json` (mục nào có trên máy chủ thì dùng của máy chủ), và cả 3 app dùng giá mới khi mở lại. Nhật ký ghi ai lưu và mục nào đổi. Vẫn dán lên GitHub được như cũ nếu muốn lưu lâu dài.
+  - **Tiền giảm thuận đường hôm nay**: Tổng quan có thẻ "NVC đã chịu X / mức Y" kèm thanh tiến độ; gần chạm mức (từ 80%) hay đã chạm mức thì ghi rõ. Thẻ Chạy xe không ở tab Báo cáo cũng ghi số hôm nay.
+  - **Báo cáo nhắc đơn cũ chưa tải**: có máy chủ mà máy quản trị còn thiếu đơn cũ hơn 60 ngày thì tab Báo cáo ghi "còn thiếu khoảng N đơn cũ", kèm nút **Tải hết đơn cũ** (báo cáo năm, thuế năm mới đủ số).
+  - **Gợi ý cho tài xế rảnh**: tài xế bật nhận đơn mà rảnh từ 10 phút (không chạy chuyến, không bật về nhà) thấy khu gần (trong 8 km) hay có đơn giờ này và giờ tới, kèm nút Chỉ đường.
+  - **Tìm đơn cũ nhanh hơn**: thêm chỉ mục theo thời gian; tìm một đơn trong 50.000 đơn khoảng 20 ms.
+  - **Thử giải nén bản sao lưu cũ mỗi tuần**: máy chủ chọn ngẫu nhiên một file `.db.gz`, giải nén ra file tạm, mở chỉ đọc và chạy `quick_check`. Hỏng thì ghi nhật ký và báo chủ. Kết quả lần gần nhất ở thẻ Sức khoẻ hệ thống (dòng "Bản sao lưu cũ").
+  - **Dùng bằng bàn phím**: phím Tab đầu tiên ở cả 3 app tới đường tắt **Bỏ qua tới nội dung chính**. Đóng hộp thoại bằng Esc thì con trỏ trở lại đúng nút đã mở (app khách trước đây bị lạc). Tài xế làm trọn một đơn chỉ bằng bàn phím.
 - **Bản 2.26.0**:
   - **Quản trị mở app nhanh hơn**: đồng bộ không tải đơn đã 60 ngày không ai sửa. Tab Đơn hàng có nút **Tìm trong đơn cũ** (tìm theo ô tìm kiếm) và **Tải hết đơn cũ**. Đơn cũ mà có người sửa thì vẫn tự về như thường.
   - **Sao lưu nén**: bản mới nhất để nguyên (kiểm tra, gửi ra ngoài, tải về như cũ). Các bản cũ hơn tự nén thành `.db.gz`, nhỏ đi khoảng 8 lần. `nvc khoi-phuc` nhận cả file `.db.gz`.

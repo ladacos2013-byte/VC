@@ -83,7 +83,12 @@ module.exports=async({nc,page,phone,ok,until,see,T,U})=>{
     ok(exp>=7&&new RegExp('\\s'+exp+'$').test(row),`khu Bến Thành: đủ ${exp} đơn cùng ô khoảng 1 km, không tính đơn huỷ`,row);
     ok(await a.locator('#busyT th[aria-current="time"]').count()===1,'đánh dấu khung giờ hiện tại')}
    ok(await see(a.locator('#emptyCard'),/Chạy xe không \(14 ngày\)/)&&await see(a.locator('#emptyT'),/Minh\s+3\s/),'tab Báo cáo: thẻ chạy xe không, mỗi tài xế số chuyến, km chở, km chạy không',T(await a.locator('#emptyCard').innerText()).slice(0,300));
-   ok(await see(a.locator('#emptyDisc'),/Giảm cuốc thuận đường\s*4\.000 đ\s*1 cuốc · NVC chịu 2\.000 đ, tài xế chịu 2\.000 đ/),'thẻ chạy xe không: tổng tiền giảm cuốc thuận đường, phần NVC và tài xế chịu',T(await a.locator('#emptyCard').innerText()).slice(0,400));
+   ok(await see(a.locator('#emptyDisc'),/Giảm cuốc thuận đường\s*4\.000 đ\s*(Hôm nay NVC chịu [\d.]+ đ · )?1 cuốc · NVC chịu 2\.000 đ, tài xế chịu 2\.000 đ/),'thẻ chạy xe không: tổng tiền giảm cuốc thuận đường, phần NVC và tài xế chịu',T(await a.locator('#emptyCard').innerText()).slice(0,400));
+   {const h=await a.evaluate(()=>{VC.EX.veNha.giamPhanTram=10;VC.EX.veNha.ngayToiDa=4000;return VC.hmToday()});await a.click('[data-tab="dash"]');
+    const fm=v=>v.toLocaleString('vi-VN'),p=Math.min(100,Math.round(h.a/4000*100));
+    ok(h.n>=1&&await see(a.locator('#hmToday'),new RegExp(`NVC đã chịu ${fm(h.a).replace('.','\\.')} đ / mức 4\\.000 đ \\(${p}%\\) trên ${h.n} cuốc`))&&await a.locator('#hmToday [role="progressbar"]').getAttribute('aria-valuenow')===String(p),'Tổng quan: tiền giảm thuận đường NVC đã chịu hôm nay so với mức, kèm thanh tiến độ',[h,T(await a.locator('#hmToday').innerText().catch(()=>''))]);
+    ok(p<80||/Sắp chạm mức|Đã chạm mức/.test(await a.locator('#hmToday').innerText()),'gần hoặc đã chạm mức thì ghi rõ');
+    await a.evaluate(()=>{VC.EX.veNha.giamPhanTram=0;VC.EX.veNha.ngayToiDa=0});await a.click('[data-tab="dash"]');ok(await a.locator('#hmToday').count()===0,'tắt giảm thuận đường: không hiện thẻ');await a.click('[data-tab="rep"]')}
    const X=await a.evaluate(()=>VC.emptyKm(VC.ordersAll()));const r=X.R.find(x=>x.id==='D1');
    ok(r.n===3&&r.empty>2&&r.hm===1&&r.hmLeft===0&&X.home!=null,'km chạy không = quãng từ điểm trả tới điểm lấy chuyến sau; đếm cuốc nhận khi về nhà',r);
    await a.close()}
@@ -95,6 +100,14 @@ module.exports=async({nc,page,phone,ok,until,see,T,U})=>{
    ok(sp&&sp.name==='Bình Thạnh'&&sp.n>=3&&sp.km<2,'gợi ý khu Bình Thạnh (gần đường về, 3 đơn giờ này); bỏ qua Quận 7 dù nhiều đơn hơn vì ngược hướng',sp);
    await d.evaluate(()=>{const L=VC.orders().filter(o=>!/^VN/.test(o.id)||o.dId);VC.saveOrders(L)});await ctx.setGeolocation({latitude:10.7725,longitude:106.698});await d.evaluate(()=>{const D=VC.drivers();D.find(y=>y.id==='D1').home.on=false;VC.saveDrivers(D)});await d.click('[data-t="me"]');await d.click('#homeOn');await d.waitForTimeout(1500);await d.click('[data-t="new"]');
    ok(await see(d.locator('#homeSpot'),/Chưa có cuốc hợp đường\. Khu Bình Thạnh thường có \d+ đơn vào giờ này \(14 ngày qua\), gần như nằm trên đường về/)&&await d.locator('#homeSpot a[href*="maps"]').count()===1,'tab Cuốc mới: gợi ý khu đông khách kèm nút chỉ đường',await d.locator('#homeBar').innerText().catch(()=>''))}
+  // Tài xế rảnh từ 10 phút (không bật về nhà, không chạy chuyến): gợi ý khu gần hay có đơn giờ này và giờ tới
+  {const r=await d.evaluate(()=>{const now=Date.now(),L=VC.orders();for(let k=1;k<=8;k++)L.unshift({id:'ID'+k,t:now-k*864e5,s:4,from:k+' Nguyễn Huệ, Thảo Điền Mới',to:'x',drops:['x'],total:30000,gp:[[10.8031,106.7351],[10.81,106.74]],ts:[now-k*864e5]});VC.saveOrders(L);
+     const P0=VC.drvPos;VC.drvPos=()=>[10.7725,106.698];const me={id:'DZ',on:true,onLog:[[now-15*6e4]]},A=VC.orders(),x=VC.home.idle(me,A),t=VC.home.idleTxt(me,A);
+     const y1=VC.home.idle({...me,onLog:[[now-5*6e4]]},A),y2=VC.home.idle({...me,home:{on:true,pts:[{n:'Nhà',p:[10.8,106.7]}],cur:0}},A),y3=VC.home.idle({...me,on:false},A);
+     A.unshift({id:'IDR',t:now,s:2,dId:'DZ',manual:true,ts:[now,now,now],total:1});const y4=VC.home.idle(me,A);VC.drvPos=P0;VC.saveOrders(VC.orders().filter(o=>!/^ID\d$/.test(o.id)));return {x,t,y:[y1,y2,y3,y4]}});
+   ok(r.x&&r.x.name==='Thảo Điền Mới'&&r.x.n>=8&&r.x.min===15&&r.x.km>4&&r.x.km<8,'tài xế rảnh 15 phút: gợi ý khu Thảo Điền Mới hay có đơn giờ này, cách khoảng 4–5 km',r.x);
+   ok(/💡 Rảnh 15 phút rồi\? Khu <b>Thảo Điền Mới<\/b> thường có \d+ đơn vào giờ này và giờ tới \(14 ngày qua\), cách bạn khoảng [\d,]+ km\./.test(r.t)&&/maps\/dir/.test(r.t),'gợi ý kèm nút Chỉ đường',r.t.slice(0,200));
+   ok(r.y.every(v=>v===null),'không gợi ý khi mới rảnh 5 phút, đang bật về nhà, đang tắt nhận đơn hoặc đang chạy chuyến',r.y)}
   // Cuốc đã trả trước: phần giảm hoàn vào ví khách; khách nhận thông báo
   {const c=await d.evaluate(()=>{const X=VC.EX.veNha,t=Date.now(),L=VC.orders();X.giamPhanTram=10;X.ngayToiDa=5000;L.unshift({id:'CP1',t,total:40000,hmOff:6000,hmTx:0,hmT:t,s:4});VC.saveOrders(L);
      const o={id:'CP2',pay:'Tiền mặt',total:50000,lines:[]},r=[VC.home.disc(o),VC.home.capOut(),VC.home.spent()];X.ngayToiDa=0;const o2={id:'CP3',pay:'Tiền mặt',total:50000,lines:[]};r.push(VC.home.disc(o2),typeof o2.hmT);
