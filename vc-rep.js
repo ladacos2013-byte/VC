@@ -113,15 +113,7 @@ function heatCard(){const D=VC.demand(VC.orders()),mx=D.max||1,H=[...Array(24).k
    <details style="margin-top:8px"><summary class="small" style="cursor:pointer">Xem bảng số liệu</summary><div class="scroll"><table class="tbl"><thead><tr><th>Giờ</th>${DOW.map(d=>`<th class="r">${d}</th>`).join('')}</tr></thead><tbody>${H.filter(h=>D.M.some(r=>r[h]>0)).map(h=>`<tr><td>${h}–${h+1}h</td>${D.M.map(r=>`<td class="r">${h1(r[h])}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="8">Chưa có dữ liệu</td></tr>'}</tbody></table></div></details></div>`}
 // Chạy xe không: trong 14 ngày, mỗi tài xế mỗi ngày xếp chuyến xong theo giờ nhận; quãng từ điểm trả chuyến trước tới điểm lấy chuyến sau là km chạy không.
 // So % chạy không giữa ngày có nhận cuốc về nhà (o.hm) và ngày không, để xem chế độ về nhà có giúp đỡ chạy xe không.
-function emptyKm(list,now){now=now||Date.now();const t0=now-14*864e5,G={},km=v=>Math.round(v*10)/10;
-  for(const o of list||VC.ordersAll())if(!o.cancel&&o.dId&&stage(o)===4&&VC.geoOk(o)&&o.t>=t0){const ts=(o.ts&&o.ts[1])||o.t,k=o.dId+'|'+new Date(ts).toDateString();(G[k]=G[k]||[]).push([ts,o])}
-  const D={},S={hd:[0,0],nd:[0,0]};
-  for(const [k,L] of Object.entries(G)){L.sort((a,b)=>a[0]-b[0]);const id=k.split('|')[0],x=D[id]=D[id]||{id,n:0,load:0,empty:0,hm:0,hmLeft:0};let e=0,l=0,h=0;
-    L.forEach(([,o],i)=>{l+=VC.pathKm(o.gp);if(i)e+=VC.hav(L[i-1][1].gp[L[i-1][1].gp.length-1],o.gp[0]);if(o.hm!=null){h++;x.hmLeft+=o.hm}});
-    x.n+=L.length;x.load+=l;x.empty+=e;x.hm+=h;const b=h?S.hd:S.nd;b[0]+=e;b[1]+=e+l}
-  const pc=([e,t])=>t?Math.round(e/t*1000)/10:null,R=Object.values(D).map(x=>({...x,load:km(x.load),empty:km(x.empty),pct:pc([x.empty,x.empty+x.load]),hmLeft:x.hm?km(x.hmLeft/x.hm):null})).sort((a,b)=>b.empty-a.empty);
-  const T=R.reduce((t,x)=>({n:t.n+x.n,load:t.load+x.load,empty:t.empty+x.empty,hm:t.hm+x.hm}),{n:0,load:0,empty:0,hm:0});
-  return {R,T:{...T,load:km(T.load),empty:km(T.empty),pct:pc([T.empty,T.empty+T.load])},home:pc(S.hd),other:pc(S.nd)}}
+const emptyKm=(l,n)=>VC.emptyKm(l,n);
 function emptyCard(){const X=emptyKm(),N=Object.fromEntries(drivers().map(d=>[d.id,d.n])),n1=v=>v==null?'–':String(v).replace('.',',');
   return `<div class="card" id="emptyCard"><h2>🛣️ Chạy xe không (14 ngày)</h2><p class="hint">Km tài xế chạy không có khách giữa hai chuyến trong cùng ngày (từ điểm trả tới điểm lấy chuyến sau, đường chim bay nhân hệ số đường phố). Chế độ "về nhà" giúp tài xế nhận cuốc cùng đường, đỡ chạy xe không lúc về.</p>
    ${X.T.n?`<div class="kpis"><div class="kpi"><p>Chạy không</p><b>${n1(X.T.pct)}%</b><span class="small">${n1(X.T.empty)} km trên ${n1(Math.round((X.T.empty+X.T.load)*10)/10)} km</span></div>
@@ -131,5 +123,5 @@ function emptyCard(){const X=emptyKm(),N=Object.fromEntries(drivers().map(d=>[d.
      <tbody>${X.R.slice(0,30).map(x=>`<tr><td>${esc(N[x.id]||x.id)}</td><td class="r">${x.n}</td><td class="r">${n1(x.load)}</td><td class="r">${n1(x.empty)}</td><td class="r">${n1(x.pct)}%</td><td class="r">${x.hm}</td><td class="r">${x.hmLeft!=null?n1(x.hmLeft)+' km':'–'}</td></tr>`).join('')}</tbody></table></div>`
     :'<p class="small">Chưa có chuyến hoàn thành có toạ độ trong 14 ngày.</p>'}</div>`}
 const rp0=repPage;function repPage2(){rp0();const el=$('pRep');if(el&&!$('emptyCard'))el.insertAdjacentHTML('beforeend',emptyCard())}
-VC.emptyKm=emptyKm;
+
 return {repPage:repPage2,pfData,repData}};

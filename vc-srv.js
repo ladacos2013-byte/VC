@@ -70,4 +70,8 @@ VC.srv={get on(){return on()},api:API,otp,verify,apply,waitTxt,desk,stor:()=>cal
   get pushOn(){return pushFor('d')},pushFor,canPush};
 function pushFor(r){return !!pushR()[r]&&canPush()&&Notification.permission==='granted'}
 detect();
+// Lỗi JavaScript trên máy người dùng: gửi về máy chủ (tối đa 5 lỗi mỗi lần mở trang, không gửi trùng), chủ xem ở thẻ Sức khoẻ hệ thống
+{const seen=new Set(),pg=location.pathname.split('/').pop()||'index.html',rep=(m,src,ln)=>{if(!on()||seen.size>=5||!m)return;const k=String(m).slice(0,200)+'|'+src;if(seen.has(k))return;seen.add(k);
+  call('cerr',{m:String(m).slice(0,300),src:String(src||'').split('?')[0].split('/').pop().slice(0,80),ln:ln|0,pg,v:VC.VERSION||''},8000)};VC.srv.cerr=rep;
+ addEventListener('error',e=>rep(e.message,e.filename,e.lineno));addEventListener('unhandledrejection',e=>{const r=e.reason,m=r&&r.stack&&/\/([\w.-]+\.(?:js|html)):(\d+)/.exec(r.stack);rep(r&&r.message||r,m?m[1]:'',m?+m[2]:0)})}
 })();

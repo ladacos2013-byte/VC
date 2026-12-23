@@ -221,6 +221,12 @@ async function push(){console.log('3. Thông báo đẩy đơn mới tới đi�
   got.length=0;const rc=A('otp',{ph:'0908888888',role:'r'})[1].demo,J='data:image/jpeg;base64,/9j/4AAQ';
   A('apply',{ph:'0908888888',n:'Phạm Văn Dũng',veh:'bike',plate:'59X2-222.22',code:rc,pics:{av:J,cf:J,cb:J,bl:J,dk:J}});await Promise.all(log);
   {const g=got.find(x=>x.u===P6.sub.endpoint),m=g&&dec2(P6,g);ok(m&&/Tài xế mới đăng ký/.test(m.title)&&/Phạm Văn Dũng · Xe máy · 59X2-222.22/.test(m.body)&&/admin\.html\?tab=drv/.test(m.url),'có tài xế đăng ký: báo ngay quản trị, bấm mở tab Tài xế',m)}
+  // Hẹn giờ về nhà: tới giờ (giờ Việt Nam) báo tài xế một lần mỗi ngày
+  {const hm=new Date(t+7*36e5).toISOString().slice(11,16),bf=h=>{const [a,b]=h.split(':').map(Number),m=a*60+b-2;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+   const D1=S.dump().tables.drivers.D1;sync({a:ta},[{tbl:'drivers',key:'D1',rec:{...D1,_sv:undefined,home:{pts:[{n:'Nhà Hà Đông',p:[20.97,105.77]}],cur:0,r:5,on:false,auto:bf(hm)}},base:D1._sv}]);
+   got.length=0;const z=S.homeSweep(t);await Promise.all(log);const g=got.find(x=>x.u===P1.sub.endpoint),m=g&&dec(P1,Buffer.from(g.o.body));
+   ok(z.join()==='D1'&&m&&/^🏠 Tới giờ về nhà/.test(m.title)&&/Nhà Hà Đông/.test(m.body)&&/go=new/.test(m.url),'tới giờ hẹn về nhà: báo tài xế (mở app là tự bật)',m);
+   ok(S.homeSweep(t+6e4).length===0,'đã báo hôm nay: không báo lại');ok(S.homeSweep(t+3*36e5).length===0,'quá giờ hẹn lâu: không báo')}
   {const X=makeServer({});ok(X.vapid!==S.vapid,'mỗi máy chủ có khoá riêng');X.db.close()}}
 function apply(){console.log('4. Đăng ký làm tài xế');
   let t=Date.now();const S=makeServer({otp:'show',now:()=>t,push:false}),A=(p,b)=>S.api('POST','/api/'+p,b,'1.1.1.1'),sync=(toks,changes)=>A('sync',{toks,changes,since:0})[1];
@@ -557,7 +563,9 @@ async function browser3(){console.log('9. Trình duyệt + máy chủ thật: v�
      await m.click('[data-tab="sec"]');ok(await u2(()=>!!document.getElementById('aIdle')),'chủ thấy cài đặt tự khoá và quyền tải dữ liệu');
      ok(await u2(()=>document.querySelectorAll('#hlT tr').length>=9&&/Sao lưu ngoài VPS.*chưa cài/s.test(document.getElementById('hlT').textContent)&&/Mã 2 lớp của nhân viên/.test(document.getElementById('hlT').textContent)),'chủ thấy thẻ Sức khoẻ hệ thống: từng mục xanh/vàng/đỏ kèm cách sửa',await m.evaluate(()=>(document.getElementById('hlCard')||{}).innerText));
      ok(await m.evaluate(()=>document.querySelector('#hlT tr[data-lv="warn"]')&&/việc nên xem|cần sửa/.test(document.getElementById('hlSum').textContent)),'tóm tắt số việc cần xem ở đầu thẻ');
-     await m.selectOption('#aStale','90');ok(await (async()=>{for(let i=0;i<30;i++){if(JSON.parse(S.db.prepare("SELECT v FROM kv WHERE k='acfg'").get()?.v||'{}').stale===90)return true;await m.waitForTimeout(200)}return false})(),'chủ chọn tự khoá tài khoản không dùng sau 90 ngày: lưu trên máy chủ');await m.selectOption('#aIdle','15');
+     await m.selectOption('#aStale','90');ok(await (async()=>{for(let i=0;i<30;i++){if(JSON.parse(S.db.prepare("SELECT v FROM kv WHERE k='acfg'").get()?.v||'{}').stale===90)return true;await m.waitForTimeout(200)}return false})(),'chủ chọn tự khoá tài khoản không dùng sau 90 ngày: lưu trên máy chủ');
+     await m.selectOption('#aNight','22-6');ok(await (async()=>{for(let i=0;i<30;i++){if(JSON.parse(S.db.prepare("SELECT v FROM kv WHERE k='acfg'").get()?.v||'{}').night==='22-6')return true;await m.waitForTimeout(200)}return false})(),'chủ chọn báo đăng nhập ngoài giờ 22–6 giờ: lưu trên máy chủ');
+     await m.evaluate(()=>VC.srv.cerr('Thử báo lỗi từ trình duyệt','admin.html',7));ok(await (async()=>{for(let i=0;i<30;i++){if(S.cerrSum().top.some(y=>y.m==='Thử báo lỗi từ trình duyệt'&&y.pg==='admin.html'))return true;await m.waitForTimeout(200)}return false})(),'lỗi JavaScript trên trình duyệt được gửi về máy chủ');await m.selectOption('#aIdle','15');
      ok(await u2(()=>true)&&await (async()=>{for(let i=0;i<30;i++){if(JSON.parse(S.db.prepare("SELECT v FROM kv WHERE k='acfg'").get()?.v||'{}').idle===15)return true;await m.waitForTimeout(200)}return false})(),'đổi tự khoá 15 phút: lưu trên máy chủ');
      await m.click('#tpNew');ok(await u2(()=>!!document.getElementById('tpSec')&&!!document.querySelector('#tpBox svg')),'bật mã 2 lớp: hiện mã QR và khoá');
      const sec=(await m.textContent('#tpSec')).replace(/\s/g,''),st=()=>Math.floor(Date.now()/3e4);await m.fill('#tpCode',S.hotp(sec,st()));await m.click('#tpOn');
@@ -660,5 +668,17 @@ async function stale(){console.log('15. Tự khoá tài khoản không dùng');c
     S.admSet('cu1','matkhau999','cs');ok(!S.admList().find(x=>x.u==='cu1').off&&S.staleSweep(t0+30*864e5).length===0,'đặt lại mật khẩu trên VPS: mở lại, tính lại từ hôm đó');
     const tA2=S.api('POST','/api/login',{role:'a',u:'chu',pw:'matkhau123'},'')[1].tok;ok(S.api('POST','/api/acfg',{toks:{a:tA2},set:{stale:0}},'')[1].stale===0&&S.staleSweep(t0+400*864e5).length===0,'chủ tắt tự khoá (0): không khoá ai');
     ok(S.api('POST','/api/acfg',{toks:{a:tA2},set:{stale:90}},'')[1].stale===90&&S.api('POST','/api/acfg',{toks:{a:tA2}},'')[1].staff.some(x=>x.u==='cu1'&&x.last>0),'chủ đặt 90 ngày; danh sách nhân viên có lần đăng nhập gần nhất');S.admOff('cu1')}
+   // Đăng nhập ngoài giờ làm (mặc định 0–5 giờ VN): báo chủ; chủ thì không báo
+   {S.admSet('dem1','matkhau999','cs');const at=h=>Date.parse('2026-12-20T00:00:00Z')+(h-7)*36e5;
+    ok(S.nightCheck('dem1','1.2.3.4','iPhone',at(2))&&!S.nightCheck('dem1','1.2.3.4','',at(9))&&!S.nightCheck('chu','1.2.3.4','',at(2)),'nhân viên đăng nhập lúc 2 giờ sáng: báo chủ; 9 giờ sáng hoặc tài khoản chủ: không');
+    ok(S.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Đăng nhập ngoài giờ làm' AND who='a:dem1'").get().n===1,'nhật ký ghi lần đăng nhập ngoài giờ');
+    const tk=S.api('POST','/api/login',{role:'a',u:'chu',pw:'matkhau123'},'')[1].tok;ok(S.api('POST','/api/acfg',{toks:{a:tk},set:{night:'22-6'}},'')[1].night==='22-6'&&S.nightCheck('dem1','x','',at(23))&&S.nightCheck('dem1','x','',at(3))&&!S.nightCheck('dem1','x','',at(12)),'chủ đặt khung 22–6 giờ (qua nửa đêm)');
+    ok(S.api('POST','/api/acfg',{toks:{a:tk},set:{night:''}},'')[1].night===''&&!S.nightCheck('dem1','x','',at(2)),'chủ tắt báo đăng nhập ngoài giờ');S.admOff('dem1')}
+   // Lỗi JavaScript trên máy người dùng: gộp, giới hạn, hiện cho chủ
+   {const E=(b,ip='9.9.9.9')=>S.api('POST','/api/cerr',b,ip);ok(E({m:'x is not defined',src:'driver.html',ln:12,pg:'driver.html',v:'2.24.0'})[1].ok&&E({m:'x is not defined',src:'driver.html',ln:12,pg:'driver.html'})[1].ok&&E({m:'<b>y</b>',src:'vc-ops.js',ln:3,pg:'admin.html'})[1].ok,'app gửi lỗi về máy chủ (không cần đăng nhập)');
+    const c=S.cerrSum();ok(c.n===3&&c.k===2&&c.top[0].n===2&&c.top[0].v==='2.24.0'&&!/[<>]/.test(c.top[1].m),'gộp lỗi trùng; bỏ ký tự HTML',c);ok(E({m:''})[0]===400,'lỗi trống: từ chối');
+    let n=0;for(let i=0;i<40;i++)if(E({m:'spam '+i},'8.8.8.8')[0]===429)n++;ok(n===10,'một máy gửi dồn: tối đa 30 lần mỗi giờ',n);
+    for(let i=0;i<80;i++)E({m:'loại '+i},'7.7.7.'+i);ok(S.cerrSum().k===50,'mỗi ngày giữ tối đa 50 loại lỗi');
+    ok(S.storInfo().cerr.n>0,'thông tin máy chủ cho chủ có số lỗi 24 giờ qua')}
   S.db.close()}
 (async()=>{rules();await push();await cert();await offsite();await stale();apply();await desk();await hs();await pk();media();await bakHttp();if(!process.env.NO_BROWSER){if(process.env.ONLY4){await browser4()}else{await browser();await browser2();await browser3();await browser4()}}console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});

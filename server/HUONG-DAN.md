@@ -135,6 +135,14 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.24.0**:
+  - **Nhắc giờ về nhà**: tài xế đã hẹn giờ tự bật "về nhà" (ví dụ 17:00) thì đúng giờ máy chủ gửi thông báo "🏠 Tới giờ về nhà". Mở app là chế độ tự bật, kể cả khi trước đó đã tắt app.
+  - **Tài xế xem km chạy không**: tab Tiền có dòng km chạy không 7 ngày qua, so ngày có và không bật về nhà.
+  - **Giảm cuốc thuận đường** (mặc định tắt): Cấu hình › Tài xế nhận chuyến về nhà › "Giảm cho khách cuốc thuận đường (%)". Tài xế đang về nhà nhận cuốc cùng đường thì khách được giảm (tối đa theo "Giảm tối đa mỗi cuốc"). Chỉ áp dụng cuốc trả tiền mặt, vì cuốc trả trước thì phải hoàn tiền. Mặc định NVC chịu phần giảm. Muốn tài xế chịu một phần thì đặt "Tài xế chịu (%)". Hoá đơn có dòng "🏠 Giảm cuốc thuận đường".
+  - **Lỗi trên máy người dùng**: app tự gửi lỗi JavaScript về máy chủ (mỗi lần mở trang tối đa 5 lỗi, mỗi máy tối đa 30 lần/giờ). Thẻ Sức khoẻ hệ thống hiện số lỗi 24 giờ qua và các lỗi gặp nhiều nhất.
+  - **Báo đăng nhập ngoài giờ**: nhân viên (không phải chủ) đăng nhập lúc 0–5 giờ sáng thì chủ nhận thông báo. Đổi khung giờ hoặc tắt ở tab Bảo mật.
+  - **Nhật ký**: bấm "Tải CSV" giờ được ghi vào nhật ký (trước đây bị sót).
+  - **Bài thử tốc độ**: đo từng tab với dữ liệu lớn và đếm số lần đọc kho, để lỗi kiểu tab Cuốc mới 14 giây không quay lại. Ảnh mẫu giao diện có thêm thẻ về nhà (sáng, tối, điện thoại nhỏ), thẻ Sức khoẻ và thẻ Chạy xe không.
 
 ## Phân quyền trên máy chủ
 
