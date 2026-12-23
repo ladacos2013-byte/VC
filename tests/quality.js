@@ -8,7 +8,7 @@ const AXE=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');
 const U=process.env.VC_URL||'http://localhost:8765/';
 const ROOT=path.join(__dirname,'..');
 // Ngân sách: kích thước file (KB) và thời gian tải trên máy chạy kiểm thử (ms)
-const BUDGET={kb:{'index.html':300,'driver.html':170,'admin.html':240,'track.html':40,'vc-core.js':100,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'vc-tour.js':5,'vc-ops.js':40,'vc-acc.js':18,'vc-data.js':16,'vc-srv.js':14,'vc-pwa.js':8,'vc-reg.js':14,'vc-ring.js':4,'vc-hs.js':18,'vc-pk.js':10,'vc-fv.js':18,'vc-dx.js':12,'vc-home.js':19,'vc-hl.js':8,'vc-cfgchk.js':3,'vc-rep.js':40,'vc-st.js':14,'vc-sec.js':14,'vc-sec2.js':14,'en.js':42,'en-c.js':37,'en-d.js':56,'en-a.js':94,'en-a2.js':42,'en-a3.js':14,'en-p.js':10},domMs:2500,loadMs:4000,reads:20,bigTabMs:1200,bigLoadMs:4000};
+const BUDGET={kb:{'index.html':300,'driver.html':170,'admin.html':240,'track.html':40,'vc-core.js':100,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'vc-tour.js':5,'vc-ops.js':40,'vc-acc.js':18,'vc-data.js':16,'vc-srv.js':14,'vc-pwa.js':8,'vc-reg.js':14,'vc-ring.js':4,'vc-hs.js':18,'vc-pk.js':10,'vc-fv.js':18,'vc-dx.js':12,'vc-home.js':21,'vc-hl.js':9,'vc-cfgchk.js':3,'vc-rep.js':40,'vc-st.js':14,'vc-sec.js':14,'vc-sec2.js':14,'en.js':42,'en-c.js':37,'en-d.js':56,'en-a.js':94,'en-a2.js':42,'en-a3.js':16,'en-p.js':10},domMs:2500,loadMs:4000,reads:20,bigTabMs:1200,bigLoadMs:4000};
 let pass=0,fail=0;const warn=[];
 const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;console.log('  ✗ '+msg+(extra!==undefined?' → '+JSON.stringify(extra):''))}};
 
@@ -149,7 +149,7 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
    await c3.close()}
   // Bàn phím ở app khách và app tài xế: nhấn Tab đi hết từng màn. Chỗ đang chọn phải nhìn thấy được (không lọt vào khung đã đóng, phần bị ẩn) và có viền
   for(const dark of [false,true]){const L=dark?', chế độ tối':'',ctx=await b.newContext({viewport:{width:390,height:844},colorScheme:dark?'dark':'light'});
-   await ctx.addInitScript(()=>{try{localStorage.vc_tour_c='1';localStorage.vc_tour_d='1'}catch(e){}});const p=await ctx.newPage();p.on('pageerror',e=>ERR.push('tab: '+e.message));
+   await ctx.addInitScript(()=>{try{localStorage.vc_tour_c='1';localStorage.vc_tour_d='1'}catch(e){}});const p=await ctx.newPage();p.on('pageerror',e=>ERR.push('tab: '+p.url().split('/').pop()+' '+e.message+' @ '+(e.stack||'').split('\n')[1]));
    const FOC=()=>p.evaluate(()=>{const e=document.activeElement;if(!e||e===document.body||e===document.documentElement)return null;let vis=!!e.getClientRects().length;
      for(let x=e;x&&vis;x=x.parentElement){const c=getComputedStyle(x);if(c.display==='none'||c.visibility==='hidden'||x.inert||x.getAttribute('aria-hidden')==='true')vis=false}
      const s=getComputedStyle(e),ring=(s.outlineStyle!=='none'&&parseFloat(s.outlineWidth)>=1)||(!!s.boxShadow&&s.boxShadow!=='none');
@@ -170,6 +170,10 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
    for(const t of ['new','run','earn','me']){await p.click(`[data-t="${t}"]`);await walk('tài xế: '+t,R)}
    await p.click('#bell');await p.waitForTimeout(500);await p.keyboard.press('Escape');await walk('tài xế: sau khi đóng thông báo',R);await p.click('#help');await p.waitForTimeout(500);await p.keyboard.press('Escape');await walk('tài xế: sau khi đóng hướng dẫn',R);
    const u=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,[...new Set(v)].slice(0,6)]));
+   // Trang quản lý: các tab nhiều ô nhập (Bảng giá, Điều phối) cũng đi Tab đúng thứ tự
+   {const Q={n:0,hid:{},ring:{},ord:{}};await p.setViewportSize({width:1280,height:900});await p.goto(U+'admin.html');await p.waitForSelector('#pw');await p.fill('#pw','matkhau1');await p.fill('#pw2','matkhau1');await p.fill('#ra','abc');await p.fill('#rpin','123456');await p.fill('#rph','0912345678');await p.fill('#rem','a@b.vn');
+    await p.click('#pgo');await p.waitForSelector('#tabs:not(.hide)');for(const t of ['dash','ord','disp','price']){await p.click(`[data-tab="${t}"]`);await walk('quản trị: '+t,Q)}
+    ok(Q.n>40&&!Object.keys(Q.ord).length&&!Object.keys(Q.hid).length,`trang quản lý (Tổng quan, Đơn hàng, Điều phối, Bảng giá): nhấn Tab qua ${Q.n} chỗ, đi từ trên xuống, trái sang phải, không lọt vào phần ẩn`+L,{ord:u(Q.ord),hid:u(Q.hid)})}
    ok(R.n>40&&!Object.keys(R.hid).length,`app khách và tài xế: nhấn Tab qua ${R.n} chỗ, không lần nào lọt vào phần bị ẩn hay khung đã đóng`+L,u(R.hid));
    ok(R.n>40&&!Object.keys(R.ring).length,'app khách và tài xế: mọi chỗ chọn bằng Tab đều có viền nhìn thấy được'+L,u(R.ring));
    ok(R.n>40&&!Object.keys(R.ord).length,'app khách và tài xế: nhấn Tab đi từ trên xuống, trái sang phải, không nhảy ngược'+L,u(R.ord));await ctx.close()}

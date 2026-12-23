@@ -109,6 +109,9 @@ function rules(){console.log('1. Quy tắc máy chủ');
     // Thử khôi phục hoàn toàn: dựng máy chủ chạy thử từ bản mới nhất, đăng nhập, tải dữ liệu, xem đơn cũ, bảng giá, báo cáo
     {const k=X.bakRun(true);ok(k&&k.ok&&k.name===L[2]&&k.steps.length===6&&k.steps.every(x=>x.ok),'thử khôi phục hoàn toàn bản mới nhất: mở, đăng nhập, tải dữ liệu, xem đơn cũ, đọc bảng giá, tính báo cáo đều được',k);
      ok(X.bakRun()===null&&X.storInfo().run.name===L[2],'mỗi tháng thử một lần; thẻ Sức khoẻ thấy kết quả lần thử');
+     {const D=864e5,t0=k.t,n=()=>X.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Thử khôi phục hằng tháng không chạy'").get().n;
+      ok(!X.staleCheck(t0+30*D).length,'thử khôi phục mới chạy 30 ngày trước: chưa nhắc');const s1=X.staleCheck(t0+36*D),s2=X.staleCheck(t0+38*D),s3=X.staleCheck(t0+44*D);
+      ok(s1.length===1&&s1[0].k==='vps'&&!s1[0].quiet&&s2[0].quiet&&!s3[0].quiet&&n()===2,'quá 35 ngày không thử khôi phục (mất lịch): báo chủ, nhắc lại mỗi tuần',{s1,s2,s3})}
      ok(!fs.readdirSync(bd).some(x=>/khoi-phuc/.test(x))&&!X.admList().some(a=>a.u==='kiem-tra-khoi-phuc')&&fs.readFileSync(path.join(bd,L[2])).length>0,'thử xong: xoá file tạm, không tạo tài khoản ở máy chủ thật, không sửa bản sao lưu');
      const bad='nvc-2026-01-01.db';fs.writeFileSync(path.join(bd,bad),'không phải sqlite');const z=X.bakRun(true,bad);
      ok(z&&!z.ok&&X.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Thử khôi phục bản sao lưu thất bại'").get().n===1,'bản sao lưu không khôi phục được: ghi nhật ký, báo chủ',z&&z.steps);fs.unlinkSync(path.join(bd,bad));
@@ -185,6 +188,7 @@ async function browser(){console.log('2. Ba máy dùng chung máy chủ thật')
      await a.evaluate(()=>{const L=VC.orders();for(let i=0;i<3;i++)L.unshift({id:'RD'+i,t:Date.now()-i*36e5,s:4,vid:'bike',km:4+i,total:30000,from:'a',to:'b',drops:['b']});VC.saveOrders(L)});
      await a.fill(F,String(k1+500));await a.dispatchEvent(F,'input');await a.click('#saveBtn');
      ok(await until(a,()=>/Tính lại \d+ đơn gần nhất theo giá mới: cước .+ → .+ \(\+[\d,]+%\)\. Đổi nhiều nhất: \S+ \(\+/.test(document.querySelector('#realDiff')?.textContent||'')),'xem trước: tính lại các đơn gần nhất theo giá mới, ghi tổng chênh lệch và đơn đổi nhiều nhất',await a.evaluate(()=>document.querySelector('#realDiff')?.textContent));
+     ok(/^Theo loại xe: .+ \+[\d,]+%.*Theo khu: .+ \+[\d,]+%/.test(await a.evaluate(()=>document.querySelector('#realGrp')?.textContent||'')),'xem trước: nhóm đổi nhiều nhất theo loại xe và theo khu',await a.evaluate(()=>document.querySelector('#realGrp')?.textContent));
      await a.click('#cfgSrv');await until(a,()=>/Đã lưu lên máy chủ/.test(document.body.textContent));await c3.evaluate(()=>VC.srv.cfgChk());
      ok(await until(c3,()=>!document.getElementById('cfgHold').classList.contains('hide')&&/Giá đang báo được giữ tới \d\d:\d\d/.test(document.getElementById('cfgHold').textContent)),'khách đang xem giá: báo bảng giá vừa cập nhật, giá đang báo được giữ tới giờ nào');
      ok(await c3.evaluate(k=>VC.custCfg().xe.bike.giaMoiKm===k&&VC.custHold().until-Date.now()>9*6e4,k1),'trong 10 phút giữ giá: vẫn tính theo giá cũ (đơn đặt lúc này ghi mốc bảng giá cũ)');
@@ -201,7 +205,8 @@ async function browser(){console.log('2. Ba máy dùng chung máy chủ thật')
       await a.evaluate(()=>VC.saveOrders(VC.orders().filter(o=>!/^CT\d$/.test(o.id))));await a.click('[data-tab="price"]')}
      // Tab Điều phối: công tắc tự mời (máy chủ)
      await a.click('[data-tab="disp"]');await a.waitForSelector('#autoInv');await a.click('#autoInv');ok(await until(a,()=>/Đã bật tự mời tài xế/.test(document.body.textContent))&&await a.evaluate(async()=>(await VC.srv.adm('autoinv',{})).on===true),'tab Điều phối: bật Tự mời tài xế, máy chủ ghi nhận');
-     await a.click('#autoInv');await until(a,()=>/Đã tắt tự mời tài xế/.test(document.body.textContent));await a.click('[data-tab="price"]');await a.waitForSelector('#cfgNextX');
+     await a.click('#autoInv');await until(a,()=>/Đã tắt tự mời tài xế/.test(document.body.textContent));
+     await until(a,()=>!!VC.repM());await a.waitForTimeout(300);await a.fill('#aiMax','12');await a.fill('#aiH0','8');await a.fill('#aiH1','20');await a.click('#aiSave');ok(await until(a,()=>/Đã lưu: tối đa 12 lời mời mỗi ngày, từ 8:00 tới 20:00/.test(document.body.textContent))&&await a.evaluate(async()=>{const r=await VC.srv.adm('autoinv',{});return r.max===12&&r.h0===8&&r.h1===20&&!r.on}),'tab Điều phối: lưu tối đa lời mời mỗi ngày và khung giờ mời');await a.click('[data-tab="price"]');await a.waitForSelector('#cfgNextX');
      a.once('dialog',x=>x.accept());await a.click('#cfgNextX');ok(await until(a,()=>!!document.querySelector('#cfgNow:not(.hide)')&&!document.querySelector('#cfgNext'),null,10000),'bấm Huỷ hẹn giờ: hết bản chờ')}
     // Tài xế
     const d=await pg('driver.html');
@@ -833,7 +838,16 @@ function autoInvT(){console.log('21. Tự mời tài xế tới khu sắp đông
   ok(S.sync({toks:{a},since:0,changes:[]})[1].changes.some(c=>c.tbl==='drivers'&&c.key==='D1'&&c.rec.idleLog&&c.rec.idleLog.some(e=>e.inv==='auto')),'lời mời tới app tài xế qua đồng bộ');
   ok(!S.invSweep(t).length&&!S.invSweep(t+11*6e4).length,'chạy mỗi 10 phút; khu vừa mời trong 30 phút thì không mời thêm người');
   t+=40*6e4;ok(!S.invSweep(t,true).length,'tài xế đã được mời trong 1 giờ qua: không mời lại');
-  A('autoinv',{toks:{a},on:false});t+=2*36e5;ok(!S.invSweep(t,true).length&&S.db.prepare("SELECT COUNT(*) n FROM log WHERE what LIKE '%tự mời tài xế%'").get().n===2,'tắt tự mời: thôi mời; nhật ký ghi lần bật, tắt');S.db.close()}
+  // Cài đặt: khung giờ, tối đa mỗi ngày; người vừa bấm "Không tiện" thì 3 giờ không mời lại; vị trí thật khi rảnh
+  ok(A('autoinv',{toks:{a},h0:5,h1:5})[0]===400&&A('autoinv',{toks:{a},max:0})[0]===400,'cài đặt sai (giờ bắt đầu bằng giờ kết thúc, tối đa 0): từ chối');
+  {const c=A('autoinv',{toks:{a},h0:12,h1:21})[1];ok(c.h0===12&&c.max===30&&c.on&&!S.invSweep(t,true).length,'ngoài khung giờ mời (12:00–21:00, giờ VN đang 10 giờ): không mời',c);A('autoinv',{toks:{a},h0:7,h1:21})}
+  const rec=id=>JSON.parse(S.db.prepare("SELECT rec FROM rec WHERE tbl='drivers' AND key=?").get(id).rec),put=(id,f)=>{const d=rec(id);f(d);S.sync({toks:{a},changes:[{tbl:'drivers',key:id,rec:d,base:S.db.prepare("SELECT sv FROM rec WHERE tbl='drivers' AND key=?").get(id).sv}]})};
+  put('D2',d=>{d.idleP={p:[10.925,106.84],t}});A('autoinv',{toks:{a},max:1});ok(!S.invSweep(t,true).length,'đã đủ số lời mời tối đa trong ngày (1): thôi mời');A('autoinv',{toks:{a},max:30});
+  {const r=S.invSweep(t,true);ok(r.length===1&&r[0].d==='D2'&&r[0].km<3.5,'D2 gửi vị trí thật khi rảnh (gần khu): được mời dù đơn cuối ở xa',r)}
+  t+=D;put('D1',d=>{const l=d.idleLog[d.idleLog.length-1];l.ans='no';l.at=t-36e5});ok(!S.invSweep(t,true).length,'hôm sau: D1 vừa bấm "Không tiện" 1 giờ trước nên không mời lại; vị trí thật của D2 đã cũ nên tính theo đơn cuối (xa)');
+  put('D1',d=>{d.idleLog[d.idleLog.length-1].at=t-4*36e5});{const r=S.invSweep(t,true);ok(r.length===1&&r[0].d==='D1','từ chối đã hơn 3 giờ: mời lại được',r)}
+  A('autoinv',{toks:{a},on:false});t+=2*36e5;ok(!S.invSweep(t,true).length&&S.db.prepare("SELECT COUNT(*) n FROM log WHERE what IN ('Bật tự mời tài xế tới khu','Tắt tự mời tài xế tới khu')").get().n===2,'tắt tự mời: thôi mời; nhật ký ghi lần bật, tắt')
+  ;{const E=S.drvEarnDelta(10,T);ok(E.D1&&E.D1.n===1&&E.D1.d===2500&&/^Cước mỗi cuốc tăng khoảng 10%: với 1 cuốc 14 ngày qua của bạn, thu nhập dự kiến \+2\.500 đ\/cuốc\.$/.test(S.drvPriceMsg(10,E.D1))&&/giảm khoảng 4,5%, thu nhập của bạn đổi theo/.test(S.drvPriceMsg(-4.5,null)),'báo tài xế giá đổi: thu nhập dự kiến mỗi cuốc tính trên cuốc 14 ngày qua của chính tài xế',[E,S.drvPriceMsg(10,E.D1)])};S.db.close()}
 function cfgSrv(){console.log('20. Bảng giá lưu trên máy chủ');let t=1e12;const S=makeServer({otp:'show',now:()=>t,push:false,ex:{veNha:{giamPhanTram:10,ngayToiDa:0,giamToiDa:20000},khac:{a:1}}});
   S.admSet('chu','matkhau123','chu');S.admSet('ketoan','matkhau456','kt');const A=(p,b)=>S.api('POST','/api/'+p,b,'5.5.5.5'),tk=u=>A('login',{role:'a',u,pw:u==='chu'?'matkhau123':'matkhau456'})[1].tok;
   ok(A('cfg',{})[1].cfg===null,'chưa lưu gì: /api/cfg trả null (app dùng gia-cuoc.json)');

@@ -163,7 +163,14 @@ console.log('11. Bảng thời gian chạy CI');
 {const {table}=require('./ci-times.js'),J=(name,s,c='success')=>({name,conclusion:c,started_at:'2026-12-01T00:00:00Z',completed_at:new Date(Date.parse('2026-12-01T00:00:00Z')+s*1000).toISOString()});
  const r=table([J('e2e (phần 1)',200),J('máy chủ NVC (api)',16),J('chất lượng trang',130),J('máy chủ NVC (trình duyệt)',0,'skipped')],[J('e2e (phần 1)',140),J('máy chủ NVC (api)',10),J('chất lượng trang',125)]);
  ok(r.slow===1&&/\| ⚠️ e2e \(phần 1\) \| 3:20 \| 2:20 \| \+60 s \(\+43%\) \|/.test(r.md)&&/\| máy chủ NVC \(api\) \| 0:16 \| 0:10 \| \+6 s \(\+60%\) \|/.test(r.md)&&!/trình duyệt/.test(r.md),'chậm hơn quá 30% và quá 20 giây thì đánh dấu; chênh vài giây không tính; phần bị bỏ qua không ghi',r.md);
- ok(/Phần lâu nhất: 3:20\. \*\*1 phần chậm hơn lần trước quá 30%\.\*\*/.test(r.md)&&/Không phần nào chậm đi đáng kể/.test(table([J('x',50)],[]).md)&&/\| x \| 0:50 \| – \| – \|/.test(table([J('x',50)],[]).md),'dòng tóm tắt ghi phần lâu nhất; chưa có lần trước thì để trống')}
+ ok(/Phần lâu nhất: 3:20\. \*\*1 phần chậm hơn lần trước quá 30%\.\*\*/.test(r.md)&&/Không phần nào chậm đi đáng kể/.test(table([J('x',50)],[]).md)&&/\| x \| 0:50 \| – \| – \|/.test(table([J('x',50)],[]).md),'dòng tóm tắt ghi phần lâu nhất; chưa có lần trước thì để trống');
+ const {flaky,flakyMd}=require('./ci-times.js'),j=(name,conclusion)=>({name,conclusion}),F=flaky([{sha:'a',jobs:[j('chất lượng','failure'),j('e2e','success')]},{sha:'a',jobs:[j('chất lượng','success'),j('e2e','success')]},{sha:'b',jobs:[j('e2e','failure')]},{sha:'c',jobs:[j('chất lượng','failure'),j('chất lượng','success')]}]);
+ ok(F['chất lượng']===2&&!F.e2e&&/Chập chờn.*chất lượng 2 lần/.test(flakyMd(F,20))&&/Không phần nào chập chờn trong 20/.test(flakyMd({},20)),'phần chập chờn: cùng commit có lần lỗi, có lần đạt (chạy lại); lỗi thật (không lần nào đạt) không tính',F)}
+
+console.log('12. Thẻ Sức khoẻ: thử khôi phục quá 35 ngày không chạy');
+{const W={VC:{sec:{}}},D=864e5,ctx={window:W,document:{addEventListener(){}},Date};require('vm').runInNewContext(require('fs').readFileSync(require('path').join(__dirname,'..','vc-hl.js'),'utf8'),ctx);const r=x=>W.VC.sec.hlRows({bakT:Date.now(),...x},{},[]).filter(y=>/khôi phục/.test(y[1]));
+ const a=r({run:{ok:true,t:Date.now()-40*D,name:'a',steps:[]}}),b=r({run:{ok:true,t:Date.now()-3*D,name:'a',steps:[]},off:{},offT:{ok:true,t:Date.now()-36*D,msg:'Mở được'}});
+ ok(a[0][0]==='bad'&&/quá 35 ngày không chạy/.test(a[0][2])&&b[0][0]==='ok'&&b[1][0]==='bad'&&/quá 35 ngày không chạy/.test(b[1][2]),'thử khôi phục trên VPS hay ngoài VPS quá 35 ngày không chạy: dòng đỏ, ghi lịch có thể đã mất',[a,b])}
 
 console.log('10. Bảo mật: ô CSV không bị chèn công thức');
 {const {VC}=env(),q=VC.csvQ;
