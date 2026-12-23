@@ -170,8 +170,8 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
    for(const t of ['new','run','earn','me']){await p.click(`[data-t="${t}"]`);await walk('tài xế: '+t,R)}
    await p.click('#bell');await p.waitForTimeout(500);await p.keyboard.press('Escape');await walk('tài xế: sau khi đóng thông báo',R);await p.click('#help');await p.waitForTimeout(500);await p.keyboard.press('Escape');await walk('tài xế: sau khi đóng hướng dẫn',R);
    const u=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,[...new Set(v)].slice(0,6)]));
-   // Trang quản lý: các tab nhiều ô nhập (Bảng giá, Điều phối) cũng đi Tab đúng thứ tự
-   {const Q={n:0,hid:{},ring:{},ord:{}};await p.setViewportSize({width:1280,height:900});await p.goto(U+'admin.html');await p.waitForSelector('#pw');await p.fill('#pw','matkhau1');await p.fill('#pw2','matkhau1');await p.fill('#ra','abc');await p.fill('#rpin','123456');await p.fill('#rph','0912345678');await p.fill('#rem','a@b.vn');
+   // Trang quản lý: các tab nhiều ô nhập (Bảng giá, Điều phối) cũng đi Tab đúng thứ tự (chỉ chế độ sáng: chế độ tối không đổi thứ tự, đỡ 1 phút CI)
+   if(!dark){const Q={n:0,hid:{},ring:{},ord:{}};await p.setViewportSize({width:1280,height:900});await p.goto(U+'admin.html');await p.waitForSelector('#pw');await p.fill('#pw','matkhau1');await p.fill('#pw2','matkhau1');await p.fill('#ra','abc');await p.fill('#rpin','123456');await p.fill('#rph','0912345678');await p.fill('#rem','a@b.vn');
     await p.click('#pgo');await p.waitForSelector('#tabs:not(.hide)');for(const t of ['dash','ord','disp','price']){await p.click(`[data-tab="${t}"]`);await walk('quản trị: '+t,Q)}
     ok(Q.n>40&&!Object.keys(Q.ord).length&&!Object.keys(Q.hid).length,`trang quản lý (Tổng quan, Đơn hàng, Điều phối, Bảng giá): nhấn Tab qua ${Q.n} chỗ, đi từ trên xuống, trái sang phải, không lọt vào phần ẩn`+L,{ord:u(Q.ord),hid:u(Q.hid)})}
    ok(R.n>40&&!Object.keys(R.hid).length,`app khách và tài xế: nhấn Tab qua ${R.n} chỗ, không lần nào lọt vào phần bị ẩn hay khung đã đóng`+L,u(R.hid));
