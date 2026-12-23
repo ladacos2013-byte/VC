@@ -229,6 +229,7 @@ details summary{cursor:pointer;color:var(--brand);font-weight:600;margin-top:8px
 <script src="vc-ops.js"></script>
 <script src="vc-acc.js"></script>
 <script src="vc-reg.js"></script><script src="vc-hs.js"></script><script src="vc-fv.js"></script><script src="vc-st.js"></script><script src="vc-sec.js"></script><script src="vc-sec2.js"></script>
+<script src="vc-hl.js"></script>
 <script>
 // Sửa bảng giá cước (chạy khi mở tab Bảng giá)
 // Giá đi xe mặc định (khi gia-cuoc.json chưa có mục diXe)
@@ -269,6 +270,7 @@ const groups=()=>[
   {t:'Đánh giá khách hàng',h:'Tài xế chấm khách 1–5 sao sau chuyến; tài xế khác thấy điểm này trước khi nhận đơn. Khách có điểm trung bình dưới mức dưới đây (tính từ số lượt chấm tối thiểu) thì quản trị được báo.',f:[['danhGiaKhach.thap','Điểm thấp: dưới (sao)'],['danhGiaKhach.toiThieu','Tính từ số lượt chấm']]},
   {t:'Giờ cao điểm',h:'Cước tăng thêm trong hai khung giờ này.',f:[['gioCaoDiem.tangPhanTram','Tăng thêm (%)'],['gioCaoDiem.sangTu','Sáng từ (giờ)'],['gioCaoDiem.sangDen','Sáng đến (giờ)'],['gioCaoDiem.chieuTu','Chiều từ (giờ)'],['gioCaoDiem.chieuDen','Chiều đến (giờ)']]},
   {t:'Giá theo nhu cầu',h:'Tự tăng cước khi số đơn chờ tài xế gấp nhiều lần số tài xế rảnh đang nhận đơn. Quản trị bật tay được ở Tổng quan khi mưa, có sự kiện. Đơn ghép và đơn hẹn quá 30 phút không tăng. Tăng tối đa 0 = tắt.',f:[['nhuCau.tiLe1','Mức 1: đơn chờ gấp (lần) số tài xế rảnh'],['nhuCau.tang1','Mức 1: tăng (%)'],['nhuCau.tiLe2','Mức 2: đơn chờ gấp (lần)'],['nhuCau.tang2','Mức 2: tăng (%)'],['nhuCau.toiDa','Tăng tối đa (%)'],['nhuCau.minDon','Chỉ tăng khi có ít nhất (đơn chờ)']]},
+  {t:'Tài xế nhận chuyến về nhà',h:'Tài xế bật "Đang về nhà" thì cuốc trả khách gần nhà hoặc cùng đường về lên đầu. Giới hạn số lần bật mỗi ngày để tài xế không bật cả ngày chỉ để chọn cuốc ngon (0 = không giới hạn). "Cùng đường": quãng đi thêm so với về thẳng không quá số phần trăm dưới đây (tối thiểu 3 km).',f:[['veNha.lanNgay','Số lần bật mỗi ngày'],['veNha.vongPhanTram','Đi vòng thêm tối đa (%)']]},
   {t:'Giờ chạy của tài xế',h:'Tài xế chạy liên tục quá số giờ thì app nhắc nghỉ; nghỉ ngắn hơn số phút nghỉ vẫn tính là chạy liên tục. Quá số giờ tối đa trong ngày thì app khuyên dừng và trang quản trị tô đỏ. 0 = tắt.',f:[['taiXe.lienTucGio','Nhắc nghỉ sau (giờ chạy liên tục)'],['taiXe.nghiPhut','Nghỉ giữa ca (phút)'],['taiXe.toiDaGio','Tối đa mỗi ngày (giờ)']]},
   {t:'Lợi nhuận',h:'Chi phí cố định mỗi tháng (lương, văn phòng, máy chủ, quảng cáo…) dùng cho báo cáo lợi nhuận ở tab Báo cáo, chia đều theo ngày.',f:[['loiNhuan.chiPhiThang','Chi phí cố định mỗi tháng (đ)']]},
   {t:'Ghép đơn',h:'Đặt trước giờ chốt thì giao trong ngày, sau giờ chốt giao sáng hôm sau.',f:[['ghepDon.giamPhanTram','Giảm cước (%)'],['ghepDon.gioChot','Giờ chốt nhận đơn trong ngày']]},
@@ -774,7 +776,7 @@ function draw(){
 }
 // ===== Điều phối: đơn chờ lâu, đơn trễ, tài xế rảnh gần điểm lấy; gán hoặc đổi tài xế; đơn định kỳ 24 giờ tới
 function dispPage(){const now=Date.now(),O=VC.orders(),B=VC.dispatchBoard(now,O),C=VC.EX.dieuPhoi,RU=VC.recurUpcoming(48,now),U=users(),n1=v=>String(v).replace('.',','),hm=t=>when(t).slice(0,5);
-  const pick=(o,lb)=>{const F=VC.freeNear(o,O,3);return `<div class="small" style="margin-top:6px">${lb}</div><div class="chips">${F.length?F.map(({d,km})=>`<button class="btn b2 sm" data-dsg="${esc(o.id)}" data-d="${esc(d.id)}" aria-label="${esc(lb+' '+d.n)}">${d.on?'🟢':'⚪'} ${esc(d.n)}${km!=null?` · ${n1(km)} km`:''}</button>`).join(''):'<span class="small">Không có tài xế rảnh đúng loại xe.</span>'}</div>`};
+  const pick=(o,lb)=>{const F=VC.freeNear(o,O,3);return `<div class="small" style="margin-top:6px">${lb}</div><div class="chips">${F.length?F.map(({d,km,hm})=>`<button class="btn b2 sm" data-dsg="${esc(o.id)}" data-d="${esc(d.id)}" aria-label="${esc(lb+' '+d.n)}"${hm!=null?` title="Tài xế đang về nhà, cuốc này cùng đường (còn ${n1(hm)} km tới nhà)"`:''}>${d.on?'🟢':'⚪'} ${esc(d.n)}${km!=null?` · ${n1(km)} km`:''}${hm!=null?' · 🏠 cùng đường về':''}</button>`).join(''):'<span class="small">Không có tài xế rảnh đúng loại xe.</span>'}</div>`};
   const head=o=>`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(o.id)}</b>${stPill(o)}<span class="small">${esc(o.veh||'')}${o.drops&&o.drops.length>1?` · ${o.drops.length} điểm giao`:''}</span></div><div class="small">${esc(o.from)} → ${esc((o.drops||[o.to]).slice(-1)[0])} · khách ${esc(o.sn||'')} ${esc(showPh(o.sp||''))}</div>`;
   const MP=[...B.wait.filter(x=>VC.geoOk(x.o)).map(({o,m})=>({p:o.gp[0],k:'w',t:'!',title:`${o.id} chờ tài xế ${m} phút · ${o.from}`})),
     ...O.filter(o=>o.dId&&!o.cancel&&(s=>s>=1&&s<4)(stage(o))&&VC.geoOk(o)).map(o=>({p:VC.livePos(o,now),k:'d',t:(o.drv?.[0]||'?')[0],title:`${o.drv?.[0]||''} · ${o.id} · ${label(o)}`})).filter(x=>x.p)];

@@ -51,8 +51,8 @@ function drvPos(d,list){const O=(list||orders()).filter(o=>o.dId===d.id&&geoOk(o
   const dn=O.filter(o=>stage(o)===4).sort((a,b)=>((b.ts||[])[4]||b.t)-((a.ts||[])[4]||a.t))[0];return dn?dn.gp[dn.gp.length-1]:null}
 const busy=(d,L)=>L.some(x=>x.dId===d.id&&!x.cancel&&(s=>s>=1&&s<4)(stage(x)));
 function freeNear(o,list,n){const L=list||orders(),p=geoOk(o)?o.gp[0]:o.geo?o.geo.a:null;
-  return drivers().filter(d=>!d.lock&&!docBlocked(d)&&!qLocked(d)&&canTake(d,{vid:o.vid})&&!busy(d,L)&&d.id!==o.dId).map(d=>{const q=drvPos(d,L);return {d,km:p&&q?round1(hav(p,q)):null}})
-    .sort((a,b)=>(b.d.on?1:0)-(a.d.on?1:0)||(a.km??1e9)-(b.km??1e9)).slice(0,n||3)}
+  return drivers().filter(d=>!d.lock&&!docBlocked(d)&&!qLocked(d)&&canTake(d,{vid:o.vid})&&!busy(d,L)&&d.id!==o.dId).map(d=>{const q=drvPos(d,L),h=d.on&&homeOn(d),m=h?homeFit(h,o,q):null;return {d,km:p&&q?round1(hav(p,q)):null,hm:m?round1(m.left):null}})
+    .sort((a,b)=>(b.d.on?1:0)-(a.d.on?1:0)||(a.hm!=null?0:1)-(b.hm!=null?0:1)||(a.km??1e9)-(b.km??1e9)).slice(0,n||3)} // tài xế đang về nhà mà cuốc hợp đường: gợi ý trước
 // Đơn chờ lâu chưa có tài xế, đơn sắp trễ hoặc đã trễ giờ hẹn
 function dispatchBoard(now,list){now=now||Date.now();const L=list||orders(),C=EX.dieuPhoi,wait=[],late=[];
   for(const o of L){if(o.cancel||o.ret)continue;const s=stage(o);
@@ -259,7 +259,12 @@ function dbCheck(j){if(!j||j.schema!=='nvc-db'||!j.tables||typeof j.tables!=='ob
   if(!(j.tables.orders||[]).every(o=>typeof o.t==='number'))return 'Bảng orders: có đơn thiếu thời gian đặt (t).';return ''}
 // Đổi file dạng bảng về các khoá lưu trên máy (cùng dạng bản sao lưu) để dùng chung bước khôi phục
 function dbToData(j){const out={};for(const [n,[k]] of Object.entries(DB_T)){const a=j.tables[n];if(a==null)continue;out[k]=JSON.stringify(n==='users'?Object.fromEntries(a.map(u=>[u.ph,u])):a)}return out}
-Object.assign(VC,{opsStats,opsCsv,anomalies,daySummary,dbExport,dbCheck,dbToData,demand,blockDemand,coverage,drvPos,freeNear,dispatchBoard,assignDrv,drvActive,drvStops,stopsLink,alongOffers,auditCsv,weekTxt,weekStmt,stmtCsv,
+// Về nhà: cuốc o có hợp đường về điểm h={p,r} của tài xế đang đứng ở P không. Hợp khi điểm trả trong bán kính r quanh nhà,
+// hoặc điểm trả gần nhà hơn hẳn chỗ đang đứng mà đi vòng ít (thêm ≤ veNha.vongPhanTram% quãng về thẳng, tối thiểu 3 km)
+function homeFit(h,o,P){if(!h||!Array.isArray(h.p)||!geoOk(o))return null;const b=o.gp[o.gp.length-1],left=hav(b,h.p),r=+h.r||5;if(left<=r)return {left,near:true};if(!P)return null;
+  const home=hav(P,h.p),extra=hav(P,o.gp[0])+pathKm(o.gp)+left-home;return home>r&&left<home*0.6&&extra<=Math.max(3,home*(EX.veNha.vongPhanTram||30)/100)?{left,extra}:null}
+const homeOn=d=>{const h=d&&d.home;if(!h||!h.on)return null;const L=Array.isArray(h.pts)?h.pts:h.p?[{n:h.n,p:h.p}]:[],c=L[h.cur|0]||L[0];return c?{...c,r:h.r,only:h.only}:null};
+Object.assign(VC,{homeFit,homeOn,opsStats,opsCsv,anomalies,daySummary,dbExport,dbCheck,dbToData,demand,blockDemand,coverage,drvPos,freeNear,dispatchBoard,assignDrv,drvActive,drvStops,stopsLink,alongOffers,auditCsv,weekTxt,weekStmt,stmtCsv,
   monthKey,monthRange,monthPrev,drvMonth,drvTax,MONTH_ROWS,periodMonths,periodName,drvPeriod,taxNear,mstOk,taxCsv,
   onLog,restStart,work,goalStat,profit,areaOf,maskPh,userExport,userDelBlock,userDelete,drvExport,drvDelBlock,drvDelete,retPlan,retSweep,lastUse});
 })();

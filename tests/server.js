@@ -554,7 +554,10 @@ async function browser3(){console.log('9. Trình duyệt + máy chủ thật: v�
      await m.evaluate(()=>{VC.srv.logout('a');sessionStorage.clear()});await m.goto(U+'admin.html');
      ok(await u2(()=>!!document.getElementById('apkGo')),'màn đăng nhập quản trị có nút vân tay');await m.click('#apkGo');
      ok(await u2(()=>VC.srv.has('a')&&!document.getElementById('tabs').classList.contains('hide')),'quản trị đăng nhập bằng vân tay, không cần mật khẩu');
-     await m.click('[data-tab="sec"]');ok(await u2(()=>!!document.getElementById('aIdle')),'chủ thấy cài đặt tự khoá và quyền tải dữ liệu');await m.selectOption('#aIdle','15');
+     await m.click('[data-tab="sec"]');ok(await u2(()=>!!document.getElementById('aIdle')),'chủ thấy cài đặt tự khoá và quyền tải dữ liệu');
+     ok(await u2(()=>document.querySelectorAll('#hlT tr').length>=9&&/Sao lưu ngoài VPS.*chưa cài/s.test(document.getElementById('hlT').textContent)&&/Mã 2 lớp của nhân viên/.test(document.getElementById('hlT').textContent)),'chủ thấy thẻ Sức khoẻ hệ thống: từng mục xanh/vàng/đỏ kèm cách sửa',await m.evaluate(()=>(document.getElementById('hlCard')||{}).innerText));
+     ok(await m.evaluate(()=>document.querySelector('#hlT tr[data-lv="warn"]')&&/việc nên xem|cần sửa/.test(document.getElementById('hlSum').textContent)),'tóm tắt số việc cần xem ở đầu thẻ');
+     await m.selectOption('#aStale','90');ok(await (async()=>{for(let i=0;i<30;i++){if(JSON.parse(S.db.prepare("SELECT v FROM kv WHERE k='acfg'").get()?.v||'{}').stale===90)return true;await m.waitForTimeout(200)}return false})(),'chủ chọn tự khoá tài khoản không dùng sau 90 ngày: lưu trên máy chủ');await m.selectOption('#aIdle','15');
      ok(await u2(()=>true)&&await (async()=>{for(let i=0;i<30;i++){if(JSON.parse(S.db.prepare("SELECT v FROM kv WHERE k='acfg'").get()?.v||'{}').idle===15)return true;await m.waitForTimeout(200)}return false})(),'đổi tự khoá 15 phút: lưu trên máy chủ');
      await m.click('#tpNew');ok(await u2(()=>!!document.getElementById('tpSec')&&!!document.querySelector('#tpBox svg')),'bật mã 2 lớp: hiện mã QR và khoá');
      const sec=(await m.textContent('#tpSec')).replace(/\s/g,''),st=()=>Math.floor(Date.now()/3e4);await m.fill('#tpCode',S.hotp(sec,st()));await m.click('#tpOn');
@@ -628,10 +631,10 @@ async function cert(){console.log('13. Hạn chứng chỉ HTTPS');let exp=0,hos
 // Sao lưu ra ngoài VPS: nvc-offsite.sh mã hoá bản mới nhất, gửi qua rclone (ở đây rclone giả chép vào thư mục), máy chủ đọc kết quả
 async function offsite(){console.log('14. Sao lưu ra ngoài VPS (rclone)');const cp=require('child_process');
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'nvc-off-')),bd=path.join(dir,'sao-luu'),rd=path.join(dir,'remote'),bin=path.join(dir,'bin'),db=path.join(dir,'nvc.db');fs.mkdirSync(bin);fs.mkdirSync(rd);
-  fs.writeFileSync(path.join(bin,'rclone'),`#!/bin/bash\np(){ echo "${rd}/\${1#*:}"; }\ncase "$1" in\n copyto) [ -n "$FAILR" ] && { echo "couldn't find remote" >&2; exit 1; }; mkdir -p "$(dirname "$(p "$3")")"; cp "$2" "$(p "$3")";;\n size) echo "{\\"bytes\\":$(stat -c %s "$(p "$2")")}";;\nesac\n`,{mode:0o755});
+  fs.writeFileSync(path.join(bin,'rclone'),`#!/bin/bash\np(){ echo "${rd}/\${1#*:}"; }\nm(){ case "$1" in *:*) p "$1";; *) echo "$1";; esac; }\ncase "$1" in\n copyto) [ -n "$FAILR" ] && { echo "couldn't find remote" >&2; exit 1; }; mkdir -p "$(dirname "$(m "$3")")"; cp "$(m "$2")" "$(m "$3")";;\n size) echo "{\\"bytes\\":$(stat -c %s "$(p "$2")")}";;\n lsf) ls -1 "$(p "$2")";;\nesac\n`,{mode:0o755});
   const S=makeServer({file:db,backupDir:bd,push:false});S.admSet('chu','matkhau123','chu');S.backup(bd);
   fs.writeFileSync(path.join(dir,'env'),`NVC_DB=${db}\nNVC_BACKUP=${bd}\nNVC_RCLONE=gd:nvc\nNVC_OFFSITE_PW=mat-khau-ngoai-1\n`);
-  const run=(x={})=>cp.spawnSync('bash',[path.join(__dirname,'../server/nvc-offsite.sh')],{env:{...process.env,PATH:bin+':'+process.env.PATH,NVC_ENV:path.join(dir,'env'),NVC_APP:path.join(__dirname,'..'),NVC_NO_CRON:'1',...x},encoding:'utf8'});
+  const run=(x={},a=[])=>cp.spawnSync('bash',[path.join(__dirname,'../server/nvc-offsite.sh'),...a],{env:{...process.env,PATH:bin+':'+process.env.PATH,NVC_ENV:path.join(dir,'env'),NVC_APP:path.join(__dirname,'..'),NVC_NO_CRON:'1',...x},encoding:'utf8'});
   try{ok(S.storInfo().off===null&&S.offCheck()===null,'chưa cấu hình gửi ra ngoài: không hiện, không báo');
    const r=run(),F=fs.readdirSync(path.join(rd,'nvc'));ok(r.status===0&&F.length===1&&/^nvc-\d{4}-\d\d-\d\d\.db\.nvc$/.test(F[0]),'gửi bản sao lưu mới nhất lên nơi lưu',r.stdout+r.stderr);
    const G=require('../server/nvc-giai-ma.js'),ef=path.join(rd,'nvc',F[0]),of=path.join(dir,'ra.db');ok(G.isEnc(ef),'file gửi đi đã mã hoá (nơi lưu không đọc được)');
@@ -640,6 +643,22 @@ async function offsite(){console.log('14. Sao lưu ra ngoài VPS (rclone)');cons
    const r2=run({FAILR:'1'});ok(r2.status===1&&/couldn't find remote/.test(r2.stdout),'gửi hỏng: báo lỗi rõ',r2.stdout);
    const c=S.offCheck(t0);ok(c.bad&&c.nag&&!S.offCheck(t0+36e5).nag&&S.storInfo().off.last>0,'gửi hỏng: báo chủ một lần mỗi ngày, vẫn nhớ lần gửi được gần nhất',c);
    run();ok(!S.offCheck(Date.now()).bad&&S.offCheck(Date.now()+3*864e5).bad,'gửi lại được: hết báo; quá 2 ngày không gửi được thì báo');
+   // Thử khôi phục hằng tháng: tải bản mới nhất về, giải mã, mở thử, so số đơn/khách/tài xế với dữ liệu đang chạy
+   {const T=run({},['thu']);ok(T.status===0&&/Thử khôi phục nvc-.*\.db\.nvc: mở được, đơn 0\/0, khách 0\/0, tài xế 0\/0/.test(T.stdout)&&S.storInfo().offT.ok&&!S.offTestCheck().nag,'thử khôi phục bản ngoài VPS: tải về, giải mã, mở được',T.stdout+T.stderr);
+    const F2=fs.readdirSync(path.join(rd,'nvc'))[0],fp=path.join(rd,'nvc',F2),bk=fs.readFileSync(fp);fs.writeFileSync(fp,Buffer.concat([bk.subarray(0,100),Buffer.alloc(50),bk.subarray(150)]));
+    const T2=run({},['thu']);ok(T2.status===1&&/Giải mã .* không được/.test(T2.stdout)&&!S.storInfo().offT.ok,'bản trên nơi lưu bị hỏng: thử khôi phục báo lỗi',T2.stdout);
+    const c=S.offTestCheck();ok(c.nag&&!S.offTestCheck().nag,'thử khôi phục lỗi: báo chủ một lần');fs.writeFileSync(fp,bk)}
+   {const now=Date.now();for(let i=0;i<30;i++)S.sync({toks:{a:S.api('POST','/api/login',{role:'a',u:'chu',pw:'matkhau123'},'')[1].tok},changes:[{tbl:'orders',key:'X'+i,rec:{id:'X'+i,t:now,uid:'0909000000'},base:0}]});
+    const T3=run({},['thu']);ok(T3.status===1&&/thiếu dữ liệu so với đang chạy: đơn 0\/30/.test(T3.stdout),'bản ngoài VPS ít hơn nhiều so với dữ liệu đang chạy: báo thiếu',T3.stdout)}
    fs.writeFileSync(path.join(dir,'env'),`NVC_DB=${db}\nNVC_BACKUP=${bd}\nNVC_RCLONE=gd:nvc\nNVC_OFFSITE_PW=ngan\n`);ok(run().status===1,'mật khẩu mã hoá dưới 8 ký tự: không gửi')}
   finally{S.db.close();fs.rmSync(dir,{recursive:true,force:true})}}
-(async()=>{rules();await push();await cert();await offsite();apply();await desk();await hs();await pk();media();await bakHttp();if(!process.env.NO_BROWSER){if(process.env.ONLY4){await browser4()}else{await browser();await browser2();await browser3();await browser4()}}console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});
+async function stale(){console.log('15. Tự khoá tài khoản không dùng');const S=makeServer({file:':memory:',push:false});S.admSet('chu','matkhau123','chu');
+   // Tài khoản nhân viên lâu không đăng nhập: tự khoá (mặc định 60 ngày), chủ không bị khoá, đặt lại mật khẩu là mở lại
+   {S.admSet('cu1','matkhau999','cs');const t0=Date.now();ok(S.staleSweep(t0+59*864e5).length===0,'59 ngày chưa đăng nhập: chưa khoá');
+    const z=S.staleSweep(t0+61*864e5);ok(z.includes('cu1')&&!z.includes('chu')&&S.admList().find(x=>x.u==='cu1').off===1,'quá 60 ngày không đăng nhập: tự khoá tài khoản nhân viên, không khoá chủ',z);
+    ok(S.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Tự khoá tài khoản không dùng' AND x LIKE 'cu1%'").get().n===1,'nhật ký ghi tài khoản bị tự khoá');
+    S.admSet('cu1','matkhau999','cs');ok(!S.admList().find(x=>x.u==='cu1').off&&S.staleSweep(t0+30*864e5).length===0,'đặt lại mật khẩu trên VPS: mở lại, tính lại từ hôm đó');
+    const tA2=S.api('POST','/api/login',{role:'a',u:'chu',pw:'matkhau123'},'')[1].tok;ok(S.api('POST','/api/acfg',{toks:{a:tA2},set:{stale:0}},'')[1].stale===0&&S.staleSweep(t0+400*864e5).length===0,'chủ tắt tự khoá (0): không khoá ai');
+    ok(S.api('POST','/api/acfg',{toks:{a:tA2},set:{stale:90}},'')[1].stale===90&&S.api('POST','/api/acfg',{toks:{a:tA2}},'')[1].staff.some(x=>x.u==='cu1'&&x.last>0),'chủ đặt 90 ngày; danh sách nhân viên có lần đăng nhập gần nhất');S.admOff('cu1')}
+  S.db.close()}
+(async()=>{rules();await push();await cert();await offsite();await stale();apply();await desk();await hs();await pk();media();await bakHttp();if(!process.env.NO_BROWSER){if(process.env.ONLY4){await browser4()}else{await browser();await browser2();await browser3();await browser4()}}console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});

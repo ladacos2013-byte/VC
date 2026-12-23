@@ -38,7 +38,9 @@ function more(el,C,L){const me=L.find(x=>x.me)||{},ST=C.staff||[],chu=!!C.noex,a
   const ac=el.querySelector('#acfgCard');if(ac)ac.insertAdjacentHTML('beforeend',`<label for="aIps" style="margin-top:12px">Chỉ cho nhân viên vào trang quản lý từ các IP này</label>
     <textarea id="aIps" rows="3" placeholder="Ví dụ: 203.0.113.25">${E((C.ips||[]).join('\n'))}</textarea>
     <p class="hint">Mỗi dòng một IP. Kết thúc bằng dấu chấm để cho cả dải, ví dụ <code>203.0.113.</code>. Để trống: vào từ mọi nơi. IP của máy này lúc đăng nhập: <b>${E(me.ip||'không rõ')}</b>. Tài khoản chủ luôn vào được.</p>
-    <button class="btn b2 sm" id="ipSave">Lưu danh sách IP</button>`)}
+    <button class="btn b2 sm" id="ipSave">Lưu danh sách IP</button>
+    <label for="aStale" style="margin-top:12px">Tự khoá tài khoản nhân viên không đăng nhập sau</label><select id="aStale">${[[0,'Không tự khoá'],[30,'30 ngày'],[60,'60 ngày'],[90,'90 ngày'],[180,'180 ngày']].map(([v,t])=>`<option value="${v}"${(C.stale??60)===v?' selected':''}>${t}</option>`).join('')}</select>
+    <p class="hint">Tài khoản bị khoá thì đăng xuất mọi máy, chủ nhận thông báo. Mở lại trên VPS: <code>nvc quan-tri &lt;tên&gt; &lt;vai trò&gt;</code>.</p>`)}
 document.addEventListener('click',async e=>{const b=e.target.closest('#tpNew,#tpOffGo,#ipSave,#tpbkGo');if(!b)return;
   if(b.id==='tpNew'){b.remove();totpBox($('tpBox'),()=>VC.sec.card());return}
   b.disabled=true;
@@ -47,7 +49,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('#tpNew,#tp
   if(b.id==='ipSave'){const L=$('aIps').value.split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean),r=await VC.srv.adm('acfg',{set:{ips:L}});
     if(!r.ok){VC.toast('Chưa lưu được, thử lại');b.disabled=false;return}VC.toast(r.ips.length<L.length?`Đã lưu ${r.ips.length} IP, bỏ ${L.length-r.ips.length} dòng không phải IP`:r.ips.length?`Đã lưu ${r.ips.length} IP`:'Đã bỏ giới hạn IP')}
   VC.sec.card()});
-document.addEventListener('change',async e=>{if(e.target.id!=='tpReq')return;const on=e.target.checked;
+document.addEventListener('change',async e=>{if(e.target.id==='aStale'){const r=await VC.srv.adm('acfg',{set:{stale:+e.target.value}});VC.toast(r.ok?(r.stale?`Tự khoá tài khoản không dùng sau ${r.stale} ngày`:'Đã tắt tự khoá tài khoản không dùng'):'Chưa lưu được, thử lại');return}
+  if(e.target.id!=='tpReq')return;const on=e.target.checked;
   if(on&&!confirm('Bắt buộc mã 2 lớp? Nhân viên chưa bật sẽ phải bật ngay ở lần đăng nhập tới.')){e.target.checked=false;return}
   const r=await VC.srv.adm('acfg',{set:{totpReq:on}});VC.toast(r.ok?(on?'Đã bắt buộc mã 2 lớp':'Đã bỏ bắt buộc mã 2 lớp'):'Chưa lưu được, thử lại');VC.sec.card()});
 // ---- Nhật ký trên máy chủ (tab Nhật ký): chủ xem tất cả, nhân viên xem việc của mình

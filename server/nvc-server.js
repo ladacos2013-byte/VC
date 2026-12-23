@@ -257,7 +257,8 @@ function makeServer(o={}){
   const ipOk=(a,ip)=>{if(a.role==='chu')return true;const L=acfgGet().ips||[];if(!L.length)return true;const x=String(ip||'').replace(/^::ffff:/,'');return L.some(p=>p.endsWith('.')||p.endsWith(':')?x.startsWith(p):x===p)};
   function ipBlock(u,ip){audit(ip,'Chặn đăng nhập quản trị ngoài mạng cho phép',u);pushChu({title:'⛔ Chặn đăng nhập quản trị từ IP lạ',body:`Tài khoản "${u}" đăng nhập từ IP ${ip}, không nằm trong danh sách được phép. Đã chặn.`,url:'admin.html?tab=sec',tag:'aip'+u});return [403,{err:'ip'}]}
   // Quản trị đăng nhập từ máy chưa từng dùng: báo chủ (lần đầu của tài khoản thì chỉ ghi nhớ)
-  function newDev(u,ip,dev){const k='adev:'+u,L=P((S.kvGet.get(k)||{}).v)||[],id=String(dev||'').slice(0,80)||'IP '+ip;if(L.includes(id))return false;
+  function newDev(u,ip,dev){S.kvPut.run('alast:'+u,String(now())); // lần đăng nhập gần nhất (để tự khoá tài khoản lâu không dùng)
+const k='adev:'+u,L=P((S.kvGet.get(k)||{}).v)||[],id=String(dev||'').slice(0,80)||'IP '+ip;if(L.includes(id))return false;
     S.kvPut.run(k,J([id,...L].slice(0,30)));if(!L.length)return false;audit('a:'+u,'Đăng nhập từ máy mới',id+' · '+ip);
     pushChu({title:'🔔 Đăng nhập quản trị từ máy mới',body:`Tài khoản "${u}" vừa đăng nhập trên ${id} (IP ${ip}). Không phải người của bạn: mở tab Bảo mật và đăng xuất máy đó.`,url:'admin.html?tab=sec#sessCard',tag:'adev'+u});return true}
   function sessNew(role,uid,m){const tok=tokNew(),t=now(),h=sha(tok);S.sPut.run(h,role,uid,t,t+TTL[role],t);if(m)S.sMeta.run(String(m.ip||'').slice(0,64),String(m.dev||'').replace(/[<>]/g,'').slice(0,80),h);return tok}
@@ -315,7 +316,7 @@ function makeServer(o={}){
   function storInfo(){const f=o.file&&o.file!==':memory:'?o.file:null,m=q('SELECT COUNT(*) n,COALESCE(SUM(LENGTH(d)),0) b FROM med').get();let free=null,total=null;
     try{const st=fs.statfsSync(f?path.dirname(f):'.');free=st.bavail*st.bsize;total=st.blocks*st.bsize}catch(e){}
     const db=f?(()=>{let n=0;for(const x of [f,f+'-wal'])try{n+=fs.statSync(x).size}catch(e){}return n})():0;
-    return {db,img:m.b,imgN:m.n,bak:BDIR?dirSize(BDIR):0,bakN:BDIR?(()=>{try{return fs.readdirSync(BDIR).filter(x=>/^nvc-.*\.db$/.test(x)).length}catch(e){return 0}})():0,free,total,t:now(),up:now()-T0,watch:+((S.kvGet.get('watchrs')||{}).v||0),bakT:BDIR?(()=>{let m=0;try{for(const x of fs.readdirSync(BDIR))if(/^nvc-.*\.db$/.test(x))m=Math.max(m,fs.statSync(path.join(BDIR,x)).mtimeMs)}catch(e){}return Math.round(m)})():0,dl:+((S.kvGet.get('bakdl')||{}).v||0),chk:P((S.kvGet.get('bakchk')||{}).v)||null,cert:P((S.kvGet.get('cert')||{}).v)||null,off:(x=>x?{...x,last:x.ok?x.t:+((S.kvGet.get('offok')||{}).v||0)}:null)(offGet())}}
+    return {db,img:m.b,imgN:m.n,bak:BDIR?dirSize(BDIR):0,bakN:BDIR?(()=>{try{return fs.readdirSync(BDIR).filter(x=>/^nvc-.*\.db$/.test(x)).length}catch(e){return 0}})():0,free,total,t:now(),up:now()-T0,watch:+((S.kvGet.get('watchrs')||{}).v||0),bakT:BDIR?(()=>{let m=0;try{for(const x of fs.readdirSync(BDIR))if(/^nvc-.*\.db$/.test(x))m=Math.max(m,fs.statSync(path.join(BDIR,x)).mtimeMs)}catch(e){}return Math.round(m)})():0,dl:+((S.kvGet.get('bakdl')||{}).v||0),chk:P((S.kvGet.get('bakchk')||{}).v)||null,cert:P((S.kvGet.get('cert')||{}).v)||null,off:(x=>x?{...x,last:x.ok?x.t:+((S.kvGet.get('offok')||{}).v||0)}:null)(offGet()),offT:offGet('offsite-test.json')}}
   // Chứng chỉ HTTPS (Let's Encrypt hạn 90 ngày, certbot tự gia hạn): mỗi ngày đọc hạn của chứng chỉ trang đang dùng.
   // Còn dưới 14 ngày (certbot không tự gia hạn được) thì báo chủ mỗi ngày một lần kèm lệnh gia hạn. o.certExp(host) thay cách đọc (để thử).
   const certGet=host=>new Promise((ok,no)=>{const s=require('tls').connect({host,port:443,servername:host,rejectUnauthorized:false,timeout:15000},()=>{const c=s.getPeerCertificate();s.end();
@@ -328,7 +329,11 @@ function makeServer(o={}){
     return x}
   // Bản sao lưu gửi ra ngoài VPS (nvc-offsite.sh ghi offsite.json cạnh file dữ liệu). Hỏng hoặc quá 2 ngày chưa gửi được: báo chủ mỗi ngày một lần
   const offFile=()=>o.file&&o.file!==':memory:'?path.join(path.dirname(o.file),'offsite.json'):null;
-  const offGet=()=>{const f=offFile();if(!f)return null;try{return JSON.parse(fs.readFileSync(f,'utf8'))}catch(e){return null}};
+  const offGet=(n='offsite.json')=>{const f=offFile();if(!f)return null;try{return JSON.parse(fs.readFileSync(path.join(path.dirname(f),n),'utf8'))}catch(e){return null}};
+  // Thử khôi phục hằng tháng (nvc-offsite.sh thu): hỏng thì báo chủ một lần cho mỗi lần thử
+  function offTestCheck(){const x=offGet('offsite-test.json');if(!x||x.ok)return x;const k='offtnag:'+x.t;if(S.kvGet.get(k))return x;S.kvPut.run(k,'1');
+    audit('máy chủ','Thử khôi phục sao lưu ngoài VPS lỗi',String(x.msg||'').slice(0,160));
+    pushChu({title:'☁️ Bản sao lưu ngoài VPS không khôi phục được',body:`${String(x.msg||'').slice(0,140)}. Kiểm tra trên VPS: bash /var/www/nvc/server/nvc-offsite.sh thu`,url:'admin.html?tab=dash',tag:'offtest'});return {...x,nag:true}}
   function offCheck(t=now()){const x=offGet();if(!x)return null;const k='offok',last=x.ok?x.t:+((S.kvGet.get(k)||{}).v||0);if(x.ok)S.kvPut.run(k,String(x.t));
     const bad=!x.ok||t-last>2*DAY;if(!bad)return {...x,last};const nk='offnag:'+vnDay(t);if(S.kvGet.get(nk))return {...x,last,bad};S.kvPut.run(nk,'1');
     audit('máy chủ','Sao lưu ra ngoài VPS lỗi',x.ok?'quá 2 ngày chưa gửi':String(x.err||'').slice(0,160));
@@ -600,15 +605,22 @@ function makeServer(o={}){
     return [200,maintOn()||{on:false}]}
   // Nhân viên tải file có dữ liệu khách, tài xế: ghi nhật ký, báo chủ
   // Cài đặt trang quản lý (chủ đặt): tự khoá khi không dùng (phút, 0 = tắt), nhân viên nào KHÔNG được tải file dữ liệu
-  const acfgGet=()=>({idle:30,noex:[],ips:[],totpReq:false,...(P((S.kvGet.get('acfg')||{}).v)||{})}),exOk=a=>a.role==='chu'||!acfgGet().noex.includes(a.u);
+  const acfgGet=()=>({idle:30,noex:[],ips:[],totpReq:false,stale:60,...(P((S.kvGet.get('acfg')||{}).v)||{})}),exOk=a=>a.role==='chu'||!acfgGet().noex.includes(a.u);
   function acfg(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];const c=acfgGet(),chu=v.a.role==='chu';
     if(b.set){if(!chu)return [403,{err:'chu'}];const x=b.set,n={...c};
       if(x.idle!=null)n.idle=Math.max(0,Math.min(480,Math.round(+x.idle||0)));
       if(x.totpReq!=null)n.totpReq=!!x.totpReq;
+      if(x.stale!=null)n.stale=Math.max(0,Math.min(365,Math.round(+x.stale||0)));
       if(Array.isArray(x.ips))n.ips=x.ips.map(z=>String(z).trim()).filter(z=>/^[0-9a-f.:]{3,45}$/i.test(z)).slice(0,20);
       if(Array.isArray(x.noex))n.noex=x.noex.map(u=>String(u).toLowerCase()).filter(u=>{const a=S.aGet.get(u);return a&&a.role!=='chu'}).slice(0,50);
-      S.kvPut.run('acfg',J(n));audit('a:'+v.a.u,'Đổi cài đặt bảo mật quản trị',`tự khoá ${n.idle} phút · không được tải: ${n.noex.join(', ')||'không ai'} · bắt buộc mã 2 lớp: ${n.totpReq?'có':'không'} · IP được phép: ${n.ips.join(', ')||'mọi nơi'}`);return [200,{...n,ok:true}]}
-    const me=S.aGet.get(v.a.u)||{};return [200,{idle:c.idle,ex:exOk(v.a),totp:!!me.totp,totpReq:c.totpReq,...(chu?{ips:c.ips,noex:c.noex,staff:S.aAll.all().filter(a=>a.role!=='chu'&&!a.off).map(a=>({u:a.u,role:a.role,totp:!!(S.aGet.get(a.u)||{}).totp}))}:{})}]}
+      S.kvPut.run('acfg',J(n));audit('a:'+v.a.u,'Đổi cài đặt bảo mật quản trị',`tự khoá ${n.idle} phút · không được tải: ${n.noex.join(', ')||'không ai'} · bắt buộc mã 2 lớp: ${n.totpReq?'có':'không'} · IP được phép: ${n.ips.join(', ')||'mọi nơi'} · tự khoá tài khoản không dùng: ${n.stale?n.stale+' ngày':'tắt'}`);return [200,{...n,ok:true}]}
+    const me=S.aGet.get(v.a.u)||{};return [200,{idle:c.idle,ex:exOk(v.a),totp:!!me.totp,totpReq:c.totpReq,...(chu?{ips:c.ips,noex:c.noex,stale:c.stale,staff:S.aAll.all().filter(a=>a.role!=='chu'&&!a.off).map(a=>({u:a.u,role:a.role,totp:!!(S.aGet.get(a.u)||{}).totp,last:aLast(a)}))}:{})}]}
+  // Tài khoản nhân viên lâu không đăng nhập (mặc định 60 ngày, chủ đổi ở tab Bảo mật, 0 = tắt): tự khoá, đăng xuất, báo chủ. Tài khoản chủ không bị khoá.
+  const aLast=a=>+((S.kvGet.get('alast:'+a.u)||{}).v||0)||a.t||0;
+  function staleSweep(t=now()){const days=acfgGet().stale;if(!days)return [];const out=[];
+    for(const a of S.aAll.all()){if(a.role==='chu'||a.off)continue;const last=aLast(a);if(!last||t-last<days*DAY)continue;admOff(a.u);out.push(a.u);
+      audit('máy chủ','Tự khoá tài khoản không dùng',`${a.u} · ${Math.floor((t-last)/DAY)} ngày không đăng nhập`)}
+    if(out.length)pushChu({title:'🔒 Đã khoá tài khoản không dùng',body:`${out.join(', ')}: quá ${days} ngày không đăng nhập. Mở lại trên VPS: nvc quan-tri <tên> <vai trò> (đặt mật khẩu mới).`,url:'admin.html?tab=sec',tag:'stale'});return out}
   function exlog(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];
     if(!exOk(v.a)){audit('a:'+v.a.u,'Bị chặn tải dữ liệu',String(b.what||'').replace(/[<>]/g,'').slice(0,120));return [403,{err:'noex'}]}
     const what=String(b.what||'').replace(/[<>]/g,'').slice(0,120),n=Math.max(0,+b.n||0);
@@ -645,7 +657,8 @@ function makeServer(o={}){
   // ---- Tài khoản quản trị (dùng từ dòng lệnh)
   function admSet(u,pw,role){u=String(u||'').trim().toLowerCase();if(!/^[a-z0-9._-]{2,30}$/.test(u))throw new Error('Tên đăng nhập chỉ gồm chữ thường không dấu, số, dấu chấm, gạch (2–30 ký tự).');
     if(String(pw||'').length<8)throw new Error('Mật khẩu ít nhất 8 ký tự.');role=ROLES.includes(role)?role:'chu';
-    const old=S.aGet.get(u),salt=crypto.randomBytes(16).toString('hex');S.aPut.run(u,role,salt,pwHash(pw,salt),0,now());if(old&&old.totp)S.aTotp.run(old.totp,u);
+    const old=S.aGet.get(u),salt=crypto.randomBytes(16).toString('hex');S.aPut.run(u,role,salt,pwHash(pw,salt),0,now());S.kvPut.run('alast:'+u,String(now())); // đặt lại mật khẩu = mở lại: tính lại từ hôm nay
+    if(old&&old.totp)S.aTotp.run(old.totp,u);
     const n=old?S.sDelU.run(u).changes:0;audit('dòng lệnh',old?'Đổi mật khẩu quản trị':'Đặt tài khoản quản trị',u+' '+role+(old?` · đã đăng xuất ${n} máy`:''));
     if(old)pushChu({title:'🔑 Đã đổi mật khẩu quản trị',body:`Tài khoản "${u}" vừa đổi mật khẩu trên VPS. ${n} máy đang đăng nhập đã bị đăng xuất.`,url:'admin.html?tab=sec',tag:'apw'+u});return u}
   function admOff(u){u=String(u||'').toLowerCase();S.aOff.run(u);S.sDelU.run(u)}
@@ -654,7 +667,7 @@ function makeServer(o={}){
     const L=fs.readdirSync(dir).filter(x=>/^nvc-\d{4}-\d\d-\d\d\.db$/.test(x)).sort();for(const x of L.slice(0,Math.max(0,L.length-keep)))fs.unlinkSync(path.join(dir,x));return f}
   function clean(){const t=now();db.exec(`DELETE FROM otp WHERE exp<${t-36e5};DELETE FROM sess WHERE exp<${t};DELETE FROM log WHERE t<${t-365*DAY}`)}
   const dump=()=>{const o={};for(const t of TBL)o[t]={};for(const w of q('SELECT * FROM rec').all())if(w.rec!=null)o[w.tbl][w.key]={...P(w.rec),_sv:w.sv};return {seq,tables:o}};
-  return {api,sync,hotp:(s,c)=>hotp(b32d(s),c),admSet,admOff,admList:()=>S.aAll.all(),backup,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck,certCheck,offCheck,secWeek,secText}}
+  return {api,sync,hotp:(s,c)=>hotp(b32d(s),c),admSet,admOff,admList:()=>S.aAll.all(),backup,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck,certCheck,offCheck,offTestCheck,staleSweep,secWeek,secText}}
 
 // ---- Phát trang tĩnh khi thử trên máy (NVC_STATIC)
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};
@@ -710,6 +723,8 @@ if(require.main===module){
     setTimeout(()=>{try{S.bootNote()}catch(e){}},5e3);
     if(!S.admList().length)console.log('Chưa có tài khoản quản trị. Tạo bằng: node server/nvc-server.js quan-tri chu');
     const daily=()=>{try{S.clean();console.log('Đã sao lưu: '+S.backup(bdir))}catch(e){console.log('[LỖI] Sao lưu: '+e.message)}try{const c=S.bakCheck();if(c)console.log('Kiểm tra sao lưu: '+(c.ok?'đọc được, '+c.msg:'HỎNG, '+c.msg))}catch(e){}
+      try{const z=S.staleSweep();if(z.length)console.log('Tự khoá tài khoản không dùng: '+z.join(', '))}catch(e){}
+      try{S.offTestCheck()}catch(e){}
       try{const f=S.offCheck();if(f&&f.bad)console.log('Sao lưu ra ngoài VPS: '+(f.ok?'quá 2 ngày chưa gửi':'lỗi '+f.err))}catch(e){}
       S.certCheck().then(c=>{if(c)console.log('Chứng chỉ HTTPS: '+(c.err?'chưa đọc được ('+c.err+')':'còn '+c.days+' ngày'))}).catch(()=>{})};
     setTimeout(daily,60e3);setInterval(daily,DAY);setInterval(()=>{try{S.holdSweep()}catch(e){console.log('[PUSH] '+e.message)}},30e3);

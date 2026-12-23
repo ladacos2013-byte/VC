@@ -125,6 +125,16 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
   - **Sao lưu ra ngoài VPS**: xem mục "Sao lưu ra ngoài VPS" ở dưới.
 - **Tài xế nhận chuyến về nhà** (từ bản 2.22.0): app tài xế › tab Tôi › **🏠 Nhận chuyến về nhà**. Tài xế đặt điểm về (đứng ở nhà bấm **Lấy chỗ đang đứng**, hoặc chọn trên bản đồ), chọn bán kính (3, 5, 10, 20 km). Ví dụ đang chạy ở Long Biên, nhà ở Hà Đông: bấm **Bật: đang về nhà**, tab Cuốc mới đưa các cuốc trả khách gần nhà hoặc cùng đường về lên đầu, có nhãn 🏠 và quãng còn lại tới nhà. Đánh dấu **Chỉ hiện cuốc về nhà** để ẩn cuốc khác hướng (cuốc khách chọn riêng tài xế đó vẫn hiện). "Cùng đường" tính theo vị trí GPS lúc đó: điểm trả gần nhà hơn hẳn và đi vòng thêm không quá 30% quãng về nhà. Điểm nhà chỉ tài xế và quản trị thấy.
 - **Bài thử ổn định quanh nửa đêm** (từ bản 2.22.0): bài thử tự động chạy từ 21:00 đến 03:00 tự dời đồng hồ về trưa cùng ngày, không còn báo lỗi giả do lệch ngày.
+- **Về nhà, bản nâng cấp** (từ bản 2.23.0):
+  - Mỗi tài xế bật "Đang về nhà" tối đa 2 lần mỗi ngày (quản trị đổi ở Cấu hình › Tài xế nhận chuyến về nhà; 0 = không giới hạn), để không ai bật cả ngày chỉ để chọn cuốc ngon. Cũng ở đó: mức đi vòng thêm tối đa (mặc định 30%).
+  - Hẹn giờ tự bật (ví dụ 17:00, mỗi ngày một lần). Về tới gần điểm về (dưới 0,7 km) thì tự tắt.
+  - Lưu tới 5 điểm về (Nhà, Nhà bố mẹ, Bãi xe…), bấm chọn nhanh.
+  - Cuốc mới hợp đường thì thông báo riêng "🏠 Có cuốc về nhà" với chuông khác.
+  - Bảng điều phối gợi ý trước tài xế đang về nhà mà cuốc cùng đường (nút có "🏠 cùng đường về").
+  - Tab Báo cáo có thẻ **🛣️ Chạy xe không (14 ngày)**: km chạy không mỗi tài xế, so ngày có bật và không bật về nhà.
+- **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
+- **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
+- **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
 
 ## Phân quyền trên máy chủ
 
@@ -200,6 +210,12 @@ Bản sao lưu hằng ngày nằm trên chính VPS: VPS hỏng ổ hoặc bị x
    Thấy `✓ Đã gửi nvc-….db.nvc … lên gdrive:nvc-sao-luu` là xong. Lần đầu chạy được, script tự cài lịch chạy mỗi đêm (`/etc/cron.d/nvc-offsite`).
 
 Trang quản lý › Tổng quan › Dung lượng máy chủ hiện dòng "☁️ Sao lưu ra ngoài VPS" với lần gửi gần nhất. Gửi lỗi hoặc quá 2 ngày chưa gửi được thì chủ nhận thông báo mỗi ngày một lần. Nhật ký trên VPS: `journalctl -t nvc-offsite`.
+
+**Thử khôi phục hằng tháng** (từ bản 2.23.0): ngày 1 mỗi tháng lúc 4:47, script tự tải bản mới nhất từ Google Drive về, giải mã, mở thử và so số đơn, khách, tài xế với dữ liệu đang chạy. Kết quả hiện ở dòng "Thử khôi phục bản ngoài VPS" (Tổng quan › Dung lượng máy chủ, và thẻ Sức khoẻ hệ thống). Không khôi phục được hoặc thiếu dữ liệu nhiều thì chủ nhận thông báo. Thử ngay bằng tay:
+```
+bash /var/www/nvc/server/nvc-offsite.sh thu
+```
+Đã cài bản 2.22.0 rồi thì chạy lệnh gửi một lần (`bash /var/www/nvc/server/nvc-offsite.sh`) để lịch được thêm dòng thử khôi phục.
 
 Lấy lại từ Google Drive khi cần (trên VPS mới hoặc máy tính có Node.js):
 ```
