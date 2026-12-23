@@ -186,6 +186,13 @@ function makeServer(o={}){
       if(o.push!==false){pushTo(d.id,{title:'Đã tự tắt nhận đơn',body:'Bạn chưa chụp ảnh kết thúc ca. Lần sau bấm tắt nhận đơn và chụp ảnh trước khi đóng app.',url:'driver.html',tag:'shift'+d.id});
         pushAdm({title:`🙂 ${d.n} quên kết thúc ca`,body:`${d.plate||''} · máy chủ đã tắt nhận đơn`,url:'admin.html?tab=drv',tag:'shift'+d.id})}}
     return out}
+  // Tài xế hẹn giờ tự bật "về nhà" (d.home.auto, giờ Việt Nam): tới giờ thì gửi thông báo, mở app là chế độ tự bật (kể cả khi đã tắt app)
+  function homeSweep(t=now()){if(o.push===false)return [];const hm=new Date(t+7*36e5).toISOString().slice(11,16),day=vnDay(t),has=new Set(S.pAll.all().map(r=>r.did)),out=[];
+    for(const r of S.tbl.all('drivers')){const d=P(r.rec),h=d&&d.home;if(!h||!h.auto||h.on||!d.on||d.lock||!has.has(d.id)||h.autoDay===day||!/^\d\d:\d\d$/.test(h.auto))continue;
+      const [a,b]=h.auto.split(':').map(Number),[c,e]=hm.split(':').map(Number),late=(c*60+e)-(a*60+b);if(late<0||late>10)continue;
+      const pts=Array.isArray(h.pts)?h.pts:[],pt=pts[h.cur|0]||pts[0];if(!pt)continue;const k='hmp:'+d.id+':'+day;if(S.kvGet.get(k))continue;S.kvPut.run(k,'1');
+      pushTo(d.id,{title:`🏠 Tới giờ về nhà (${h.auto})`,body:`Mở app để bật nhận cuốc về ${String(pt.n||'nhà').slice(0,40)}, đỡ chạy xe không.`,url:'driver.html?go=new',tag:'home',icon:'icon-192.png'});out.push(d.id)}
+    return out}
   function holdSweep(){const t=now(),L=[];
     if(t-shT>5*6e4){shT=t;for(const f of [shiftSweep,restSweep,weekSweep])try{f(t)}catch(e){say('[CA] '+(e&&e.message||e))}}
     for(const [k,x] of DESK){if(x.exp<=t||!S.otpGet.get(x.ph,x.role)){DESK.delete(k);continue}if(!x.re&&t-x.t>120000){x.re=1;try{pushAdm({title:`⏰ ${x.ph} chờ mã đăng nhập đã 2 phút`,body:`Mã ${x.code}. Nhắn Zalo hoặc gọi báo mã ngay, khách đang đợi.`,url:'admin.html?tab=dash',tag:'otp'+x.ph})}catch(e){}}}
@@ -257,8 +264,13 @@ function makeServer(o={}){
   const ipOk=(a,ip)=>{if(a.role==='chu')return true;const L=acfgGet().ips||[];if(!L.length)return true;const x=String(ip||'').replace(/^::ffff:/,'');return L.some(p=>p.endsWith('.')||p.endsWith(':')?x.startsWith(p):x===p)};
   function ipBlock(u,ip){audit(ip,'Chặn đăng nhập quản trị ngoài mạng cho phép',u);pushChu({title:'⛔ Chặn đăng nhập quản trị từ IP lạ',body:`Tài khoản "${u}" đăng nhập từ IP ${ip}, không nằm trong danh sách được phép. Đã chặn.`,url:'admin.html?tab=sec',tag:'aip'+u});return [403,{err:'ip'}]}
   // Quản trị đăng nhập từ máy chưa từng dùng: báo chủ (lần đầu của tài khoản thì chỉ ghi nhớ)
+  // Nhân viên (không phải chủ) đăng nhập trong khung giờ chủ đặt (mặc định 0–5 giờ, giờ Việt Nam): báo chủ
+  function nightCheck(u,ip,dev,t=now()){const a=S.aGet.get(u),c=acfgGet(),m=/^(\d{1,2})-(\d{1,2})$/.exec(c.night||'');if(!a||a.role==='chu'||!m)return false;
+    const h=new Date(t+7*36e5).getUTCHours(),f=+m[1],e=+m[2];if(!(f<=e?h>=f&&h<e:h>=f||h<e))return false;
+    audit('a:'+u,'Đăng nhập ngoài giờ làm',`${h} giờ · ${ip}${dev?' · '+String(dev).slice(0,60):''}`);
+    pushChu({title:'🌙 Nhân viên đăng nhập ngoài giờ làm',body:`Tài khoản "${u}" vừa đăng nhập lúc ${h} giờ (IP ${ip}). Không phải người của bạn: mở tab Bảo mật và đăng xuất máy đó.`,url:'admin.html?tab=sec#sessCard',tag:'anight'+u});return true}
   function newDev(u,ip,dev){S.kvPut.run('alast:'+u,String(now())); // lần đăng nhập gần nhất (để tự khoá tài khoản lâu không dùng)
-const k='adev:'+u,L=P((S.kvGet.get(k)||{}).v)||[],id=String(dev||'').slice(0,80)||'IP '+ip;if(L.includes(id))return false;
+    nightCheck(u,ip,dev);const k='adev:'+u,L=P((S.kvGet.get(k)||{}).v)||[],id=String(dev||'').slice(0,80)||'IP '+ip;if(L.includes(id))return false;
     S.kvPut.run(k,J([id,...L].slice(0,30)));if(!L.length)return false;audit('a:'+u,'Đăng nhập từ máy mới',id+' · '+ip);
     pushChu({title:'🔔 Đăng nhập quản trị từ máy mới',body:`Tài khoản "${u}" vừa đăng nhập trên ${id} (IP ${ip}). Không phải người của bạn: mở tab Bảo mật và đăng xuất máy đó.`,url:'admin.html?tab=sec#sessCard',tag:'adev'+u});return true}
   function sessNew(role,uid,m){const tok=tokNew(),t=now(),h=sha(tok);S.sPut.run(h,role,uid,t,t+TTL[role],t);if(m)S.sMeta.run(String(m.ip||'').slice(0,64),String(m.dev||'').replace(/[<>]/g,'').slice(0,80),h);return tok}
@@ -316,7 +328,7 @@ const k='adev:'+u,L=P((S.kvGet.get(k)||{}).v)||[],id=String(dev||'').slice(0,80)
   function storInfo(){const f=o.file&&o.file!==':memory:'?o.file:null,m=q('SELECT COUNT(*) n,COALESCE(SUM(LENGTH(d)),0) b FROM med').get();let free=null,total=null;
     try{const st=fs.statfsSync(f?path.dirname(f):'.');free=st.bavail*st.bsize;total=st.blocks*st.bsize}catch(e){}
     const db=f?(()=>{let n=0;for(const x of [f,f+'-wal'])try{n+=fs.statSync(x).size}catch(e){}return n})():0;
-    return {db,img:m.b,imgN:m.n,bak:BDIR?dirSize(BDIR):0,bakN:BDIR?(()=>{try{return fs.readdirSync(BDIR).filter(x=>/^nvc-.*\.db$/.test(x)).length}catch(e){return 0}})():0,free,total,t:now(),up:now()-T0,watch:+((S.kvGet.get('watchrs')||{}).v||0),bakT:BDIR?(()=>{let m=0;try{for(const x of fs.readdirSync(BDIR))if(/^nvc-.*\.db$/.test(x))m=Math.max(m,fs.statSync(path.join(BDIR,x)).mtimeMs)}catch(e){}return Math.round(m)})():0,dl:+((S.kvGet.get('bakdl')||{}).v||0),chk:P((S.kvGet.get('bakchk')||{}).v)||null,cert:P((S.kvGet.get('cert')||{}).v)||null,off:(x=>x?{...x,last:x.ok?x.t:+((S.kvGet.get('offok')||{}).v||0)}:null)(offGet()),offT:offGet('offsite-test.json')}}
+    return {db,img:m.b,imgN:m.n,bak:BDIR?dirSize(BDIR):0,bakN:BDIR?(()=>{try{return fs.readdirSync(BDIR).filter(x=>/^nvc-.*\.db$/.test(x)).length}catch(e){return 0}})():0,free,total,t:now(),up:now()-T0,watch:+((S.kvGet.get('watchrs')||{}).v||0),bakT:BDIR?(()=>{let m=0;try{for(const x of fs.readdirSync(BDIR))if(/^nvc-.*\.db$/.test(x))m=Math.max(m,fs.statSync(path.join(BDIR,x)).mtimeMs)}catch(e){}return Math.round(m)})():0,dl:+((S.kvGet.get('bakdl')||{}).v||0),chk:P((S.kvGet.get('bakchk')||{}).v)||null,cert:P((S.kvGet.get('cert')||{}).v)||null,off:(x=>x?{...x,last:x.ok?x.t:+((S.kvGet.get('offok')||{}).v||0)}:null)(offGet()),offT:offGet('offsite-test.json'),cerr:cerrSum()}}
   // Chứng chỉ HTTPS (Let's Encrypt hạn 90 ngày, certbot tự gia hạn): mỗi ngày đọc hạn của chứng chỉ trang đang dùng.
   // Còn dưới 14 ngày (certbot không tự gia hạn được) thì báo chủ mỗi ngày một lần kèm lệnh gia hạn. o.certExp(host) thay cách đọc (để thử).
   const certGet=host=>new Promise((ok,no)=>{const s=require('tls').connect({host,port:443,servername:host,rejectUnauthorized:false,timeout:15000},()=>{const c=s.getPeerCertificate();s.end();
@@ -605,16 +617,17 @@ const k='adev:'+u,L=P((S.kvGet.get(k)||{}).v)||[],id=String(dev||'').slice(0,80)
     return [200,maintOn()||{on:false}]}
   // Nhân viên tải file có dữ liệu khách, tài xế: ghi nhật ký, báo chủ
   // Cài đặt trang quản lý (chủ đặt): tự khoá khi không dùng (phút, 0 = tắt), nhân viên nào KHÔNG được tải file dữ liệu
-  const acfgGet=()=>({idle:30,noex:[],ips:[],totpReq:false,stale:60,...(P((S.kvGet.get('acfg')||{}).v)||{})}),exOk=a=>a.role==='chu'||!acfgGet().noex.includes(a.u);
+  const acfgGet=()=>({idle:30,noex:[],ips:[],totpReq:false,stale:60,night:'0-5',...(P((S.kvGet.get('acfg')||{}).v)||{})}),exOk=a=>a.role==='chu'||!acfgGet().noex.includes(a.u);
   function acfg(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];const c=acfgGet(),chu=v.a.role==='chu';
     if(b.set){if(!chu)return [403,{err:'chu'}];const x=b.set,n={...c};
       if(x.idle!=null)n.idle=Math.max(0,Math.min(480,Math.round(+x.idle||0)));
       if(x.totpReq!=null)n.totpReq=!!x.totpReq;
+      if(x.night!=null)n.night=/^(\d{1,2})-(\d{1,2})$/.test(x.night)&&String(x.night).split('-').every(v=>+v<=24)?String(x.night):'';
       if(x.stale!=null)n.stale=Math.max(0,Math.min(365,Math.round(+x.stale||0)));
       if(Array.isArray(x.ips))n.ips=x.ips.map(z=>String(z).trim()).filter(z=>/^[0-9a-f.:]{3,45}$/i.test(z)).slice(0,20);
       if(Array.isArray(x.noex))n.noex=x.noex.map(u=>String(u).toLowerCase()).filter(u=>{const a=S.aGet.get(u);return a&&a.role!=='chu'}).slice(0,50);
-      S.kvPut.run('acfg',J(n));audit('a:'+v.a.u,'Đổi cài đặt bảo mật quản trị',`tự khoá ${n.idle} phút · không được tải: ${n.noex.join(', ')||'không ai'} · bắt buộc mã 2 lớp: ${n.totpReq?'có':'không'} · IP được phép: ${n.ips.join(', ')||'mọi nơi'} · tự khoá tài khoản không dùng: ${n.stale?n.stale+' ngày':'tắt'}`);return [200,{...n,ok:true}]}
-    const me=S.aGet.get(v.a.u)||{};return [200,{idle:c.idle,ex:exOk(v.a),totp:!!me.totp,totpReq:c.totpReq,...(chu?{ips:c.ips,noex:c.noex,stale:c.stale,staff:S.aAll.all().filter(a=>a.role!=='chu'&&!a.off).map(a=>({u:a.u,role:a.role,totp:!!(S.aGet.get(a.u)||{}).totp,last:aLast(a)}))}:{})}]}
+      S.kvPut.run('acfg',J(n));audit('a:'+v.a.u,'Đổi cài đặt bảo mật quản trị',`tự khoá ${n.idle} phút · không được tải: ${n.noex.join(', ')||'không ai'} · bắt buộc mã 2 lớp: ${n.totpReq?'có':'không'} · IP được phép: ${n.ips.join(', ')||'mọi nơi'} · tự khoá tài khoản không dùng: ${n.stale?n.stale+' ngày':'tắt'} · báo đăng nhập ngoài giờ: ${n.night||'tắt'}`);return [200,{...n,ok:true}]}
+    const me=S.aGet.get(v.a.u)||{};return [200,{idle:c.idle,ex:exOk(v.a),totp:!!me.totp,totpReq:c.totpReq,...(chu?{ips:c.ips,noex:c.noex,stale:c.stale,night:c.night,staff:S.aAll.all().filter(a=>a.role!=='chu'&&!a.off).map(a=>({u:a.u,role:a.role,totp:!!(S.aGet.get(a.u)||{}).totp,last:aLast(a)}))}:{})}]}
   // Tài khoản nhân viên lâu không đăng nhập (mặc định 60 ngày, chủ đổi ở tab Bảo mật, 0 = tắt): tự khoá, đăng xuất, báo chủ. Tài khoản chủ không bị khoá.
   const aLast=a=>+((S.kvGet.get('alast:'+a.u)||{}).v||0)||a.t||0;
   function staleSweep(t=now()){const days=acfgGet().stale;if(!days)return [];const out=[];
@@ -643,13 +656,23 @@ const k='adev:'+u,L=P((S.kvGet.get(k)||{}).v)||[],id=String(dev||'').slice(0,80)
     const wh=W.length?' WHERE '+W.join(' AND '):'',rows=q('SELECT t,who,what,x FROM log'+wh+' ORDER BY t DESC LIMIT '+lim).all(...A),n=q('SELECT COUNT(*) n FROM log'+wh).get(...A).n;
     const opt=chu&&b.opt?{who:q("SELECT who,COUNT(*) n FROM log WHERE t>=? GROUP BY who ORDER BY n DESC LIMIT 60").all(now()-90*DAY).map(r=>r.who),what:q("SELECT what,COUNT(*) n FROM log WHERE t>=? GROUP BY what ORDER BY what LIMIT 200").all(now()-90*DAY).map(r=>r.what)}:undefined;
     if(b.csv)audit('a:'+v.a.u,'Tải dữ liệu','Nhật ký máy chủ ('+rows.length+' dòng)');return [200,{rows,n,opt}]}
+  // Lỗi JavaScript app gửi về (không cần đăng nhập): gộp theo nội dung + file + dòng, mỗi ngày tối đa 50 loại; mỗi IP tối đa 30 lần/giờ
+  const cerrIp=new Map();
+  function cerr(b,ip){const t=now(),r=cerrIp.get(ip)||{n:0,t};if(t-r.t>36e5){r.n=0;r.t=t}if(++r.n>30){cerrIp.set(ip,r);return [429,{err:'many'}]}cerrIp.set(ip,r);if(cerrIp.size>5000)cerrIp.clear();
+    const cl=(v,n)=>String(v??'').replace(/[\u0000-\u001f<>]/g,' ').slice(0,n),m=cl(b&&b.m,300).trim();if(!m)return [400,{err:'bad'}];
+    const x={m,src:cl(b.src,80),ln:Math.max(0,Math.min(1e6,b.ln|0)),pg:cl(b.pg,40),v:cl(b.v,20)},k='cerr:'+vnDay(t),A=P((S.kvGet.get(k)||{}).v)||{},id=x.m+'|'+x.src+'|'+x.ln;
+    if(!A[id]&&Object.keys(A).length>=50)return [200,{ok:true}];const y=A[id]||{...x,n:0,f:t};y.n++;y.t=t;y.v=x.v||y.v;A[id]=y;S.kvPut.run(k,J(A));return [200,{ok:true}]}
+  // 24 giờ qua (hôm nay + hôm qua theo giờ VN): tổng số lần, số loại, 5 lỗi gặp nhiều nhất
+  function cerrSum(t=now()){const L=[];for(const d of [vnDay(t),vnDay(t-DAY)])for(const y of Object.values(P((S.kvGet.get('cerr:'+d)||{}).v)||{}))if(y.t>=t-DAY)L.push(y);
+    const g={};for(const y of L){const id=y.m+'|'+y.src+'|'+y.ln;g[id]=g[id]?{...g[id],n:g[id].n+y.n,t:Math.max(g[id].t,y.t)}:{...y}}const T=Object.values(g).sort((a,b)=>b.n-a.n);
+    return {n:T.reduce((a,y)=>a+y.n,0),k:T.length,top:T.slice(0,5)}}
   function me(b){const {v,bad}=viewer(b&&b.toks);return [200,{c:v.c,d:v.d,a:v.a,bad}]}
 
   function api(method,p,b,ip){
     try{
       if(method==='GET'&&p==='/api/health'){const m=maintOn();return [200,{ok:true,v:1,otp:OTP,t:now(),pk:VK.pub,...(m?{maint:{msg:m.msg,t:m.t}}:{})}]}
       if(method!=='POST')return [404,{err:'not found'}];
-      switch(p){case '/api/sync':return sync(b);case '/api/m':return mediaGet(b);case '/api/stor':return stor(b);case '/api/mmiss':return mediaMiss(b);case '/api/nudge':return nudge(b);case '/api/asess':return asess(b);case '/api/dout':return dout(b);case '/api/maint':return maint(b);case '/api/exlog':return exlog(b);case '/api/acfg':return acfg(b);case '/api/atotp':return atotp(b);case '/api/alog':return alog(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
+      switch(p){case '/api/sync':return sync(b);case '/api/m':return mediaGet(b);case '/api/stor':return stor(b);case '/api/mmiss':return mediaMiss(b);case '/api/nudge':return nudge(b);case '/api/asess':return asess(b);case '/api/dout':return dout(b);case '/api/maint':return maint(b);case '/api/exlog':return exlog(b);case '/api/acfg':return acfg(b);case '/api/atotp':return atotp(b);case '/api/alog':return alog(b);case '/api/cerr':return cerr(b,ip);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
         case '/api/logout':return logout(b);case '/api/me':return me(b);case '/api/push':return pushSub(b);case '/api/apply':return apply(b,ip);case '/api/otpdesk':return otpDesk(b);case '/api/regst':return regSt(b,ip);case '/api/apkregopt':case '/api/apkreg':case '/api/apklist':case '/api/apkdel':case '/api/apkopt':case '/api/apklogin':case '/api/pkregopt':case '/api/pkreg':case '/api/pklist':case '/api/pkdel':case '/api/pkopt':case '/api/pklogin':return pk(p.slice(5),b,ip)}
       return [404,{err:'not found'}]}
     catch(e){say('[LỖI] '+(e&&e.stack||e));return [500,{err:'server'}]}}
@@ -667,7 +690,7 @@ const k='adev:'+u,L=P((S.kvGet.get(k)||{}).v)||[],id=String(dev||'').slice(0,80)
     const L=fs.readdirSync(dir).filter(x=>/^nvc-\d{4}-\d\d-\d\d\.db$/.test(x)).sort();for(const x of L.slice(0,Math.max(0,L.length-keep)))fs.unlinkSync(path.join(dir,x));return f}
   function clean(){const t=now();db.exec(`DELETE FROM otp WHERE exp<${t-36e5};DELETE FROM sess WHERE exp<${t};DELETE FROM log WHERE t<${t-365*DAY}`)}
   const dump=()=>{const o={};for(const t of TBL)o[t]={};for(const w of q('SELECT * FROM rec').all())if(w.rec!=null)o[w.tbl][w.key]={...P(w.rec),_sv:w.sv};return {seq,tables:o}};
-  return {api,sync,hotp:(s,c)=>hotp(b32d(s),c),admSet,admOff,admList:()=>S.aAll.all(),backup,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck,certCheck,offCheck,offTestCheck,staleSweep,secWeek,secText}}
+  return {api,sync,hotp:(s,c)=>hotp(b32d(s),c),admSet,admOff,admList:()=>S.aAll.all(),backup,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,homeSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck,certCheck,offCheck,cerrSum,offTestCheck,staleSweep,nightCheck,secWeek,secText}}
 
 // ---- Phát trang tĩnh khi thử trên máy (NVC_STATIC)
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};
@@ -727,7 +750,7 @@ if(require.main===module){
       try{S.offTestCheck()}catch(e){}
       try{const f=S.offCheck();if(f&&f.bad)console.log('Sao lưu ra ngoài VPS: '+(f.ok?'quá 2 ngày chưa gửi':'lỗi '+f.err))}catch(e){}
       S.certCheck().then(c=>{if(c)console.log('Chứng chỉ HTTPS: '+(c.err?'chưa đọc được ('+c.err+')':'còn '+c.days+' ngày'))}).catch(()=>{})};
-    setTimeout(daily,60e3);setInterval(daily,DAY);setInterval(()=>{try{S.holdSweep()}catch(e){console.log('[PUSH] '+e.message)}},30e3);
+    setTimeout(daily,60e3);setInterval(daily,DAY);setInterval(()=>{try{S.holdSweep();S.homeSweep()}catch(e){console.log('[PUSH] '+e.message)}},30e3);
     const stop=()=>{L.close().then(()=>{try{S.db.close()}catch(e){}process.exit(0)})};process.on('SIGTERM',stop);process.on('SIGINT',stop);
   })();
 }

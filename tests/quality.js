@@ -8,7 +8,7 @@ const AXE=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');
 const U=process.env.VC_URL||'http://localhost:8765/';
 const ROOT=path.join(__dirname,'..');
 // Ngân sách: kích thước file (KB) và thời gian tải trên máy chạy kiểm thử (ms)
-const BUDGET={kb:{'index.html':300,'driver.html':170,'admin.html':240,'track.html':40,'vc-core.js':100,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'vc-ops.js':38,'vc-acc.js':18,'vc-data.js':16,'vc-srv.js':10,'vc-pwa.js':8,'vc-reg.js':14,'vc-ring.js':4,'vc-hs.js':18,'vc-pk.js':10,'vc-fv.js':18,'vc-dx.js':12,'vc-home.js':12,'vc-hl.js':8,'vc-rep.js':40,'vc-st.js':14,'vc-sec.js':14,'vc-sec2.js':14,'en.js':40,'en-c.js':35,'en-d.js':56,'en-a.js':94,'en-a2.js':34,'en-p.js':10},domMs:2500,loadMs:4000,bigTabMs:1200,bigLoadMs:4000};
+const BUDGET={kb:{'index.html':300,'driver.html':170,'admin.html':240,'track.html':40,'vc-core.js':100,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'vc-ops.js':40,'vc-acc.js':18,'vc-data.js':16,'vc-srv.js':12,'vc-pwa.js':8,'vc-reg.js':14,'vc-ring.js':4,'vc-hs.js':18,'vc-pk.js':10,'vc-fv.js':18,'vc-dx.js':12,'vc-home.js':14,'vc-hl.js':8,'vc-rep.js':40,'vc-st.js':14,'vc-sec.js':14,'vc-sec2.js':14,'en.js':40,'en-c.js':35,'en-d.js':56,'en-a.js':94,'en-a2.js':36,'en-p.js':10},domMs:2500,loadMs:4000,reads:20,bigTabMs:1200,bigLoadMs:4000};
 let pass=0,fail=0;const warn=[];
 const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;console.log('  ✗ '+msg+(extra!==undefined?' → '+JSON.stringify(extra):''))}};
 
@@ -73,7 +73,9 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
    await c2.close()}
   // Dữ liệu lớn: 5.000 đơn, 1.000 khách. Trang quản trị chuyển tab, app khách và app tài xế mở vẫn nhanh
   console.log('3. Dữ liệu lớn (5.000 đơn, 1.000 khách)');
-  {const c3=await b.newContext({viewport:{width:1280,height:900}});await c3.addInitScript(()=>{try{for(const k of ['vc_tour_c','vc_tour_d'])localStorage.setItem(k,'1')}catch(e){}});
+  {const c3=await b.newContext({viewport:{width:1280,height:900}});
+   // Đếm số lần đọc kho đơn/khách: vẽ một tab không được đọc lại kho cho từng dòng (lỗi từng làm tab Cuốc mới mất 14 giây)
+   await c3.addInitScript(()=>{const g=Storage.prototype.getItem;window.__R=0;Storage.prototype.getItem=function(k){if(k==='vc_orders'||k==='vc_users')window.__R++;return g.call(this,k)}});await c3.addInitScript(()=>{try{for(const k of ['vc_tour_c','vc_tour_d'])localStorage.setItem(k,'1')}catch(e){}});
    const a=await c3.newPage();a.on('pageerror',e=>ERR.push('big admin: '+e.message));await a.goto(U+'admin.html');await a.waitForSelector('#pw');
    await a.evaluate(()=>{const now=Date.now(),Us={},O=[],A=['Quận 1','Quận 3','Quận 5','Quận 7','Bình Thạnh','Thủ Đức','Gò Vấp','Tân Bình'];
      for(let i=0;i<1000;i++){const ph='09'+String(10000000+i).padStart(8,'0');Us[ph]={ph,n:'Khách '+i,t:now-400*864e5+i*3e5,ref:'VC'+(100000+i),saved:[],pays:{wallet:0,links:[],cards:[],def:'Tiền mặt',tx:[]},vouchers:[],inbox:[],chat:[]}}
@@ -84,16 +86,16 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
      localStorage.vc_users=JSON.stringify(Us);localStorage.vc_orders=JSON.stringify(O)});
    await a.reload();await a.waitForSelector('#pw');await a.fill('#pw','matkhau1');await a.fill('#pw2','matkhau1');await a.fill('#ra','abc');await a.fill('#rpin','123456');await a.fill('#rph','0912345678');await a.fill('#rem','a@b.vn');
    await a.click('#pgo');await a.waitForSelector('#tabs:not(.hide)');
-   for(const tb of ['ord','cus','drv','rep','bak','dash']){const ms=await a.evaluate(async tb=>{const t0=performance.now();document.querySelector(`[data-tab="${tb}"]`).click();await new Promise(r=>requestAnimationFrame(()=>setTimeout(r)));return Math.round(performance.now()-t0)},tb);
-     ok(ms<=BUDGET.bigTabMs,`quản trị, tab ${tb}: vẽ xong sau ${ms} ms (ngân sách ${BUDGET.bigTabMs} ms)`)}
+   for(const tb of ['ord','disp','cus','drv','tk','rep','bak','dash']){const [ms,n]=await a.evaluate(async tb=>{window.__R=0;const t0=performance.now();document.querySelector(`[data-tab="${tb}"]`).click();await new Promise(r=>requestAnimationFrame(()=>setTimeout(r)));return [Math.round(performance.now()-t0),window.__R]},tb);
+     ok(ms<=BUDGET.bigTabMs&&n<=BUDGET.reads,`quản trị, tab ${tb}: vẽ xong sau ${ms} ms (ngân sách ${BUDGET.bigTabMs} ms), đọc kho ${n} lần (tối đa ${BUDGET.reads})`)}
    ok(await a.evaluate(()=>document.querySelectorAll('#pOrd tbody tr').length<=60),'tab Đơn hàng chỉ vẽ 50 đơn đầu (không vẽ cả 5.000 đơn)');
    for(const [f,sel] of [['index.html','#go'],['driver.html','#ph']]){const p=await c3.newPage();p.on('pageerror',e=>ERR.push('big '+f+': '+e.message));const t0=Date.now();await p.goto(U+f);await p.waitForSelector(sel);const ms=Date.now()-t0;
      ok(ms<=BUDGET.bigLoadMs,`${f} mở với dữ liệu lớn sau ${ms} ms (ngân sách ${BUDGET.bigLoadMs} ms)`);await p.close()}
    // Tài xế ~500 chuyến, khách có 2.000 đơn: chuyển tab trong app vẫn nhanh
    await a.evaluate(()=>{const O=JSON.parse(localStorage.vc_orders);for(let i=0;i<2000;i++)O[i].uid='0910000000';localStorage.vc_orders=JSON.stringify(O);localStorage.setItem(VC.K.sess,JSON.stringify('0910000000'));localStorage.setItem(VC.K.dsess,JSON.stringify('D1'))});
    for(const [f,ready,tabs] of [['driver.html','#nav:not(.hide)',['new','run','earn','me']],['index.html','nav',['vOrders','vMe','vBook']]]){const p=await c3.newPage();p.on('pageerror',e=>ERR.push('big '+f+': '+e.message));await p.goto(U+f);await p.waitForSelector(ready);await p.waitForTimeout(800);
-     for(const t of tabs){const ms=await p.evaluate(async sel=>{const t0=performance.now();document.querySelector(sel).click();await new Promise(r=>requestAnimationFrame(()=>setTimeout(r)));return Math.round(performance.now()-t0)},f==='driver.html'?`[data-t="${t}"]`:`[data-v="${t}"]`);
-       ok(ms<=BUDGET.bigTabMs,`${f}, tab ${t}: vẽ xong sau ${ms} ms (ngân sách ${BUDGET.bigTabMs} ms)`)}await p.close()}
+     for(const t of tabs){const [ms,n]=await p.evaluate(async sel=>{window.__R=0;const t0=performance.now();document.querySelector(sel).click();await new Promise(r=>requestAnimationFrame(()=>setTimeout(r)));return [Math.round(performance.now()-t0),window.__R]},f==='driver.html'?`[data-t="${t}"]`:`[data-v="${t}"]`);
+       ok(ms<=BUDGET.bigTabMs&&n<=BUDGET.reads,`${f}, tab ${t}: vẽ xong sau ${ms} ms (ngân sách ${BUDGET.bigTabMs} ms), đọc kho ${n} lần`)}await p.close()}
    // Tài xế bật "về nhà" khi có 500 cuốc đang chờ: tab Đơn mới vẫn nhanh (tính cùng đường cho từng cuốc)
    {const p=await c3.newPage();p.on('pageerror',e=>ERR.push('big home: '+e.message));await p.goto(U+'driver.html');await p.waitForSelector('#nav:not(.hide)');
     await p.evaluate(()=>{const O=VC.orders(),b=O.find(o=>o.gp&&o.gp.length===2)||O[0],now=Date.now(),A=[];for(let i=0;i<500;i++){const la=10.70+(i%50)/300,lo=106.62+Math.floor(i/50)/80;

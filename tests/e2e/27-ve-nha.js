@@ -5,7 +5,7 @@ module.exports=async({nc,page,phone,ok,until,see,T,U})=>{
   const ctx=await nc(phone),d=await page(ctx,'driver.html');
   await ctx.grantPermissions(['geolocation']);await ctx.setGeolocation({latitude:10.803,longitude:106.735}); // đứng ở nhà (Thảo Điền) lúc đặt điểm về
   await d.evaluate(()=>{localStorage.vc_settings=JSON.stringify({sim:false});const now=Date.now();
-    const mk=(id,to,gb)=>({id,t:now,uid:'0909123456',sn:'A',sp:'0909123456',rn:'B',rp:'0912345678',from:'Chợ Bến Thành, Quận 1',to,drops:[to],vid:'bike',veh:'Xe máy',km:5,lines:[['Cước',40000]],sub:40000,total:40000,disc:0,pay:'cash',what:'Tài liệu',s:0,ts:[now],manual:true,gp:[[10.7725,106.698],gb],drv:null});
+    const mk=(id,to,gb)=>({id,t:now,uid:'0909123456',sn:'A',sp:'0909123456',rn:'B',rp:'0912345678',from:'Chợ Bến Thành, Quận 1',to,drops:[to],vid:'bike',veh:'Xe máy',km:5,lines:[['Cước',40000]],sub:40000,total:40000,disc:0,pay:'Tiền mặt',what:'Tài liệu',s:0,ts:[now],manual:true,gp:[[10.7725,106.698],gb],drv:null});
     localStorage.vc_orders=JSON.stringify([mk('VN1','Phú Mỹ Hưng, Quận 7',[10.729,106.719]),mk('VN2','Landmark 81, Bình Thạnh',[10.795,106.7218]),mk('VN3','Thảo Điền, Thủ Đức',[10.803,106.735])])});
   await d.reload();
   await d.fill('#ph','0901000001');await d.click('#go');await d.waitForTimeout(300);await d.fill('#otp',await d.textContent('#demoOtp'));await d.waitForTimeout(1200);
@@ -35,8 +35,16 @@ module.exports=async({nc,page,phone,ok,until,see,T,U})=>{
   // Cuốc mới hợp đường khi đang về nhà: thông báo riêng "🏠 Có cuốc về nhà", chuông riêng
   await d.evaluate(()=>{const L=VC.orders(),o=L.find(x=>x.id==='VN2');L.unshift({...o,id:'VN4',t:Date.now(),ts:[Date.now()]});VC.saveOrders(L)});
   ok(await until(d,()=>/🏠 Có cuốc về nhà \+/.test((document.querySelector('.nbn')||{}).textContent||'')&&VC.ring.kind==='home',null,8000),'cuốc mới cùng đường về nhà: thông báo "🏠 Có cuốc về nhà" và chuông riêng',await d.evaluate(()=>[(document.querySelector('.nbn')||{}).textContent,VC.ring.kind]));
+  const e0=await d.evaluate(()=>{VC.EX.veNha.giamPhanTram=10;const o=VC.orders().find(x=>x.id==='VN4');return [o.total,VC.earn(o),o.pay]});
   await d.click('.nbn [data-na="take"]');
   ok(await until(d,()=>{const o=VC.orders().find(x=>x.id==='VN4');return o.dId==='D1'&&o.hm!=null}),'nhận cuốc về nhà: đơn ghi lại để báo cáo chạy xe không');
+  {const o=await d.evaluate(()=>{const o=VC.orders().find(x=>x.id==='VN4');return {t:o.total,off:o.hmOff,e:VC.earn(o),l:(o.lines||[]).some(l=>/thuận đường/.test(l[0]))}});
+   ok(o.off===4000&&o.t===e0[0]-4000&&o.l,'giảm cuốc thuận đường 10%: khách trả ít hơn, hoá đơn ghi dòng giảm',[e0,o]);
+   ok(o.e===e0[1],'NVC chịu phần giảm (mặc định): thu nhập tài xế không đổi',[e0,o]);
+   const tx=await d.evaluate(()=>{VC.EX.veNha.taiXeChiuPhanTram=50;const o={id:'Z',pay:'Tiền mặt',total:100000,lines:[]},e1=VC.earn(o);VC.home.disc(o);const r=[o.total,o.hmOff,e1-VC.earn(o)];
+     const c={id:'Z2',pay:'Ví NVC',total:100000};r.push(VC.home.disc(c),c.total);VC.EX.veNha.taiXeChiuPhanTram=0;VC.EX.veNha.giamPhanTram=0;return r});
+   ok(tx[0]===90000&&tx[1]===10000&&tx[2]===4000,'tài xế chịu 50% phần giảm: thu nhập bớt đúng phần đó (sau hoa hồng)',tx);
+   ok(tx[3]===0&&tx[4]===100000,'cuốc đã trả trước (ví, thẻ): không giảm, khỏi phải hoàn tiền',tx)}
   await d.evaluate(()=>{VC.updOrder('VN4',o=>{o.dId='';o.drv=null;o.s=0;o.cancel=true})});await d.click('[data-t="new"]');
   await d.click('#homeOff');
   ok(await until(d,()=>!document.getElementById('homeBar')&&!VC.drivers().find(y=>y.id==='D1').home.on),'tắt chế độ về nhà ngay trên tab Cuốc mới');
@@ -71,5 +79,6 @@ module.exports=async({nc,page,phone,ok,until,see,T,U})=>{
    const X=await a.evaluate(()=>VC.emptyKm(VC.ordersAll()));const r=X.R.find(x=>x.id==='D1');
    ok(r.n===3&&r.empty>2&&r.hm===1&&r.hmLeft===0&&X.home!=null,'km chạy không = quãng từ điểm trả tới điểm lấy chuyến sau; đếm cuốc nhận khi về nhà',r);
    await a.close()}
+  await d.click('[data-t="earn"]');ok(await see(d.locator('#emptyMe'),/7 ngày qua bạn chạy không [\d,]+ km/),'tab Thu nhập: tài xế thấy km chạy không 7 ngày qua',await d.locator('#emptyMe').count());
   await ctx.close();
 };

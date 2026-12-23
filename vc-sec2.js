@@ -40,6 +40,7 @@ function more(el,C,L){const me=L.find(x=>x.me)||{},ST=C.staff||[],chu=!!C.noex,a
     <p class="hint">Mỗi dòng một IP. Kết thúc bằng dấu chấm để cho cả dải, ví dụ <code>203.0.113.</code>. Để trống: vào từ mọi nơi. IP của máy này lúc đăng nhập: <b>${E(me.ip||'không rõ')}</b>. Tài khoản chủ luôn vào được.</p>
     <button class="btn b2 sm" id="ipSave">Lưu danh sách IP</button>
     <label for="aStale" style="margin-top:12px">Tự khoá tài khoản nhân viên không đăng nhập sau</label><select id="aStale">${[[0,'Không tự khoá'],[30,'30 ngày'],[60,'60 ngày'],[90,'90 ngày'],[180,'180 ngày']].map(([v,t])=>`<option value="${v}"${(C.stale??60)===v?' selected':''}>${t}</option>`).join('')}</select>
+    <label for="aNight" style="margin-top:12px">Báo tôi khi nhân viên đăng nhập trong khung giờ</label><select id="aNight">${[['','Không báo'],['0-5','0–5 giờ sáng'],['22-6','22 giờ – 6 giờ sáng'],['23-7','23 giờ – 7 giờ sáng']].map(([v,t])=>`<option value="${v}"${(C.night??'0-5')===v?' selected':''}>${t}</option>`).join('')}</select>
     <p class="hint">Tài khoản bị khoá thì đăng xuất mọi máy, chủ nhận thông báo. Mở lại trên VPS: <code>nvc quan-tri &lt;tên&gt; &lt;vai trò&gt;</code>.</p>`)}
 document.addEventListener('click',async e=>{const b=e.target.closest('#tpNew,#tpOffGo,#ipSave,#tpbkGo');if(!b)return;
   if(b.id==='tpNew'){b.remove();totpBox($('tpBox'),()=>VC.sec.card());return}
@@ -49,7 +50,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('#tpNew,#tp
   if(b.id==='ipSave'){const L=$('aIps').value.split(/[\s,;]+/).map(x=>x.trim()).filter(Boolean),r=await VC.srv.adm('acfg',{set:{ips:L}});
     if(!r.ok){VC.toast('Chưa lưu được, thử lại');b.disabled=false;return}VC.toast(r.ips.length<L.length?`Đã lưu ${r.ips.length} IP, bỏ ${L.length-r.ips.length} dòng không phải IP`:r.ips.length?`Đã lưu ${r.ips.length} IP`:'Đã bỏ giới hạn IP')}
   VC.sec.card()});
-document.addEventListener('change',async e=>{if(e.target.id==='aStale'){const r=await VC.srv.adm('acfg',{set:{stale:+e.target.value}});VC.toast(r.ok?(r.stale?`Tự khoá tài khoản không dùng sau ${r.stale} ngày`:'Đã tắt tự khoá tài khoản không dùng'):'Chưa lưu được, thử lại');return}
+document.addEventListener('change',async e=>{if(e.target.id==='aNight'){const r=await VC.srv.adm('acfg',{set:{night:e.target.value}});VC.toast(r.ok?(r.night?`Sẽ báo khi nhân viên đăng nhập lúc ${r.night.replace('-','–')} giờ`:'Đã tắt báo đăng nhập ngoài giờ'):'Chưa lưu được, thử lại');return}
+  if(e.target.id==='aStale'){const r=await VC.srv.adm('acfg',{set:{stale:+e.target.value}});VC.toast(r.ok?(r.stale?`Tự khoá tài khoản không dùng sau ${r.stale} ngày`:'Đã tắt tự khoá tài khoản không dùng'):'Chưa lưu được, thử lại');return}
   if(e.target.id!=='tpReq')return;const on=e.target.checked;
   if(on&&!confirm('Bắt buộc mã 2 lớp? Nhân viên chưa bật sẽ phải bật ngay ở lần đăng nhập tới.')){e.target.checked=false;return}
   const r=await VC.srv.adm('acfg',{set:{totpReq:on}});VC.toast(r.ok?(on?'Đã bắt buộc mã 2 lớp':'Đã bỏ bắt buộc mã 2 lớp'):'Chưa lưu được, thử lại');VC.sec.card()});
@@ -71,7 +73,7 @@ async function rows(){const T=$('slT');if(!T)return;const r=await VC.srv.adm('al
   T.innerHTML=`<p class="small">${r.n>r.rows.length?`Hiện ${r.rows.length} / ${r.n} dòng mới nhất`:`${r.n} dòng`}</p><div class="scroll"><table class="tbl"><thead><tr><th>Lúc</th><th>Ai</th><th>Việc</th><th>Chi tiết</th></tr></thead><tbody>
    ${r.rows.map(x=>`<tr><td>${E(VC.when(x.t))}</td><td>${E(whoN(x.who))}</td><td>${E(x.what)}</td><td class="small">${E(x.x)}</td></tr>`).join('')||'<tr><td colspan="4" class="small">Không có dòng nào.</td></tr>'}</tbody></table></div>`}
 document.addEventListener('input',e=>{const k={slW:'who',slK:'what',slD:'days',slQ:'q'}[e.target.id];if(!k)return;LQ[k]=e.target.value;clearTimeout(tmr);tmr=setTimeout(rows,k==='q'?350:0)});
-document.addEventListener('click',async e=>{if(e.target.id!=='slCsv')return;const r=await VC.srv.adm('alog',{...LQ,n:5000});if(!r.rows){VC.toast('Chưa tải được, thử lại');return}
+document.addEventListener('click',async e=>{if(e.target.id!=='slCsv')return;const r=await VC.srv.adm('alog',{...LQ,n:5000,csv:1});if(!r.rows){VC.toast('Chưa tải được, thử lại');return}
   const txt='\ufeff'+[['Lúc','Ai','Việc','Chi tiết'].map(cell).join(','),...r.rows.map(x=>[VC.when(x.t),whoN(x.who),x.what,x.x].map(cell).join(','))].join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/csv;charset=utf-8'}));a.download=`nhat-ky-may-chu-${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),5e3)});

@@ -148,3 +148,5 @@ VCEN.P.unshift([/^Hôm nay còn (\d+)\/(\d+) lần bật\.$/,'$1 of $2 turn-ons 
  [/^Hôm nay đã bật đủ (\d+) lần chế độ về nhà$/,'Heading home already turned on $1 times today'],[/^🏠 Đã tự bật chế độ về nhà \((.+)\)$/,'🏠 Heading home turned on automatically ($1)'],
  [/^🏠 Đã về tới (.+), tắt chế độ về nhà$/,'🏠 Arrived at $1, heading home turned off'],[/^Xoá điểm về "(.+)"\?$/,'Delete home point "$1"?'],[/^Sẽ tự bật chế độ về nhà lúc (.+) mỗi ngày$/,'Heading home will turn on at $1 every day'],
  [/^🏠 Có (cuốc|chuyến) về nhà \+(.+)$/,'🏠 Trip toward home +$2'])}
+if(window.VCEN){VCEN.P.unshift([/^🛣️ 7 ngày qua bạn chạy không$/,'🛣️ In the last 7 days you drove empty for'],[/^\(([\d,]+)% quãng đường\)\.(?: Ngày bật về nhà: ([\d,]+)%, ngày không bật: ([\d,]+)%\.)?( Bật "Đang về nhà" giúp bạn đỡ chạy xe không\.)?$/,(m,a,b,c,d)=>`(${a}% of your distance).${b?` Days with heading home: ${b}%, without: ${c}%.`:''}${d?' Turning on "Heading home" helps you drive less empty.':''}`],
+ [/^Khách được giảm (\d+)%(?:, bạn chịu (\d+)% phần giảm)?$/,(m,a,b)=>`Customer gets ${a}% off${b?`, you cover ${b}% of it`:''}`],[/^🏠 Giảm cuốc thuận đường$/,'🏠 On-the-way discount'])}

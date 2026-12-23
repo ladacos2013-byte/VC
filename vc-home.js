@@ -12,7 +12,7 @@ const lim=()=>+((VC.EX.veNha||{}).lanNgay)||0,used=d=>{const c=d&&d.home&&d.home
 const pos=(d,all)=>GPS&&Date.now()-GPS.t<10*6e4?GPS.p:VC.drvPos?VC.drvPos(d,all):null;
 // P: vị trí tính sẵn (một lần cho cả danh sách); không truyền thì tự tính
 function match(d,o,all,P){const h=ON(d);if(!h)return null;return VC.homeFit(h,o,P===undefined?pos(d,all):P)}
-const tag=(d,o,all,P)=>{const m=match(d,o,all,P);return m?`<span class="pill" style="background:#e6f4ea;color:#1e6b34;font-weight:700">🏠 ${m.near?'Trả khách gần nhà':'Cùng đường về nhà'} · còn ${n1(m.left)} km tới ${E(ON(d).n||'nhà')}</span> `:''};
+const tag=(d,o,all,P)=>{const m=match(d,o,all,P);return m?`<span class="pill" style="background:#e6f4ea;color:#1e6b34;font-weight:700">🏠 ${m.near?'Trả khách gần nhà':'Cùng đường về nhà'} · còn ${n1(m.left)} km tới ${E(ON(d).n||'nhà')}</span> ${(()=>{const X=VC.EX.veNha;return X.giamPhanTram>0&&VC.isCash(o)?`<span class="pill" style="background:#fff4e6;color:#a6460b">Khách được giảm ${X.giamPhanTram}%${X.taiXeChiuPhanTram>0?`, bạn chịu ${X.taiXeChiuPhanTram}% phần giảm`:''}</span> `:''})()}`:''};
 // Cuốc hợp đường lên đầu (gần nhà nhất trước); "chỉ hiện" thì bỏ cuốc khác (trừ cuốc khách chọn riêng mình). sort.P: vị trí đã tính, để vẽ nhãn khỏi tính lại
 function sort(d,pool,all,keep){const h=ON(d);if(!h)return pool;const P=pos(d,all),M=new Map(pool.map(o=>[o,VC.homeFit(h,o,P)]));sort.P=P;
   const L=pool.filter(o=>M.get(o)||!h.only||(keep&&keep(o)));L.sort((x,y)=>(M.get(x)?0:1)-(M.get(y)?0:1)||((M.get(x)||{}).left||0)-((M.get(y)||{}).left||0));return L}
@@ -65,5 +65,13 @@ document.addEventListener('change',e=>{const t=e.target;if(!['homeR','homeOnly',
   upd(d.id,x=>{if(!x.home)return;if(t.id==='homeR')x.home.r=+t.value;else if(t.id==='homeOnly')x.home.only=t.checked;else if((x.home.auto||'')!==t.value){x.home.auto=t.value||'';x.home.autoDay=''}});
   if(t.id==='homeAuto'){VC.toast(t.value?`Sẽ tự bật chế độ về nhà lúc ${t.value} mỗi ngày`:'Đã bỏ hẹn giờ tự bật');tick()}redraw()});
 setTimeout(()=>{const d=me();if(ON(d))watch(true);tick()},1500);setInterval(tick,30000);
-VC.home={match,tag,sort,bar,card,watch,tick,pos};
+// Tab Thu nhập: km chạy không 7 ngày qua, so ngày có và không bật về nhà
+const earn=(d,H)=>{if(!d||!VC.emptyKm)return '';const X=VC.emptyKm(H,Date.now(),7,d.id),r=X.R[0];if(!r||r.n<2)return '';const p=v=>String(v).replace('.',',')+'%';
+  return `<div class="note" id="emptyMe" style="margin:0 0 12px">🛣️ 7 ngày qua bạn chạy không <b>${n1(r.empty)} km</b> (${p(r.pct)} quãng đường).${X.home!=null&&X.other!=null?` Ngày bật về nhà: ${p(X.home)}, ngày không bật: ${p(X.other)}.${X.home<X.other?' Bật "Đang về nhà" giúp bạn đỡ chạy xe không.':''}`:''}</div>`};
+// Cuốc thuận đường (Cấu hình › veNha.giamPhanTram, 0 = tắt): tài xế đang về nhà nhận cuốc cùng đường thì khách được giảm.
+// Chỉ cuốc trả tiền mặt (chưa trả trước nên không phải hoàn tiền). Phần tài xế chịu (taiXeChiuPhanTram) trừ vào thu nhập (o.hmTx), còn lại NVC chịu.
+const disc=o=>{const X=VC.EX.veNha,p=+X.giamPhanTram||0;if(!p||o.hmOff||!VC.isCash(o)||!(o.total>0))return 0;
+  const x=Math.min(VC.vnd(o.total*p/100),+X.giamToiDa||Infinity,o.total);if(x<=0)return 0;o.hmOff=x;o.total-=x;o.disc=(o.disc||0)+x;o.hmTx=VC.vnd(x*Math.min(100,+X.taiXeChiuPhanTram||0)/100);
+  o.lines=[...(o.lines||[]),['🏠 Giảm cuốc thuận đường',-x]];return x};
+VC.home={match,tag,sort,bar,card,watch,tick,pos,earn,disc,turnOn:a=>turnOn(me(),a)};
 })();

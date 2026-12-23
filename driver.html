@@ -362,7 +362,7 @@ function app(){
   if(tab==='run'){
     m.innerHTML=CW.map(cashCard).join('')+(act.length?`<button class="btn1" id="driveB" style="width:100%;margin:0 0 10px">🚗 Chế độ lái xe: nút to, đọc to điểm đến</button>`:'')+`<button class="btn2" id="scanBtn" style="width:100%;margin:0 0 12px">📷 Quét mã QR trên gói hàng</button>`+stopsCard(d,all)+alongCard(d,all)+(act.length?act.map(trip).join(''):`<div class="card" style="text-align:center"><h2>Không có chuyến nào</h2><p class="mute">Nhận đơn ở tab Đơn mới.</p></div>`)+crCards(mine);
   }
-  if(tab==='earn'){const H=VC.ordersAll();m.innerHTML=claimCard(d,all)+goalCard(d)+moneyTab(d,H)+monthCard(d,H)+crCards(mine)}
+  if(tab==='earn'){const H=VC.ordersAll();m.innerHTML=claimCard(d,all)+goalCard(d)+(VC.home?VC.home.earn(d,H):'')+moneyTab(d,H)+monthCard(d,H)+crCards(mine)}
   if(tab==='me'){
     m.innerHTML=`<div class="card"><h2>${esc(d.n)}</h2><div class="row"><span class="mute">Số điện thoại</span><span>${esc(showPh(d.ph))}</span></div>
      <div class="row"><span class="mute">Xe</span><span>${esc(VN[d.veh]||d.veh)} · ${esc(d.plate)}</span></div><div class="row"><span class="mute">Đánh giá</span><span>★ ${String(ds.rate).replace('.',',')} · ${ds.trips} chuyến</span></div></div>
@@ -901,7 +901,7 @@ $('main').addEventListener('click',e=>{
   if(x.take){if(VC.docBlocked(d)){toast('Giấy tờ đã hết hạn: cập nhật ở tab Tôi để nhận đơn');app();return}const cur=VC.orders().find(o=>o.id===x.take);
     if(!cur||cur.dId||cur.cancel){toast('Đơn đã có tài xế khác nhận hoặc đã huỷ');app();return}
     const hm=VC.home&&d.home&&d.home.on?VC.home.match(d,cur,VC.orders()):null; // nhận cuốc về nhà: ghi lại để báo cáo chạy xe không
-    updOrder(x.take,o=>{o.dId=d.id;o.drv=[d.n,d.plate,d.ph,d.id];o.s=1;o.ts=[o.ts?.[0]||o.t,Date.now()];if(hm)o.hm=Math.round(hm.left*10)/10});tab='run';toast(cur.at&&cur.want===d.id?`Đã xác nhận lịch ${when(cur.at)}. NVC nhắc bạn trước giờ đón 1 tiếng.`:'Đã nhận đơn '+x.take);app();return}
+    updOrder(x.take,o=>{o.dId=d.id;o.drv=[d.n,d.plate,d.ph,d.id];o.s=1;o.ts=[o.ts?.[0]||o.t,Date.now()];if(hm){o.hm=Math.round(hm.left*10)/10;if(VC.home.disc)VC.home.disc(o)}});tab='run';toast(cur.at&&cur.want===d.id?`Đã xác nhận lịch ${when(cur.at)}. NVC nhắc bạn trước giờ đón 1 tiếng.`:'Đã nhận đơn '+x.take);app();return}
   if(x.step){stepOrder(x.step,{});return}
   if(x.arr){updOrder(x.arr,z=>{if(!z.arr)z.arr=Date.now()});toast(`Đã báo khách bạn đã đến. Miễn phí chờ ${VC.EX.phiCho.mienPhut} phút đầu.`);app();return}
   if(x.board){const o=VC.orders().find(z=>z.id===x.board),v=$('bd_'+o.id).value.trim();
