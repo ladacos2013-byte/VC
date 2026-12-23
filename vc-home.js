@@ -12,11 +12,18 @@ const lim=()=>+((VC.EX.veNha||{}).lanNgay)||0,used=d=>{const c=d&&d.home&&d.home
 const pos=(d,all)=>GPS&&Date.now()-GPS.t<10*6e4?GPS.p:VC.drvPos?VC.drvPos(d,all):null;
 // P: vị trí tính sẵn (một lần cho cả danh sách); không truyền thì tự tính
 function match(d,o,all,P){const h=ON(d);if(!h)return null;return VC.homeFit(h,o,P===undefined?pos(d,all):P)}
-const tag=(d,o,all,P)=>{const m=match(d,o,all,P);return m?`<span class="pill" style="background:#e6f4ea;color:#1e6b34;font-weight:700">🏠 ${m.near?'Trả khách gần nhà':'Cùng đường về nhà'} · còn ${n1(m.left)} km tới ${E(ON(d).n||'nhà')}</span> ${(()=>{const X=VC.EX.veNha;return X.giamPhanTram>0&&VC.isCash(o)?`<span class="pill" style="background:#fff4e6;color:#a6460b">Khách được giảm ${X.giamPhanTram}%${X.taiXeChiuPhanTram>0?`, bạn chịu ${X.taiXeChiuPhanTram}% phần giảm`:''}</span> `:''})()}`:''};
+const tag=(d,o,all,P)=>{const m=match(d,o,all,P);return m?`<span class="pill" style="background:#e6f4ea;color:#1e6b34;font-weight:700">🏠 ${m.near?'Trả khách gần nhà':'Cùng đường về nhà'} · còn ${n1(m.left)} km tới ${E(ON(d).n||'nhà')}</span> ${(()=>{const X=VC.EX.veNha;return X.giamPhanTram>0?`<span class="pill" style="background:#fff4e6;color:#a6460b">Khách được giảm ${X.giamPhanTram}%${X.taiXeChiuPhanTram>0?`, bạn chịu ${X.taiXeChiuPhanTram}% phần giảm`:''}</span> `:''})()}`:''};
 // Cuốc hợp đường lên đầu (gần nhà nhất trước); "chỉ hiện" thì bỏ cuốc khác (trừ cuốc khách chọn riêng mình). sort.P: vị trí đã tính, để vẽ nhãn khỏi tính lại
-function sort(d,pool,all,keep){const h=ON(d);if(!h)return pool;const P=pos(d,all),M=new Map(pool.map(o=>[o,VC.homeFit(h,o,P)]));sort.P=P;
+function sort(d,pool,all,keep){const h=ON(d);if(!h)return pool;const P=pos(d,all),M=new Map(pool.map(o=>[o,VC.homeFit(h,o,P)]));sort.P=P;sort.n=[...M.values()].filter(Boolean).length;
   const L=pool.filter(o=>M.get(o)||!h.only||(keep&&keep(o)));L.sort((x,y)=>(M.get(x)?0:1)-(M.get(y)?0:1)||((M.get(x)||{}).left||0)-((M.get(y)||{}).left||0));return L}
-const bar=(d,hid)=>{const h=ON(d);return h?`<div class="note" id="homeBar" style="margin:0 0 12px;background:#e6f4ea;border-color:#9fd3ae"><b>🏠 Đang về nhà: ${E(h.n||'nhà')}</b><br>${h.only?'Chỉ hiện':'Ưu tiên'} cuốc trả khách trong ${h.r} km quanh nhà hoặc cùng đường về.${hid?` Đang ẩn ${hid} cuốc khác hướng.`:''} <button class="btn2" id="homeOff" style="min-height:34px;margin-top:6px">Tắt chế độ về nhà</button></div>`:''};
+// Chưa có cuốc hợp đường: gợi ý khu hay có đơn vào giờ này (14 ngày qua, ô ~1 km theo điểm lấy) nằm gần đường về, đi vòng thêm ít
+function spot(d,t=Date.now()){const h=ON(d),P=sort.P;if(!h||!P)return null;const hr=new Date(t).getHours(),home=VC.hav(P,h.p),C={};
+  for(const o of VC.orders())if(!o.cancel&&o.t>t-14*864e5&&VC.geoOk(o)){const dh=Math.abs(new Date(o.t).getHours()-hr);if(Math.min(dh,24-dh)>1)continue;
+    const g=o.gp[0],k=Math.round(g[0]*100)+','+Math.round(g[1]*100),c=C[k]=C[k]||{n:0,la:0,lo:0,A:{}};c.n++;c.la+=g[0];c.lo+=g[1];const a=String(o.from||'').split(',').pop().trim();if(a)c.A[a]=(c.A[a]||0)+1}
+  let best=null;for(const c of Object.values(C)){if(c.n<3)continue;const p=[c.la/c.n,c.lo/c.n],go=VC.hav(P,p);if(go<1)continue;const km=go+VC.hav(p,h.p)-home;
+    if(km>Math.max(2,home*0.3))continue;if(!best||c.n>best.n||c.n===best.n&&km<best.km)best={n:c.n,p,km,name:Object.entries(c.A).sort((a,b)=>b[1]-a[1])[0]?.[0]||''}}return best}
+const spotTxt=d=>{const x=sort.n===0&&spot(d);return x?`<br><span id="homeSpot">📍 Chưa có cuốc hợp đường. Khu <b>${E(x.name||(x.p[0].toFixed(3)+', '+x.p[1].toFixed(3)))}</b> thường có ${x.n} đơn vào giờ này (14 ngày qua), ${x.km<0.5?'gần như nằm trên đường về':`chỉ đi vòng thêm khoảng ${n1(x.km)} km`}. <a href="https://www.google.com/maps/dir/?api=1&destination=${x.p[0].toFixed(5)},${x.p[1].toFixed(5)}" target="_blank" rel="noopener">Chỉ đường</a></span>`:''};
+const bar=(d,hid)=>{const h=ON(d);return h?`<div class="note" id="homeBar" style="margin:0 0 12px;background:#e6f4ea;border-color:#9fd3ae"><b>🏠 Đang về nhà: ${E(h.n||'nhà')}</b><br>${h.only?'Chỉ hiện':'Ưu tiên'} cuốc trả khách trong ${h.r} km quanh nhà hoặc cùng đường về.${hid?` Đang ẩn ${hid} cuốc khác hướng.`:''}${spotTxt(d)} <button class="btn2" id="homeOff" style="min-height:34px;margin-top:6px">Tắt chế độ về nhà</button></div>`:''};
 function card(d){const h=H(d),L=pts(d),cur=d.home&&d.home.cur|0,lf=left(d);
   return `<div class="card" id="homeCard"><h2>🏠 Nhận chuyến về nhà</h2><p class="mute" style="margin:0 0 8px;font-size:14px">Ví dụ đang chạy ở Long Biên, nhà ở Hà Đông: bật "Đang về nhà" để được ưu tiên cuốc trả khách gần nhà hoặc cùng đường về, đỡ chạy xe không.</p>
    ${h?`${L.length>1?`<label>Điểm về</label><div id="homePts" style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0">${L.map((x,i)=>`<button class="${i===cur?'btn1':'btn2'}" data-hpt="${i}" aria-pressed="${i===cur}" style="min-height:36px;width:auto;padding:4px 12px">${E(x.n)}</button>`).join('')}</div>`
@@ -69,9 +76,10 @@ setTimeout(()=>{const d=me();if(ON(d))watch(true);tick()},1500);setInterval(tick
 const earn=(d,H)=>{if(!d||!VC.emptyKm)return '';const X=VC.emptyKm(H,Date.now(),7,d.id),r=X.R[0];if(!r||r.n<2)return '';const p=v=>String(v).replace('.',',')+'%';
   return `<div class="note" id="emptyMe" style="margin:0 0 12px">🛣️ 7 ngày qua bạn chạy không <b>${n1(r.empty)} km</b> (${p(r.pct)} quãng đường).${X.home!=null&&X.other!=null?` Ngày bật về nhà: ${p(X.home)}, ngày không bật: ${p(X.other)}.${X.home<X.other?' Bật "Đang về nhà" giúp bạn đỡ chạy xe không.':''}`:''}</div>`};
 // Cuốc thuận đường (Cấu hình › veNha.giamPhanTram, 0 = tắt): tài xế đang về nhà nhận cuốc cùng đường thì khách được giảm.
-// Chỉ cuốc trả tiền mặt (chưa trả trước nên không phải hoàn tiền). Phần tài xế chịu (taiXeChiuPhanTram) trừ vào thu nhập (o.hmTx), còn lại NVC chịu.
-const disc=o=>{const X=VC.EX.veNha,p=+X.giamPhanTram||0;if(!p||o.hmOff||!VC.isCash(o)||!(o.total>0))return 0;
-  const x=Math.min(VC.vnd(o.total*p/100),+X.giamToiDa||Infinity,o.total);if(x<=0)return 0;o.hmOff=x;o.total-=x;o.disc=(o.disc||0)+x;o.hmTx=VC.vnd(x*Math.min(100,+X.taiXeChiuPhanTram||0)/100);
+// Cuốc tiền mặt: khách trả ít hơn. Cuốc đã trả trước (ví, thẻ…): phần giảm hoàn vào ví NVC (o.hmWal, app khách cộng ví khi thấy).
+// Phần tài xế chịu (taiXeChiuPhanTram) trừ vào thu nhập (o.hmTx), còn lại NVC chịu.
+const disc=o=>{const X=VC.EX.veNha,p=+X.giamPhanTram||0;if(!p||o.hmOff||!(o.total>0))return 0;
+  const x=Math.min(VC.vnd(o.total*p/100),+X.giamToiDa||Infinity,o.total);if(x<=0)return 0;o.hmOff=x;o.total-=x;o.disc=(o.disc||0)+x;o.hmTx=VC.vnd(x*Math.min(100,+X.taiXeChiuPhanTram||0)/100);if(!VC.isCash(o))o.hmWal=x;
   o.lines=[...(o.lines||[]),['🏠 Giảm cuốc thuận đường',-x]];return x};
-VC.home={match,tag,sort,bar,card,watch,tick,pos,earn,disc,turnOn:a=>turnOn(me(),a)};
+VC.home={spot,match,tag,sort,bar,card,watch,tick,pos,earn,disc,turnOn:a=>turnOn(me(),a)};
 })();

@@ -44,7 +44,7 @@ module.exports=async({nc,page,phone,ok,until,see,T,U})=>{
    const tx=await d.evaluate(()=>{VC.EX.veNha.taiXeChiuPhanTram=50;const o={id:'Z',pay:'Tiền mặt',total:100000,lines:[]},e1=VC.earn(o);VC.home.disc(o);const r=[o.total,o.hmOff,e1-VC.earn(o)];
      const c={id:'Z2',pay:'Ví NVC',total:100000};r.push(VC.home.disc(c),c.total);VC.EX.veNha.taiXeChiuPhanTram=0;VC.EX.veNha.giamPhanTram=0;return r});
    ok(tx[0]===90000&&tx[1]===10000&&tx[2]===4000,'tài xế chịu 50% phần giảm: thu nhập bớt đúng phần đó (sau hoa hồng)',tx);
-   ok(tx[3]===0&&tx[4]===100000,'cuốc đã trả trước (ví, thẻ): không giảm, khỏi phải hoàn tiền',tx)}
+   ok(tx[3]===10000&&tx[4]===90000,'cuốc đã trả trước (ví, thẻ): cũng được giảm (hoàn vào ví)',tx)}
   await d.evaluate(()=>{VC.updOrder('VN4',o=>{o.dId='';o.drv=null;o.s=0;o.cancel=true})});await d.click('[data-t="new"]');
   await d.click('#homeOff');
   ok(await until(d,()=>!document.getElementById('homeBar')&&!VC.drivers().find(y=>y.id==='D1').home.on),'tắt chế độ về nhà ngay trên tab Cuốc mới');
@@ -73,12 +73,29 @@ module.exports=async({nc,page,phone,ok,until,see,T,U})=>{
      const o=VC.orders().find(x=>x.id==='VN2');return VC.freeNear(o,VC.orders(),3).map(x=>[x.d.id,x.hm])});
    ok(F[0][0]==='D1'&&F[0][1]!=null,'điều phối: tài xế đang về nhà mà cuốc cùng đường được gợi ý trước',F);
    await a.evaluate(()=>{const now=Date.now(),L=VC.orders(),mk=(id,h,ga,gb,hm)=>{const t=now-h*36e5;return {...L.find(x=>x.id==='VN1'),id,t,s:4,dId:'D1',drv:['Minh','59X','0901000001','D1'],manual:false,ts:[t,t+6e4,t+12e4,t+18e4,t+24e4],gp:[ga,gb],...(hm!=null?{hm}:{})}};
-     L.unshift(mk('EK1',3,[10.7725,106.698],[10.729,106.719]),mk('EK2',2,[10.75,106.70],[10.795,106.7218]),mk('EK3',1,[10.79,106.72],[10.803,106.735],0.0));VC.saveOrders(L)});
+     L.unshift(mk('EK1',3,[10.7725,106.698],[10.729,106.719]),mk('EK2',2,[10.75,106.70],[10.795,106.7218]),{...mk('EK3',1,[10.79,106.72],[10.803,106.735],0.0),hmOff:4000,hmTx:2000});VC.saveOrders(L)});
    await a.click('[data-tab="rep"]');
    ok(await see(a.locator('#emptyCard'),/Chạy xe không \(14 ngày\)/)&&await see(a.locator('#emptyT'),/Minh\s+3\s/),'tab Báo cáo: thẻ chạy xe không, mỗi tài xế số chuyến, km chở, km chạy không',T(await a.locator('#emptyCard').innerText()).slice(0,300));
+   ok(await see(a.locator('#emptyDisc'),/Giảm cuốc thuận đường\s*4\.000 đ\s*1 cuốc · NVC chịu 2\.000 đ, tài xế chịu 2\.000 đ/),'thẻ chạy xe không: tổng tiền giảm cuốc thuận đường, phần NVC và tài xế chịu',T(await a.locator('#emptyCard').innerText()).slice(0,400));
    const X=await a.evaluate(()=>VC.emptyKm(VC.ordersAll()));const r=X.R.find(x=>x.id==='D1');
    ok(r.n===3&&r.empty>2&&r.hm===1&&r.hmLeft===0&&X.home!=null,'km chạy không = quãng từ điểm trả tới điểm lấy chuyến sau; đếm cuốc nhận khi về nhà',r);
    await a.close()}
   await d.click('[data-t="earn"]');ok(await see(d.locator('#emptyMe'),/7 ngày qua bạn chạy không [\d,]+ km/),'tab Thu nhập: tài xế thấy km chạy không 7 ngày qua',await d.locator('#emptyMe').count());
+  // Gợi ý khu hay có đơn giờ này nằm gần đường về (khi chưa có cuốc hợp đường)
+  {const sp=await d.evaluate(()=>{const n=Date.now(),L=VC.orders(),b=L.find(o=>o.id==='VN1'),mk=(id,g,a)=>({...b,id,t:n-864e5,s:4,cancel:undefined,from:'1 Lê Lợi, '+a,gp:[g,[10.80,106.73]]});
+     for(let i=0;i<3;i++)L.unshift(mk('SP'+i,[10.79,106.716],'Bình Thạnh'));for(let i=0;i<5;i++)L.unshift(mk('SQ'+i,[10.73,106.72],'Quận 7'));VC.saveOrders(L);
+     const D=VC.drivers(),x=D.find(y=>y.id==='D1');x.home={pts:[{n:'Nhà',p:[10.803,106.735]}],cur:0,on:true,r:5};VC.saveDrivers(D);VC.home.sort.P=[10.7725,106.698];return VC.home.spot(VC.drivers().find(y=>y.id==='D1'))});
+   ok(sp&&sp.name==='Bình Thạnh'&&sp.n>=3&&sp.km<2,'gợi ý khu Bình Thạnh (gần đường về, 3 đơn giờ này); bỏ qua Quận 7 dù nhiều đơn hơn vì ngược hướng',sp);
+   await d.evaluate(()=>{const L=VC.orders().filter(o=>!/^VN/.test(o.id)||o.dId);VC.saveOrders(L)});await ctx.setGeolocation({latitude:10.7725,longitude:106.698});await d.evaluate(()=>{const D=VC.drivers();D.find(y=>y.id==='D1').home.on=false;VC.saveDrivers(D)});await d.click('[data-t="me"]');await d.click('#homeOn');await d.waitForTimeout(1500);await d.click('[data-t="new"]');
+   ok(await see(d.locator('#homeSpot'),/Chưa có cuốc hợp đường\. Khu Bình Thạnh thường có \d+ đơn vào giờ này \(14 ngày qua\), gần như nằm trên đường về/)&&await d.locator('#homeSpot a[href*="maps"]').count()===1,'tab Cuốc mới: gợi ý khu đông khách kèm nút chỉ đường',await d.locator('#homeBar').innerText().catch(()=>''))}
+  // Cuốc đã trả trước: phần giảm hoàn vào ví khách; khách nhận thông báo
+  {const w=await d.evaluate(()=>{VC.EX.veNha.giamPhanTram=10;const o={id:'W1',pay:'Ví NVC',total:50000,lines:[]};VC.home.disc(o);VC.EX.veNha.giamPhanTram=0;return [o.total,o.hmOff,o.hmWal]});
+   ok(w[0]===45000&&w[1]===5000&&w[2]===5000,'cuốc trả bằng ví: giảm 10%, ghi khoản chờ hoàn vào ví',w);
+   const c=await page(ctx,'index.html');await c.evaluate(()=>{const ph='0909123456';VC.updUser&&0;const U=JSON.parse(localStorage.vc_users||'{}');U[ph]=U[ph]||{ph,n:'Khách',t:Date.now(),ref:'VC1',saved:[],pays:{wallet:0,links:[],cards:[],def:'Tiền mặt',tx:[]},vouchers:[],inbox:[]};U[ph].pays.wallet=10000;localStorage.vc_users=JSON.stringify(U);
+     localStorage.setItem(VC.K.sess,JSON.stringify(ph));const L=VC.orders();L.unshift({uid:ph,sn:'Khách',sp:ph,from:'Chợ Bến Thành, Quận 1',to:'Thảo Điền',drops:['Thảo Điền'],vid:'xm',kind:'ride',lines:[],id:'VW1',t:Date.now(),pay:'Ví NVC',total:45000,s:1,dId:'D1',drv:['Minh','59X','0901000001','D1'],ts:[Date.now()-6e4,Date.now()],hmOff:5000,hmWal:5000});VC.saveOrders(L)});
+   await c.reload();
+   ok(await until(c,()=>{const u=VC.users()['0909123456'],o=VC.orders().find(x=>x.id==='VW1');return u.pays.wallet===15000&&o.hmWalT&&u.pays.tx[0].x==='Hoàn giảm cuốc thuận đường VW1'},null,8000),'app khách: cộng 5.000 đ vào ví, ghi lịch sử ví',await c.evaluate(()=>VC.users()['0909123456'].pays));
+   ok(await until(c,()=>(VC.users()['0909123456'].inbox||[]).some(m=>/^🏠 Bạn được giảm 5\.000 đ · .* VW1/.test(m.ti)&&/Đã hoàn 5\.000 đ vào ví NVC/.test(m.b))),'khách nhận thông báo "🏠 Bạn được giảm…"');
+   await c.reload();await c.waitForTimeout(2500);ok(await c.evaluate(()=>VC.users()['0909123456'].pays.wallet)===15000,'mở lại app: không cộng ví lần nữa')}
   await ctx.close();
 };

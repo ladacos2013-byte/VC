@@ -468,9 +468,10 @@ function makeServer(o={}){
     if(fresh.length)try{pushNew(fresh)}catch(e){say('[PUSH] '+(e&&e.message||e))}
     if(rel.length)try{pushNew(rel,true)}catch(e){say('[PUSH] '+(e&&e.message||e))}
     if(cev.length)try{pushCust(cev)}catch(e){say('[PUSH] '+(e&&e.message||e))}
-    const since=Math.max(0,+b.since||0),LIM=5000,L=S.since.all(since,LIM),changes=[];
-    for(const w of L){if(mine.has(w.tbl+'\t'+w.key))continue;const r=vis(v,w.tbl,w.key,recOf(w),w);if(r!==undefined)changes.push({tbl:w.tbl,key:w.key,rec:r,sv:w.sv})}
-    const more=L.length===LIM,cursor=more?L[L.length-1].sv:seq;
+    // Mỗi lần quét 5.000 bản ghi. Khách, tài xế chỉ thấy phần nhỏ: quét tiếp (tối đa 20 lượt) tới khi đủ 5.000 bản ghi được xem, đỡ gọi đi gọi lại
+    let cur=Math.max(0,+b.since||0),L,more,cursor;const LIM=5000,changes=[];
+    for(let i=0;i<(v.a?1:20);i++){L=S.since.all(cur,LIM);for(const w of L){if(mine.has(w.tbl+'\t'+w.key))continue;const r=vis(v,w.tbl,w.key,recOf(w),w);if(r!==undefined)changes.push({tbl:w.tbl,key:w.key,rec:r,sv:w.sv})}
+      more=L.length===LIM;cursor=more?L[L.length-1].sv:seq;cur=cursor;if(!more||changes.length>=LIM)break}
     if(v.d)LAST.set(v.d,now());
     return [200,{ok,conflicts,rejected,changes,cursor,more,bad,mok,...(mfull?{mfull}:{}),...(mt?{maint:true}:{})}]}
 
@@ -660,11 +661,21 @@ function makeServer(o={}){
   const cerrIp=new Map();
   function cerr(b,ip){const t=now(),r=cerrIp.get(ip)||{n:0,t};if(t-r.t>36e5){r.n=0;r.t=t}if(++r.n>30){cerrIp.set(ip,r);return [429,{err:'many'}]}cerrIp.set(ip,r);if(cerrIp.size>5000)cerrIp.clear();
     const cl=(v,n)=>String(v??'').replace(/[\u0000-\u001f<>]/g,' ').slice(0,n),m=cl(b&&b.m,300).trim();if(!m)return [400,{err:'bad'}];
-    const x={m,src:cl(b.src,80),ln:Math.max(0,Math.min(1e6,b.ln|0)),pg:cl(b.pg,40),v:cl(b.v,20)},k='cerr:'+vnDay(t),A=P((S.kvGet.get(k)||{}).v)||{},id=x.m+'|'+x.src+'|'+x.ln;
-    if(!A[id]&&Object.keys(A).length>=50)return [200,{ok:true}];const y=A[id]||{...x,n:0,f:t};y.n++;y.t=t;y.v=x.v||y.v;A[id]=y;S.kvPut.run(k,J(A));return [200,{ok:true}]}
+    const x={m,src:cl(b.src,80),ln:Math.max(0,Math.min(1e6,b.ln|0)),pg:cl(b.pg,40),v:cl(b.v,20)},ua=cl(b.ua,60),k='cerr:'+vnDay(t),A=P((S.kvGet.get(k)||{}).v)||{},id=x.m+'|'+x.src+'|'+x.ln;
+    if(!A[id]&&Object.keys(A).length>=50)return [200,{ok:true}];const y=A[id]||{...x,n:0,f:t};y.n++;y.t=t;y.v=x.v||y.v;if(ua&&!(y.ua||[]).includes(ua))y.ua=[...(y.ua||[]),ua].slice(-3);
+    const hk=Math.floor(t/36e5);if(!y.h||y.h.k!==hk)y.h={k:hk,n:0};y.h.n++;A[id]=y;S.kvPut.run(k,J(A));
+    // Tăng đột biến: một lỗi từ 30 lần trong 1 giờ thì báo chủ ngay (mỗi lỗi một lần mỗi ngày)
+    if(y.h.n===30){const sk='cerrsp:'+vnDay(t)+':'+sha(id).slice(0,16);if(!S.kvGet.get(sk)){S.kvPut.run(sk,'1');audit('máy chủ','Lỗi tăng đột biến trên máy người dùng',`${x.m} · ${x.pg} ${x.src}:${x.ln}`);
+      pushChu({title:'🐞 Lỗi tăng đột biến trên app',body:`"${x.m.slice(0,90)}" (${x.pg}) gặp 30 lần trong 1 giờ. Xem thẻ Sức khoẻ hệ thống.`,url:'admin.html?tab=sec',tag:'cerrsp'})}}
+    return [200,{ok:true}]}
+  // Chủ bấm "Đã sửa": ẩn lỗi đó; gặp lại sau lúc sửa thì hiện lại, ghi "lặp lại sau khi sửa"
+  const cfixGet=()=>P((S.kvGet.get('cerrfix')||{}).v)||{};
+  function cfix(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];if(v.a.role!=='chu')return [403,{err:'chu'}];const id=String(b.id||'').slice(0,500);if(!id)return [400,{err:'bad'}];
+    const F=cfixGet(),t=now();F[id]=t;for(const [k,w] of Object.entries(F))if(t-w>30*DAY)delete F[k];S.kvPut.run('cerrfix',J(F));audit('a:'+v.a.u,'Đánh dấu đã sửa lỗi app',id.split('|')[0].slice(0,120));return [200,{ok:true}]}
   // 24 giờ qua (hôm nay + hôm qua theo giờ VN): tổng số lần, số loại, 5 lỗi gặp nhiều nhất
-  function cerrSum(t=now()){const L=[];for(const d of [vnDay(t),vnDay(t-DAY)])for(const y of Object.values(P((S.kvGet.get('cerr:'+d)||{}).v)||{}))if(y.t>=t-DAY)L.push(y);
-    const g={};for(const y of L){const id=y.m+'|'+y.src+'|'+y.ln;g[id]=g[id]?{...g[id],n:g[id].n+y.n,t:Math.max(g[id].t,y.t)}:{...y}}const T=Object.values(g).sort((a,b)=>b.n-a.n);
+  function cerrSum(t=now()){const L=[],F=cfixGet();for(const d of [vnDay(t),vnDay(t-DAY)])for(const y of Object.values(P((S.kvGet.get('cerr:'+d)||{}).v)||{}))if(y.t>=t-DAY)L.push(y);
+    const g={};for(const y of L){const id=y.m+'|'+y.src+'|'+y.ln;g[id]=g[id]?{...g[id],n:g[id].n+y.n,t:Math.max(g[id].t,y.t),ua:[...new Set([...(g[id].ua||[]),...(y.ua||[])])].slice(-3)}:{...y,id}}
+    const T=Object.values(g).filter(y=>!F[y.id]||y.t>F[y.id]).map(y=>({...y,h:undefined,again:!!F[y.id]})).sort((a,b)=>b.n-a.n);
     return {n:T.reduce((a,y)=>a+y.n,0),k:T.length,top:T.slice(0,5)}}
   function me(b){const {v,bad}=viewer(b&&b.toks);return [200,{c:v.c,d:v.d,a:v.a,bad}]}
 
@@ -672,7 +683,7 @@ function makeServer(o={}){
     try{
       if(method==='GET'&&p==='/api/health'){const m=maintOn();return [200,{ok:true,v:1,otp:OTP,t:now(),pk:VK.pub,...(m?{maint:{msg:m.msg,t:m.t}}:{})}]}
       if(method!=='POST')return [404,{err:'not found'}];
-      switch(p){case '/api/sync':return sync(b);case '/api/m':return mediaGet(b);case '/api/stor':return stor(b);case '/api/mmiss':return mediaMiss(b);case '/api/nudge':return nudge(b);case '/api/asess':return asess(b);case '/api/dout':return dout(b);case '/api/maint':return maint(b);case '/api/exlog':return exlog(b);case '/api/acfg':return acfg(b);case '/api/atotp':return atotp(b);case '/api/alog':return alog(b);case '/api/cerr':return cerr(b,ip);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
+      switch(p){case '/api/sync':return sync(b);case '/api/m':return mediaGet(b);case '/api/stor':return stor(b);case '/api/mmiss':return mediaMiss(b);case '/api/nudge':return nudge(b);case '/api/asess':return asess(b);case '/api/dout':return dout(b);case '/api/maint':return maint(b);case '/api/exlog':return exlog(b);case '/api/acfg':return acfg(b);case '/api/atotp':return atotp(b);case '/api/alog':return alog(b);case '/api/cerr':return cerr(b,ip);case '/api/cfix':return cfix(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
         case '/api/logout':return logout(b);case '/api/me':return me(b);case '/api/push':return pushSub(b);case '/api/apply':return apply(b,ip);case '/api/otpdesk':return otpDesk(b);case '/api/regst':return regSt(b,ip);case '/api/apkregopt':case '/api/apkreg':case '/api/apklist':case '/api/apkdel':case '/api/apkopt':case '/api/apklogin':case '/api/pkregopt':case '/api/pkreg':case '/api/pklist':case '/api/pkdel':case '/api/pkopt':case '/api/pklogin':return pk(p.slice(5),b,ip)}
       return [404,{err:'not found'}]}
     catch(e){say('[LỖI] '+(e&&e.stack||e));return [500,{err:'server'}]}}
@@ -698,7 +709,9 @@ function serveStatic(dir,req,res){let p;try{p=decodeURIComponent(new URL(req.url
   if(p.endsWith('/'))p+='index.html';const f=path.join(dir,path.normalize(p).replace(/^(\.\.[/\\])+/,''));
   if(!f.startsWith(path.resolve(dir))){res.writeHead(403);return res.end()}
   fs.readFile(f,(e,buf)=>{if(e){res.writeHead(404,{'content-type':'text/plain'});return res.end('not found')}
-    res.writeHead(200,{'content-type':MIME[path.extname(f)]||'application/octet-stream','cache-control':'no-cache'});res.end(buf)})}
+    const ct=MIME[path.extname(f)]||'application/octet-stream',H={'content-type':ct,'cache-control':'no-cache',vary:'accept-encoding'};
+    if(buf.length>1024&&/text|javascript|json|svg/.test(ct)&&/\bgzip\b/.test(req.headers['accept-encoding']||'')){buf=require('zlib').gzipSync(buf,{level:5});H['content-encoding']='gzip'}
+    res.writeHead(200,H);res.end(buf)})}
 
 function listen(o={}){
   const S=o.server||makeServer(o),port=o.port??8780,host=o.host||'127.0.0.1',dir=o.static?path.resolve(o.static):null;
@@ -706,7 +719,9 @@ function listen(o={}){
     const u=req.url.split('?')[0];
     if(!u.startsWith('/api/')){if(dir&&req.method==='GET')return serveStatic(dir,req,res);res.writeHead(404);return res.end()}
     const ra=req.socket.remoteAddress||'',ip=/^(::ffff:)?127\.|^::1$/.test(ra)&&req.headers['x-real-ip']?String(req.headers['x-real-ip']):ra;
-    const out=([c,j])=>{res.writeHead(c,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});res.end(J(j))};
+    // Trả lời lớn (đồng bộ lần đầu vài MB) thì nén gzip: nhanh hơn nhiều trên mạng 3G yếu
+    const out=([c,j])=>{const H={'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff',vary:'accept-encoding'};let body=J(j);
+      if(body.length>2048&&/\bgzip\b/.test(req.headers['accept-encoding']||'')){body=require('zlib').gzipSync(body,{level:5});H['content-encoding']='gzip'}res.writeHead(c,H);res.end(body)};
     if(req.method==='GET')return out(S.api('GET',u,null,ip));
     if(u==='/api/bak'&&S.bakFile){let B='';req.on('data',d=>{B+=d;if(B.length>1e4)req.destroy()});req.on('end',()=>{let b={};try{b=JSON.parse(B||'{}')}catch(e){}
       const [c,j]=S.bakFile(b);if(c!==200)return out([c,j]);

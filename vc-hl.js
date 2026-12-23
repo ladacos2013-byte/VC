@@ -5,7 +5,7 @@
 const E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),D=864e5;
 const ago=t=>{if(!t)return 'chưa có';const m=Math.round((Date.now()-t)/6e4);return m<60?`${Math.max(1,m)} phút trước`:m<1440?`${Math.round(m/60)} giờ trước`:`${Math.round(m/1440)} ngày trước`};
 const GB=b=>(Math.round(b/1e8)/10).toString().replace('.',',')+' GB';
-const C3={ok:['🟢','#2b8a3e','Ổn'],warn:['🟡','#e67700','Nên xem'],bad:['🔴','#c92a2a','Cần sửa']};
+const C3={ok:['🟢','light-dark(#237032,#7ee2a0)','Ổn'],warn:['🟡','light-dark(#8a4b00,#ffc66b)','Nên xem'],bad:['🔴','light-dark(#b3261e,#ffb4ab)','Cần sửa']}; // đủ tương phản ở cả chế độ sáng và tối
 // Các dòng: [mức, tên, chi tiết, cách sửa]
 function rows(x,C,L){const R=[],now=Date.now();
   if(x.cert&&x.cert.exp)R.push([x.cert.days<7?'bad':x.cert.days<14?'warn':'ok','Chứng chỉ HTTPS',x.cert.days<0?'đã hết hạn':`còn ${x.cert.days} ngày (${E(x.cert.host)})`,x.cert.days<14?'Trên VPS: certbot renew && systemctl reload nginx':'']);
@@ -20,14 +20,17 @@ function rows(x,C,L){const R=[],now=Date.now();
   R.push(['ok','Máy đang đăng nhập quản trị',`${L.length} máy${L.length?': '+[...new Set(L.map(s=>s.u))].map(E).join(', '):''}`,'']);
   const ST=C.staff||[],no2=ST.filter(a=>!a.totp);R.push([no2.length?'warn':'ok','Mã 2 lớp của nhân viên',ST.length?no2.length?`${no2.length}/${ST.length} chưa bật: ${no2.map(a=>E(a.u)).join(', ')}`:`cả ${ST.length} tài khoản đã bật`:'chưa có nhân viên',no2.length?'Tab Bảo mật › Bắt buộc mọi nhân viên dùng mã 2 lớp':'']);
   const old=ST.filter(a=>a.last&&now-a.last>30*D);R.push([old.length?'warn':'ok','Tài khoản lâu không dùng',old.length?old.map(a=>`${E(a.u)} (${Math.floor((now-a.last)/D)} ngày)`).join(', '):'không có tài khoản nào quá 30 ngày không đăng nhập',old.length?(C.stale?`Tự khoá sau ${C.stale} ngày, hoặc khoá ngay: nvc khoa-quan-tri <tên>`:'Bật tự khoá bên dưới, hoặc: nvc khoa-quan-tri <tên>'):'']);
-  if(x.cerr){const c=x.cerr;R.push([c.n>=50?'bad':c.n?'warn':'ok','Lỗi trên máy người dùng',c.n?`${c.n} lần, ${c.k} loại trong 24 giờ qua<ul id="hlErr" style="margin:4px 0 0;padding-left:18px">${c.top.map(y=>`<li><code>${E(y.m)}</code> · ${E(y.pg)}${y.src?` · ${E(y.src)}:${y.ln}`:''} · ${y.n} lần${y.v?` · bản ${E(y.v)}`:''}</li>`).join('')}</ul>`:'không có lỗi nào trong 24 giờ qua',c.n?'Gửi các dòng lỗi này cho người làm app để sửa':''])}
+  if(x.cerr){const c=x.cerr;R.push([c.n>=50?'bad':c.n?'warn':'ok','Lỗi trên máy người dùng',c.n?`${c.n} lần, ${c.k} loại trong 24 giờ qua<ul id="hlErr" style="margin:4px 0 0;padding-left:18px">${c.top.map(y=>`<li><code>${E(y.m)}</code> · ${E(y.pg)}${y.src?` · ${E(y.src)}:${y.ln}`:''} · ${y.n} lần${y.v?` · bản ${E(y.v)}`:''}${y.ua&&y.ua.length?` · ${y.ua.map(E).join(', ')}`:''}${y.again?' · <b>lặp lại sau khi sửa</b>':''} <button class="btn b2 sm" data-cfix="${E(y.id)}">Đã sửa</button></li>`).join('')}</ul>`:'không có lỗi nào trong 24 giờ qua',c.n?'Gửi các dòng lỗi này cho người làm app để sửa':''])}
   R.push([x.watch&&now-x.watch<D?'warn':'ok','Máy chủ',`chạy liên tục ${x.up!=null?ago(now-x.up).replace(' trước',''):'?'}${x.watch?` · tự khởi động lại ${ago(x.watch)}`:''}`,x.watch&&now-x.watch<D?'Xem lỗi trên VPS: journalctl -u nvc -n 100':'']);
   return R}
+let last=null;
 async function health(el,C,L){if(!C.noex||el.querySelector('#hlCard'))return; // chỉ chủ
+  last=[el,C,L];
   el.insertAdjacentHTML('afterbegin','<div class="card" id="hlCard"><h2>🩺 Sức khoẻ hệ thống</h2><p class="hint">Đang kiểm tra…</p></div>');
   const x=await VC.srv.stor().catch(()=>null),c=el.querySelector('#hlCard');if(!c)return;if(!x||x.t==null){c.querySelector('.hint').textContent='Chưa đọc được thông tin máy chủ.';return}
   const R=rows(x,C,L),n={ok:0,warn:0,bad:0};for(const r of R)n[r[0]]++;
   c.innerHTML=`<h2>🩺 Sức khoẻ hệ thống</h2><p class="small" id="hlSum" style="margin:0 0 8px;font-weight:600;color:${n.bad?C3.bad[1]:n.warn?C3.warn[1]:C3.ok[1]}">${n.bad?`${n.bad} việc cần sửa ngay`:n.warn?`${n.warn} việc nên xem`:'Mọi thứ đều ổn'}</p>
-   <div class="scroll"><table class="tbl" id="hlT"><tbody>${R.map(([lv,k,v,fix])=>`<tr data-lv="${lv}"><td style="width:28px" title="${C3[lv][2]}"><span aria-label="${C3[lv][2]}">${C3[lv][0]}</span></td><td><b>${k}</b><div class="small">${v}</div>${fix?`<div class="small" style="color:${C3[lv][1]}">${E(fix)}</div>`:''}</td></tr>`).join('')}</tbody></table></div>`}
+   <div class="scroll" tabindex="0"><table class="tbl" id="hlT"><tbody>${R.map(([lv,k,v,fix])=>`<tr data-lv="${lv}"><td style="width:28px" title="${C3[lv][2]}"><span aria-label="${C3[lv][2]}">${C3[lv][0]}</span></td><td><b>${k}</b><div class="small">${v}</div>${fix?`<div class="small" style="color:${C3[lv][1]}">${E(fix)}</div>`:''}</td></tr>`).join('')}</tbody></table></div>`}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-cfix]');if(!b)return;const r=await VC.srv.adm('cfix',{id:b.dataset.cfix});VC.toast(r.ok?'Đã ẩn lỗi này. Gặp lại thì sẽ hiện lại.':'Chưa lưu được, thử lại');if(r.ok&&last){const c=document.getElementById('hlCard');if(c)c.remove();health(...last)}});
 const m0=VC.sec.more;VC.sec.more=(el,C,L)=>{if(m0)m0(el,C,L);health(el,C,L)};VC.sec.health=health;
 })();

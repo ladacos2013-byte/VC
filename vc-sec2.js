@@ -70,7 +70,7 @@ async function slog(){const P=$('pLog');if(!P||!SV()||!VC.srv.has('a'))return;le
     <div><button class="btn b2" id="slCsv" style="width:100%">⬇️ Tải CSV</button></div></div><div id="slT"><p class="small">Đang tải…</p></div>`;
   rows()}
 async function rows(){const T=$('slT');if(!T)return;const r=await VC.srv.adm('alog',{...LQ,n:300});if(!r.rows){T.innerHTML='<p class="small">Chưa tải được nhật ký.</p>';return}
-  T.innerHTML=`<p class="small">${r.n>r.rows.length?`Hiện ${r.rows.length} / ${r.n} dòng mới nhất`:`${r.n} dòng`}</p><div class="scroll"><table class="tbl"><thead><tr><th>Lúc</th><th>Ai</th><th>Việc</th><th>Chi tiết</th></tr></thead><tbody>
+  T.innerHTML=`<p class="small">${r.n>r.rows.length?`Hiện ${r.rows.length} / ${r.n} dòng mới nhất`:`${r.n} dòng`}</p><div class="scroll" tabindex="0"><table class="tbl"><thead><tr><th>Lúc</th><th>Ai</th><th>Việc</th><th>Chi tiết</th></tr></thead><tbody>
    ${r.rows.map(x=>`<tr><td>${E(VC.when(x.t))}</td><td>${E(whoN(x.who))}</td><td>${E(x.what)}</td><td class="small">${E(x.x)}</td></tr>`).join('')||'<tr><td colspan="4" class="small">Không có dòng nào.</td></tr>'}</tbody></table></div>`}
 document.addEventListener('input',e=>{const k={slW:'who',slK:'what',slD:'days',slQ:'q'}[e.target.id];if(!k)return;LQ[k]=e.target.value;clearTimeout(tmr);tmr=setTimeout(rows,k==='q'?350:0)});
 document.addEventListener('click',async e=>{if(e.target.id!=='slCsv')return;const r=await VC.srv.adm('alog',{...LQ,n:5000,csv:1});if(!r.rows){VC.toast('Chưa tải được, thử lại');return}

@@ -680,5 +680,31 @@ async function stale(){console.log('15. Tự khoá tài khoản không dùng');c
     let n=0;for(let i=0;i<40;i++)if(E({m:'spam '+i},'8.8.8.8')[0]===429)n++;ok(n===10,'một máy gửi dồn: tối đa 30 lần mỗi giờ',n);
     for(let i=0;i<80;i++)E({m:'loại '+i},'7.7.7.'+i);ok(S.cerrSum().k===50,'mỗi ngày giữ tối đa 50 loại lỗi');
     ok(S.storInfo().cerr.n>0,'thông tin máy chủ cho chủ có số lỗi 24 giờ qua')}
+   {S.db.prepare("DELETE FROM kv WHERE k LIKE 'cerr:%'").run();const E=(b,ip)=>S.api('POST','/api/cerr',b,ip);E({m:'z boom',src:'a.js',ln:1,pg:'index.html',ua:'Chrome 120 · Android'},'6.6.6.1');E({m:'z boom',src:'a.js',ln:1,pg:'index.html',ua:'Safari 17 · iOS'},'6.6.6.2');
+    const y=S.cerrSum().top.find(x=>x.m==='z boom');ok(y&&y.ua.join()==='Chrome 120 · Android,Safari 17 · iOS'&&y.id,'ghi trình duyệt và loại máy gặp lỗi',y);
+    const tk=S.api('POST','/api/login',{role:'a',u:'chu',pw:'matkhau123'},'')[1].tok;ok(S.api('POST','/api/cfix',{toks:{},id:y.id},'')[0]===401,'chưa đăng nhập: không đánh dấu đã sửa được');
+    ok(S.api('POST','/api/cfix',{toks:{a:tk},id:y.id},'')[1].ok&&!S.cerrSum().top.some(x=>x.m==='z boom'),'chủ bấm "Đã sửa": ẩn lỗi đó');
+    const t0=Date.now();while(Date.now()===t0){}E({m:'z boom',src:'a.js',ln:1,pg:'index.html'},'6.6.6.3');ok(S.cerrSum().top.some(x=>x.m==='z boom'&&x.again),'gặp lại sau khi sửa: hiện lại, ghi "lặp lại sau khi sửa"');
+    for(let i=0;i<30;i++)E({m:'spike',src:'b.js',ln:2,pg:'driver.html'},'5.5.'+i+'.1');
+    ok(S.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Lỗi tăng đột biến trên máy người dùng'").get().n===1,'một lỗi gặp 30 lần trong 1 giờ: báo chủ ngay, một lần');
+    for(let i=0;i<5;i++)E({m:'spike',src:'b.js',ln:2,pg:'driver.html'},'5.6.'+i+'.1');ok(S.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Lỗi tăng đột biến trên máy người dùng'").get().n===1,'không báo lặp')}
   S.db.close()}
-(async()=>{rules();await push();await cert();await offsite();await stale();apply();await desk();await hs();await pk();media();await bakHttp();if(!process.env.NO_BROWSER){if(process.env.ONLY4){await browser4()}else{await browser();await browser2();await browser3();await browser4()}}console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});
+// Dữ liệu lớn: khách đồng bộ lần đầu một lần gọi; trả lời lớn được nén gzip
+async function big(){console.log('16. Dữ liệu lớn: đồng bộ và nén');const S=makeServer({file:':memory:',otp:'show',push:false});S.admSet('chu','matkhau123');
+  const A=(p,b)=>S.api('POST','/api/'+p,b,'1.1.1.1'),ta=A('login',{role:'a',u:'chu',pw:'matkhau123'})[1].tok,now=Date.now();let ch=[];
+  for(let i=0;i<12000;i++){const uid=i<3?'0910000005':'09'+String(20000000+i%900).padStart(8,'0');ch.push({tbl:'orders',key:'B'+i,rec:{id:'B'+i,t:now-i*6e4,uid,from:i+' Lê Lợi',to:i+' Trần Phú',total:35000,s:4,lines:[['Cước',35000]]},base:0});if(ch.length===2500){S.sync({toks:{a:ta},changes:ch});ch=[]}}
+  if(ch.length)S.sync({toks:{a:ta},changes:ch});
+  const x=A('otp',{ph:'0910000005',role:'c'})[1],tc=A('login',{ph:'0910000005',code:x.demo,role:'c'})[1].tok,t0=Date.now(),r=A('sync',{toks:{c:tc},changes:[],since:0})[1];
+  ok(!r.more&&r.changes.filter(c=>c.tbl==='orders').length===3,'12.000 đơn: khách lấy đủ 3 đơn của mình trong 1 lần gọi',[r.more,r.changes.length]);ok(Date.now()-t0<2000,'quét 12.000 đơn cho khách dưới 2 giây',Date.now()-t0);
+  const ra=A('sync',{toks:{a:ta},changes:[],since:0})[1];ok(ra.more&&ra.changes.length===5000,'quản trị: mỗi lần lấy 5.000 bản ghi, còn thì lấy tiếp');
+  const L=await listen({server:S,port:0,host:'127.0.0.1'}),http=require('http'),zlib=require('zlib');
+  const post=(body,ae)=>new Promise((ok2,no)=>{const q=http.request({host:'127.0.0.1',port:L.port,path:'/api/sync',method:'POST',headers:{'content-type':'application/json',...(ae?{'accept-encoding':ae}:{})}},res=>{const B=[];res.on('data',d=>B.push(d));res.on('end',()=>ok2({h:res.headers,b:Buffer.concat(B)}))});q.on('error',no);q.end(JSON.stringify(body))});
+  const g=await post({toks:{a:ta},changes:[],since:0},'gzip, deflate, br'),raw=await post({toks:{a:ta},changes:[],since:0});
+  ok(g.h['content-encoding']==='gzip'&&JSON.parse(zlib.gunzipSync(g.b)).changes.length===5000,'trình duyệt nhận gzip: trả lời được nén, giải nén đúng');
+  ok(g.b.length*4<raw.b.length&&!raw.h['content-encoding'],`nén nhỏ hơn 4 lần (${Math.round(raw.b.length/1024)} KB → ${Math.round(g.b.length/1024)} KB); máy không nhận gzip thì gửi thường`);
+  const sm=await post({toks:{},changes:[],since:999999999},'gzip');ok(!sm.h['content-encoding'],'trả lời nhỏ: không nén');
+  {const L2=await listen({server:S,port:0,host:'127.0.0.1',static:path.join(__dirname,'..')}),get=(u,ae)=>new Promise((r,no)=>http.get({host:'127.0.0.1',port:L2.port,path:u,headers:ae?{'accept-encoding':ae}:{}},res=>{const B=[];res.on('data',d=>B.push(d));res.on('end',()=>r({h:res.headers,b:Buffer.concat(B)}))}).on('error',no));
+   const z=await get('/index.html','gzip'),raw=fs.statSync(path.join(__dirname,'..','index.html')).size;ok(z.h['content-encoding']==='gzip'&&zlib.gunzipSync(z.b).length===raw&&z.b.length*2.5<raw,`trang app gửi nén gzip (${Math.round(raw/1024)} KB → ${Math.round(z.b.length/1024)} KB)`);
+   const p2=await get('/icon-192.png','gzip');ok(!p2.h['content-encoding'],'ảnh PNG đã nén sẵn: gửi nguyên');await L2.close()}
+  await L.close();S.db.close()}
+(async()=>{rules();await push();await cert();await offsite();await stale();await big();apply();await desk();await hs();await pk();media();await bakHttp();if(!process.env.NO_BROWSER){if(process.env.ONLY4){await browser4()}else{await browser();await browser2();await browser3();await browser4()}}console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});

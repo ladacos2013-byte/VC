@@ -64,6 +64,14 @@ fi
 if nginx -t >/dev/null 2>&1; then systemctl reload nginx; ok "Nginx đã nối /api/ vào máy chủ NVC"
 else echo "Cấu hình nginx lỗi, trả lại bản cũ."; cp /etc/nginx/default.truoc-nvc $SITE; nginx -t; exit 1; fi
 
+# 5b. Nén JS/CSS/JSON khi gửi (nginx mặc định chỉ nén HTML). Nginx đã tự đặt gzip_types thì để nguyên.
+GZ=/etc/nginx/conf.d/nvc-gzip.conf
+if [ -f $GZ ]; then cp $APP/server/nginx-nvc-gzip.conf $GZ
+elif ! nginx -T 2>/dev/null | grep -Eq '^\s*gzip_types'; then cp $APP/server/nginx-nvc-gzip.conf $GZ; fi
+if [ -f $GZ ]; then
+  if nginx -t >/dev/null 2>&1; then systemctl reload nginx; ok "Nginx nén JS, CSS, dữ liệu khi gửi"; else rm -f $GZ; nginx -t >/dev/null 2>&1 && systemctl reload nginx; echo "Không bật được nén (cấu hình nginx khác thường), bỏ qua."; fi
+else ok "Nginx đã có cài đặt nén riêng, giữ nguyên"; fi
+
 # 6. Mỗi lần app tự cập nhật (nvc-update) thì khởi động lại máy chủ để chạy mã mới
 if [ -f /usr/local/bin/nvc-update ] && ! grep -q "restart nvc" /usr/local/bin/nvc-update; then
   echo 'cp /var/www/nvc/server/nvc.service /etc/systemd/system/nvc.service && systemctl daemon-reload && systemctl restart nvc || true' >> /usr/local/bin/nvc-update

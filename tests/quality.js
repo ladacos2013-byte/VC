@@ -8,13 +8,18 @@ const AXE=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');
 const U=process.env.VC_URL||'http://localhost:8765/';
 const ROOT=path.join(__dirname,'..');
 // Ngân sách: kích thước file (KB) và thời gian tải trên máy chạy kiểm thử (ms)
-const BUDGET={kb:{'index.html':300,'driver.html':170,'admin.html':240,'track.html':40,'vc-core.js':100,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'vc-ops.js':40,'vc-acc.js':18,'vc-data.js':16,'vc-srv.js':12,'vc-pwa.js':8,'vc-reg.js':14,'vc-ring.js':4,'vc-hs.js':18,'vc-pk.js':10,'vc-fv.js':18,'vc-dx.js':12,'vc-home.js':14,'vc-hl.js':8,'vc-rep.js':40,'vc-st.js':14,'vc-sec.js':14,'vc-sec2.js':14,'en.js':40,'en-c.js':35,'en-d.js':56,'en-a.js':94,'en-a2.js':36,'en-p.js':10},domMs:2500,loadMs:4000,reads:20,bigTabMs:1200,bigLoadMs:4000};
+const BUDGET={kb:{'index.html':300,'driver.html':170,'admin.html':240,'track.html':40,'vc-core.js':100,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'vc-ops.js':40,'vc-acc.js':18,'vc-data.js':16,'vc-srv.js':12,'vc-pwa.js':8,'vc-reg.js':14,'vc-ring.js':4,'vc-hs.js':18,'vc-pk.js':10,'vc-fv.js':18,'vc-dx.js':12,'vc-home.js':16,'vc-hl.js':8,'vc-rep.js':40,'vc-st.js':14,'vc-sec.js':14,'vc-sec2.js':14,'en.js':40,'en-c.js':37,'en-d.js':56,'en-a.js':94,'en-a2.js':36,'en-p.js':10},domMs:2500,loadMs:4000,reads:20,bigTabMs:1200,bigLoadMs:4000};
 let pass=0,fail=0;const warn=[];
 const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;console.log('  ✗ '+msg+(extra!==undefined?' → '+JSON.stringify(extra):''))}};
 
 (async()=>{
   console.log('1. Kích thước file');
   for(const [f,kb] of Object.entries(BUDGET.kb)){const n=fs.statSync(path.join(ROOT,f)).size/1024;ok(n<=kb,`${f}: ${Math.round(n)} KB (ngân sách ${kb} KB)`)}
+  // Tổng tải lần đầu khi máy chủ nén gzip (trang + mọi file JS nạp ngay): đây là số byte điện thoại thật sự tải trên mạng 3G
+  {const zlib=require('zlib'),GZ={'index.html':170,'driver.html':170,'admin.html':200,'track.html':80};
+   for(const [f,kb] of Object.entries(GZ)){const h=fs.readFileSync(path.join(ROOT,f),'utf8'),S=[...h.matchAll(/<script[^>]*\bsrc="([^"]+)"/g)].map(m=>m[1]).filter(x=>!/^https?:/.test(x));
+     let n=zlib.gzipSync(h,{level:5}).length;for(const x of S)n+=zlib.gzipSync(fs.readFileSync(path.join(ROOT,x)),{level:5}).length;n/=1024;
+     ok(n<=kb,`${f} tải lần đầu (nén, ${S.length} file JS): ${Math.round(n)} KB (ngân sách ${kb} KB)`)}}
 
   const b=await chromium.launch(),ERR=[];
   // Ô bản đồ OpenStreetMap: kiểm thử không tải từ máy chủ thật, trả ô màu nền thay thế
@@ -71,6 +76,26 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
    await a.fill('#pw','matkhau1');await a.fill('#pw2','matkhau1');await a.fill('#ra','abc');await a.fill('#rpin','123456');await a.fill('#rph','0912345678');await a.fill('#rem','a@b.vn');await a.click('#pgo');await a.waitForSelector('#tabs:not(.hide)');
    await a.click('[data-tab="rep"]');await a.waitForTimeout(400);await a.fill('#qs','Minh');await a.waitForSelector('#qsL:not(.hide)');await axe(a,'quản trị: báo cáo thuế và tìm nhanh, chế độ tối');
    await c2.close()}
+  // Thẻ mới (về nhà, sức khoẻ hệ thống, chạy xe không, cấu hình về nhà): chế độ sáng và tối
+  for(const cs of ['light','dark']){const L=cs==='dark'?', chế độ tối':'',c=await b.newContext({viewport:{width:390,height:844},colorScheme:cs});
+   await c.addInitScript(()=>{try{for(const k of ['vc_tour_c','vc_tour_d'])localStorage.setItem(k,'1')}catch(e){}});
+   const d=await c.newPage();d.on('pageerror',e=>ERR.push('new cards driver: '+e.message));await d.goto(U+'driver.html');await d.waitForSelector('#ph');
+   await d.evaluate(()=>{localStorage.vc_settings=JSON.stringify({...JSON.parse(localStorage.vc_settings||'{}'),sim:false});const D=VC.drivers(),x=D.find(y=>y.id==='D1');x.on=true;
+     x.home={pts:[{n:'Nhà',p:[10.803,106.735]},{n:'Bãi xe',p:[10.7725,106.698]}],cur:0,r:5,on:false,auto:'17:00'};VC.saveDrivers(D);localStorage.setItem(VC.K.dsess,JSON.stringify('D1'))});
+   await d.reload();await d.waitForSelector('nav:not(.hide)');await d.click('[data-t="me"]');await d.waitForSelector('#homeCard');await axe(d,'app tài xế: thẻ nhận chuyến về nhà'+L);
+   await d.evaluate(()=>{const D=VC.drivers();D.find(y=>y.id==='D1').home.on=true;VC.saveDrivers(D)});await d.click('[data-t="new"]');await d.waitForSelector('#homeBar');await axe(d,'app tài xế: tab Cuốc mới đang về nhà'+L);
+   const a=await c.newPage();a.on('pageerror',e=>ERR.push('new cards admin: '+e.message));await a.setViewportSize({width:1280,height:900});await a.goto(U+'admin.html');await a.waitForSelector('#pw');
+   await a.fill('#pw','matkhau1');await a.fill('#pw2','matkhau1');await a.fill('#ra','abc');await a.fill('#rpin','123456');await a.fill('#rph','0912345678');await a.fill('#rem','a@b.vn');await a.click('#pgo');await a.waitForSelector('#tabs:not(.hide)');
+   await a.evaluate(()=>{const n=Date.now(),L=VC.orders(),b={uid:'0909123456',sn:'Khách',sp:'0909123456',from:'Bến Thành',to:'Thảo Điền',drops:['Thảo Điền'],vid:'bike',total:40000,sub:40000,lines:[['Cước',40000]],pay:'Tiền mặt'},
+     mk=(id,h,ga,gb,x)=>{const t=n-h*36e5;return {...b,id,t,s:4,dId:'D1',drv:['Minh','59X1','0901','D1'],ts:[t,t+6e4,t+12e4,t+18e4,t+24e4],gp:[ga,gb],...x}};
+     L.unshift(mk('AX1',5,[10.7725,106.698],[10.729,106.719]),mk('AX2',4,[10.75,106.70],[10.795,106.7218],{hm:0.4,hmOff:4000,hmTx:1000}));VC.saveOrders(L)});
+   await a.click('[data-tab="rep"]');await a.waitForSelector('#emptyDisc');await axe(a,'quản trị: thẻ chạy xe không'+L);
+   await a.evaluate(async()=>{document.querySelector('[data-tab="sec"]').click();const n=Date.now(),D=864e5,el=document.getElementById('pSec');el.insertAdjacentHTML('afterbegin','<div id="hlBox"></div>');
+     VC.srv.stor=async()=>({t:n,up:9*D,bakT:n-5*36e5,chk:{ok:true},dl:n-10*D,free:30e9,total:80e9,cert:{exp:n+10*D,days:10,host:'nvc68.com'},off:{ok:false,t:n,last:n-3*D,err:'x'},offT:{ok:true,t:n-D,msg:'mở được'},cerr:{n:3,k:1,top:[{id:'a|b|1',m:'x is not defined',pg:'driver.html',src:'driver.html',ln:812,n:3,v:'2.25.0',ua:['Chrome 120 · Android'],again:true}]}});
+     await VC.sec.health(document.getElementById('hlBox'),{noex:[],stale:60,staff:[{u:'cskh',role:'cs',totp:false,last:n-45*D}]},[{u:'chu'}])});
+   await a.waitForSelector('#hlErr');await axe(a,'quản trị: thẻ sức khoẻ hệ thống'+L);
+   await a.click('[data-tab="price"]');await a.waitForTimeout(400);await axe(a,'quản trị: bảng giá (cấu hình về nhà)'+L);
+   await c.close()}
   // Dữ liệu lớn: 5.000 đơn, 1.000 khách. Trang quản trị chuyển tab, app khách và app tài xế mở vẫn nhanh
   console.log('3. Dữ liệu lớn (5.000 đơn, 1.000 khách)');
   {const c3=await b.newContext({viewport:{width:1280,height:900}});
