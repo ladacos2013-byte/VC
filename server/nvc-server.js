@@ -54,7 +54,7 @@ const DAY=864e5,TTL={c:180*DAY,d:180*DAY,a:7*DAY};
 const ROLES=['chu','kt','cs','dp'];
 // Trường hồ sơ tài xế chỉ quản trị được đổi; trường khách không được thấy
 const D_ADMIN=['avS','id','ph','lock','veh','plate','own','qLock','qLockN','docs','docNote','pend','fvHist','fvAdm','fvMiss','fvMode']; // docs: số và hạn giấy tờ NVC đã duyệt (tài xế gửi cập nhật vào docReq)
-const D_PRIVATE=['home','reg','regPic','settle','fvLog','fvHist','fvLock','fv','fvMiss','fvAdm','bank','docs','docReq','mst','mstSt','mstOkT','own','delReq','delNo','onLog','goal','goalW','miss','blkU','qLock','qLockN','cfg','base','wd','pay','debt','note'];
+const D_PRIVATE=['home','reg','regPic','settle','fvLog','fvHist','fvLock','fv','fvMiss','fvAdm','bank','docs','docReq','mst','mstSt','mstOkT','own','delReq','delNo','onLog','goal','goalW','miss','blkU','qLock','qLockN','cfg','base','wd','pay','debt','note','cost'];
 const SETTLE_NEW=['Chờ xác nhận','Chờ duyệt rút'];
 const isOpen=o=>!!o&&!o.cancel&&!o.dId&&(o.s||0)===0;
 // Chuyến chở người (giống VC.rideOpen, VC.drvBusy trong app): khách 1 chuyến chưa xong; tài xế đang chạy chuyến thì không nhận thêm
@@ -243,7 +243,7 @@ function makeServer(o={}){
       pushTo(d.id,{title:`🏠 Tới giờ về nhà (${h.auto})`,body:`Mở app để bật nhận cuốc về ${String(pt.n||'nhà').slice(0,40)}, đỡ chạy xe không.`,url:'driver.html?go=new',tag:'home',icon:'icon-192.png'});out.push(d.id)}
     return out}
   function holdSweep(){const t=now(),L=[];
-    if(t-shT>5*6e4){shT=t;for(const f of [shiftSweep,restSweep,weekSweep,updSweep])try{f(t)}catch(e){say('[CA] '+(e&&e.message||e))}}
+    if(t-shT>5*6e4){shT=t;for(const f of [shiftSweep,restSweep,weekSweep,updSweep,gkSweep])try{f(t)}catch(e){say('[CA] '+(e&&e.message||e))}}
     for(const [k,x] of DESK){if(x.exp<=t||!S.otpGet.get(x.ph,x.role)){DESK.delete(k);continue}if(!x.re&&t-x.t>120000){x.re=1;try{pushAdm({title:`⏰ ${x.ph} chờ mã đăng nhập đã 2 phút`,body:`Mã ${x.code}. Nhắn Zalo hoặc gọi báo mã ngay, khách đang đợi.`,url:'admin.html?tab=dash',tag:'otp'+x.ph})}catch(e){}}}
     if(t-docT>36e5){docT=t;try{docSweep(t)}catch(e){say('[PUSH] '+(e&&e.message||e))}
       const mk=S.kvGet.get('mgc');if(!mk||t-+mk.v>DAY-6e4){S.kvPut.run('mgc',String(t));try{mediaSweep(t)}catch(e){say('[ẢNH] '+(e&&e.message||e))}}}
@@ -535,7 +535,7 @@ function makeServer(o={}){
       return {rec:x}}
     return null}
 
-  function store(t,k,rec,by,old){const sv=++seq,ow=rec&&t!=='promos'&&t!=='drivers'?String(t==='users'?k:rec.uid||''):(old&&old.ow)||'';
+  function store(t,k,rec,by,old){if(rec==null&&(t==='users'||t==='drivers'||t==='tickets'))nbDrop(t[0]+':'+k);const sv=++seq,ow=rec&&t!=='promos'&&t!=='drivers'?String(t==='users'?k:rec.uid||''):(old&&old.ow)||'';
     const wo=t==='orders'?((old&&old.wo)||(isOpen(rec)?1:0)):0;
     const dh=t==='orders'?[...new Set([...String((old&&old.dh)||'').split(','),rec&&rec.dId||''].filter(Boolean))].join(','):'';
     S.put.run(t,k,rec==null?null:J(rec),sv,by,now(),ow,wo,dh);return sv}
@@ -781,6 +781,25 @@ function makeServer(o={}){
     if(b.k!=null){if(v.a.role!=='chu')return [403,{err:'chu'}];if(!TAT[b.k])return [400,{err:'bad'}];const was=!!T[b.k];if(b.off)T[b.k]=T[b.k]||now();else delete T[b.k];S.kvPut.run('tat',J(T));
       if(was!==!!b.off)audit('a:'+v.a.u,b.off?'Tắt tính năng':'Bật lại tính năng',TAT[b.k])}
     return [200,{ok:true,off:T,names:TAT}]}
+  // Ghi chú nội bộ, giao khiếu nại, câu trả lời mẫu: kv 'noibo', chỉ tài khoản quản trị đọc được, không đi qua đồng bộ
+  const nbAll=()=>({n:{},g:{},m:[],...(P((S.kvGet.get('noibo')||{}).v)||{})}),nbPut=x=>S.kvPut.run('noibo',J(x)),nbStaff=()=>S.aAll.all().filter(a=>!a.off).map(a=>a.u);
+  function nbDrop(k){const x=nbAll();if(!x.n[k]&&!x.g[k])return;delete x.n[k];delete x.g[k];nbPut(x)}
+  function noibo(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];const x=nbAll(),t=now(),u=v.a.u,k=String(b.k||''),s=String(b.x||'').trim().slice(0,500),id=crypto.randomBytes(5).toString('hex'),mine=e=>v.a.role==='chu'||e.by===u;
+    if(b.op){if(['add','del','giao'].includes(b.op)&&!/^[oudt]:[\w.-]{1,40}$/.test(k))return [400,{err:'bad'}];
+      if(b.op==='add'){if(!s)return [400,{err:'bad'}];x.n[k]=[...(x.n[k]||[]),{id,t,by:u,x:s}].slice(-30)}
+      else if(b.op==='del'){const e=(x.n[k]||[]).find(e=>e.id===b.id);if(e&&!mine(e))return [403,{err:'chu'}];x.n[k]=(x.n[k]||[]).filter(e=>e.id!==b.id);if(!x.n[k].length)delete x.n[k];if(e)audit('a:'+u,'Xoá ghi chú nội bộ',k)}
+      else if(b.op==='giao'){if(k[0]!=='t')return [400,{err:'bad'}];if(!b.u)delete x.g[k];else{if(!nbStaff().includes(b.u))return [400,{err:'bad'}];x.g[k]={u:b.u,due:t+Math.max(1,Math.min(30,+b.ngay||1))*DAY,by:u,t};
+          if(o.push!==false&&b.u!==u)pushTo('a:'+b.u,{title:'📋 Bạn được giao một khiếu nại',body:`${k.slice(2)}, hạn ${Math.max(1,Math.min(30,+b.ngay||1))} ngày.`,url:'admin.html?tab=tk',tag:'gk'+k,icon:'icon-192.png'})}
+        audit('a:'+u,'Giao khiếu nại',k.slice(2)+' → '+(b.u||'bỏ giao'))}
+      else if(b.op==='mau'){if(!s)return [400,{err:'bad'}];x.m=[...x.m,{id,by:u,x:s}].slice(-20)}
+      else if(b.op==='mauxoa'){const e=x.m.find(e=>e.id===b.id);if(e&&!mine(e))return [403,{err:'chu'}];x.m=x.m.filter(e=>e.id!==b.id)}
+      else return [400,{err:'bad'}];
+      nbPut(x)}
+    return [200,{ok:true,...x,staff:nbStaff()}]}
+  // Khiếu nại quá hạn chưa giải quyết: báo người được giao và chủ một lần; xong hoặc đã xoá thì bỏ khỏi danh sách giao
+  function gkSweep(t){const x=nbAll(),L=[];let ch=false;for(const [k,g] of Object.entries(x.g)){if(g.w||g.due>t)continue;const r=S.get.get('tickets',k.slice(2)),d=r&&P(r.rec);if(!d||d.st==='Đã giải quyết'){delete x.g[k];ch=true;continue}
+      g.w=1;ch=true;L.push(k.slice(2));const m={title:'⏰ Khiếu nại quá hạn xử lý',body:`${k.slice(2)} giao cho ${g.u} chưa giải quyết xong.`,url:'admin.html?tab=tk',tag:'gk'+k};if(o.push!==false)pushTo('a:'+g.u,{icon:'icon-192.png',...m});pushChu(m)}
+    if(ch)nbPut(x);return L}
   const maintOn=()=>{const x=P((S.kvGet.get('maint')||{}).v);return x&&x.on?x:null};
   function maintSet(on,msg,by){const x={on:!!on,msg:String(msg||'').replace(/[<>]/g,'').slice(0,200),t:now(),by};S.kvPut.run('maint',J(x));
     audit(by.includes(':')?by:'dòng lệnh',x.on?'Bật chế độ bảo trì':'Tắt chế độ bảo trì',x.msg);return x}
@@ -865,7 +884,7 @@ function makeServer(o={}){
     try{
       if(method==='GET'&&p==='/api/health'){const m=maintOn(),T=tatAll();return [200,{...(Object.keys(T).length?{tat:T}:{}),ok:true,v:1,otp:OTP,t:now(),pk:VK.pub,...(m?{maint:{msg:m.msg,t:m.t}}:{})}]}
       if(method!=='POST')return [404,{err:'not found'}];
-      switch(p){case '/api/sync':return sync(b);case '/api/m':return mediaGet(b);case '/api/stor':return stor(b);case '/api/tat':return tat(b);case '/api/mmiss':return mediaMiss(b);case '/api/nudge':return nudge(b);case '/api/asess':return asess(b);case '/api/dout':return dout(b);case '/api/maint':return maint(b);case '/api/exlog':return exlog(b);case '/api/acfg':return acfg(b);case '/api/atotp':return atotp(b);case '/api/alog':return alog(b);case '/api/cerr':return cerr(b,ip);case '/api/cfix':return cfix(b);case '/api/old':return old(b);case '/api/autoinv':return autoInv(b);case '/api/logz':return logz(b);case '/api/cfg':return cfgPub(b);case '/api/cfgset':return cfgSet(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
+      switch(p){case '/api/sync':return sync(b);case '/api/m':return mediaGet(b);case '/api/stor':return stor(b);case '/api/tat':return tat(b);case '/api/noibo':return noibo(b);case '/api/mmiss':return mediaMiss(b);case '/api/nudge':return nudge(b);case '/api/asess':return asess(b);case '/api/dout':return dout(b);case '/api/maint':return maint(b);case '/api/exlog':return exlog(b);case '/api/acfg':return acfg(b);case '/api/atotp':return atotp(b);case '/api/alog':return alog(b);case '/api/cerr':return cerr(b,ip);case '/api/cfix':return cfix(b);case '/api/old':return old(b);case '/api/autoinv':return autoInv(b);case '/api/logz':return logz(b);case '/api/cfg':return cfgPub(b);case '/api/cfgset':return cfgSet(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
         case '/api/logout':return logout(b);case '/api/me':return me(b);case '/api/push':return pushSub(b);case '/api/apply':return apply(b,ip);case '/api/otpdesk':return otpDesk(b);case '/api/regst':return regSt(b,ip);case '/api/apkregopt':case '/api/apkreg':case '/api/apklist':case '/api/apkdel':case '/api/apkopt':case '/api/apklogin':case '/api/pkregopt':case '/api/pkreg':case '/api/pklist':case '/api/pkdel':case '/api/pkopt':case '/api/pklogin':return pk(p.slice(5),b,ip)}
       return [404,{err:'not found'}]}
     catch(e){say('[LỖI] '+(e&&e.stack||e));return [500,{err:'server'}]}}
@@ -915,7 +934,7 @@ function makeServer(o={}){
     L.push(['ok',`Máy đang kết nối (24 giờ qua): quản trị ${sn.a||0}, tài xế ${sn.d||0}, khách ${sn.c||0} · ${pn} máy nhận thông báo`]);
     return L}
   const dump=()=>{const o={};for(const t of TBL)o[t]={};for(const w of q('SELECT * FROM rec').all())if(w.rec!=null)o[w.tbl][w.key]={...P(w.rec),_sv:w.sv};return {seq,tables:o}};
-  return {logArch,kiemTra,updSweep,api,sync,hotp:(s,c)=>hotp(b32d(s),c),admSet,admOff,admList:()=>S.aAll.all(),staleCheck,invEff,drvEarnDelta,drvPriceMsg,custMsg,backup,bakOld,bakRun,runOn,cfgSweep,invSweep,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,homeSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck,certCheck,offCheck,cerrSum,offTestCheck,staleSweep,nightCheck,secWeek,secText}}
+  return {logArch,kiemTra,updSweep,gkSweep,api,sync,hotp:(s,c)=>hotp(b32d(s),c),admSet,admOff,admList:()=>S.aAll.all(),staleCheck,invEff,drvEarnDelta,drvPriceMsg,custMsg,backup,bakOld,bakRun,runOn,cfgSweep,invSweep,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,homeSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck,certCheck,offCheck,cerrSum,offTestCheck,staleSweep,nightCheck,secWeek,secText}}
 
 // ---- Phát trang tĩnh khi thử trên máy (NVC_STATIC)
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};

@@ -135,6 +135,13 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.37.0**: công cụ cho nhân viên trang quản lý.
+  - **Ghi chú nội bộ:** nút Ghi chú ở khách, tài xế, khiếu nại; nút Chi tiết ở đơn có thêm dòng thời gian (đặt, nhận, giao, đổi tài xế, khẩn cấp, khiếu nại, nhân viên đã làm gì). Ghi chú nằm riêng trong bảng `kv`, khoá `noibo`, chỉ tài khoản quản trị đọc được. Người viết hoặc chủ mới xoá được. Xoá tài khoản khách hoặc tài xế thì ghi chú mất theo.
+  - **Khiếu nại:** chọn câu trả lời mẫu (6 câu có sẵn, thêm tối đa 20 câu riêng), giao cho nhân viên kèm hạn 1, 2, 3, 7 ngày, lọc Giao cho tôi và Quá hạn. Quá hạn thì báo người được giao và chủ một lần.
+  - **Điều phối:** gợi ý 3 tài xế kèm lý do (khoảng cách, đang bật, khách quen, điểm sao, số chuyến hôm nay).
+  - **Báo cáo:** bảng lý do huỷ có thêm cước mất.
+  - **App tài xế:** Sổ chi phí ở tab Tiền, trừ vào thu nhập để ra tiền còn lại. Khách không thấy sổ này.
+  - **Gửi link qua Zalo, Facebook:** hiện ảnh `og.png` và mô tả. Zalo có thể giữ ảnh cũ một thời gian.
 - **Bản 2.36.0**: đặt đơn nhanh hơn, tài xế đỡ thao tác.
   - **App khách:** đơn nhập dở được giữ 24 giờ trên máy (không giữ ảnh; đặt xong hoặc đăng xuất thì xoá). Nút Đổi chiều đổi cả người gửi, người nhận. Đọc địa chỉ bằng giọng nói (trình duyệt xử lý, máy không hỗ trợ thì không hiện nút). Nhắc khi hai điểm trùng hoặc cách dưới 100 m. Mô tả có chữ giống hàng cấm thì hỏi lại trước khi đặt; khách vẫn đặt thì đơn ghi `banOk`.
   - **Lịch sử đơn:** lọc theo tháng, loại, tìm người nhận; tổng chi tháng này; tải CSV. Màn đơn có Đặt chiều ngược lại, Thêm vào lịch (đơn hẹn giờ).
