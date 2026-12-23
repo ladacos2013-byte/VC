@@ -103,6 +103,9 @@ function rules(){console.log('1. Quy tắc máy chủ');
     fs.writeFileSync(path.join(bd,L[0]),'không phải gzip');const z=X.bakOld(true,()=>0);ok(!z.ok&&z.name===L[0]&&X.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Bản sao lưu cũ bị hỏng'").get().n===1,'bản cũ hỏng: ghi nhật ký, báo chủ',z);
     ok(!fs.readdirSync(bd).some(x=>x.startsWith('.kiem-tra'))&&X.storInfo().old.name===L[0],'xoá file tạm sau khi thử; thẻ Sức khoẻ có kết quả lần thử gần nhất')
     ok(X.bakOld(true,L[1]).name===L[1]&&X.bakOld(true,'khong-co.db.gz').none===1,'thử đúng bản theo tên file; tên sai thì báo không có')
+    {const q=x=>X.db.exec(x);q("CREATE TEMP TABLE bkx AS SELECT * FROM rec WHERE tbl='orders' AND rowid IN (SELECT rowid FROM rec WHERE tbl='orders' LIMIT 100)");q("DELETE FROM rec WHERE rowid IN (SELECT rowid FROM rec WHERE tbl='orders' LIMIT 100)");
+     const z=X.bakOld(true,L[1]);ok(z.ok&&z.drop.join()==='orders'&&z.live.orders===200&&z.cnt.orders===300&&X.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Dữ liệu đang chạy ít hơn bản sao lưu cũ'").get().n===1,'dữ liệu đang chạy ít hơn bản sao lưu cũ quá 20% (200/300 đơn): báo chủ, ghi nhật ký',z);
+     q("INSERT INTO rec SELECT * FROM bkx");q("DROP TABLE bkx");ok(!X.bakOld(true,L[1]).drop.length,'đủ lại như bản cũ: hết báo')}
     {const r=require('child_process').spawnSync(process.execPath,['--disable-warning=ExperimentalWarning',path.join(__dirname,'..','server','nvc-server.js'),'thu-sao-luu-cu','het'],{env:{...process.env,NVC_DB:path.join(bd,'..','cli.db'),NVC_BACKUP:bd},encoding:'utf8'});
      ok(r.status===2&&/❌ .*HỎNG/.test(r.stdout)&&/✅ .*đọc được, 300 đơn/.test(r.stdout)&&/Đã thử 2\/2 bản nén\. 1 bản hỏng/.test(r.stdout),'lệnh nvc thu-sao-luu-cu het: thử mọi bản nén, in bản nào hỏng, thoát mã 2',r.stdout+r.stderr)}}
    const sh=fs.readFileSync(path.join(__dirname,'..','server','nvc-restore.sh'),'utf8');ok(/1f8b/.test(sh)&&/gzip -dc/.test(sh),'lệnh khôi phục nhận ra file nén và giải nén trước');X.db.close()}
@@ -151,7 +154,19 @@ async function browser(){console.log('2. Ba máy dùng chung máy chủ thật')
      ok(await until(a,()=>/Đang dùng bảng giá lưu trên máy chủ lúc .+, bởi chu\. Khác file gia-cuoc\.json ở 1 mục: veNha/.test(document.querySelector('#cfgNow')?.textContent||'')),'tab Bảng giá: ghi đang dùng bảng giá máy chủ, ai lưu, khác file ở mục nào',await a.evaluate(()=>document.querySelector('#cfgNow')?.textContent));
      await a.fill('[data-p="veNha.ngayToiDa"]','124000');await a.dispatchEvent('[data-p="veNha.ngayToiDa"]','change');await a.click('#saveBtn');await a.click('#cfgSrv');
      ok(await until(a,()=>!!document.querySelector('#cfgUndo')),'lưu lần hai: có nút Quay lại bản trước');a.once('dialog',x=>x.accept());await a.click('#cfgUndo');
-     ok(await until(a,()=>/Đang dùng bảng giá lưu trên máy chủ/.test(document.querySelector('#cfgNow')?.textContent||'')&&!document.querySelector('#cfgUndo')&&VC.EX.veNha.ngayToiDa===123000,null,10000),'bấm Quay lại bản trước: trang mở lại, dùng 123.000 đ',await a.evaluate(()=>VC.EX.veNha.ngayToiDa))}
+     ok(await until(a,()=>/Đang dùng bảng giá lưu trên máy chủ/.test(document.querySelector('#cfgNow')?.textContent||'')&&!document.querySelector('#cfgUndo')&&VC.EX.veNha.ngayToiDa===123000,null,10000),'bấm Quay lại bản trước: trang mở lại, dùng 123.000 đ',await a.evaluate(()=>VC.EX.veNha.ngayToiDa));
+     // Ô sai: không cho lưu, viền đỏ ô đó, liệt kê lỗi
+     await a.waitForSelector('[data-p="xe.bike.giaMoiKm"]');await a.fill('[data-p="xe.bike.giaMoiKm"]','-100');await a.dispatchEvent('[data-p="xe.bike.giaMoiKm"]','input');await a.click('#saveBtn');
+     ok(await until(a,()=>!document.querySelector('#cfgBad').classList.contains('hide')&&document.querySelector('[data-p="xe.bike.giaMoiKm"]').getAttribute('aria-invalid')==='true'&&document.querySelector('#out').classList.contains('hide')),'ô giá âm: không cho lưu, viền đỏ ô đó, liệt kê chỗ sai',await a.evaluate(()=>document.querySelector('#cfgBad').textContent.slice(0,160)));
+     // Sửa lại đúng (tăng giá mỗi km): bảng xem trước cước 3, 5, 10 km trước → sau
+     const c3=await pg('index.html',1500);const k0=await c3.evaluate(()=>VC.custCfg().xe.bike.giaMoiKm);
+     await a.fill('[data-p="xe.bike.giaMoiKm"]',String(k0+1000));await a.dispatchEvent('[data-p="xe.bike.giaMoiKm"]','input');await a.click('#saveBtn');
+     ok(await until(a,()=>document.querySelector('#cfgBad').classList.contains('hide')&&/Xe máy/.test(document.querySelector('#fareDiff')?.textContent||'')),'sửa đúng: hết báo lỗi; bảng xem trước cước trước → sau cho loại xe vừa đổi',await a.evaluate(()=>document.querySelector('#cfgDiff')?.textContent.slice(0,200)));
+     ok(/3 km/.test(await a.textContent('#fareDiff'))&&/\(\+[\d,]+%\)/.test(await a.textContent('#fareDiff')),'bảng xem trước ghi cước 3, 5, 10 km và phần trăm tăng');
+     // App khách đang mở: lần đồng bộ sau nhận giá mới, tính lại, không cần mở lại app
+     await a.click('#cfgSrv');await until(a,()=>/Đã lưu lên máy chủ/.test(document.body.textContent));await c3.evaluate(()=>VC.srv.cfgChk()); // khách chưa đăng nhập: lần hỏi định kỳ (5 phút) hoặc khi quay lại app
+     ok(await until(c3,k=>VC.custCfg().xe.bike.giaMoiKm===k,k0+1000,10000),'app khách đang mở: nhận bảng giá mới ngay sau lần đồng bộ kế (không cần mở lại)',await c3.evaluate(()=>VC.custCfg().xe.bike.giaMoiKm));
+     ok(await until(c3,()=>/Bảng giá vừa cập nhật/.test(document.body.textContent)),'app khách đang ở màn đặt đơn: báo "Bảng giá vừa cập nhật"');await c3.context().close()}
     // Tài xế
     const d=await pg('driver.html');
     ok(await d.evaluate(()=>VC.srv.on&&VC.settings().sim===false),'app tài xế nhận máy chủ');
@@ -771,9 +786,12 @@ function cfgSrv(){console.log('20. Bảng giá lưu trên máy chủ');let t=1e1
   S.admSet('chu','matkhau123','chu');S.admSet('ketoan','matkhau456','kt');const A=(p,b)=>S.api('POST','/api/'+p,b,'5.5.5.5'),tk=u=>A('login',{role:'a',u,pw:u==='chu'?'matkhau123':'matkhau456'})[1].tok;
   ok(A('cfg',{})[1].cfg===null,'chưa lưu gì: /api/cfg trả null (app dùng gia-cuoc.json)');
   ok(A('cfgset',{toks:{a:tk('ketoan')},cfg:{veNha:{ngayToiDa:1}}})[0]===403&&A('cfgset',{cfg:{}})[0]===401,'chỉ tài khoản chủ được lưu bảng giá');
+  {const r=A('cfgset',{toks:{a:tk('chu')},cfg:{xe:{bike:{giaMoCua:15000,giaMoiKm:-5,bacKm:[{denKm:10,gia:5000},{denKm:5,gia:4000}]}},gioCaoDiem:{tangPhanTram:150}}});
+   ok(r[0]===400&&r[1].err==='check'&&['xe.bike.giaMoiKm','xe.bike.bacKm.1.denKm','gioCaoDiem.tangPhanTram'].every(p=>r[1].bad.some(e=>e.p===p)),'bảng giá có giá âm, phần trăm quá 100, bậc km sai thứ tự: máy chủ từ chối, chỉ rõ chỗ sai',r[1])}
   ok(A('cfgset',{toks:{a:tk('chu')},cfg:[1,2]})[0]===400&&A('cfgset',{toks:{a:tk('chu')},cfg:{x:'a'.repeat(4e5)}})[0]===400,'bảng giá sai dạng hoặc quá lớn: từ chối');
   const r=A('cfgset',{toks:{a:tk('chu')},cfg:{veNha:{ngayToiDa:9000}}})[1];ok(r.ok&&r.changed.join()==='veNha','lưu bảng giá: báo mục nào đổi');
   ok(A('cfg',{})[1].cfg.veNha.ngayToiDa===9000,'ai cũng đọc được bảng giá đã lưu (như gia-cuoc.json)');
+  ok(S.sync({toks:{a:tk('chu')},changes:[]})[1].cfgT===A('cfg',{})[1].t&&A('cfg',{})[1].t===t,'mỗi lần đồng bộ trả mốc giờ bảng giá: app đã đăng nhập thấy đổi thì tải lại ngay');
   ok(A('cfg',{})[1].by===undefined&&A('cfg',{})[1].hist===undefined&&A('cfg',{toks:{a:tk('ketoan')}})[1].by==='chu','người ngoài không thấy ai lưu, lịch sử; quản trị thấy');
   // Lịch sử: mỗi lần lưu giữ bản trước (tối đa 10); quay lại bản trước một lần bấm
   {const c=tk('chu');t+=6e4;A('cfgset',{toks:{a:c},cfg:{veNha:{ngayToiDa:7000}}});const h=A('cfg',{toks:{a:c}})[1];ok(h.hist.length===1&&h.cfg.veNha.ngayToiDa===7000,'lưu lần hai: lịch sử giữ bản trước',h.hist);
@@ -808,4 +826,5 @@ async function big(){console.log('16. Dữ liệu lớn: đồng bộ và nén')
    const z=await get('/index.html','gzip'),raw=fs.statSync(path.join(__dirname,'..','index.html')).size;ok(z.h['content-encoding']==='gzip'&&zlib.gunzipSync(z.b).length===raw&&z.b.length*2.5<raw,`trang app gửi nén gzip (${Math.round(raw/1024)} KB → ${Math.round(z.b.length/1024)} KB)`);
    const p2=await get('/icon-192.png','gzip');ok(!p2.h['content-encoding'],'ảnh PNG đã nén sẵn: gửi nguyên');await L2.close()}
   await L.close();S.db.close()}
-(async()=>{rules();await push();await cert();await offsite();await stale();oldOrd();hmCap();cerrOld();cfgSrv();await big();apply();await desk();await hs();await pk();media();await bakHttp();if(!process.env.NO_BROWSER){if(process.env.ONLY4){await browser4()}else{await browser();await browser2();await browser3();await browser4()}}console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});
+// CI chạy hai phần song song: NO_BROWSER=1 (chỉ máy chủ) và BROWSER_ONLY=1 (chỉ phần mở trình duyệt)
+(async()=>{if(!process.env.BROWSER_ONLY){rules();await push();await cert();await offsite();await stale();oldOrd();hmCap();cerrOld();cfgSrv();await big();apply();await desk();await hs();await pk();media();await bakHttp()}if(!process.env.NO_BROWSER){if(process.env.ONLY4){await browser4()}else{await browser();await browser2();await browser3();await browser4()}}console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});

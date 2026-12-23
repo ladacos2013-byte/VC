@@ -377,11 +377,15 @@ function makeServer(o={}){
   function bakOld(force,pick){if(!BDIR)return null;const last=P((S.kvGet.get('bakold')||{}).v);if(!force&&last&&now()-last.t<7*DAY)return null;
     let L=[];try{L=fs.readdirSync(BDIR).filter(x=>/^nvc-\d{4}-\d\d-\d\d\.db\.gz$/.test(x)).sort()}catch(e){}if(!L.length)return null;
     if(typeof pick==='string'){if(!L.includes(pick))return {ok:false,name:pick,msg:'không có file này trong '+BDIR,of:L.length,none:1};const k=L.indexOf(pick);pick=()=>k}
-    const name=L[pick?pick(L.length):Math.floor(Math.random()*L.length)],tmp=path.join(BDIR,'.kiem-tra-'+process.pid+'.db');let ok=false,msg='',n=null;
+    const name=L[pick?pick(L.length):Math.floor(Math.random()*L.length)],tmp=path.join(BDIR,'.kiem-tra-'+process.pid+'.db');let ok=false,msg='',n=null,cnt=null,live=null,drop=[];
     try{fs.writeFileSync(tmp,require('zlib').gunzipSync(fs.readFileSync(path.join(BDIR,name))));const x=new DatabaseSync(tmp,{readOnly:true});
-      try{const r=x.prepare('PRAGMA quick_check').all().map(z=>Object.values(z)[0]);ok=r.length===1&&r[0]==='ok';if(ok){n=x.prepare("SELECT COUNT(*) n FROM rec WHERE tbl='orders' AND rec IS NOT NULL").get().n;msg=n+' đơn'}else msg=r.slice(0,3).join('; ')}finally{x.close()}}
+      try{const r=x.prepare('PRAGMA quick_check').all().map(z=>Object.values(z)[0]);ok=r.length===1&&r[0]==='ok';if(ok){n=x.prepare("SELECT COUNT(*) n FROM rec WHERE tbl='orders' AND rec IS NOT NULL").get().n;msg=n+' đơn';
+        // So với dữ liệu đang chạy: đang chạy ít hơn bản cũ quá 20% (từ 20 bản ghi) là dấu hiệu mất dữ liệu (xoá nhầm, ghi đè) mà bản mới nhất có thể đã chép theo
+        const C=d=>{const o={};for(const t of ['orders','users','drivers'])o[t]=d.prepare('SELECT COUNT(*) n FROM rec WHERE tbl=? AND rec IS NOT NULL').get(t).n;return o};cnt=C(x);live=C(db);drop=Object.keys(cnt).filter(t=>cnt[t]>=20&&live[t]<cnt[t]*0.8)}else msg=r.slice(0,3).join('; ')}finally{x.close()}}
     catch(e){msg=String(e&&e.message||e).slice(0,200)}finally{try{fs.unlinkSync(tmp)}catch(e){}}
-    const r={t:now(),name,ok,msg,n,of:L.length};S.kvPut.run('bakold',J(r));
+    const VN={orders:'đơn',users:'khách',drivers:'tài xế'},dm=drop.map(t=>`${VN[t]} ${live[t]}/${cnt[t]}`).join(', ');
+    const r={t:now(),name,ok,msg,n,of:L.length,cnt,live,drop};S.kvPut.run('bakold',J(r));
+    if(ok&&drop.length){audit('máy chủ','Dữ liệu đang chạy ít hơn bản sao lưu cũ',name+': '+dm);say('[MẤT DỮ LIỆU?] đang chạy ít hơn '+name+': '+dm);pushChu({title:'⚠️ Dữ liệu đang chạy ít hơn bản sao lưu cũ',body:`So với ${name}: ${dm} (đang chạy/bản cũ). Vừa dọn dữ liệu cũ thì bỏ qua; nếu không, đừng xoá bản sao lưu nào và xem nhật ký.`,url:'admin.html?tab=sec',tag:'bakdrop'})}
     if(!ok){audit('máy chủ','Bản sao lưu cũ bị hỏng',name+': '+msg);say('[SAO LƯU CŨ HỎNG] '+name+': '+msg);pushChu({title:'❌ Một bản sao lưu cũ bị hỏng',body:`${name} giải nén hoặc đọc không được (${msg.slice(0,80)}). Các bản khác vẫn dùng được; xem ổ đĩa VPS.`,url:'admin.html?tab=sec',tag:'bakold'})}
     return r}
   // Kiểm tra bản sao lưu mới nhất còn đọc được (mở chỉ đọc, PRAGMA quick_check). Hỏng thì báo tài khoản chủ.
@@ -462,13 +466,15 @@ function makeServer(o={}){
   const cfgGet=()=>P((S.kvGet.get('excfg')||{}).v)||null;
   let exC=null,exT=0;const exGet=()=>{if(o.ex)return exMerge(o.ex,(cfgGet()||{}).cfg);if(now()-exT>6e4){exT=now();try{exC=JSON.parse(fs.readFileSync(path.join(__dirname,'..','gia-cuoc.json'),'utf8'))}catch(e){exC=exC||{}}}return exMerge(exC||{},(cfgGet()||{}).cfg)};
   // /api/cfg (ai cũng đọc được, như gia-cuoc.json): bản chủ lưu. /api/cfgset (chỉ chủ): lưu bản mới, cfg null = bỏ, quay về gia-cuoc.json
-  function cfgPub(b){const c=cfgGet(),{v}=viewer(b&&b.toks);if(!v.a)return [200,{cfg:c?c.cfg:null}]; // ai lưu, lịch sử: chỉ quản trị thấy
+  function cfgPub(b){const c=cfgGet(),{v}=viewer(b&&b.toks);if(!v.a)return [200,{cfg:c?c.cfg:null,t:c?c.t:0}]; // ai lưu, lịch sử: chỉ quản trị thấy
     return [200,{cfg:c?c.cfg:null,t:c?c.t:0,by:c?c.by:'',hist:(P((S.kvGet.get('excfgh')||{}).v)||[]).map(x=>({t:x.t,by:x.by}))}]}
   function cfgSet(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];if(v.a.role!=='chu')return [403,{err:'chu'}];const c=b.cfg;
     const cur=cfgGet(),hist=()=>P((S.kvGet.get('excfgh')||{}).v)||[],push=()=>{if(cur&&cur.cfg)S.kvPut.run('excfgh',J([cur,...hist()].slice(0,10)))};
     if(b.undo){const H=hist();if(!H.length)return [409,{err:'none'}];const [p,...rest]=H;S.kvPut.run('excfg',J(p));S.kvPut.run('excfgh',J(rest));audit('a:'+v.a.u,'Quay lại bảng giá trước','bản lưu lúc '+new Date(p.t).toISOString().slice(0,16).replace('T',' ')+' bởi '+p.by);return [200,{ok:true,cfg:p.cfg,t:p.t,by:p.by}]}
     if(c===null){push();S.kvPut.run('excfg','null');audit('a:'+v.a.u,'Bỏ bảng giá trên máy chủ','dùng lại gia-cuoc.json');return [200,{ok:true}]}
-    if(!c||typeof c!=='object'||Array.isArray(c)||J(c).length>3e5)return [400,{err:'bad'}];const old=(cfgGet()||{}).cfg||{},ch=Object.keys({...old,...c}).filter(k=>J(old[k])!==J(c[k]));
+    if(!c||typeof c!=='object'||Array.isArray(c)||J(c).length>3e5)return [400,{err:'bad'}];
+    {const bad=require('../vc-cfgchk.js').cfgCheck(c);if(bad.length)return [400,{err:'check',bad}]} // giá âm, phần trăm quá 100, bậc km sai thứ tự...
+    const old=(cfgGet()||{}).cfg||{},ch=Object.keys({...old,...c}).filter(k=>J(old[k])!==J(c[k]));
     push();S.kvPut.run('excfg',J({cfg:c,t:now(),by:v.a.u}));audit('a:'+v.a.u,'Lưu bảng giá lên máy chủ',ch.length?'Đổi mục: '+ch.join(', ').slice(0,400):'Không đổi mục nào');return [200,{ok:true,changed:ch}]}
   const hmSpent=(t,skip)=>{const d0=day0VN(t);let n=0;for(const w of S.hmDay.all(d0-2*DAY)){if(w.key===skip)continue;const x=recOf(w);if(x&&x.hmOff&&!x.cancel&&(x.hmT||x.t||0)>=d0)n+=x.hmOff-(x.hmTx||0)}return n};
   function hmCap(x,k){const cap=+((exGet().veNha||{}).ngayToiDa)||0;if(cap<=0)return x;const t=now(),used=hmSpent(t,k),dk='hmcap:'+vnDay(t);
@@ -516,7 +522,8 @@ function makeServer(o={}){
     for(let i=0;i<(v.a&&!rcut?1:20);i++){L=S.since.all(cur,LIM);for(const w of L){if(mine.has(w.tbl+'\t'+w.key))continue;if(rcut&&w.tbl==='orders'&&w.t<rcut)continue;const r=vis(v,w.tbl,w.key,recOf(w),w);if(r!==undefined)changes.push({tbl:w.tbl,key:w.key,rec:r,sv:w.sv})}
       more=L.length===LIM;cursor=more?L[L.length-1].sv:seq;cur=cursor;if(!more||changes.length>=LIM)break}
     if(v.d)LAST.set(v.d,now());
-    return [200,{ok,conflicts,rejected,changes,cursor,more,bad,mok,...(mfull?{mfull}:{}),...(mt?{maint:true}:{})}]}
+    return [200,{ok,conflicts,rejected,changes,cursor,more,bad,mok,cfgT:(cfgGet()||{}).t||0, // app thấy mốc này đổi thì tải bảng giá mới
+      ...(mfull?{mfull}:{}),...(mt?{maint:true}:{})}]}
 
   // ---- Đăng nhập bằng mã OTP (khách, tài xế) hoặc tên + mật khẩu (quản trị)
   function otpSend(b,ip){
@@ -815,7 +822,7 @@ if(require.main===module){
     if(cmd==='thu-sao-luu-cu'){const S=makeServer({file,backupDir:bdir,push:false});let L=[];try{L=fs.readdirSync(bdir).filter(x=>/\.db\.gz$/.test(x)).sort()}catch(e){}
       if(!L.length){console.log('Chưa có bản sao lưu nén nào trong '+bdir+' (bản cũ hơn bản mới nhất mới được nén)');process.exit(1)}
       const R=A[0]==='het'?L.map(n=>S.bakOld(true,n)):[S.bakOld(true,A[0]||undefined)];let bad=0;if(R[0].none){console.log('Không có '+A[0]+' trong '+bdir+'. Các bản nén: '+L.join(', '));process.exit(1)}
-      for(const r of R){if(!r.ok)bad++;console.log((r.ok?'✅ ':'❌ ')+r.name+': '+(r.ok?'đọc được, '+r.msg:'HỎNG, '+r.msg))}
+      for(const r of R){if(!r.ok)bad++;console.log((r.ok?'✅ ':'❌ ')+r.name+': '+(r.ok?'đọc được, '+r.msg:'HỎNG, '+r.msg));if(r.drop&&r.drop.length)console.log('   ⚠️ Dữ liệu đang chạy ít hơn bản này: '+r.drop.map(t=>t+' '+r.live[t]+'/'+r.cnt[t]).join(', '))}
       console.log(`Đã thử ${R.length}/${L.length} bản nén.`+(bad?` ${bad} bản hỏng: các bản khác vẫn dùng được; xem ổ đĩa (df -h).`:''));process.exit(bad?2:0)}
     if(cmd){console.log('Lệnh chưa đúng. Xem hướng dẫn ở đầu file server/nvc-server.js');process.exit(1)}
     const otp=E.NVC_OTP==='demo'?'show':'log',S=makeServer({origins:E.NVC_ORIGINS||'',file,backupDir:bdir,otp,site:E.NVC_SITE||'https://nvc68.com',log:s=>console.log(new Date().toISOString(),s)});

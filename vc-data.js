@@ -92,7 +92,7 @@ async function run(){if(!on())return {off:true};if(!lead())return {follower:true
   for(const s of r.rejected||[]){const i=rid(s.tbl,s.key);kn[i]=s.sv;delete q[i];apply(s.tbl,s.key,s.rec);log({tbl:s.tbl,key:s.key,keep:'server',x:'denied'})}
   for(const s of r.conflicts||[]){nc++;clash(q,kn,s)}
   for(const s of r.changes||[]){const i=rid(s.tbl,s.key);if((kn[i]||0)>=s.sv)continue;if(q[i]){nc++;clash(q,kn,s)}else{kn[i]=s.sv;apply(s.tbl,s.key,s.rec)}}
-  mediaAck(r,med);
+  mediaAck(r,med);if(r.cfgT!==undefined)try{dispatchEvent(new CustomEvent('vc-cfgt',{detail:r.cfgT}))}catch(e){} // bảng giá trên máy chủ đổi: vc-srv.js tải lại
   put('vc_sync_q',q);put('vc_sync_known',kn);put('vc_sync_cur',r.cursor||0);
   const n=Object.keys(q).length;st({ok:Date.now(),err:'',msg:'',n,sent:ch.length,got:(r.changes||[]).length,nc});if((n&&nc)||r.more)soon(300);
   return {sent:ch.length,got:(r.changes||[]).length,conflicts:nc,left:n}}

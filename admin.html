@@ -43,7 +43,7 @@ main{max-width:1100px;margin:0 auto;padding:16px max(16px,3vw) 120px;display:gri
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 14px}
 label{display:block;font-size:15px;color:var(--ink);font-weight:600;margin-bottom:4px}
 input,textarea,select{width:100%;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);min-height:46px}
-input:focus,textarea:focus,select:focus{border-color:var(--brand);outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--brand);outline:none;box-shadow:0 0 0 2px var(--brand)} /* vòng viền đủ dày để người dùng bàn phím thấy ô đang chọn */
 input.chg{border-color:#d9480f;background:light-dark(#fff4ee,#2b1c14)}
 input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--brand)}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;align-items:end;margin-bottom:8px}
@@ -99,7 +99,7 @@ a{color:light-dark(var(--brand),#4fa8f0);font-weight:600}
 .tk.pay>b{font-size:17px}.tk.pay .big{color:var(--pp);font-size:22px;font-weight:800}
 .scroll{overflow-x:auto}
 .ctip{position:absolute;z-index:50;pointer-events:none;background:var(--ink,#111);color:var(--card,#fff);font-size:13px;font-weight:600;padding:6px 10px;border-radius:8px;box-shadow:0 4px 14px rgb(0 0 0/.18);white-space:nowrap}
-.chart .bar{cursor:pointer;outline:none}.chart .bar:hover path,.chart .bar:focus path{fill:var(--brand)}.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:0 14px}
+.chart .bar{cursor:pointer}.chart .bar:hover path,.chart .bar:focus path{fill:var(--brand)}.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:0 14px}
 .sbar{height:12px;border-radius:99px;background:var(--line);overflow:hidden}.sbar i{display:block;height:100%;background:var(--pb);border-radius:99px}.sbar.warn i{background:#d97706}.sbar.bad i{background:#c42b1c}.sosc{border:2px solid #c42b1c}.drow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
 .kpi{background:var(--card);border-radius:16px;padding:14px 16px;box-shadow:0 4px 18px rgb(11 16 36/.07)}
@@ -210,10 +210,12 @@ details summary{cursor:pointer;color:light-dark(var(--brand),#4fa8f0);font-weigh
     <div class="grid" style="margin-bottom:8px"><div><label for="pkm">Quãng đường (km)</label><input id="pkm" type="number" inputmode="decimal" value="5" min="0"></div></div>
     <div class="scroll" tabindex="0"><table class="prev"><thead><tr><th>Xe</th><th>Giờ thường</th><th>Giờ cao điểm</th><th>Ghép đơn</th></tr></thead><tbody id="prev"></tbody></table></div>
   </div>
+  <div class="card hide" id="cfgBad" role="alert" style="border:2px solid var(--bad)"></div>
   <div id="form" style="display:grid;gap:14px"></div>
   <div class="card hide" id="out">
     <h2>Đưa bảng giá mới lên app</h2>
     <div id="cfgSrvBox" class="hide" style="margin-bottom:12px"><button class="btn b1" id="cfgSrv">Lưu lên máy chủ, áp dụng ngay</button>
+     <div id="cfgDiff" style="margin-top:10px"></div>
      <p class="hint" style="margin-top:6px">Chỉ tài khoản chủ. Cả 3 app dùng giá mới khi mở lại (không cần GitHub). Máy chủ ghi nhật ký mục nào đã đổi. Muốn lưu lâu dài trên GitHub thì làm thêm các bước dưới.</p></div>
     <ol>
       <li>Bấm <b>Sao chép</b>.</li>
@@ -235,6 +237,7 @@ details summary{cursor:pointer;color:light-dark(var(--brand),#4fa8f0);font-weigh
 <script src="vc-acc.js"></script>
 <script src="vc-reg.js"></script><script src="vc-hs.js"></script><script src="vc-fv.js"></script><script src="vc-st.js"></script><script src="vc-sec.js"></script><script src="vc-sec2.js"></script>
 <script src="vc-hl.js"></script>
+<script src="vc-cfgchk.js"></script>
 <script>
 // Sửa bảng giá cước (chạy khi mở tab Bảng giá)
 // Giá đi xe mặc định (khi gia-cuoc.json chưa có mục diXe)
@@ -346,6 +349,11 @@ function mark(){
   $('stat').textContent=n?`${n} thay đổi chưa lưu`:'Chưa có thay đổi';
   try{localStorage.setItem('vc_admin_draft',JSON.stringify({base:JSON.stringify(orig),cfg}))}catch(e){}
 }
+// Cước một chuyến 3, 5, 10 km trước và sau khi đổi (giờ thường), chỉ loại xe có thay đổi: xem trước khi lưu
+function fareDiff(){const K=[3,5,10],f=(c,id,d)=>{const x=X(c,id);return x?x.giaMoCua+kmCost(x,d):null},R=[];
+  for(const id of ALL){const a=K.map(d=>f(orig,id,d)),b=K.map(d=>f(cfg,id,d));if(b[0]==null||a.every((v,i)=>v===b[i]))continue;R.push([X(cfg,id).ten,a,b])}
+  if(!R.length)return '<p class="small" style="margin:0">Cước theo km không đổi.</p>';const pc=(a,b)=>a?`${b>=a?'+':'−'}${Math.abs(Math.round((b-a)/a*1000)/10).toString().replace('.',',')}%`:'';
+  return `<div class="scroll" tabindex="0"><table class="tbl" id="fareDiff"><caption class="small" style="text-align:left">Cước một chuyến (giờ thường) trước → sau khi đổi</caption><thead><tr><th>Xe</th>${K.map(d=>`<th class="r">${d} km</th>`).join('')}</tr></thead><tbody>${R.map(([n,a,b])=>`<tr><td>${esc(n)}</td>${K.map((_,i)=>`<td class="r">${a[i]==null?'–':fmt(a[i])} → <b>${fmt(b[i])}</b>${a[i]!==b[i]?` <span class="small">(${pc(a[i],b[i])})</span>`:''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`}
 function preview(){
   const d=+$('pkm').value||0,g=cfg.gioCaoDiem;
   $('prev').innerHTML=ALL.filter(id=>X(cfg,id)).map(id=>{const x=X(cfg,id),p=x.giaMoCua+kmCost(x,d),r=RX.includes(id);
@@ -367,12 +375,17 @@ let audSig='';
 $('saveBtn').addEventListener('click',()=>{
   if($('bvWarn').textContent&&!confirm('Phí bê vác có chỗ chưa khớp:\n'+$('bvWarn').textContent+'\n\nVẫn lưu?'))return;
   cfg.beVac=cfg.beVac.filter(b=>!(b.denKg>0)||b.denKg>b.tuKg);cfg.beVac.forEach(b=>b.ten=bvName(b));bvBuild();
+  {const bad=VC.cfgCheck?VC.cfgCheck(cfg):[],box=$('cfgBad');document.querySelectorAll('[data-p][aria-invalid]').forEach(i=>{i.removeAttribute('aria-invalid');i.style.outline=''});box.classList.toggle('hide',!bad.length);
+   if(bad.length){const nm=p=>{const i=document.querySelector(`[data-p="${p}"]`);return i&&i.labels&&i.labels[0]?i.labels[0].textContent:p};
+    bad.forEach(e=>{const i=document.querySelector(`[data-p="${e.p}"]`);if(i){i.setAttribute('aria-invalid','true');i.style.outline='3px solid var(--bad)'}});
+    box.innerHTML=`<h2>Bảng giá còn ${bad.length} chỗ chưa đúng</h2><ul style="margin:0;padding-left:20px">${bad.map(e=>`<li><b>${esc(nm(e.p))}</b>: ${esc(e.m)} <span class="small" data-raw>(${esc(e.p)})</span></li>`).join('')}</ul><p class="small" style="margin:6px 0 0">Sửa các ô viền đỏ rồi bấm Lưu bảng giá lại.</p>`;
+    $('out').classList.add('hide');box.scrollIntoView({behavior:'smooth'});(document.querySelector('[data-p][aria-invalid]')||box).focus?.();return}}
   {const sig=JSON.stringify(cfg);if(sig!==audSig){audSig=sig;let n=0;
     document.querySelectorAll('[data-p]').forEach(i=>{const a=get(orig,i.dataset.p),b=get(cfg,i.dataset.p);if(String(a)!==String(b)){n++;VC.audit('Sửa bảng giá',(i.labels&&i.labels[0]?i.labels[0].textContent+' · ':'')+i.dataset.p,a??'',b??'')}});
     if(JSON.stringify(cfg.beVac)!==JSON.stringify(orig.beVac)){n++;VC.audit('Sửa bảng giá','Phí bê vác · beVac',orig.beVac.map(x=>x.ten+': '+x.gia).join('; '),cfg.beVac.map(x=>x.ten+': '+x.gia).join('; '))}
     ALL.forEach(id=>{const A=JSON.stringify(X(orig,id)?.bacKm||[]),B=JSON.stringify(X(cfg,id)?.bacKm||[]);if(X(cfg,id)&&A!==B){n++;VC.audit('Sửa bảng giá',`Bậc giá theo km · ${X(cfg,id).ten||id}`,A,B)}});
     if(n)VC.audit('Xuất bảng giá mới',`${n} mục thay đổi`,'','Chờ dán lên GitHub')}}
-  $('cfgSrvBox').classList.toggle('hide',!(VC.srv&&VC.srv.on&&VC.srv.atok()));
+  $('cfgSrvBox').classList.toggle('hide',!(VC.srv&&VC.srv.on&&VC.srv.atok()));$('cfgDiff').innerHTML=fareDiff();
   $('json').value=JSON.stringify(cfg,null,2);$('out').classList.remove('hide');$('copied').textContent='';$('out').scrollIntoView({behavior:'smooth'})});
 // Bảng giá đang dùng trên máy chủ: lưu lúc nào, ai lưu, khác gia-cuoc.json ở mục nào; quay lại bản trước hoặc bỏ hẳn
 async function cfgNow(){const el=$('cfgNow'),R=VC.srv;if(!el||!R||!R.on||!R.atok()||!R.cfgInfo){el&&el.classList.add('hide');return}
@@ -386,7 +399,7 @@ async function cfgNow(){const el=$('cfgNow'),R=VC.srv;if(!el||!R||!R.on||!R.atok
   $('cfgDrop')&&($('cfgDrop').onclick=async()=>{if(confirm('Bỏ bảng giá trên máy chủ, dùng lại file gia-cuoc.json?'))after(await R.cfgSave(null),'Đã bỏ bảng giá trên máy chủ, dùng file gia-cuoc.json')})}
 $('cfgSrv').addEventListener('click',async()=>{const b=$('cfgSrv');b.disabled=true;const r=await VC.srv.cfgSave(structuredClone(cfg));b.disabled=false;
   if(r.ok){orig=structuredClone(cfg);VC.setEx&&VC.setEx(cfg);VC.setPick&&VC.setPick(cfg.chonTaiXe);build();cfgNow();VC.toast(r.changed&&r.changed.length?`Đã lưu lên máy chủ (${r.changed.length} mục đổi). Các app dùng giá mới khi mở lại.`:'Đã lưu lên máy chủ. Không có mục nào đổi.')}
-  else VC.toast(r.err==='chu'?'Chỉ tài khoản chủ được lưu bảng giá lên máy chủ':'Không lưu được, thử lại sau')});
+  else VC.toast(r.err==='chu'?'Chỉ tài khoản chủ được lưu bảng giá lên máy chủ':r.err==='check'?`Máy chủ không lưu: ${(r.bad||[]).length} chỗ chưa đúng (${(r.bad||[]).slice(0,3).map(e=>e.p).join(', ')})`:'Không lưu được, thử lại sau')});
 $('copy').addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText($('json').value);$('copied').textContent='Đã sao chép. Giờ mở file giá trên GitHub và dán đè.'}
   catch(e){$('json').select();$('copied').textContent='Trình duyệt chặn sao chép tự động: chữ đã được bôi đen, nhấn Ctrl + C để sao chép.'}});
@@ -793,13 +806,22 @@ function draw(){
   {const B=VC.dispatchBoard(Date.now()),n=B.wait.length+B.late.filter(x=>x.kind==='late').length;$('nDisp').classList.toggle('hide',!n);$('nDisp').textContent=n}
   ({dash,ord,disp:dispPage,drv,cus,pro,tk:tks,price:()=>{},sec:secPage,rep:repPage,bak:bakPage,log:logPage})[tab]();
 }
+// Khu sắp đông mà không có tài xế rảnh trong 3 km: giờ tới khu đó thường có từ 3 đơn (14 ngày qua), kèm tài xế rảnh gần nhất để gọi điều tới
+function busySoon(O,now=Date.now()){const hr=(new Date(now).getHours()+1)%24,C={};
+  for(const o of O)if(!o.cancel&&o.t>now-14*864e5&&VC.geoOk(o)&&new Date(o.t).getHours()===hr){const g=o.gp[0],k=Math.round(g[0]*100)+','+Math.round(g[1]*100),c=C[k]=C[k]||{n:0,la:0,lo:0,A:{}};c.n++;c.la+=g[0];c.lo+=g[1];const a=String(o.from||'').split(',').pop().trim();if(a)c.A[a]=(c.A[a]||0)+1}
+  const busy=new Set(O.filter(o=>o.dId&&!o.cancel&&(s=>s>=1&&s<4)(stage(o))).map(o=>o.dId)),F=drivers().filter(d=>d.on&&!d.lock&&!busy.has(d.id)).map(d=>({d,p:VC.drvPos(d,O)})).filter(x=>x.p);
+  return Object.values(C).filter(c=>c.n>=3).sort((a,b)=>b.n-a.n).slice(0,5).map(c=>{const p=[c.la/c.n,c.lo/c.n],N=F.map(x=>({d:x.d,km:VC.hav(x.p,p)})).sort((a,b)=>a.km-b.km);
+    return {hr,n:c.n,p,name:Object.entries(c.A).sort((a,b)=>b[1]-a[1])[0]?.[0]||p.map(v=>v.toFixed(3)).join(', '),near:N.filter(x=>x.km<=3).length,best:N.slice(0,3)}}).filter(x=>!x.near)}
+function busySoonCard(O){const R=busySoon(O),n1=v=>(Math.round(v*10)/10).toString().replace('.',',');if(!R.length)return '';
+  return `<div class="card" id="busySoon" role="status"><h2>⚠️ Khu sắp đông chưa có tài xế rảnh</h2><p class="hint">Từ ${R[0].hr}h các khu này thường có nhiều đơn (14 ngày qua) mà chưa có tài xế rảnh nào trong 3 km. Gọi tài xế rảnh gần nhất tới trước.</p>
+   ${R.map(r=>`<div style="padding:8px 0;border-top:1px solid var(--line)"><b data-raw>${esc(r.name)}</b> · thường có ${r.n} đơn lúc ${r.hr}h<div class="small" style="margin-top:4px">${r.best.length?'Tài xế rảnh gần nhất: '+r.best.map(x=>`<span data-raw>${esc(x.d.n)}</span> (${n1(x.km)} km) <a href="tel:${esc(x.d.ph)}">Gọi</a>`).join(' · '):'Chưa có tài xế nào đang bật nhận đơn.'}</div></div>`).join('')}</div>`}
 // ===== Điều phối: đơn chờ lâu, đơn trễ, tài xế rảnh gần điểm lấy; gán hoặc đổi tài xế; đơn định kỳ 24 giờ tới
 function dispPage(){const now=Date.now(),O=VC.orders(),B=VC.dispatchBoard(now,O),C=VC.EX.dieuPhoi,RU=VC.recurUpcoming(48,now),U=users(),n1=v=>String(v).replace('.',','),hm=t=>when(t).slice(0,5);
   const pick=(o,lb)=>{const F=VC.freeNear(o,O,3);return `<div class="small" style="margin-top:6px">${lb}</div><div class="chips">${F.length?F.map(({d,km,hm})=>`<button class="btn b2 sm" data-dsg="${esc(o.id)}" data-d="${esc(d.id)}" aria-label="${esc(lb+' '+d.n)}"${hm!=null?` title="Tài xế đang về nhà, cuốc này cùng đường (còn ${n1(hm)} km tới nhà)"`:''}>${d.on?'🟢':'⚪'} ${esc(d.n)}${km!=null?` · ${n1(km)} km`:''}${hm!=null?' · 🏠 cùng đường về':''}</button>`).join(''):'<span class="small">Không có tài xế rảnh đúng loại xe.</span>'}</div>`};
   const head=o=>`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(o.id)}</b>${stPill(o)}<span class="small">${esc(o.veh||'')}${o.drops&&o.drops.length>1?` · ${o.drops.length} điểm giao`:''}</span></div><div class="small">${esc(o.from)} → ${esc((o.drops||[o.to]).slice(-1)[0])} · khách ${esc(o.sn||'')} ${esc(showPh(o.sp||''))}</div>`;
   const MP=[...B.wait.filter(x=>VC.geoOk(x.o)).map(({o,m})=>({p:o.gp[0],k:'w',t:'!',title:`${o.id} chờ tài xế ${m} phút · ${o.from}`})),
     ...O.filter(o=>o.dId&&!o.cancel&&(s=>s>=1&&s<4)(stage(o))&&VC.geoOk(o)).map(o=>({p:VC.livePos(o,now),k:'d',t:(o.drv?.[0]||'?')[0],title:`${o.drv?.[0]||''} · ${o.id} · ${label(o)}`})).filter(x=>x.p)];
-  $('pDisp').innerHTML=`${MP.length?`<div class="card" id="dMap"><h2>🗺️ Bản đồ điều phối</h2><p class="hint"><b style="color:#a16207">!</b> đơn chờ tài xế · <b style="color:#12813f">●</b> tài xế đang chạy (vị trí ước tính). Rê chuột vào điểm để xem đơn.</p>${VC.mapSvg(MP,{w:900,h:340,label:'Bản đồ đơn chờ và tài xế đang chạy'})}</div>`:''}<div class="card" id="dWait"><h2>⏳ Đơn chờ tài xế (${B.wait.length})</h2><p class="hint">Đơn chưa có tài xế từ ${C.choPhut} phút, hoặc đơn hẹn giờ lấy trong 30 phút tới. 🟢 đang bật nhận đơn, km tính từ điểm giao gần nhất của tài xế tới điểm lấy.</p>
+  $('pDisp').innerHTML=busySoonCard(O)+`${MP.length?`<div class="card" id="dMap"><h2>🗺️ Bản đồ điều phối</h2><p class="hint"><b style="color:#a16207">!</b> đơn chờ tài xế · <b style="color:#12813f">●</b> tài xế đang chạy (vị trí ước tính). Rê chuột vào điểm để xem đơn.</p>${VC.mapSvg(MP,{w:900,h:340,label:'Bản đồ đơn chờ và tài xế đang chạy'})}</div>`:''}<div class="card" id="dWait"><h2>⏳ Đơn chờ tài xế (${B.wait.length})</h2><p class="hint">Đơn chưa có tài xế từ ${C.choPhut} phút, hoặc đơn hẹn giờ lấy trong 30 phút tới. 🟢 đang bật nhận đơn, km tính từ điểm giao gần nhất của tài xế tới điểm lấy.</p>
     ${B.wait.map(({o,m})=>`<div style="padding:10px 0;border-top:1px solid var(--line)" data-drow="${esc(o.id)}">${head(o)}<div class="small"><b style="color:#c42b1c">${o.at&&o.at>now?`Hẹn lấy ${hm(o.at)}`:`Chờ ${m} phút`}</b></div>${pick(o,'Gán cho')}</div>`).join('')||'<p class="small">Không có đơn chờ lâu.</p>'}</div>
    <div class="card" id="dLate"><h2>🚨 Đơn trễ hoặc sắp trễ (${B.late.length})</h2><p class="hint">Quá giờ hẹn giao, hoặc còn dưới ${C.sapTrePhut} phút. Chưa lấy hàng thì đổi được tài xế; đã lấy hàng thì gọi tài xế hỏi tình hình.</p>
     ${B.late.map(({o,m,kind})=>`<div style="padding:10px 0;border-top:1px solid var(--line)" data-drow="${esc(o.id)}">${head(o)}<div class="small"><span class="pill ${kind==='late'?'bad':'wait'}">${kind==='late'?`Trễ ${-m} phút`:`Còn ${m} phút`}</span> hẹn ${hm(o.eta)} · ${o.drv?`tài xế ${esc(o.drv[0])} <a href="tel:${esc(o.drv[2])}">${esc(showPh(o.drv[2]))}</a>`:'chưa có tài xế'}</div>${stage(o)<2?pick(o,o.dId?'Đổi sang':'Gán cho'):''}</div>`).join('')||'<p class="small">Không có đơn trễ.</p>'}</div>

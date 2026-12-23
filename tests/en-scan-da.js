@@ -26,6 +26,7 @@ function extra(){const now=Date.now(),A='0909123456',M=['Minh','59-X1 234.56','0
    {...g,id:'VC600003',t:now-5e5,to:'Quận 3',drops:['Quận 3'],rcv:[{n:'Trần B',p:'0912345678'}],otp:['2222'],gp:[[10.775,106.69],[10.78,106.68]],s:1,ts:[now-5e5,now-4e5],drv:M,dId:'D1'},
    {...g,id:'VC600004',t:now-3*864e5,to:'Quận 7',drops:['Quận 7'],rcv:[{n:'Trần B',p:'0912345678'}],otp:['3333'],s:4,ts:[0,1,2,3,4].map(k=>now-3*864e5+k*6e5),drv:M,dId:'D1',claim:{t:now-864e5,kind:'Hàng bị hư hỏng',val:300000,why:'Vỡ ly',pic:null,cap:1000000,st:'Chờ duyệt'}},
    {...g,id:'VC600005',t:now-4*864e5,to:'Quận 7',drops:['Quận 7'],rcv:[{n:'Trần B',p:'0912345678'}],otp:['3333'],s:4,ts:[0,1,2,3,4].map(k=>now-4*864e5+k*6e5),drv:M,dId:'D1',claim:{t:now-2*864e5,kind:'Mất hàng, thiếu hàng',val:200000,why:'Thiếu 1 hộp',pic:null,cap:1000000,st:'Cần bổ sung',ask:{t:now,x:'Gửi hoá đơn'},dx:{t:now,x:'Đã giao đủ'},ap:{t:now,x:'Xem lại',prev:'Thiếu ảnh'}}});
+  {const h=new Date(now+36e5).getHours();for(let k=1;k<=4;k++){const t=new Date(now-k*864e5);t.setHours(h,10,0,0);L.push({...g,id:'VC6100'+k,t:+t,from:'Biên Hoà',to:'Quận 7',drops:['Quận 7'],gp:[[10.955,106.842],[10.96,106.85]],s:4,ts:[+t],drv:M,dId:'D1'})}} // khu sắp đông, không có tài xế rảnh gần
   VC.saveOrders(L);const DR=VC.drivers();DR.find(d=>d.id==='D1').on=true;VC.saveDrivers(DR);
   localStorage.setItem(VC.K.set,JSON.stringify({...VC.settings(),lang:'en',sim:false}));localStorage.setItem(VC.K.dsess,JSON.stringify('D1'));localStorage.vc_tour_d='1'}
 async function scanDA(b,U,shot){const out={},add=(scr,L)=>L.forEach(x=>{(out[x]=out[x]||[]).includes(scr)||out[x].push(scr)});
@@ -52,6 +53,9 @@ async function scanDA(b,U,shot){const out={},add=(scr,L)=>L.forEach(x=>{(out[x]=
  for(const t of await a.locator('#tabs button').all()){const k=await t.getAttribute('data-tab');await t.click();await a.waitForTimeout(700);add('adm:'+k,await scanPage(a));if(k==='rep'&&shot)await shot(a,'57-quan-tri-tieng-anh');
    for(const s of await a.locator('main:not(.hide) details summary').all())await s.click().catch(()=>{});add('adm:'+k+':det',await scanPage(a))}
  await a.click('#bell').catch(()=>{});add('adm:bell',await scanPage(a));
+ // Bảng giá: ô sai (báo lỗi) rồi sửa đúng (bảng xem trước cước trước → sau)
+ {const F='[data-p="xe.bike.giaMoiKm"]';await a.click('[data-tab="price"]');await a.fill(F,'-5').catch(()=>{});await a.dispatchEvent(F,'input').catch(()=>{});await a.click('#saveBtn').catch(()=>{});add('adm:price-bad',await scanPage(a));
+  await a.fill(F,'9000').catch(()=>{});await a.dispatchEvent(F,'input').catch(()=>{});await a.click('#saveBtn').catch(()=>{});add('adm:price-diff',await scanPage(a))}
  // Lúc chưa có dữ liệu: mỗi tab có câu "Chưa có..." riêng
  await a.evaluate(()=>{for(const k of ['vc_orders','vc_tickets','vc_promos'])localStorage.setItem(k,'[]');localStorage.setItem('vc_users','{}')});
  for(const t of await a.locator('#tabs button').all()){const k=await t.getAttribute('data-tab');await t.click();await a.waitForTimeout(500);add('adm-trống:'+k,await scanPage(a))}
