@@ -117,6 +117,15 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Kiểm tra sao lưu kỹ hơn** (từ bản 2.21.0): mỗi ngày sau khi sao lưu, máy chủ mở bản sao lưu, đếm đơn, khách, tài xế và so với dữ liệu đang chạy. Bản sao lưu ít hơn 80% (với loại có từ 20 bản ghi trở lên) thì chủ nhận thông báo "⚠️ Bản sao lưu mới nhất thiếu dữ liệu". Thẻ 💾 ở Tổng quan hiện số đếm.
 - **App tài xế nhanh hơn** (từ bản 2.21.0): tab Thu nhập với tài xế chạy vài trăm chuyến mở trong khoảng 0,17 giây (trước 0,3 giây); báo cáo thuế ở trang quản lý cũng nhanh hơn.
 
+- **Bảo mật và vận hành** (từ bản 2.22.0):
+  - **Mã dự phòng 2 lớp**: bật mã 2 lớp xong, trang hiện **10 mã dự phòng** (dạng `abcd-ef23`) đúng một lần: bấm **Chép** hoặc **Tải tệp**, cất nơi an toàn (không cất trong điện thoại có app xác thực). Mất điện thoại: ở màn đăng nhập bấm **Mất điện thoại? Dùng mã dự phòng**, nhập một mã. Mỗi mã dùng một lần, chủ nhận thông báo mỗi lần có người dùng mã dự phòng. Tab Bảo mật › Mã 2 lớp hiện số mã còn lại; sắp hết thì nhập mã 6 số và bấm **Tạo bộ mã dự phòng mới** (bộ cũ hết hiệu lực). Máy chủ chỉ lưu bản băm của mã.
+  - **Đăng xuất tài xế từ xa**: tab Tài xế, nút **🚪 Đăng xuất** cạnh tài xế (chủ hoặc điều phối). Mọi điện thoại của tài xế đó bị đăng xuất ở lần đồng bộ kế tiếp (vài giây), vân tay/Face ID của tài xế bị tắt. Tài xế đăng nhập lại bằng mã SMS gửi tới số đã đăng ký. Dùng khi tài xế mất máy, đổi máy hoặc nghỉ việc. Nhật ký ghi ai làm.
+  - **Tóm tắt bảo mật hằng tuần**: sáng thứ Hai, cùng báo cáo tuần, chủ nhận thông báo "🔐 Bảo mật tuần qua": số lần đăng nhập quản trị sai, đăng nhập từ máy mới, bị chặn vì IP lạ, số lần tải dữ liệu (kèm nhân viên tải nhiều nhất), bị chặn tải, dùng mã dự phòng, đăng xuất tài xế từ xa. Có việc đáng chú ý thì tiêu đề ghi "cần xem".
+  - **Cảnh báo chứng chỉ HTTPS sắp hết hạn**: mỗi ngày máy chủ đọc hạn chứng chỉ của trang (theo `NVC_SITE`). Còn dưới 14 ngày (certbot không tự gia hạn được) thì chủ nhận thông báo mỗi ngày một lần kèm lệnh: `certbot renew && systemctl reload nginx`. Hạn còn lại hiện ở Tổng quan › Dung lượng máy chủ.
+  - **Sao lưu ra ngoài VPS**: xem mục "Sao lưu ra ngoài VPS" ở dưới.
+- **Tài xế nhận chuyến về nhà** (từ bản 2.22.0): app tài xế › tab Tôi › **🏠 Nhận chuyến về nhà**. Tài xế đặt điểm về (đứng ở nhà bấm **Lấy chỗ đang đứng**, hoặc chọn trên bản đồ), chọn bán kính (3, 5, 10, 20 km). Ví dụ đang chạy ở Long Biên, nhà ở Hà Đông: bấm **Bật: đang về nhà**, tab Cuốc mới đưa các cuốc trả khách gần nhà hoặc cùng đường về lên đầu, có nhãn 🏠 và quãng còn lại tới nhà. Đánh dấu **Chỉ hiện cuốc về nhà** để ẩn cuốc khác hướng (cuốc khách chọn riêng tài xế đó vẫn hiện). "Cùng đường" tính theo vị trí GPS lúc đó: điểm trả gần nhà hơn hẳn và đi vòng thêm không quá 30% quãng về nhà. Điểm nhà chỉ tài xế và quản trị thấy.
+- **Bài thử ổn định quanh nửa đêm** (từ bản 2.22.0): bài thử tự động chạy từ 21:00 đến 03:00 tự dời đồng hồ về trưa cùng ngày, không còn báo lỗi giả do lệch ngày.
+
 ## Phân quyền trên máy chủ
 
 | Ai | Thấy | Sửa được |
@@ -144,6 +153,8 @@ Thêm vài quy tắc riêng:
 | Tắt mã 2 lớp cho người mất điện thoại | `nvc tat-2-lop lan` |
 | Bật / tắt chế độ bảo trì | `nvc bao-tri bat "Lời nhắn"` · `nvc bao-tri tat` |
 | Sao lưu ngay | `nvc sao-luu` |
+| Gửi bản sao lưu ra ngoài VPS ngay | `bash /var/www/nvc/server/nvc-offsite.sh` |
+| Gia hạn chứng chỉ HTTPS | `certbot renew && systemctl reload nginx` |
 | Xem các bản sao lưu | `ls -lh /var/lib/nvc/sao-luu` |
 
 ### Khôi phục từ bản sao lưu
@@ -160,6 +171,41 @@ Nên tải bản sao lưu về máy tính định kỳ, phòng khi VPS hỏng:
 
 ```
 scp root@<địa chỉ VPS>:/var/lib/nvc/sao-luu/*.db .
+```
+
+### Sao lưu ra ngoài VPS (Google Drive…)
+
+Bản sao lưu hằng ngày nằm trên chính VPS: VPS hỏng ổ hoặc bị xoá là mất cả bản sao lưu. Cài thêm một lần để mỗi đêm (3:17) VPS tự mã hoá bản sao lưu mới nhất bằng mật khẩu riêng rồi gửi lên Google Drive (hoặc OneDrive, Dropbox, S3…). Nơi lưu chỉ thấy file đã mã hoá, không đọc được dữ liệu khách.
+
+1. Cài rclone trên VPS:
+   ```
+   curl https://rclone.org/install.sh | bash
+   ```
+2. Tạo nơi lưu tên `gdrive`:
+   ```
+   rclone config
+   ```
+   Chọn `n` (tạo mới), đặt tên `gdrive`, loại `drive` (Google Drive), để trống client_id và client_secret, scope chọn `1` (toàn quyền) hoặc `3` (chỉ file rclone tạo). Tới câu "Use web browser to automatically authenticate?" chọn `n`: rclone in ra một lệnh `rclone authorize "drive" "…"`. Chạy lệnh đó trên máy tính có trình duyệt (cài rclone cho Windows/Mac từ rclone.org), đăng nhập Google, chép đoạn mã nhận được dán lại vào VPS. Kiểm tra: `rclone lsd gdrive:`
+3. Thêm vào `/etc/nvc/nvc.env`:
+   ```
+   NVC_RCLONE=gdrive:nvc-sao-luu
+   NVC_OFFSITE_PW='mot-mat-khau-rieng-that-dai'
+   NVC_OFFSITE_DAYS=30
+   ```
+   Mật khẩu từ 8 ký tự, khác mật khẩu quản trị. **Ghi lại và cất kỹ**: mất mật khẩu là không mở được các file trên Google Drive. `NVC_OFFSITE_DAYS`: giữ bao nhiêu ngày trên nơi lưu (mặc định 30), file cũ hơn tự xoá.
+4. Chạy thử:
+   ```
+   bash /var/www/nvc/server/nvc-offsite.sh
+   ```
+   Thấy `✓ Đã gửi nvc-….db.nvc … lên gdrive:nvc-sao-luu` là xong. Lần đầu chạy được, script tự cài lịch chạy mỗi đêm (`/etc/cron.d/nvc-offsite`).
+
+Trang quản lý › Tổng quan › Dung lượng máy chủ hiện dòng "☁️ Sao lưu ra ngoài VPS" với lần gửi gần nhất. Gửi lỗi hoặc quá 2 ngày chưa gửi được thì chủ nhận thông báo mỗi ngày một lần. Nhật ký trên VPS: `journalctl -t nvc-offsite`.
+
+Lấy lại từ Google Drive khi cần (trên VPS mới hoặc máy tính có Node.js):
+```
+rclone copy gdrive:nvc-sao-luu/nvc-2026-12-20.db.nvc .
+node /var/www/nvc/server/nvc-giai-ma.js nvc-2026-12-20.db.nvc nvc-2026-12-20.db
+nvc khoi-phuc nvc-2026-12-20.db
 ```
 
 ### Tạm tắt máy chủ

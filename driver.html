@@ -221,6 +221,7 @@ details.how summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;
 <script src="vc-ring.js"></script>
 <script src="vc-hs.js"></script>
 <script src="vc-pk.js"></script>
+<script src="vc-home.js"></script>
 <script>
 {
 const {$,esc,fmt,load,save,K,FEE,stage,when,day,label,showPh,normPh,validPh,updOrder,drivers,saveDrivers,drvStats,earn,shrink,toast,otp6,applyTheme,settings,money,isCash,ledger,addSettle,qrPay,doneAt}=VC;
@@ -329,6 +330,7 @@ function app(){
   {const urg=o=>{const m=VC.dueLeft(o),a=VC.atLeft(o);return Math.min(m!=null&&m<=SOON?m:Infinity,a!=null&&a<=VC.AT_SOON?a:Infinity)};pool.sort((a,b)=>forMe(b)-forMe(a)||urg(a)-urg(b)); // sort giữ nguyên thứ tự các đơn còn lại
    const L=[];for(const o of pool)if(!L.includes(o)){L.push(o);if(o.pool)L.push(...pool.filter(x=>x.pool&&!L.includes(x)&&VC.sameWay(o,x)))} // đơn ghép cùng hướng đứng liền nhau
    pool.splice(0,pool.length,...L)}
+  const hid0=pool.length;if(VC.home)pool.splice(0,pool.length,...VC.home.sort(d,pool,all,forMe));const hidN=hid0-pool.length; // chế độ về nhà: cuốc cùng đường lên đầu
   $('newN').classList.toggle('hide',!pool.length||!d.on);$('newN').textContent=pool.length;
   {const L=ledger(d.id);$('moneyN').classList.toggle('hide',!(L.bal-L.wait>0))}
   const m=$('main');
@@ -345,9 +347,9 @@ function app(){
     {const F=VC.faceNeed(d);if(F){m.innerHTML=faceCard(d,F);return}}
     const sim=settings().sim;
     // Đơn mới lên trên cho tài xế dễ thấy; nhắc nghỉ và mục tiêu xuống dưới
-    m.innerHTML=docNote(d)+netNote()+permNote()+(busy?`<div class="note busyc" role="status" style="margin:0 0 12px"><b>🚗 Bạn đang chạy chuyến ${esc(busy.id)}</b><br>Cuốc mới chỉ hiện để bạn biết. Kết thúc chuyến rồi mới nhận được cuốc tiếp theo. <button class="btn2" data-t2="run">Xem chuyến</button></div>`:act.length?`<div class="note" style="margin:0 0 12px">Bạn đang có ${act.length} chuyến chạy. <button class="btn2" data-t2="run">Xem</button></div>`:'')+
+    m.innerHTML=docNote(d)+netNote()+permNote()+(VC.home?VC.home.bar(d,hidN):'')+(busy?`<div class="note busyc" role="status" style="margin:0 0 12px"><b>🚗 Bạn đang chạy chuyến ${esc(busy.id)}</b><br>Cuốc mới chỉ hiện để bạn biết. Kết thúc chuyến rồi mới nhận được cuốc tiếp theo. <button class="btn2" data-t2="run">Xem chuyến</button></div>`:act.length?`<div class="note" style="margin:0 0 12px">Bạn đang có ${act.length} chuyến chạy. <button class="btn2" data-t2="run">Xem</button></div>`:'')+
      (pool.length?pool.map(o=>`<div class="job${forMe(o)?' pick':''}">${o.want&&o.want!==d.id?`<div class="note" style="margin:0 0 8px">🔄 Khách từng chọn tài xế ${esc(o.wantN||'khác')} nhưng tài xế đó bận. ${isCash(o)?'Khách không phải trả phí chọn tài xế':'Phí chọn tài xế đã hoàn cho khách'}, cước như thường. Nhận ngay để khách không phải chờ.</div>`:''}${forMe(o)?`<div class="pickb">⭐ <b>Khách chọn bạn</b> cho ${VC.isRide(o)?'chuyến':'đơn'} xa ${String(o.km).replace('.',',')} km<small>${o.pickFee?`Khách trả thêm ${fmt(o.pickFee)} để chọn bạn (đã gồm trong cước). `:''}${o.pickDisc?`🎁 Khách quen được NVC giảm ${fmt(o.pickDisc)}, bạn vẫn hưởng đủ ${fmt(VC.vnd((o.pickFee+o.pickDisc)*(1-VC.pickCut(o))))}. `:''}${o.at?`Khách đặt lịch ${VC.isRide(o)?'đón':'lấy hàng'} lúc <b>${esc(when(o.at))}</b>. Giữ riêng cho bạn tới ${esc(when((o.wantT||o.t)+(o.wantMin||0)*60000))}, bấm “Xác nhận lịch” để khách yên tâm.`:`Đơn giữ riêng cho bạn thêm ${VC.wantLeft(o)} phút.`} Không nhận được thì bấm “Không nhận được” để NVC tìm tài xế khác ngay.</small></div>`:''}<div class="row"><span class="fee">+${fmt(earn(o))}</span><span class="mute">${String(o.km).replace('.',',')} km · ${esc(o.veh)}</span></div><span class="perkm">${perKm(o)}</span> 
-       ${quen(o)}${custPill(o,all)}${VC.isRide(o)?`<span class="pill ride">${VC.isTow(o)?'🚨 Cứu hộ ô tô':'🚗 Chở khách'}</span> `:''}${o.at?atBadge(o):''}${o.pool?' <span class="pill">Ghép đơn</span>':''}
+       ${VC.home?VC.home.tag(d,o,all):''}${quen(o)}${custPill(o,all)}${VC.isRide(o)?`<span class="pill ride">${VC.isTow(o)?'🚨 Cứu hộ ô tô':'🚗 Chở khách'}</span> `:''}${o.at?atBadge(o):''}${o.pool?' <span class="pill">Ghép đơn</span>':''}
        ${o.eta?etaHtml(drvEta(o),1):''}${o.pool?wayNote(o,pool,act):''}
        <div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">${VC.isTow(o)?'Xe hỏng ở':VC.isRide(o)?'Đón khách':'Lấy hàng'}</small>${esc(o.from)}</span><i style="background:#d9480f"></i><span><small class="cap">${VC.isTow(o)?'Gara':VC.isRide(o)?'Đến':'Giao đến'}</small>${esc(o.to)}</span></div>
        <div class="what">${VC.isTow(o)?'🚙':VC.isRide(o)?'👤':'📦'} ${esc(o.what)}${o.bv?' · bê vác '+esc(o.bv):''}${o.note?` <span class="mute">· ${esc(o.note)}</span>`:''}</div>${VC.isRide(o)?rideExtras(o):''}
@@ -364,7 +366,7 @@ function app(){
   if(tab==='me'){
     m.innerHTML=`<div class="card"><h2>${esc(d.n)}</h2><div class="row"><span class="mute">Số điện thoại</span><span>${esc(showPh(d.ph))}</span></div>
      <div class="row"><span class="mute">Xe</span><span>${esc(VN[d.veh]||d.veh)} · ${esc(d.plate)}</span></div><div class="row"><span class="mute">Đánh giá</span><span>★ ${String(ds.rate).replace('.',',')} · ${ds.trips} chuyến</span></div></div>
-     ${pickCard(d,all)}
+     ${pickCard(d,all)}${VC.home?VC.home.card(d):''}
      ${qCard(d,all)}
      ${docsCard(d)}
      ${reviews(d,mine)}
@@ -820,9 +822,13 @@ addEventListener('vc-ex',()=>{if(meD()&&!document.querySelector('.sheet.on,#shee
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;app();scrollTo(0,0)}};
 
 $('main').addEventListener('change',e=>{if(e.target.id==='mSel'){mk=e.target.value;app()}
-  if(e.target.id==='fvIn'){const f=e.target.files&&e.target.files[0],d=meD();if(!f||!d)return;const bt=$('fvGo');if(bt){bt.disabled=true;bt.textContent='Đang kiểm tra ảnh…'}
+  if(e.target.id==='fvIn')fvPick(e)});
+// Ảnh khuôn mặt vừa chọn. Trang có thể vẽ lại thẻ trong lúc tài xế đang chụp (ô chọn ảnh cũ bị gỡ khỏi trang, sự kiện không tới #main):
+// nút Chụp gắn thẳng fvPick vào ô đó, fvPick bỏ qua lần gọi thứ hai cho cùng một lần chọn
+function fvPick(e){const i=e.target;if(e.fvDone)return;e.fvDone=1;{const f=i.files&&i.files[0],d=meD();i.value='';if(!f||!d)return; // xoá chọn để lần sau chọn lại đúng ảnh đó vẫn chạy
+const bt=$('fvGo');if(bt){bt.disabled=true;bt.textContent='Đang kiểm tra ảnh…'}
     VC.shrink(f,360).then(async pic=>{const c=await VC.faceCheck(pic),R=VC.faceSubmit(d.id,pic,c.ok,c.why);fvErr=c.ok?'':c.why||'Ảnh chưa đạt';
-      toast(R.off?'✅ Đã kết thúc ca, tắt nhận đơn':R.ok?'✅ Đã xác thực khuôn mặt':R.lock?'Ảnh chưa đạt '+VC.EX.xacThuc.thuLai+' lần. Tạm dừng nhận đơn, chờ NVC kiểm tra.':`${fvErr}. Còn ${R.left} lần thử.`,4000);if(R.lock)delete sessionStorage.vc_fv_lo;app();if(R.off&&sessionStorage.vc_fv_lo)logOut()},()=>{toast('Không đọc được ảnh, chụp lại');app()})}});
+      toast(R.off?'✅ Đã kết thúc ca, tắt nhận đơn':R.ok?'✅ Đã xác thực khuôn mặt':R.lock?'Ảnh chưa đạt '+VC.EX.xacThuc.thuLai+' lần. Tạm dừng nhận đơn, chờ NVC kiểm tra.':`${fvErr}. Còn ${R.left} lần thử.`,4000);if(R.lock)delete sessionStorage.vc_fv_lo;app();if(R.off&&sessionStorage.vc_fv_lo)logOut()},()=>{toast('Không đọc được ảnh, chụp lại');app()})}}
 // ===== "Đã nhận đủ tiền?" sau chuyến có thu tiền mặt =====
 function cashCard(o){const x=VC.money(o),W=o.wait&&o.wait.cash&&o.wait.fee||0,rf=x.rf||0,bt=o.bot||0,base=x.cash-W-rf-(VC.isCash(o)?0:bt);
   const L=[[VC.isCash(o)?(VC.isRide(o)?'Tiền chuyến':'Tiền cước'):'',VC.isCash(o)?base:0],[W?'Phí chờ':'',W],[bt&&!VC.isCash(o)?'Phí BOT':'',bt&&!VC.isCash(o)?bt:0],[rf?'Cước chiều về hoàn hàng':'',rf]].filter(l=>l[0]&&l[1]>0);
@@ -877,7 +883,7 @@ $('main').addEventListener('click',e=>{
   if(x.wd){wdSheet(d);return}
   if(x.cashok){if(VC.cashOkSet(x.cashok,'Tài xế'))toast('✅ Đã nhận đủ tiền chuyến '+x.cashok);app();return}
   if(x.cashrep){cashRepSheet(x.cashrep);return}
-  if(b.id==='fvGo'){$('fvIn').click();return}
+  if(b.id==='fvGo'){const i=$('fvIn');i.onchange=fvPick;i.click();return}
   if(b.id==='fvBack'){delete sessionStorage.vc_fv_lo;VC.faceOutCancel(meD().id);app();return}
   if(x.nowant){const id=x.nowant;sheet(`<h2>Vì sao bạn không nhận được?</h2><p class="mute">Khách thấy lý do này và có thể chọn tài xế khác. Không nhận đơn khách chọn nhiều lần ảnh hưởng uy tín của bạn.</p>${VC.PICK_WHY.map((w,i)=>`<button class="btn2" data-why="${i}" style="width:100%;margin-top:8px;text-align:left">${esc(w)}</button>`).join('')}`,r=>r.addEventListener('click',e=>{const b=e.target.closest('[data-why]');if(!b)return;const why=VC.PICK_WHY[+b.dataset.why];VC.drvLog(d.id,'miss',{id,why});
       updOrder(id,o=>{if(!o.dId){o.wantNo=true;o.wantWhy=why;if(!o.pickFee)o.chat=[...(o.chat||[]),{f:'d',x:`Tài xế ${d.n} không nhận được (${why.toLowerCase()}). NVC đang tìm tài xế khác cho bạn.`,t:Date.now()}]}});VC.pickSweep();
@@ -1028,7 +1034,7 @@ function dwatch(){const d=meD();if(!d)return;const all=VC.orders(),first=!localS
   VC.sayStages(all.filter(o=>o.dId===d.id&&o.t>Date.now()-864e5)); // trình đọc màn hình: đơn của mình đổi trạng thái (khách huỷ…)
   const once=(k,v,f)=>{if(ev[k]===v)return;const had=k in ev;ev[k]=v;ch=true;if(!first&&f)f(had)};
   // Đơn mới đúng loại xe, khi đang nhận đơn
-  if(d.on)for(const o of all.filter(o=>o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0&&VC.canSee(d,o)&&!skip.has(o.id)))
+  if(d.on)for(const o of all.filter(o=>o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0&&VC.canSee(d,o)&&!skip.has(o.id)&&(!VC.home||!d.home||!d.home.on||!d.home.only||o.want===d.id||VC.home.match(d,o,all))))
     once('p'+o.id,1,()=>dnotify(d,o.want===d.id&&VC.wantLeft(o)>0?`⭐ Khách chọn bạn cho ${VC.isRide(o)?'chuyến':'đơn'} xa +${fmt(earn(o))}`:VC.isRide(o)?`Có chuyến chở khách mới +${fmt(earn(o))}`:`Có đơn mới +${fmt(earn(o))}`,`${VC.drvPos(d,all)&&VC.geoOk(o)?'Cách bạn khoảng '+String(Math.round(VC.hav(VC.drvPos(d,all),o.gp[0])*10)/10).replace('.',',')+' km · ':''}${o.from} → ${o.to} · ${String(o.km).replace('.',',')} km`,'new','new',o.id));
   // Chất lượng: tạm khoá vì trả nhiều đơn; bị trừ bồi thường hàng
   if(d.qLock)once('ql',d.qLock,()=>dnotify(d,`Tạm khoá nhận đơn tới ${when(d.qLock)}`,`Bạn đã trả ${d.qLockN||''} đơn đã nhận trong 7 ngày.`,'me'));

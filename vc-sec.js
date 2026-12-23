@@ -64,7 +64,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('#apkAdd,#a
   card()});
 // ---- Nhật ký tải dữ liệu: mọi file trang quản lý tải về (trừ bản sao lưu, máy chủ đã ghi riêng)
 const ck=HTMLAnchorElement.prototype.click;
-HTMLAnchorElement.prototype.click=function(){try{const n=this.download;if(n&&SV()&&VC.srv.has('a')&&!/^nvc-\d{4}-\d\d-\d\d\.db/.test(n)){VC.srv.adm('exlog',{what:n}).catch(()=>{});
+HTMLAnchorElement.prototype.click=function(){try{const n=this.download;if(n&&SV()&&VC.srv.has('a')&&!/^nvc-\d{4}-\d\d-\d\d\.db|^nvc-ma-du-phong\.txt$/.test(n)){VC.srv.adm('exlog',{what:n}).catch(()=>{});
   if(CF&&CF.ex===false){VC.toast('Bạn chưa được chủ cho phép tải file dữ liệu. Nhờ tài khoản chủ bật ở tab Bảo mật.',5000);return}}}catch(e){}return ck.apply(this,arguments)};
 VC.sec={card,gateBtn,pkLogin,tick};
 })();

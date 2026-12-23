@@ -372,6 +372,17 @@ async function pk(){console.log('8. Đăng nhập bằng vân tay / Face ID (pas
   sync({a:ta},[{tbl:'drivers',key:'D1',rec:{id:'D1',n:'Minh',ph:'0901000001',veh:'bike',plate:'59X',on:false,lock:true},base:S.dump().tables.drivers.D1._sv}]);
   ok(lg(K)[1].err==='locked','tài xế bị khoá: vân tay cũng không vào được');
   ok(A('pkdel',{toks:{d:tk}})[1].ok&&A('pkopt',{ph:'0901000001'})[1].err==='nopk','tài xế tắt vân tay: phải dùng mã');
+  // Quản trị đăng xuất tài xế từ xa (mất máy, nghỉ việc): mọi phiên + mọi vân tay của tài xế đó
+  {sync({a:ta},[{tbl:'drivers',key:'D1',rec:{id:'D1',n:'Minh',ph:'0901000001',veh:'bike',plate:'59X',on:false},base:S.dump().tables.drivers.D1._sv}]);
+   const K3=phoneKey(),o=A('pkregopt',{toks:{d:tk}})[1];A('pkreg',{toks:{d:tk},...K3.create(o.ch),nm:'Android'});
+   const tk2=A('login',{ph:'0901000001',code:A('otp',{ph:'0901000001',role:'d'})[1].demo,role:'d'})[1].tok,tkt=(S.admSet('ketoan2','matkhau456','kt'),A('login',{role:'a',u:'ketoan2',pw:'matkhau456'})[1].tok);
+   {const x=A('dout',{toks:{d:tk},id:'D1'}),y=A('dout',{toks:{a:tkt},id:'D1'});ok(x[0]===401&&y[1].err==='role','tài xế hoặc kế toán không đăng xuất tài xế được',[x,y])}
+   ok(A('dout',{toks:{a:ta},id:'D9'})[1].err==='not-driver','mã tài xế không có: báo lỗi');
+   const r=A('dout',{toks:{a:ta},id:'D1'})[1];ok(r.ok&&r.n>=2&&r.pk===1,'chủ đăng xuất tài xế: xoá mọi phiên và vân tay',r);
+   ok(A('me',{toks:{d:tk}})[1].bad.includes('d')&&A('me',{toks:{d:tk2}})[1].bad.includes('d'),'mọi điện thoại của tài xế bị đăng xuất (thẻ hết hiệu lực)');
+   ok(A('pkopt',{ph:'0901000001'})[1].err==='nopk','vân tay của tài xế bị tắt: phải đăng nhập lại bằng mã SMS');
+   ok(A('login',{ph:'0901000001',code:A('otp',{ph:'0901000001',role:'d'})[1].demo,role:'d'})[1].tok,'tài xế đăng nhập lại bằng mã được');
+   ok(/Minh \(D1\) · \d+ phiên, 1 vân tay/.test((S.db.prepare("SELECT x FROM log WHERE what='Đăng xuất tài xế từ xa' AND who='a:chu'").get()||{}).x),'nhật ký ghi ai đăng xuất tài xế nào')}
   // Quản trị: vân tay / Face ID
   {const KA=phoneKey(),ta2=A('login',{role:'a',u:'chu',pw:'matkhau123',dev:'iPhone của chủ'})[1].tok;
    ok(A('apkopt',{u:'chu'})[1].err==='nopk','quản trị chưa bật vân tay: báo dùng mật khẩu');ok(A('apkregopt',{toks:{d:tk}})[0]===401,'tài xế không bật được vân tay quản trị');
@@ -466,7 +477,19 @@ function media(){console.log('10. Ảnh lên máy chủ, quên kết thúc ca, d
    const LK=x=>A('login',{role:'a',u:'kt2',pw:'matkhau999',...x}),tK=LK()[1].tok,st=()=>Math.floor(t/3e4);
    const n1=A('atotp',{toks:{a:tK},step:'new'})[1];ok(/^[A-Z2-7]{32}$/.test(n1.sec)&&/^otpauth:\/\/totp\/NVC:kt2\?secret=/.test(n1.url),'tạo khoá mã 2 lớp (dán hoặc quét vào Google Authenticator)');
    ok(A('atotp',{toks:{a:tK},step:'on',code:'000000'})[0]===400,'mã sai: chưa bật');
-   ok(A('atotp',{toks:{a:tK},step:'on',code:S.hotp(n1.sec,st())})[1].ok,'mã đúng: bật mã 2 lớp');t+=3e4;
+   const on1=A('atotp',{toks:{a:tK},step:'on',code:S.hotp(n1.sec,st())})[1];ok(on1.ok,'mã đúng: bật mã 2 lớp');t+=3e4;
+   const BK=on1.codes||[];ok(BK.length===10&&BK.every(x=>/^[a-z2-9]{4}-[a-z2-9]{4}$/.test(x))&&new Set(BK).size===10,'bật mã 2 lớp: nhận 10 mã dự phòng khác nhau',BK);
+   ok(!/[a-z2-9]{4}-[a-z2-9]{4}/.test(JSON.stringify(S.db.prepare("SELECT v FROM kv WHERE k='totpbk:kt2'").get()))&&A('atotp',{toks:{a:tK},step:'info'})[1].bk===10,'máy chủ chỉ lưu bản băm của mã dự phòng; xem được số mã còn lại');
+   {const r1=LK({totp:BK[0].toUpperCase().replace('-',' ')});ok(r1[1].tok&&r1[1].bk===9,'mất điện thoại: đăng nhập bằng mã dự phòng (không phân biệt hoa thường, dấu cách)',r1[1]);
+    ok(LK({totp:BK[0]})[1].err==='totpbad'&&LK({totp:'abcd-efgh'})[1].err==='totpbad','mã dự phòng đã dùng hoặc bịa: không vào được');
+    ok(S.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Dùng mã dự phòng 2 lớp' AND who='a:kt2'").get().n===1,'nhật ký ghi lần dùng mã dự phòng')}
+   {ok(A('atotp',{toks:{a:tK},step:'codes',code:'000000'})[0]===400,'tạo bộ mã mới: cần mã 6 số đúng');
+    const nb=A('atotp',{toks:{a:tK},step:'codes',code:S.hotp(n1.sec,st())})[1];t+=3e4;
+    ok(nb.codes.length===10&&LK({totp:BK[1]})[1].err==='totpbad'&&LK({totp:nb.codes[0]})[1].tok,'tạo bộ mã mới: bộ cũ hết hiệu lực, bộ mới dùng được')}
+   {const ins=S.db.prepare('INSERT INTO log(t,who,what,x) VALUES(?,?,?,?)');ins.run(t-60e3,'a:kt2','Tải dữ liệu','Danh sách khách');ins.run(t-120e3,'a:kt2','Tải dữ liệu','Đơn hàng');ins.run(t-8*864e5,'a:kt2','Tải dữ liệu','cũ quá 7 ngày');
+    const z=S.secWeek(t);ok(z.bk>=1&&z.bad>=2&&z.dl>=2&&z.dlBy[0].u==='kt2'&&z.warn,'tóm tắt bảo mật tuần: đếm đăng nhập sai, dùng mã dự phòng, nhân viên tải dữ liệu (chỉ 7 ngày)',z);
+    const tx=S.secText(z);ok(/lần đăng nhập quản trị sai/.test(tx)&&/kt2 \d+/.test(tx)&&/\d+ lần dùng mã dự phòng/.test(tx),'nội dung thông báo tuần cho chủ',tx)}
+
    ok(LK()[1].err==='totp'&&LK({totp:'123456'})[1].err==='totpbad','có mã 2 lớp: thiếu hoặc sai mã thì không vào được');
    const c=S.hotp(n1.sec,st());ok(LK({totp:c})[1].tok&&LK({totp:c})[1].err==='totpbad','mã đúng vào được; dùng lại cùng mã thì bị từ chối');t+=3e4;
    const tK2=LK({totp:S.hotp(n1.sec,st())})[1].tok;t+=3e4;
@@ -535,10 +558,18 @@ async function browser3(){console.log('9. Trình duyệt + máy chủ thật: v�
      ok(await u2(()=>true)&&await (async()=>{for(let i=0;i<30;i++){if(JSON.parse(S.db.prepare("SELECT v FROM kv WHERE k='acfg'").get()?.v||'{}').idle===15)return true;await m.waitForTimeout(200)}return false})(),'đổi tự khoá 15 phút: lưu trên máy chủ');
      await m.click('#tpNew');ok(await u2(()=>!!document.getElementById('tpSec')&&!!document.querySelector('#tpBox svg')),'bật mã 2 lớp: hiện mã QR và khoá');
      const sec=(await m.textContent('#tpSec')).replace(/\s/g,''),st=()=>Math.floor(Date.now()/3e4);await m.fill('#tpCode',S.hotp(sec,st()));await m.click('#tpOn');
-     ok(await u2(()=>/đã bật mã 2 lớp/.test((document.getElementById('totpCard')||{}).textContent||'')),'nhập mã đúng: tài khoản bật mã 2 lớp');
+     ok(await u2(()=>!!document.getElementById('tpbkBox')&&document.getElementById('tpbkList').textContent.trim().split('\n').length===10),'bật xong: hiện 10 mã dự phòng một lần để chép hoặc tải về');
+     const bk=(await m.textContent('#tpbkList')).trim().split('\n');await m.click('#tpbkDone');
+     ok(await u2(()=>/đã bật mã 2 lớp/.test((document.getElementById('totpCard')||{}).textContent||'')&&/Còn 10 mã dự phòng/.test(document.getElementById('tpbkN').textContent)),'nhập mã đúng: tài khoản bật mã 2 lớp, thấy còn 10 mã dự phòng');
      await m.evaluate(()=>{const p=performance.now.bind(performance);performance.now=()=>p()+16*6e4;VC.sec.tick()}).catch(()=>{});
      await m.waitForSelector('#pu',{timeout:15000}).catch(()=>{});ok(await u2(()=>!!document.getElementById('pu')&&/tự khoá/.test(document.getElementById('pe').textContent)&&!VC.srv.has('a')),'16 phút không dùng: trang quản lý tự khoá, phải đăng nhập lại');
      await m.fill('#pu','chu');await m.fill('#pw','matkhau123');await m.click('#pgo');ok(await u2(()=>!!document.getElementById('ptp')),'đăng nhập bằng mật khẩu: hỏi thêm mã 6 số');
+     await m.click('#ptpBk');await m.fill('#ptp',bk[3]);await m.click('#pgo');ok(await u2(()=>VC.srv.has('a')&&!document.getElementById('tabs').classList.contains('hide')),'mất điện thoại: mật khẩu và mã dự phòng đúng thì vào được');
+     await m.click('[data-tab="sec"]');ok(await u2(()=>/Còn 9 mã dự phòng/.test((document.getElementById('tpbkN')||{}).textContent||'')),'dùng 1 mã: tab Bảo mật báo còn 9 mã');
+     await m.fill('#tpbkC',S.hotp(sec,st()+1));await m.click('#tpbkGo');ok(await u2(()=>!!document.getElementById('tpbkList'))&&!(await m.textContent('#tpbkList')).includes(bk[0]),'tạo bộ mã dự phòng mới (nhập mã 6 số), khác bộ cũ');await m.click('#tpbkDone');
+     await m.evaluate(()=>{VC.srv.logout('a');sessionStorage.clear()});await m.goto(U+'admin.html');await m.waitForSelector('#pu');
+     await m.fill('#pu','chu');await m.fill('#pw','matkhau123');await m.click('#pgo');await u2(()=>!!document.getElementById('ptp'));
+     await m.waitForTimeout((st()+1)*3e4-Date.now()+300); // mã của bước 30 giây kế tiếp đã dùng ở trên: chờ sang bước mới
      await m.fill('#ptp',S.hotp(sec,st()+1));await m.click('#pgo');ok(await u2(()=>VC.srv.has('a')&&!document.getElementById('tabs').classList.contains('hide')),'mật khẩu và mã 6 số đúng: vào trang quản lý');
      await m.click('[data-tab="log"]');ok(await u2(()=>/Bật mã 2 lớp/.test((document.getElementById('slogCard')||{}).textContent||'')),'tab Nhật ký: hiện nhật ký trên máy chủ');
      await m.selectOption('#slK','Bật mã 2 lớp');ok(await u2(()=>/^1 dòng/.test(document.querySelector('#slT p').textContent)),'lọc nhật ký máy chủ theo việc');await m.close()}
@@ -582,4 +613,33 @@ async function browser4(){console.log('11. Trình duyệt + máy chủ thật: �
     ok(await a.evaluate(r=>new Promise(res=>{const i=document.createElement('img');i.src=r;document.body.appendChild(i);setTimeout(()=>res(i.getAttribute('src').startsWith('data:image/jpeg')),1500)}),ref),'thẻ ảnh mang mã ảnh tự hiện ảnh thật');
   }finally{await b.close();await L.close()}
   ok(E.length===0,'không có lỗi JavaScript trên trang',E)}
-(async()=>{rules();await push();apply();await desk();await hs();await pk();media();await bakHttp();if(!process.env.NO_BROWSER){if(process.env.ONLY4){await browser4()}else{await browser();await browser2();await browser3();await browser4()}}console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});
+// Chứng chỉ HTTPS: đọc hạn mỗi ngày, còn dưới 14 ngày thì báo chủ (mỗi ngày một lần), hiện ở thẻ dung lượng
+async function cert(){console.log('13. Hạn chứng chỉ HTTPS');let exp=0,host='';
+  const S=makeServer({file:':memory:',push:false,site:'https://nvc68.com',certExp:async h=>{host=h;if(exp==='lỗi')throw new Error('ECONNREFUSED');return exp}}),D=864e5,t=Date.UTC(2026,11,23,3);
+  const nag=()=>S.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Chứng chỉ HTTPS sắp hết hạn'").get().n;
+  exp=t+60*D;let x=await S.certCheck(t);ok(host==='nvc68.com'&&x.days===60&&!x.nag&&nag()===0&&S.storInfo().cert.days===60,'còn 60 ngày: ghi hạn, không báo',x);
+  exp=t+10*D+5e3;x=await S.certCheck(t);ok(x.days===10&&x.nag&&nag()===1,'còn 10 ngày: báo chủ kèm lệnh gia hạn',x);
+  x=await S.certCheck(t+36e5);ok(!x.nag&&nag()===1,'cùng ngày: không báo lại');
+  x=await S.certCheck(t+D);ok(x.nag&&nag()===2&&x.days===9,'sang ngày sau vẫn chưa gia hạn: báo tiếp');
+  exp=t-2*D;x=await S.certCheck(t+2*D);ok(x.days<0&&x.nag,'đã hết hạn: báo',x);
+  exp='lỗi';x=await S.certCheck(t+3*D);ok(x.err&&!x.nag&&S.storInfo().cert.err,'không kết nối được: ghi lỗi, không báo nhầm',x);
+  const L=makeServer({file:':memory:',push:false,site:'http://localhost:8080',certExp:async()=>{throw new Error('không được gọi')}});ok(await L.certCheck()===null,'chạy thử trên máy (localhost): bỏ qua');
+  S.db.close();L.db.close()}
+// Sao lưu ra ngoài VPS: nvc-offsite.sh mã hoá bản mới nhất, gửi qua rclone (ở đây rclone giả chép vào thư mục), máy chủ đọc kết quả
+async function offsite(){console.log('14. Sao lưu ra ngoài VPS (rclone)');const cp=require('child_process');
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'nvc-off-')),bd=path.join(dir,'sao-luu'),rd=path.join(dir,'remote'),bin=path.join(dir,'bin'),db=path.join(dir,'nvc.db');fs.mkdirSync(bin);fs.mkdirSync(rd);
+  fs.writeFileSync(path.join(bin,'rclone'),`#!/bin/bash\np(){ echo "${rd}/\${1#*:}"; }\ncase "$1" in\n copyto) [ -n "$FAILR" ] && { echo "couldn't find remote" >&2; exit 1; }; mkdir -p "$(dirname "$(p "$3")")"; cp "$2" "$(p "$3")";;\n size) echo "{\\"bytes\\":$(stat -c %s "$(p "$2")")}";;\nesac\n`,{mode:0o755});
+  const S=makeServer({file:db,backupDir:bd,push:false});S.admSet('chu','matkhau123','chu');S.backup(bd);
+  fs.writeFileSync(path.join(dir,'env'),`NVC_DB=${db}\nNVC_BACKUP=${bd}\nNVC_RCLONE=gd:nvc\nNVC_OFFSITE_PW=mat-khau-ngoai-1\n`);
+  const run=(x={})=>cp.spawnSync('bash',[path.join(__dirname,'../server/nvc-offsite.sh')],{env:{...process.env,PATH:bin+':'+process.env.PATH,NVC_ENV:path.join(dir,'env'),NVC_APP:path.join(__dirname,'..'),NVC_NO_CRON:'1',...x},encoding:'utf8'});
+  try{ok(S.storInfo().off===null&&S.offCheck()===null,'chưa cấu hình gửi ra ngoài: không hiện, không báo');
+   const r=run(),F=fs.readdirSync(path.join(rd,'nvc'));ok(r.status===0&&F.length===1&&/^nvc-\d{4}-\d\d-\d\d\.db\.nvc$/.test(F[0]),'gửi bản sao lưu mới nhất lên nơi lưu',r.stdout+r.stderr);
+   const G=require('../server/nvc-giai-ma.js'),ef=path.join(rd,'nvc',F[0]),of=path.join(dir,'ra.db');ok(G.isEnc(ef),'file gửi đi đã mã hoá (nơi lưu không đọc được)');
+   await G.decFile(ef,of,'mat-khau-ngoai-1');ok(fs.readFileSync(of).equals(fs.readFileSync(path.join(bd,F[0].replace(/\.nvc$/,'')))),'giải mã bằng mật khẩu ra đúng bản sao lưu');
+   const t0=Date.now();ok(S.storInfo().off.ok&&S.storInfo().off.to==='gd:nvc'&&!S.offCheck(t0).bad,'trang quản lý thấy lần gửi được gần nhất');
+   const r2=run({FAILR:'1'});ok(r2.status===1&&/couldn't find remote/.test(r2.stdout),'gửi hỏng: báo lỗi rõ',r2.stdout);
+   const c=S.offCheck(t0);ok(c.bad&&c.nag&&!S.offCheck(t0+36e5).nag&&S.storInfo().off.last>0,'gửi hỏng: báo chủ một lần mỗi ngày, vẫn nhớ lần gửi được gần nhất',c);
+   run();ok(!S.offCheck(Date.now()).bad&&S.offCheck(Date.now()+3*864e5).bad,'gửi lại được: hết báo; quá 2 ngày không gửi được thì báo');
+   fs.writeFileSync(path.join(dir,'env'),`NVC_DB=${db}\nNVC_BACKUP=${bd}\nNVC_RCLONE=gd:nvc\nNVC_OFFSITE_PW=ngan\n`);ok(run().status===1,'mật khẩu mã hoá dưới 8 ký tự: không gửi')}
+  finally{S.db.close();fs.rmSync(dir,{recursive:true,force:true})}}
+(async()=>{rules();await push();await cert();await offsite();apply();await desk();await hs();await pk();media();await bakHttp();if(!process.env.NO_BROWSER){if(process.env.ONLY4){await browser4()}else{await browser();await browser2();await browser3();await browser4()}}console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});
