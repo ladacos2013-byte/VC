@@ -38,7 +38,10 @@ module.exports=async({nc,page,phone,ok,until,T})=>{
   ok(await type(d,'#ph','0901000001')&&await tabTo(d,'#go'),'tài xế: Tab tới ô số điện thoại và nút đăng nhập');await d.keyboard.press('Enter');
   ok(await until(d,()=>!!document.querySelector('#demoOtp'))&&await type(d,'#otp',await d.textContent('#demoOtp')),'tài xế: gõ mã OTP bằng bàn phím');
   await until(d,()=>!document.querySelector('nav').classList.contains('hide'));await d.evaluate(()=>{localStorage.setItem('vc_tour_d','1');document.getElementById('tour')?.remove()});
-  ok(await tabTo(d,'nav [data-t="new"]')&&await ring(d),'tài xế: Tab tới tab Đơn mới, có viền khi đang chọn');await d.keyboard.press('Enter');
+  ok(await tabTo(d,'nav [data-t="new"]')&&await ring(d),'tài xế: Tab tới tab Đơn mới, có viền khi đang chọn');
+  {const f=()=>d.evaluate(()=>document.activeElement.dataset.t);await d.keyboard.press('ArrowRight');const r1=await f();await d.keyboard.press('ArrowLeft');await d.keyboard.press('ArrowLeft');const r2=await f();await d.keyboard.press('ArrowRight');
+   ok(r1==='run'&&r2==='me'&&await f()==='new','tài xế: ← → đi giữa các nút thanh tab dưới (vòng quanh)',[r1,r2])}
+  await d.keyboard.press('Enter');
   ok(await until(d,id=>!!document.querySelector(`[data-take="${id}"]`),id)&&await tabTo(d,`[data-take="${id}"]`,400),'tài xế: Tab tới nút Nhận đơn của đơn vừa đặt');await d.keyboard.press('Enter');
   ok(await until(c,id=>VC.stage(VC.orders().find(x=>x.id===id))===1,id),'tài xế: nhận đơn bằng phím Enter');
   // Tài xế làm trọn đơn bằng bàn phím: đã lấy hàng → bắt đầu giao → gõ mã người nhận → hoàn tất
@@ -58,7 +61,12 @@ module.exports=async({nc,page,phone,ok,until,T})=>{
   const a=await ctx.newPage();await a.setViewportSize({width:1280,height:900});a.on('dialog',x=>x.accept());await a.goto(d.url().replace(/driver\.html.*/,'admin.html'));await a.waitForSelector('#pw');
   let g=1;for(const [s,v] of [['#pw','matkhau1'],['#pw2','matkhau1'],['#ra','abc'],['#rpin','123456'],['#rph','0912345678'],['#rem','a@b.vn']])if(!await type(a,s,v))g=0;
   ok(g&&await tabTo(a,'#pgo'),'quản trị: Tab qua các ô tạo mật khẩu, tới nút vào trang');await a.keyboard.press('Enter');
-  ok(await until(a,()=>!document.querySelector('#tabs').classList.contains('hide'))&&(await skip(a,'quản trị'),true)&&await tabTo(a,'[data-tab="drv"]')&&await ring(a),'quản trị: vào trang, Tab tới tab Tài xế, có viền khi đang chọn');await a.keyboard.press('Enter');
+  ok(await until(a,()=>!document.querySelector('#tabs').classList.contains('hide'))&&(await skip(a,'quản trị'),true)&&await tabTo(a,'#tabs [role=tab]')&&await ring(a),'quản trị: vào trang, Tab tới hàng tab, có viền khi đang chọn');
+  {const st=()=>a.evaluate(()=>({f:document.activeElement.dataset.tab,on:document.querySelector('#tabs [aria-selected=true]')?.dataset.tab,n:[...document.querySelectorAll('#tabs [role=tab]')].filter(b=>b.tabIndex===0).length}));
+   const s0=await st();await a.keyboard.press('ArrowRight');const s1=await st();await a.keyboard.press('End');const s2=await st();await a.keyboard.press('Home');const s3=await st();
+   ok(s0.n===1&&s1.f===s1.on&&s1.f!==s0.f&&s2.f===s2.on&&s3.f===s3.on&&s3.f==='dash'&&s3.n===1,'quản trị: → mở tab kế, End tab cuối, Home tab đầu; chỉ tab đang mở nằm trong thứ tự phím Tab',[s0,s1,s2,s3]);
+   let k=0;while(k++<15&&(await st()).on!=='drv')await a.keyboard.press('ArrowRight');ok((await st()).on==='drv','quản trị: chuyển tới tab Tài xế bằng phím →');
+   await a.keyboard.press('Tab');ok(await a.evaluate(()=>!document.activeElement.closest('#tabs')),'quản trị: Tab từ hàng tab đi thẳng vào nội dung (không phải đi qua 12 tab)')}
   ok(await until(a,()=>!!document.querySelector('[data-rgok="D90"]'))&&await tabTo(a,'[data-rgok="D90"]',400),'quản trị: Tab tới nút Duyệt hồ sơ tài xế mới');await a.keyboard.press('Enter');
   ok(await until(a,()=>{const x=VC.drivers().find(z=>z.id==='D90');return x&&!x.pend&&!x.lock}),'quản trị: duyệt hồ sơ bằng phím Enter');
   await ctx.close()};

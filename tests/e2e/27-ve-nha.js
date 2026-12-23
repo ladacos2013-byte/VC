@@ -66,6 +66,14 @@ module.exports=async({nc,page,phone,ok,until,see,T,U})=>{
   await ctx.setGeolocation({latitude:10.8031,longitude:106.7351});
   ok(await until(d,()=>!VC.drivers().find(y=>y.id==='D1').home.on,null,10000),'về tới gần điểm về (dưới 0,7 km): tự tắt chế độ về nhà');
   await d.evaluate(()=>VC.home.tick());ok(!(await d.evaluate(()=>VC.drivers().find(y=>y.id==='D1').home.on)),'đã tự bật hôm nay rồi: không tự bật lại');
+  // Gợi ý khu đông cho tài xế rảnh: ghi lần hiện (không ghi lặp trong 30 phút) và lần bấm Chỉ đường; đơn nhận ở khu đó trong 30 phút tính là có ích
+  {const r=await d.evaluate(()=>{const now=Date.now(),D=VC.drivers(),z=D.find(y=>y.id==='D2');z.on=true;z.onLog=[[now-20*6e4]];delete z.idleLog;VC.saveDrivers(D);
+     const L=VC.orders();for(let k=1;k<=8;k++)L.unshift({id:'IL'+k,t:now-k*864e5,s:4,from:k+' Lê Lợi, Phú Mỹ Hưng',to:'x',drops:['x'],total:30000,gp:[[10.7295,106.7212],[10.74,106.73]],ts:[now-k*864e5]});VC.saveOrders(L);
+     const P0=VC.drvPos;VC.drvPos=()=>[10.7725,106.698];const me=VC.drivers().find(y=>y.id==='D2');
+     const w=document.createElement('div');w.innerHTML=VC.home.idleTxt(me,VC.orders())+VC.home.idleTxt(me,VC.orders());document.body.append(w);VC.drvPos=P0;
+     const A=w.querySelector('#idleSpot a');A.addEventListener('click',e=>e.preventDefault());A.click();w.remove();
+     const g=VC.drivers().find(y=>y.id==='D2').idleLog||[];L.unshift({id:'IL9',t:now,s:4,dId:'D2',from:'9 Lê Lợi, Phú Mỹ Hưng',to:'y',drops:['y'],total:30000,gp:[[10.7301,106.7215],[10.75,106.73]],ts:[now,now+3e5,now+4e5,now+5e5,now+6e5]});VC.saveOrders(L);return g});
+   ok(r.length===1&&r[0].a==='Phú Mỹ Hưng'&&r[0].go>0,'gợi ý khi rảnh: ghi một lần hiện (không lặp) và lần bấm Chỉ đường',r)}
   // Trang quản lý: điều phối gợi ý tài xế đang về nhà trước; báo cáo chạy xe không
   {const a=await ctx.newPage();await a.setViewportSize({width:1280,height:900});a.on('dialog',x=>x.accept());
    await a.goto(U+'admin.html');await a.waitForSelector('#pw');await a.fill('#pw','matkhau1');await a.fill('#pw2','matkhau1');await a.fill('#ra','abc');await a.fill('#rpin','123456');await a.fill('#rph','0912345678');await a.fill('#rem','a@b.vn');await a.click('#pgo');await a.waitForSelector('#tabs:not(.hide)');
@@ -81,7 +89,8 @@ module.exports=async({nc,page,phone,ok,until,see,T,U})=>{
     ok(await see(a.locator('#busyT'),/1\.\s*Bến Thành/)&&await a.locator('#busyCard svg.map').count()===1,'tab Báo cáo: thẻ khu đông khách theo giờ, kèm bản đồ đánh số khu',T(await a.locator('#busyCard').innerText()).slice(0,400));
     const row=T(await a.locator('#busyT tbody tr').first().innerText()),exp=await a.evaluate(()=>VC.ordersAll().filter(o=>!o.cancel&&o.t>Date.now()-14*864e5&&VC.geoOk(o)&&Math.round(o.gp[0][0]*100)===1077&&Math.round(o.gp[0][1]*100)===10670).length);
     ok(exp>=7&&new RegExp('\\s'+exp+'$').test(row),`khu Bến Thành: đủ ${exp} đơn cùng ô khoảng 1 km, không tính đơn huỷ`,row);
-    ok(await a.locator('#busyT th[aria-current="time"]').count()===1,'đánh dấu khung giờ hiện tại')}
+    ok(await a.locator('#busyT th[aria-current="time"]').count()===1,'đánh dấu khung giờ hiện tại')
+    ok(await see(a.locator('#idleStat'),/Gợi ý cho tài xế rảnh \(14 ngày\): hiện 1 lần, tài xế bấm Chỉ đường 1 lần \(100%\), nhận được đơn ở khu đó trong 30 phút 1 lần \(100%\)/),'tab Báo cáo: đo gợi ý cho tài xế rảnh (hiện, bấm chỉ đường, có đơn sau 30 phút)',T(await a.locator('#idleStat').innerText().catch(()=>'')))}
    ok(await see(a.locator('#emptyCard'),/Chạy xe không \(14 ngày\)/)&&await see(a.locator('#emptyT'),/Minh\s+3\s/),'tab Báo cáo: thẻ chạy xe không, mỗi tài xế số chuyến, km chở, km chạy không',T(await a.locator('#emptyCard').innerText()).slice(0,300));
    ok(await see(a.locator('#emptyDisc'),/Giảm cuốc thuận đường\s*4\.000 đ\s*(Hôm nay NVC chịu [\d.]+ đ · )?1 cuốc · NVC chịu 2\.000 đ, tài xế chịu 2\.000 đ/),'thẻ chạy xe không: tổng tiền giảm cuốc thuận đường, phần NVC và tài xế chịu',T(await a.locator('#emptyCard').innerText()).slice(0,400));
    {const h=await a.evaluate(()=>{VC.EX.veNha.giamPhanTram=10;VC.EX.veNha.ngayToiDa=4000;return VC.hmToday()});await a.click('[data-tab="dash"]');
@@ -101,7 +110,7 @@ module.exports=async({nc,page,phone,ok,until,see,T,U})=>{
    await d.evaluate(()=>{const L=VC.orders().filter(o=>!/^VN/.test(o.id)||o.dId);VC.saveOrders(L)});await ctx.setGeolocation({latitude:10.7725,longitude:106.698});await d.evaluate(()=>{const D=VC.drivers();D.find(y=>y.id==='D1').home.on=false;VC.saveDrivers(D)});await d.click('[data-t="me"]');await d.click('#homeOn');await d.waitForTimeout(1500);await d.click('[data-t="new"]');
    ok(await see(d.locator('#homeSpot'),/Chưa có cuốc hợp đường\. Khu Bình Thạnh thường có \d+ đơn vào giờ này \(14 ngày qua\), gần như nằm trên đường về/)&&await d.locator('#homeSpot a[href*="maps"]').count()===1,'tab Cuốc mới: gợi ý khu đông khách kèm nút chỉ đường',await d.locator('#homeBar').innerText().catch(()=>''))}
   // Tài xế rảnh từ 10 phút (không bật về nhà, không chạy chuyến): gợi ý khu gần hay có đơn giờ này và giờ tới
-  {const r=await d.evaluate(()=>{const now=Date.now(),L=VC.orders();for(let k=1;k<=8;k++)L.unshift({id:'ID'+k,t:now-k*864e5,s:4,from:k+' Nguyễn Huệ, Thảo Điền Mới',to:'x',drops:['x'],total:30000,gp:[[10.8031,106.7351],[10.81,106.74]],ts:[now-k*864e5]});VC.saveOrders(L);
+  {const r=await d.evaluate(()=>{const now=Date.now(),L=VC.orders().filter(o=>!/^IL\d$/.test(o.id));for(let k=1;k<=8;k++)L.unshift({id:'ID'+k,t:now-k*864e5,s:4,from:k+' Nguyễn Huệ, Thảo Điền Mới',to:'x',drops:['x'],total:30000,gp:[[10.8031,106.7351],[10.81,106.74]],ts:[now-k*864e5]});VC.saveOrders(L);
      const P0=VC.drvPos;VC.drvPos=()=>[10.7725,106.698];const me={id:'DZ',on:true,onLog:[[now-15*6e4]]},A=VC.orders(),x=VC.home.idle(me,A),t=VC.home.idleTxt(me,A);
      const y1=VC.home.idle({...me,onLog:[[now-5*6e4]]},A),y2=VC.home.idle({...me,home:{on:true,pts:[{n:'Nhà',p:[10.8,106.7]}],cur:0}},A),y3=VC.home.idle({...me,on:false},A);
      A.unshift({id:'IDR',t:now,s:2,dId:'DZ',manual:true,ts:[now,now,now],total:1});const y4=VC.home.idle(me,A);VC.drvPos=P0;VC.saveOrders(VC.orders().filter(o=>!/^ID\d$/.test(o.id)));return {x,t,y:[y1,y2,y3,y4]}});

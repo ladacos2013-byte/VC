@@ -39,6 +39,8 @@ const SCREENS=[
   ['Tài khoản',async p=>{await p.evaluate(()=>show('vMe'))}],
   ...['pgProfile','pgPay','pgAddr','pgOffers','pgBiz','pgMem','pgCScore','pgSafe','pgRef','pgSettings','pgHelp','pgInbox','pgTier','pgSafety'].map(f=>[f,async p=>{await p.evaluate(f=>{show('vMe');window[f]&&pg(window[f])},f)}]),
   ...[1,2,3,4].map(i=>['Hướng dẫn '+i,async p=>{if(i===1)await p.evaluate(()=>{show('vBook');document.getElementById('help').click()});else await p.locator('#tour button').last().click().catch(()=>{})}]),
+  // Đóng hướng dẫn (Esc), không thì lớp phủ chặn mọi cú bấm ở các màn hình sau
+  ['Đóng hướng dẫn',async p=>{await p.keyboard.press('Escape');await p.evaluate(()=>document.getElementById('tour')?.remove())}],
   ['Đặt bằng file',async p=>{await p.evaluate(()=>{const U=JSON.parse(localStorage.vc_users);U['0909123456'].biz={st:'ok',paid:{},name:'Công ty Mẫu',mst:'0312345678',addr:'12 Lê Lợi, Quận 1',email:'',contact:'Nguyễn Văn A',mem:[]};localStorage.vc_users=JSON.stringify(U);show('vMe');pg(pgBiz)})}],
   ['pgRecur',async p=>{await p.evaluate(()=>{show('vMe');pg(pgRecur)})}],
   ['Tạm dừng định kỳ',async p=>{await p.click('[data-rcp]')}],

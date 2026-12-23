@@ -26,7 +26,7 @@ const INIT=()=>{window.__xss=(n,el)=>{const c=el&&el.parentElement?el.parentElem
    await p.evaluate(()=>{for(const k of ['vc_orders','vc_users','vc_drivers'])if(localStorage.getItem(k))localStorage.setItem(k,localStorage.getItem(k))});await p.reload();await p.waitForTimeout(1000);
    let n=0;for(const [nm,f] of SC){await p.evaluate(x=>window.__scr=x,nm);try{await f(p);n++}catch(e){}await p.waitForTimeout(250)}
    console.log('app khách: đã qua',n,'/',SC.length,'màn hình');
-   if(n<SC.length*0.7) // cả bộ 37 màn hình đi được 32 (5 màn cần trạng thái mà bộ quét chưa dựng); chia đôi thì nửa sau 13/18{console.log('✗ đi được quá ít màn hình, bài thử không đáng tin');process.exitCode=1}
+   if(n<SC.length) // màn nào không tới được là bài thử bỏ sót, coi như lỗi{console.log('✗ đi được quá ít màn hình, bài thử không đáng tin');process.exitCode=1}
    if(PART!=='1'){const t=await ctx.newPage();await t.goto(B+'track.html?id=VC500001');await t.waitForTimeout(1500);
    // Link theo dõi giả mạo: mọi trường của bản tóm tắt trong link (sau dấu #) là mã độc, kể cả trường số
    for(const all_ of [false,true]){const u=await t.evaluate(A=>{const P='<img src=x onerror=__xss("link",this)>';

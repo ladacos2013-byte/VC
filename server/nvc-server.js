@@ -18,6 +18,7 @@
 //   node server/nvc-server.js khoa-quan-tri <tên>             khoá tài khoản quản trị
 //   node server/nvc-server.js ds-quan-tri                      xem danh sách tài khoản quản trị
 //   node server/nvc-server.js sao-luu                          sao lưu ngay
+//   node server/nvc-server.js thu-sao-luu-cu [file.db.gz|het]   giải nén thử bản sao lưu nén (mặc định một bản ngẫu nhiên)
 //
 // API (mọi đường dẫn bắt đầu bằng /api/, gửi và nhận JSON):
 //   GET  /api/health                      máy chủ còn chạy không
@@ -375,6 +376,7 @@ function makeServer(o={}){
   // force: chạy ngay (dòng lệnh, kiểm thử). pick(n): chọn bản thứ mấy (kiểm thử), mặc định ngẫu nhiên.
   function bakOld(force,pick){if(!BDIR)return null;const last=P((S.kvGet.get('bakold')||{}).v);if(!force&&last&&now()-last.t<7*DAY)return null;
     let L=[];try{L=fs.readdirSync(BDIR).filter(x=>/^nvc-\d{4}-\d\d-\d\d\.db\.gz$/.test(x)).sort()}catch(e){}if(!L.length)return null;
+    if(typeof pick==='string'){if(!L.includes(pick))return {ok:false,name:pick,msg:'không có file này trong '+BDIR,of:L.length,none:1};const k=L.indexOf(pick);pick=()=>k}
     const name=L[pick?pick(L.length):Math.floor(Math.random()*L.length)],tmp=path.join(BDIR,'.kiem-tra-'+process.pid+'.db');let ok=false,msg='',n=null;
     try{fs.writeFileSync(tmp,require('zlib').gunzipSync(fs.readFileSync(path.join(BDIR,name))));const x=new DatabaseSync(tmp,{readOnly:true});
       try{const r=x.prepare('PRAGMA quick_check').all().map(z=>Object.values(z)[0]);ok=r.length===1&&r[0]==='ok';if(ok){n=x.prepare("SELECT COUNT(*) n FROM rec WHERE tbl='orders' AND rec IS NOT NULL").get().n;msg=n+' đơn'}else msg=r.slice(0,3).join('; ')}finally{x.close()}}
@@ -460,11 +462,14 @@ function makeServer(o={}){
   const cfgGet=()=>P((S.kvGet.get('excfg')||{}).v)||null;
   let exC=null,exT=0;const exGet=()=>{if(o.ex)return exMerge(o.ex,(cfgGet()||{}).cfg);if(now()-exT>6e4){exT=now();try{exC=JSON.parse(fs.readFileSync(path.join(__dirname,'..','gia-cuoc.json'),'utf8'))}catch(e){exC=exC||{}}}return exMerge(exC||{},(cfgGet()||{}).cfg)};
   // /api/cfg (ai cũng đọc được, như gia-cuoc.json): bản chủ lưu. /api/cfgset (chỉ chủ): lưu bản mới, cfg null = bỏ, quay về gia-cuoc.json
-  function cfgPub(){const c=cfgGet();return [200,c?{cfg:c.cfg,t:c.t,by:c.by}:{cfg:null}]}
+  function cfgPub(b){const c=cfgGet(),{v}=viewer(b&&b.toks);if(!v.a)return [200,{cfg:c?c.cfg:null}]; // ai lưu, lịch sử: chỉ quản trị thấy
+    return [200,{cfg:c?c.cfg:null,t:c?c.t:0,by:c?c.by:'',hist:(P((S.kvGet.get('excfgh')||{}).v)||[]).map(x=>({t:x.t,by:x.by}))}]}
   function cfgSet(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];if(v.a.role!=='chu')return [403,{err:'chu'}];const c=b.cfg;
-    if(c===null){S.kvPut.run('excfg','null');audit('a:'+v.a.u,'Bỏ bảng giá trên máy chủ','dùng lại gia-cuoc.json');return [200,{ok:true}]}
+    const cur=cfgGet(),hist=()=>P((S.kvGet.get('excfgh')||{}).v)||[],push=()=>{if(cur&&cur.cfg)S.kvPut.run('excfgh',J([cur,...hist()].slice(0,10)))};
+    if(b.undo){const H=hist();if(!H.length)return [409,{err:'none'}];const [p,...rest]=H;S.kvPut.run('excfg',J(p));S.kvPut.run('excfgh',J(rest));audit('a:'+v.a.u,'Quay lại bảng giá trước','bản lưu lúc '+new Date(p.t).toISOString().slice(0,16).replace('T',' ')+' bởi '+p.by);return [200,{ok:true,cfg:p.cfg,t:p.t,by:p.by}]}
+    if(c===null){push();S.kvPut.run('excfg','null');audit('a:'+v.a.u,'Bỏ bảng giá trên máy chủ','dùng lại gia-cuoc.json');return [200,{ok:true}]}
     if(!c||typeof c!=='object'||Array.isArray(c)||J(c).length>3e5)return [400,{err:'bad'}];const old=(cfgGet()||{}).cfg||{},ch=Object.keys({...old,...c}).filter(k=>J(old[k])!==J(c[k]));
-    S.kvPut.run('excfg',J({cfg:c,t:now(),by:v.a.u}));audit('a:'+v.a.u,'Lưu bảng giá lên máy chủ',ch.length?'Đổi mục: '+ch.join(', ').slice(0,400):'Không đổi mục nào');return [200,{ok:true,changed:ch}]}
+    push();S.kvPut.run('excfg',J({cfg:c,t:now(),by:v.a.u}));audit('a:'+v.a.u,'Lưu bảng giá lên máy chủ',ch.length?'Đổi mục: '+ch.join(', ').slice(0,400):'Không đổi mục nào');return [200,{ok:true,changed:ch}]}
   const hmSpent=(t,skip)=>{const d0=day0VN(t);let n=0;for(const w of S.hmDay.all(d0-2*DAY)){if(w.key===skip)continue;const x=recOf(w);if(x&&x.hmOff&&!x.cancel&&(x.hmT||x.t||0)>=d0)n+=x.hmOff-(x.hmTx||0)}return n};
   function hmCap(x,k){const cap=+((exGet().veNha||{}).ngayToiDa)||0;if(cap<=0)return x;const t=now(),used=hmSpent(t,k),dk='hmcap:'+vnDay(t);
     const warn=()=>{if(S.kvGet.get(dk))return;S.kvPut.run(dk,'1');audit('máy chủ','Hết mức giảm cuốc thuận đường hôm nay',`NVC đã chịu ${used+(x.hmOff||0)-(x.hmTx||0)} đ / mức ${cap} đ`);
@@ -732,7 +737,7 @@ function makeServer(o={}){
     try{
       if(method==='GET'&&p==='/api/health'){const m=maintOn();return [200,{ok:true,v:1,otp:OTP,t:now(),pk:VK.pub,...(m?{maint:{msg:m.msg,t:m.t}}:{})}]}
       if(method!=='POST')return [404,{err:'not found'}];
-      switch(p){case '/api/sync':return sync(b);case '/api/m':return mediaGet(b);case '/api/stor':return stor(b);case '/api/mmiss':return mediaMiss(b);case '/api/nudge':return nudge(b);case '/api/asess':return asess(b);case '/api/dout':return dout(b);case '/api/maint':return maint(b);case '/api/exlog':return exlog(b);case '/api/acfg':return acfg(b);case '/api/atotp':return atotp(b);case '/api/alog':return alog(b);case '/api/cerr':return cerr(b,ip);case '/api/cfix':return cfix(b);case '/api/old':return old(b);case '/api/cfg':return cfgPub();case '/api/cfgset':return cfgSet(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
+      switch(p){case '/api/sync':return sync(b);case '/api/m':return mediaGet(b);case '/api/stor':return stor(b);case '/api/mmiss':return mediaMiss(b);case '/api/nudge':return nudge(b);case '/api/asess':return asess(b);case '/api/dout':return dout(b);case '/api/maint':return maint(b);case '/api/exlog':return exlog(b);case '/api/acfg':return acfg(b);case '/api/atotp':return atotp(b);case '/api/alog':return alog(b);case '/api/cerr':return cerr(b,ip);case '/api/cfix':return cfix(b);case '/api/old':return old(b);case '/api/cfg':return cfgPub(b);case '/api/cfgset':return cfgSet(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
         case '/api/logout':return logout(b);case '/api/me':return me(b);case '/api/push':return pushSub(b);case '/api/apply':return apply(b,ip);case '/api/otpdesk':return otpDesk(b);case '/api/regst':return regSt(b,ip);case '/api/apkregopt':case '/api/apkreg':case '/api/apklist':case '/api/apkdel':case '/api/apkopt':case '/api/apklogin':case '/api/pkregopt':case '/api/pkreg':case '/api/pklist':case '/api/pkdel':case '/api/pkopt':case '/api/pklogin':return pk(p.slice(5),b,ip)}
       return [404,{err:'not found'}]}
     catch(e){say('[LỖI] '+(e&&e.stack||e));return [500,{err:'server'}]}}
@@ -806,6 +811,12 @@ if(require.main===module){
     if(cmd==='bao-tri'){const on=A[0]==='bat'?true:A[0]==='tat'?false:null;if(on==null){console.log('Cách dùng: nvc bao-tri bat [lời nhắn] · nvc bao-tri tat');process.exit(1)}
       const S=makeServer({file});S.maintSet(on,A.slice(1).join(' '),'dòng lệnh');console.log(on?'Đã bật chế độ bảo trì: app khách tạm không nhận đơn mới.':'Đã tắt chế độ bảo trì.');try{S.db.close()}catch(e){}return}
     if(cmd==='sao-luu'){console.log('Đã sao lưu: '+makeServer({file}).backup(bdir));return}
+    // nvc thu-sao-luu-cu: giải nén thử một bản .db.gz ngẫu nhiên ngay (không chờ lịch hằng tuần) · thêm tên file để thử đúng bản đó · thêm "het" để thử mọi bản
+    if(cmd==='thu-sao-luu-cu'){const S=makeServer({file,backupDir:bdir,push:false});let L=[];try{L=fs.readdirSync(bdir).filter(x=>/\.db\.gz$/.test(x)).sort()}catch(e){}
+      if(!L.length){console.log('Chưa có bản sao lưu nén nào trong '+bdir+' (bản cũ hơn bản mới nhất mới được nén)');process.exit(1)}
+      const R=A[0]==='het'?L.map(n=>S.bakOld(true,n)):[S.bakOld(true,A[0]||undefined)];let bad=0;if(R[0].none){console.log('Không có '+A[0]+' trong '+bdir+'. Các bản nén: '+L.join(', '));process.exit(1)}
+      for(const r of R){if(!r.ok)bad++;console.log((r.ok?'✅ ':'❌ ')+r.name+': '+(r.ok?'đọc được, '+r.msg:'HỎNG, '+r.msg))}
+      console.log(`Đã thử ${R.length}/${L.length} bản nén.`+(bad?` ${bad} bản hỏng: các bản khác vẫn dùng được; xem ổ đĩa (df -h).`:''));process.exit(bad?2:0)}
     if(cmd){console.log('Lệnh chưa đúng. Xem hướng dẫn ở đầu file server/nvc-server.js');process.exit(1)}
     const otp=E.NVC_OTP==='demo'?'show':'log',S=makeServer({origins:E.NVC_ORIGINS||'',file,backupDir:bdir,otp,site:E.NVC_SITE||'https://nvc68.com',log:s=>console.log(new Date().toISOString(),s)});
     const L=await listen({server:S,port:+E.NVC_PORT||8780,host:E.NVC_HOST||'127.0.0.1',static:E.NVC_STATIC||null});

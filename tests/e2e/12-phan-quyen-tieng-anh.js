@@ -74,9 +74,10 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,seed,T,U,SH,ERR})=>{
    await a.click('#logout');await a.waitForSelector('#pu');await a.fill('#pu','lan.kt');await a.fill('#pw','matkhau9');await a.click('#pgo');ok(await see(a.locator('#pe'),/đang bị khoá/),'nhân viên bị khoá không đăng nhập được');
    await a.close();await ctx.close()}
   // Tiếng Anh: mọi màn hình chính không còn chữ tiếng Việt (trừ dữ liệu của khách như địa chỉ, tên, và tên ngôn ngữ "Tiếng Việt")
-  {const {seedEn,scanPage,SCREENS}=require('../en-scan.js');const ctx=await nc(phone),c=await page(ctx,'index.html');await c.evaluate(seedEn);await c.reload();await c.waitForTimeout(1000);const left={};
-   for(const [n,f] of SCREENS){await f(c).catch(()=>{});await c.waitForTimeout(350);for(const s of await scanPage(c))if(s!=='Tiếng Việt')(left[s]=left[s]||[]).push(n);
+  {const {seedEn,scanPage,SCREENS}=require('../en-scan.js');const ctx=await nc(phone),c=await page(ctx,'index.html');await c.evaluate(seedEn);await c.reload();await c.waitForTimeout(1000);const left={},miss=[];c.setDefaultTimeout(5000);
+   for(const [n,f] of SCREENS){await f(c).catch(e=>miss.push(n+': '+String(e.message).split('\n')[0].slice(0,80)));await c.waitForTimeout(350);for(const s of await scanPage(c))if(s!=='Tiếng Việt')(left[s]=left[s]||[]).push(n);
      if(n==='Giá giao hàng')await shot(c,'43-tieng-anh-dat-don');if(n==='pgSettings')await shot(c,'44-tieng-anh-cai-dat');if(!/Hướng dẫn [123]/.test(n))await c.evaluate(()=>document.getElementById('tour')?.remove())}
+   c.setDefaultTimeout(30000);ok(miss.length===0,`tiếng Anh: đi được cả ${SCREENS.length} màn hình của bộ quét (màn nào không tới được là bỏ sót)`,miss);
    ok(await c.evaluate(()=>document.documentElement.lang)==='en','chọn English: trang đặt lang="en"');
    const t=await ctx.newPage();await t.goto(U+'track.html?id=VC500001&d=1');await t.waitForTimeout(1200);for(const s of await scanPage(t))(left[s]=left[s]||[]).push('track');await shot(t,'45-tieng-anh-theo-doi');
    ok(Object.keys(left).length===0,'tiếng Anh: app khách (đặt đơn, đơn hàng, tài khoản, 14 trang con, hướng dẫn), trang theo dõi không còn chữ tiếng Việt',left);

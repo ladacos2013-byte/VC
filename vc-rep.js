@@ -130,12 +130,17 @@ function busyAreas(list,now=Date.now(),top=8){const C={};
     c.n++;c.la+=g[0];c.lo+=g[1];c.h[BH.findIndex(([a,b])=>hr>=a&&hr<b)]++;const a=String(o.from||'').split(',').pop().trim();if(a)c.A[a]=(c.A[a]||0)+1}
   const R=Object.values(C).filter(c=>c.n>=3).sort((a,b)=>b.n-a.n).slice(0,top).map(c=>({n:c.n,h:c.h,p:[c.la/c.n,c.lo/c.n],name:Object.entries(c.A).sort((a,b)=>b[1]-a[1])[0]?.[0]||''})),seen={};
   for(const r of R){if(!r.name)r.name=r.p.map(v=>v.toFixed(3)).join(', ');if(seen[r.name])r.name+=` (${r.p.map(v=>v.toFixed(2)).join(', ')})`;seen[r.name]=1}return R}
-function busyCard(){const R=busyAreas(),hr=new Date().getHours(),cur=BH.findIndex(([a,b])=>hr>=a&&hr<b),mx=Math.max(1,...R.flatMap(r=>r.h));
+// Gợi ý khu đông cho tài xế rảnh (driver ghi idleLog): bao nhiêu lần hiện, bấm Chỉ đường, có nhận đơn lấy ở khu đó (trong 1,5 km) trong 30 phút sau không
+function idleStats(D,L,now=Date.now(),days=14){let n=0,go=0,hit=0;const from=now-days*864e5;
+  for(const d of D||[])for(const e of d.idleLog||[]){if(e.t<from)continue;n++;if(e.go)go++;if((L||[]).some(o=>o.dId===d.id&&!o.cancel&&o.ts&&o.ts[1]>=e.t&&o.ts[1]<=e.t+18e5&&VC.geoOk(o)&&VC.hav(o.gp[0],e.p)<=1.5))hit++}
+  return {n,go,hit}}
+function busyCard(){const R=busyAreas(),I=idleStats(VC.drivers(),VC.ordersAll()),pc=(a,b)=>b?Math.round(a/b*100)+'%':'0%',hr=new Date().getHours(),cur=BH.findIndex(([a,b])=>hr>=a&&hr<b),mx=Math.max(1,...R.flatMap(r=>r.h));
   return `<div class="card" id="busyCard"><h2>📍 Khu đông khách theo giờ (14 ngày)</h2><p class="hint">Số đơn theo khu lấy hàng/đón khách (gom theo ô khoảng 1 km) và khung giờ đặt. Ô càng đậm càng nhiều đơn. Khung giờ đang tới gần nhiều đơn ở khu nào thì nên điều tài xế rảnh tới khu đó.</p>
    ${R.length?`<div data-raw>${VC.mapSvg(R.map((r,i)=>({p:r.p,k:'w',t:String(i+1),title:`${i+1}. ${r.name} (${r.n})`})),{h:240,label:'Bản đồ khu đông khách 14 ngày'})}</div>
    <div class="scroll" tabindex="0" style="margin-top:10px"><table class="tbl" id="busyT"><thead><tr><th>Khu</th>${BH.map(([a,b],i)=>`<th class="r"${i===cur?' aria-current="time" style="text-decoration:underline"':''}>${a}–${b}h${i===cur?' (giờ này)':''}</th>`).join('')}<th class="r">Tổng</th></tr></thead>
     <tbody>${R.map((r,i)=>`<tr><td><b>${i+1}.</b> <span data-raw>${esc(r.name)}</span></td>${r.h.map(v=>{const a=v?0.12+0.88*v/mx:0;return `<td class="r" style="${a?`background:rgb(11 92 173/${a.toFixed(2)});${a>0.55?'color:#fff;':''}`:''}font-weight:${v?700:400}">${v||'·'}</td>`}).join('')}<td class="r"><b>${r.n}</b></td></tr>`).join('')}</tbody></table></div>
-   <div class="hml"><span>Ít</span><b aria-hidden="true"></b><span>Nhiều đơn</span></div>`:'<p class="small">Chưa có khu nào từ 3 đơn có toạ độ trong 14 ngày.</p>'}</div>`}
+   <div class="hml"><span>Ít</span><b aria-hidden="true"></b><span>Nhiều đơn</span></div>`:'<p class="small">Chưa có khu nào từ 3 đơn có toạ độ trong 14 ngày.</p>'}
+   <p class="small" id="idleStat" style="margin:10px 0 0">💡 Gợi ý cho tài xế rảnh (14 ngày): ${I.n?`hiện <b>${I.n}</b> lần, tài xế bấm Chỉ đường <b>${I.go}</b> lần (${pc(I.go,I.n)}), nhận được đơn ở khu đó trong 30 phút <b>${I.hit}</b> lần (${pc(I.hit,I.n)}).${I.n>=20&&I.hit/I.n<0.1?' Ít khi giúp có đơn: nên xem lại.':''}`:'chưa hiện lần nào.'}</p></div>`}
 // Có máy chủ: máy quản trị không tự tải đơn 60 ngày không ai sửa. Còn thiếu thì nhắc ở đầu tab Báo cáo (báo cáo năm, thuế năm có thể thiếu số), kèm nút tải
 let oldAsk=0;function oldNote(el){const R=VC.srv;if(!R||!R.on||!R.atok()||Date.now()-oldAsk<6e4)return;oldAsk=Date.now();
   R.adm('old',{lim:1,days:60}).then(r=>{if(!r||typeof r.total!=='number')return;const cut=Date.now()-60*864e5,have=VC.ordersAll().filter(o=>o.t<cut).length,miss=Math.max(0,r.total-have);$('oldRep')?.remove();if(!miss||!$('pRep'))return;
@@ -144,4 +149,4 @@ let oldAsk=0;function oldNote(el){const R=VC.srv;if(!R||!R.on||!R.atok()||Date.n
       toast(`Đã tải ${x.n} đơn cũ về máy này`);$('oldRep')?.remove();oldAsk=0;repPage2()}}).catch(()=>{})}
 const rp0=repPage;function repPage2(){rp0();const el=$('pRep');if(el&&!$('emptyCard'))el.insertAdjacentHTML('beforeend',emptyCard());if(el&&!$('busyCard'))el.insertAdjacentHTML('beforeend',busyCard());if(el)oldNote(el)}
 
-return {repPage:repPage2,pfData,repData,busyAreas}};
+return {repPage:repPage2,pfData,repData,busyAreas,idleStats}};
