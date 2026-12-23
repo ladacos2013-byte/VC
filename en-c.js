@@ -10,3 +10,6 @@ Object.assign(VCEN.D,{"NVC đang bảo trì, tạm chưa nhận đơn mới. B�
 VCEN.P.unshift([/^🛠️ NVC đang bảo trì, tạm chưa nhận đơn mới(?:: (.*))?\. Chuyến đang chạy vẫn tiếp tục\.$/,(m,a)=>'🛠️ NVC is under maintenance, not taking new orders'+(a?': '+a:'')+'. Trips in progress continue.']);
 Object.assign(VCEN.D,{"Làm tài xế": "Drive", "Đăng ký làm tài xế hoặc đăng nhập app tài xế": "Sign up to drive or log in to the driver app"});
 })();
+if(window.VCEN)VCEN.P.unshift([/^🏠 Bạn được giảm (.+) · (chuyến|đơn) (\S+)$/,(m,a,k,id)=>`🏠 You got ${a} off · ${k==='chuyến'?'trip':'order'} ${id}`],
+ [/^Tài xế (.*) đang về cùng hướng nên NVC giảm giá cho bạn\. (?:Đã hoàn (.+) vào ví NVC\.|Bạn chỉ trả (.+)\.)$/,(m,n,w,p)=>`Driver ${n} is heading your way, so NVC gave you a discount. ${w?`${w} refunded to your NVC wallet.`:`You only pay ${p}.`}`],
+ [/^Hoàn giảm cuốc thuận đường (\S+)$/,'On-the-way discount refund $1'],[/^🏠 Giảm cuốc thuận đường$/,'🏠 On-the-way discount']);

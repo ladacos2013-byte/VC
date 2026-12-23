@@ -267,13 +267,13 @@ const homeOn=d=>{const h=d&&d.home;if(!h||!h.on)return null;const L=Array.isArra
 // Km chạy không của tài xế: giữa hai chuyến cùng ngày, từ điểm trả tới điểm lấy chuyến sau (báo cáo quản trị và tab Thu nhập của tài xế)
 function emptyKm(list,now,days=14,did){now=now||Date.now();const t0=now-days*864e5,G={},km=v=>Math.round(v*10)/10;
   for(const o of list||VC.ordersAll())if(!o.cancel&&o.dId&&stage(o)===4&&VC.geoOk(o)&&o.t>=t0&&(!did||o.dId===did)){const ts=(o.ts&&o.ts[1])||o.t,k=o.dId+'|'+new Date(ts).toDateString();(G[k]=G[k]||[]).push([ts,o])}
-  const D={},S={hd:[0,0],nd:[0,0]};
+  const D={},S={hd:[0,0],nd:[0,0]},Z={n:0,a:0,tx:0};
   for(const [k,L] of Object.entries(G)){L.sort((a,b)=>a[0]-b[0]);const id=k.split('|')[0],x=D[id]=D[id]||{id,n:0,load:0,empty:0,hm:0,hmLeft:0};let e=0,l=0,h=0;
-    L.forEach(([,o],i)=>{l+=VC.pathKm(o.gp);if(i)e+=VC.hav(L[i-1][1].gp[L[i-1][1].gp.length-1],o.gp[0]);if(o.hm!=null){h++;x.hmLeft+=o.hm}});
+    L.forEach(([,o],i)=>{l+=VC.pathKm(o.gp);if(i)e+=VC.hav(L[i-1][1].gp[L[i-1][1].gp.length-1],o.gp[0]);if(o.hm!=null){h++;x.hmLeft+=o.hm}if(o.hmOff){Z.n++;Z.a+=o.hmOff;Z.tx+=o.hmTx||0}});
     x.n+=L.length;x.load+=l;x.empty+=e;x.hm+=h;const b=h?S.hd:S.nd;b[0]+=e;b[1]+=e+l}
   const pc=([e,t])=>t?Math.round(e/t*1000)/10:null,R=Object.values(D).map(x=>({...x,load:km(x.load),empty:km(x.empty),pct:pc([x.empty,x.empty+x.load]),hmLeft:x.hm?km(x.hmLeft/x.hm):null})).sort((a,b)=>b.empty-a.empty);
   const T=R.reduce((t,x)=>({n:t.n+x.n,load:t.load+x.load,empty:t.empty+x.empty,hm:t.hm+x.hm}),{n:0,load:0,empty:0,hm:0});
-  return {R,T:{...T,load:km(T.load),empty:km(T.empty),pct:pc([T.empty,T.empty+T.load])},home:pc(S.hd),other:pc(S.nd)}}
+  return {R,T:{...T,load:km(T.load),empty:km(T.empty),pct:pc([T.empty,T.empty+T.load])},home:pc(S.hd),other:pc(S.nd),disc:Z}}
 Object.assign(VC,{emptyKm,homeFit,homeOn,opsStats,opsCsv,anomalies,daySummary,dbExport,dbCheck,dbToData,demand,blockDemand,coverage,drvPos,freeNear,dispatchBoard,assignDrv,drvActive,drvStops,stopsLink,alongOffers,auditCsv,weekTxt,weekStmt,stmtCsv,
   monthKey,monthRange,monthPrev,drvMonth,drvTax,MONTH_ROWS,periodMonths,periodName,drvPeriod,taxNear,mstOk,taxCsv,
   onLog,restStart,work,goalStat,profit,areaOf,maskPh,userExport,userDelBlock,userDelete,drvExport,drvDelBlock,drvDelete,retPlan,retSweep,lastUse});

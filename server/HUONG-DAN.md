@@ -135,6 +135,15 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.25.0**:
+  - **Giảm thuận đường cho cả cuốc trả trước**: cuốc trả bằng ví hoặc thẻ cũng được giảm, phần giảm hoàn vào ví NVC của khách. App khách tự cộng ví một lần và ghi "Hoàn giảm cuốc thuận đường" trong lịch sử ví.
+  - **Báo khách**: khách nhận thông báo "🏠 Bạn được giảm X" khi tài xế đang về cùng hướng nhận cuốc.
+  - **Chi phí giảm thuận đường**: thẻ Chạy xe không (tab Báo cáo) có ô tổng tiền giảm 14 ngày, phần NVC chịu và phần tài xế chịu.
+  - **Gợi ý khu đông khách trên đường về**: tài xế đang về nhà mà chưa có cuốc hợp đường thì thấy khu hay có đơn vào giờ này nằm gần đường về, kèm nút Chỉ đường.
+  - **Lỗi máy người dùng**: ghi thêm trình duyệt và loại máy. Có nút **Đã sửa** để ẩn lỗi; lỗi gặp lại thì hiện lại với chữ "lặp lại sau khi sửa". Một lỗi gặp 30 lần trong 1 giờ thì chủ nhận thông báo ngay.
+  - **Đồng bộ nhanh hơn khi dữ liệu lớn**: máy chủ nén gzip các trả lời lớn. Lần đầu quản trị tải 50.000 đơn giảm từ khoảng 22 MB xuống khoảng 2,3 MB. Khách và tài xế lấy dữ liệu của mình trong 1 lần gọi (trước đây tới 11 lần).
+  - **Nén file app trên VPS**: chạy lại `bash /var/www/nvc/server/cai-dat.sh` một lần để nginx nén JS, CSS và dữ liệu khi gửi. Trang app khách tải lần đầu khoảng 140 KB thay vì 380 KB. Script tự kiểm tra cấu hình nginx, lỗi thì trả lại như cũ.
+  - **Trợ năng**: sửa độ tương phản chữ trên thẻ Sức khoẻ và nhãn giấy tờ ở chế độ tối. Các bảng cuộn ngang dùng được bằng bàn phím.
 - **Bản 2.24.0**:
   - **Nhắc giờ về nhà**: tài xế đã hẹn giờ tự bật "về nhà" (ví dụ 17:00) thì đúng giờ máy chủ gửi thông báo "🏠 Tới giờ về nhà". Mở app là chế độ tự bật, kể cả khi trước đó đã tắt app.
   - **Tài xế xem km chạy không**: tab Tiền có dòng km chạy không 7 ngày qua, so ngày có và không bật về nhà.

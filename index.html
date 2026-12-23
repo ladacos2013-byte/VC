@@ -1934,6 +1934,9 @@ function watch(){
       if(o.wantNo&&!o.dId&&!o.cancel)ev('pn'+o.id+o.want,o.pickRef||Date.now(),()=>notify(u,`Tài xế ${wn} không nhận ${W} ${o.id}`,`${o.wantWhy?o.wantWhy+'. ':''}Phí chọn tài xế đã được hoàn. Bạn có thể chọn tài xế khác hoặc để NVC tự tìm.`,'order'));
       if(o.dId&&o.dId!==o.want&&!o.cancel)ev('pw'+o.id,o.ts?.[1],()=>notify(u,`Đã đổi sang tài xế ${o.drv?o.drv[0]:''} · ${W} ${o.id}`,`Tài xế ${wn} bạn chọn bận nên NVC đã sắp xếp tài xế ${o.drv?o.drv[0]:'khác'}. Bạn không mất phí chọn tài xế.`,'order'));
       if(o.pkRf&&o.pkRf.st!=='Chờ duyệt')ev('pr'+o.id,o.pkRf.done,()=>notify(u,o.pkRf.st==='Đã hoàn'?`NVC đã hoàn ${fmt(o.pkRf.a||o.pickFee)} phí chọn tài xế · ${o.id}`:`NVC không hoàn phí chọn tài xế · ${o.id}`,o.pkRf.reply||(o.pkRf.st==='Đã hoàn'?'Tiền đã vào Ví NVC của bạn.':''),'order'))}
+    // Cuốc thuận đường: tài xế đang về cùng hướng nhận cuốc thì khách được giảm; đã trả trước thì hoàn phần giảm vào ví (một lần)
+    if(o.hmWal&&!o.hmWalT&&!o.cancel){const f=VC.orders().find(x=>x.id===o.id);if(f&&!f.hmWalT){orders=updOrder(o.id,x=>{x.hmWalT=Date.now()});updUser(u.ph,x=>{x.pays.wallet=(x.pays.wallet||0)+o.hmWal;x.pays.tx=[{t:Date.now(),x:'Hoàn giảm cuốc thuận đường '+o.id,a:o.hmWal},...(x.pays.tx||[])]})}}
+    if(o.hmOff&&!o.cancel)ev('hm'+o.id,o.ts?.[1],()=>notify(u,`🏠 Bạn được giảm ${fmt(o.hmOff)} · ${VC.isRide(o)?'chuyến':'đơn'} ${o.id}`,`Tài xế ${o.drv?o.drv[0]:''} đang về cùng hướng nên NVC giảm giá cho bạn. ${o.hmWal?`Đã hoàn ${fmt(o.hmWal)} vào ví NVC.`:`Bạn chỉ trả ${fmt(o.total)}.`}`,'order'));
     if(o.rate?.reply&&o.rate.reply.st!=='Đã ẩn')ev('rp'+o.id,o.rate.reply.t,()=>notify(u,`Tài xế ${o.drv?o.drv[0]:''} đã trả lời đánh giá của bạn`,o.rate.reply.x,'order'));
     const dm=(o.chat||[]).filter(m=>m.f==='d').length,kc='n'+o.id;
     if((sn[kc]??dm)<dm&&chatOpen!==o.id){const last=o.chat.filter(m=>m.f==='d').pop();notify(u,`Tin nhắn từ tài xế ${o.drv?o.drv[0]:''}`,last.x,'order')}
