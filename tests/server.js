@@ -834,7 +834,7 @@ function autoInvT(){console.log('21. Tự mời tài xế tới khu sắp đông
   const ch=[];for(let k=1;k<=4;k++)ch.push({tbl:'orders',key:'BS'+k,rec:{id:'BS'+k,uid:'0909123456',t:T-k*D+70*6e4,s:4,from:k+' Đường Thử, Biên Hoà',to:'x',drops:['x'],gp:[[10.955,106.842],[10.96,106.85]],total:30000},base:0});
   ch.push({tbl:'orders',key:'L1',rec:{id:'L1',uid:'0909123456',t:T-5*36e5,s:4,dId:'D1',from:'a',to:'b',drops:['b'],gp:[[10.8,106.7],[10.92,106.84]],total:30000},base:0}, // D1 xong đơn cách khu khoảng 4 km
     {tbl:'orders',key:'L2',rec:{id:'L2',uid:'0909123456',t:T-5*36e5,s:4,dId:'D2',from:'a',to:'b',drops:['b'],gp:[[10.8,106.7],[10.77,106.70]],total:30000},base:0}, // D2 ở xa
-    {tbl:'drivers',key:'D1',rec:{id:'D1',n:'Minh',on:true},base:0},{tbl:'drivers',key:'D2',rec:{id:'D2',n:'Lan',on:true},base:0});
+    {tbl:'drivers',key:'D1',rec:{id:'D1',n:'Minh',on:true,ph:'0901000001'},base:0},{tbl:'drivers',key:'D2',rec:{id:'D2',n:'Lan',on:true,ph:'0901000002'},base:0});
   const r0=S.sync({toks:{a},changes:ch})[1];ok(r0.ok.length===ch.length,'dữ liệu mẫu: 4 đơn khu Biên Hoà lúc 11h các ngày trước, 2 tài xế rảnh',r0.rejected);
   ok(!S.invSweep(t,true).length,'chưa bật tự mời: không mời ai');
   ok(A('autoinv',{toks:{a:tk('kt1','matkhau789')},on:true})[0]===403&&A('autoinv',{toks:{a:tk('dp1','matkhau456')},on:true})[1].on===true&&A('autoinv',{toks:{a}})[1].on===true,'chủ hoặc điều phối bật được tự mời; kế toán không');
@@ -854,6 +854,15 @@ function autoInvT(){console.log('21. Tự mời tài xế tới khu sắp đông
   A('autoinv',{toks:{a},on:false});t+=2*36e5;ok(!S.invSweep(t,true).length&&S.db.prepare("SELECT COUNT(*) n FROM log WHERE what IN ('Bật tự mời tài xế tới khu','Tắt tự mời tài xế tới khu')").get().n===2,'tắt tự mời: thôi mời; nhật ký ghi lần bật, tắt')
   ;{ok(S.invEff(t)===null,'tắt tự mời: không xét hiệu quả');A('autoinv',{toks:{a},on:true});put('D1',d=>{for(let i=0;i<20;i++)d.idleLog.push({t:t-(i+1)*36e5,a:'Biên Hoà',p:[10.955,106.842],n:4,inv:'auto'})});
    const r=S.invEff(t),r2=S.invEff(t+D);ok(r.n>=20&&r.hit===0&&r.low&&r.nag&&!r2.nag&&S.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Tự mời tài xế ít hiệu quả'").get().n===1,'7 ngày mời từ 20 lần mà có đơn dưới 10%: nhắc chủ, mỗi tuần một lần',[r,r2]);A('autoinv',{toks:{a},on:false})}
+  // Từ chối lời mời tự động: máy chủ mời ngay người rảnh gần thứ hai; khu không mời; tài xế tắt nhận lời mời
+  ;{A('autoinv',{toks:{a},on:true});const p0=[10.955,106.842];put('D1',d=>{d.idleLog.push({t,a:'Biên Hoà',p:p0,n:4,inv:'auto'})});put('D2',d=>{d.idleP={p:[10.925,106.84],t}});
+   const otp=A('otp',{ph:'0901000001',role:'d'})[1],td=A('login',{ph:'0901000001',code:otp.demo,role:'d'})[1].tok,d1=rec('D1');d1.idleLog[d1.idleLog.length-1].ans='no';d1.idleLog[d1.idleLog.length-1].at=t;
+   const sr=S.sync({toks:{d:td},changes:[{tbl:'drivers',key:'D1',rec:d1,base:S.db.prepare("SELECT sv FROM rec WHERE tbl='drivers' AND key='D1'").get().sv}]})[1],l2=rec('D2').idleLog.slice(-1)[0];
+   ok(sr.ok.length===1&&l2&&l2.t===t&&l2.inv==='auto'&&l2.re==='D1'&&l2.a==='Biên Hoà','tài xế bấm "Không tiện" lời mời tự động: máy chủ mời ngay người rảnh gần thứ hai tới đúng khu đó',[sr.rejected,l2]);
+   put('D2',d=>{d.idleLog=d.idleLog.filter(e=>e.t!==t)});const q={p:p0,a:'Biên Hoà',n:4,ex:'D1'};
+   const z=A('autoinv',{toks:{a},no:[{a:'Biên Hoà',p:p0}]})[1];ok(z.no.length===1&&!S.invSweep(t,true,q).length&&A('autoinv',{toks:{a},no:[{a:1}]})[0]===400,'khu không mời: máy chủ không mời tới khu đó; dữ liệu khu sai bị từ chối',z);
+   A('autoinv',{toks:{a},no:[]});put('D2',d=>{d.noInv=true});ok(!S.invSweep(t,true,q).length,'tài xế tắt "Nhận lời mời tới khu đông": không được mời');put('D2',d=>{delete d.noInv});ok(S.invSweep(t,true,q).length===1,'bật lại: được mời');
+   A('autoinv',{toks:{a},on:false})}
   ;{const E=S.drvEarnDelta(10,T);ok(E.D1&&E.D1.n===1&&E.D1.d===2500&&/^Cước mỗi cuốc tăng khoảng 10%: với 1 cuốc 14 ngày qua của bạn, thu nhập dự kiến \+2\.500 đ\/cuốc\.$/.test(S.drvPriceMsg(10,E.D1))&&/giảm khoảng 4,5%, thu nhập của bạn đổi theo/.test(S.drvPriceMsg(-4.5,null)),'báo tài xế giá đổi: thu nhập dự kiến mỗi cuốc tính trên cuốc 14 ngày qua của chính tài xế',[E,S.drvPriceMsg(10,E.D1)])};S.db.close()}
 function cfgSrv(){console.log('20. Bảng giá lưu trên máy chủ');let t=1e12;const S=makeServer({otp:'show',now:()=>t,push:false,ex:{veNha:{giamPhanTram:10,ngayToiDa:0,giamToiDa:20000},khac:{a:1}}});
   S.admSet('chu','matkhau123','chu');S.admSet('ketoan','matkhau456','kt');const A=(p,b)=>S.api('POST','/api/'+p,b,'5.5.5.5'),tk=u=>A('login',{role:'a',u,pw:u==='chu'?'matkhau123':'matkhau456'})[1].tok;
