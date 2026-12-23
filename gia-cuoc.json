@@ -246,7 +246,13 @@
     "toiDaGio": 10
   },
   "loiNhuan": {
-    "chiPhiThang": 30000000
+    "chiPhiThang": 30000000,
+    "chiPhiKmXeMay": 1500,
+    "chiPhiKmXeKhac": 4000
+  },
+  "cuoiTuan": {
+    "t7PhanTram": 0,
+    "cnPhanTram": 0
   },
   "chonTaiXe": {
     "phi": 500000,

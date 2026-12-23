@@ -540,12 +540,14 @@ function makeServer(o={}){
   // Bảng giá hẹn giờ (kv excfgn): tới giờ thì lần đọc đầu tiên đưa nó thành bảng giá đang dùng (mốc t = giờ hẹn, app thấy đổi qua lần đồng bộ)
   const cfgNext=()=>P((S.kvGet.get('excfgn')||{}).v)||null;
   const cfgGet=()=>{const n=cfgNext();if(n&&n.at<=now()){const cur=P((S.kvGet.get('excfg')||{}).v);if(cur&&cur.cfg)S.kvPut.run('excfgh',J([cur,...(P((S.kvGet.get('excfgh')||{}).v)||[])].slice(0,10)));
-      S.kvPut.run('excfg',J({cfg:n.cfg,t:n.at,by:n.by}));S.kvPut.run('excfgn','null');audit('máy chủ','Áp dụng bảng giá hẹn giờ','bản '+n.by+' hẹn lúc '+new Date(n.at+7*36e5).toISOString().slice(0,16).replace('T',' '))}
+      S.kvPut.run('excfg',J({cfg:n.cfg,t:n.at,by:n.by}));S.kvPut.run('excfgn','null');S.kvPut.run('excfgb','null');audit('máy chủ','Áp dụng bảng giá hẹn giờ','bản '+n.by+' hẹn lúc '+new Date(n.at+7*36e5).toISOString().slice(0,16).replace('T',' '))}
+    {const bk=P((S.kvGet.get('excfgb')||{}).v);if(bk&&bk.at<=now()){const cur=P((S.kvGet.get('excfg')||{}).v);if(cur&&cur.cfg)S.kvPut.run('excfgh',J([cur,...(P((S.kvGet.get('excfgh')||{}).v)||[])].slice(0,10)));
+      S.kvPut.run('excfg',J(bk.prev&&bk.prev.cfg?bk.prev:null));S.kvPut.run('excfgb','null');audit('máy chủ','Hết hạn bảng giá tạm, quay về bảng giá cũ','bảng giá tạm của '+bk.by+(bk.prev&&bk.prev.cfg?'':' · dùng lại gia-cuoc.json'))}} // bảng giá tạm (khuyến mãi, Tết...) hết hạn
     return P((S.kvGet.get('excfg')||{}).v)||null};
   let exC=null,exT=0;const exGet=()=>{if(o.ex)return exMerge(o.ex,(cfgGet()||{}).cfg);if(now()-exT>6e4){exT=now();try{exC=JSON.parse(fs.readFileSync(path.join(__dirname,'..','gia-cuoc.json'),'utf8'))}catch(e){exC=exC||{}}}return exMerge(exC||{},(cfgGet()||{}).cfg)};
   // /api/cfg (ai cũng đọc được, như gia-cuoc.json): bản chủ lưu. /api/cfgset (chỉ chủ): lưu bản mới, cfg null = bỏ, quay về gia-cuoc.json
   function cfgPub(b){const c=cfgGet(),{v}=viewer(b&&b.toks),nx=cfgNext();if(!v.a)return [200,{cfg:c?c.cfg:null,t:c?c.t:0,next:nx&&nx.pct!=null?{at:nx.at,pct:nx.pct}:null}]; // khách thấy giờ áp dụng, mức đổi cước // ai lưu, lịch sử: chỉ quản trị thấy
-    const n=cfgNext();return [200,{cfg:c?c.cfg:null,t:c?c.t:0,by:c?c.by:'',next:n?{at:n.at,by:n.by,t:n.t,ch:n.ch||[],pct:n.pct??null}:null,hist:(P((S.kvGet.get('excfgh')||{}).v)||[]).map(x=>({t:x.t,by:x.by}))}]}
+    const n=cfgNext();return [200,{cfg:c?c.cfg:null,t:c?c.t:0,by:c?c.by:'',next:n?{at:n.at,by:n.by,t:n.t,ch:n.ch||[],pct:n.pct??null}:null,back:(b=>b&&{at:b.at,by:b.by})(P((S.kvGet.get('excfgb')||{}).v)),hist:(P((S.kvGet.get('excfgh')||{}).v)||[]).map(x=>({t:x.t,by:x.by,cfg:x.cfg}))}]}
   // Trước giờ áp dụng bảng giá hẹn giờ 1 giờ: báo chủ (còn kịp huỷ), báo tài xế giá cước đổi từ mấy giờ, tăng giảm khoảng bao nhiêu
   // Thu nhập dự kiến đổi bao nhiêu mỗi cuốc, tính trên cuốc 14 ngày qua của từng tài xế (tài xế nhận 80% cước, làm tròn 500 đ)
   function drvEarnDelta(pct,t=now()){if(pct==null)return {};const A={};for(const r of S.ordSince.all(t-14*DAY)){const x=P(r.rec);if(!x||x.cancel||(x.s|0)!==4||!x.dId||!(x.t>t-14*DAY))continue;const a=A[x.dId]=A[x.dId]||{n:0,s:0};a.n++;a.s+=+(x.sub||x.total)||0}
@@ -559,6 +561,7 @@ function makeServer(o={}){
     audit('máy chủ','Nhắc bảng giá sắp áp dụng','lúc '+hm+', báo '+nd+' tài xế');return {at:n.at,drivers:nd}}
   function cfgSet(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];if(v.a.role!=='chu')return [403,{err:'chu'}];const c=b.cfg;
     const cur=cfgGet(),hist=()=>P((S.kvGet.get('excfgh')||{}).v)||[],push=()=>{if(cur&&cur.cfg)S.kvPut.run('excfgh',J([cur,...hist()].slice(0,10)))};
+    if(b.undo||c===null)S.kvPut.run('excfgb','null'); // quay lại, bỏ: không còn hẹn quay về
     if(b.undo){const H=hist();if(!H.length)return [409,{err:'none'}];const [p,...rest]=H;S.kvPut.run('excfg',J(p));S.kvPut.run('excfgh',J(rest));audit('a:'+v.a.u,'Quay lại bảng giá trước','bản lưu lúc '+new Date(p.t).toISOString().slice(0,16).replace('T',' ')+' bởi '+p.by);return [200,{ok:true,cfg:p.cfg,t:p.t,by:p.by}]}
     if(b.next===null){const n=cfgNext();if(!n)return [409,{err:'none'}];S.kvPut.run('excfgn','null');audit('a:'+v.a.u,'Huỷ bảng giá hẹn giờ','bản hẹn của '+n.by);return [200,{ok:true}]}
     if(c===null){push();S.kvPut.run('excfg','null');audit('a:'+v.a.u,'Bỏ bảng giá trên máy chủ','dùng lại gia-cuoc.json');return [200,{ok:true}]}
@@ -568,7 +571,8 @@ function makeServer(o={}){
     if(b.at!==undefined){const at=+b.at;if(!(at>now()+6e4&&at<now()+60*DAY))return [400,{err:'at'}]; // hẹn giờ: từ 1 phút tới 60 ngày
       const pct=isFinite(+b.pct)&&b.pct!==null&&b.pct!==''?Math.max(-100,Math.min(1000,Math.round(+b.pct*10)/10)):null; // mức đổi cước trang quản trị tính trên đơn gần đây
       S.kvPut.run('excfgn',J({cfg:c,at,by:v.a.u,t:now(),ch,pct}));audit('a:'+v.a.u,'Hẹn giờ bảng giá mới','áp dụng lúc '+new Date(at+7*36e5).toISOString().slice(0,16).replace('T',' ')+(ch.length?' · đổi mục: '+ch.join(', ').slice(0,300):''));return [200,{ok:true,changed:ch,at}]}
-    push();S.kvPut.run('excfg',J({cfg:c,t:now(),by:v.a.u}));audit('a:'+v.a.u,'Lưu bảng giá lên máy chủ',ch.length?'Đổi mục: '+ch.join(', ').slice(0,400):'Không đổi mục nào');return [200,{ok:true,changed:ch}]}
+    if(b.until!==undefined){const u=+b.until;if(!(u>now()+6e4&&u<now()+60*DAY))return [400,{err:'until'}];const bk=P((S.kvGet.get('excfgb')||{}).v);S.kvPut.run('excfgb',J({at:u,by:v.a.u,prev:bk?bk.prev:cur}))}else S.kvPut.run('excfgb','null'); // dùng tạm: tới giờ quay về bản đang dùng trước bảng giá tạm
+    push();S.kvPut.run('excfg',J({cfg:c,t:now(),by:v.a.u}));audit('a:'+v.a.u,b.until!==undefined?'Lưu bảng giá tạm lên máy chủ':'Lưu bảng giá lên máy chủ',(ch.length?'Đổi mục: '+ch.join(', ').slice(0,400):'Không đổi mục nào')+(b.until!==undefined?' · quay về bảng giá cũ lúc '+new Date(+b.until+7*36e5).toISOString().slice(0,16).replace('T',' '):''));return [200,{ok:true,changed:ch,until:b.until!==undefined?+b.until:undefined}]}
   const hmSpent=(t,skip)=>{const d0=day0VN(t);let n=0;for(const w of S.hmDay.all(d0-2*DAY)){if(w.key===skip)continue;const x=recOf(w);if(x&&x.hmOff&&!x.cancel&&(x.hmT||x.t||0)>=d0)n+=x.hmOff-(x.hmTx||0)}return n};
   function hmCap(x,k){const cap=+((exGet().veNha||{}).ngayToiDa)||0;if(cap<=0)return x;const t=now(),used=hmSpent(t,k),dk='hmcap:'+vnDay(t);
     const warn=()=>{if(S.kvGet.get(dk))return;S.kvPut.run(dk,'1');audit('máy chủ','Hết mức giảm cuốc thuận đường hôm nay',`NVC đã chịu ${used+(x.hmOff||0)-(x.hmTx||0)} đ / mức ${cap} đ`);

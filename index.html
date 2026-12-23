@@ -409,6 +409,7 @@ details p{margin:0 0 8px;color:var(--mute)}
     <div class="chips" id="mode" style="margin:0 0 10px"><button class="chip on" data-m="now"><span class="goods">Giao ngay</span><span class="rideonly">Đi ngay</span></button><button class="chip goods" data-m="pool">Ghép đơn · rẻ hơn 30%</button></div>
     <div class="smart hide" id="poolNote" style="margin:0 0 10px"></div>
     <div class="veh" id="veh"></div>
+    <button type="button" id="howB" aria-expanded="false" aria-controls="howP" class="hide" style="background:none;border:0;color:var(--ink);font:inherit;font-size:14px;padding:8px 0;min-height:44px;cursor:pointer;text-decoration:underline">ⓘ Cách tính giá</button><div class="smart hide" id="howP" style="display:block"></div>
     <div class="smart hide" id="peak"></div><div class="smart hide" id="surgeN" role="status"></div>
   </div>
 
@@ -607,7 +608,9 @@ function kmCost(v,d){
 // Giá theo nhu cầu (VC.surge): đọc lại tối đa 5 giây một lần; đơn ghép và đơn hẹn quá 30 phút không tính
 // Tab khác đổi đơn, tài xế hoặc giá bật tay: tính lại, đổi mức thì vẽ lại báo giá
 let sgT=0,sgV=0;addEventListener('storage',e=>{if(e.key&&!/vc_(orders|drivers|surge)/.test(e.key))return;const o=sgV;sgT=0;if(SG()!==o&&km())render()});const SG=()=>{if(st.mode==='pool'||(atTime()||0)>Date.now()+18e5)return 0;const n=Date.now();if(n-sgT>5000){sgT=n;sgV=VC.surge(n).p}return sgV};
-function price(v,d){let p=v.base+kmCost(v,d);if(peak()&&st.mode!=='pool')p*=PK();if(SG())p*=1+SG()/100;if(st.mode==='pool')p*=1-CFG.ghepDon.giamPhanTram/100;return p} // ghép đơn không gấp nên không tính giờ cao điểm
+// Thứ 7, Chủ nhật: cước tăng thêm theo bảng giá (ngày lấy hàng / đón khách)
+const WKP=()=>{const g=CFG.cuoiTuan||{},d=new Date(atTime()||Date.now()).getDay();return d===6?+g.t7PhanTram||0:d===0?+g.cnPhanTram||0:0};
+function price(v,d){let p=v.base+kmCost(v,d);if(peak()&&st.mode!=='pool')p*=PK();if(WKP())p*=1+WKP()/100;if(SG())p*=1+SG()/100;if(st.mode==='pool')p*=1-CFG.ghepDon.giamPhanTram/100;return p} // ghép đơn không gấp nên không tính giờ cao điểm
 // Hạn giao ghép đơn: đặt (hoặc hẹn lấy) trước giờ chốt → 21:00 cùng ngày, sau giờ chốt → 12:00 hôm sau
 function poolDue(){const t=new Date(atTime()||Date.now());if(t.getHours()<CFG.ghepDon.gioChot)t.setHours(21,0,0,0);else{t.setDate(t.getDate()+1);t.setHours(12,0,0,0)}return t.getTime()}
 function poolDay(){const t=new Date(atTime()||Date.now());return `${t.getHours()<CFG.ghepDon.gioChot?'trong ngày':'sáng hôm sau'}, trước ${VC.dueTxt(poolDue())}`}
@@ -659,8 +662,20 @@ function render(){
   const pn=$('poolNote');pn.classList.toggle('hide',st.mode==='now');
   pickRender(d);
   if(st.mode==='pool')pn.innerHTML=`<span><b>Ghép đơn:</b> tài xế gom nhiều đơn cùng hướng nên rẻ hơn. Hàng đến <b>${poolDay()}</b>. Đặt trước ${CFG.ghepDon.gioChot} giờ để nhận trong ngày. Không tính phụ phí giờ cao điểm. Không dùng được giao hoả tốc. Giao trễ từ ${VC.LATE_MIN} phút, NVC tự tặng bạn mã giảm giá 20.000 đ.</span>`;
+  $('howB').classList.toggle('hide',!k);if(k&&$('howB').getAttribute('aria-expanded')==='true')howP(d);else $('howP').classList.add('hide');
   bill();
 }
+// Cách tính giá của loại xe đang chọn: giá mở cửa, km tiếp theo, giờ cao điểm, cuối tuần, giá theo nhu cầu, ghép đơn
+function howP(d){const v=VEH.find(v=>v.id===st.veh),el=$('howP');if(!v){el.classList.add('hide');return}const L=[],k=String(d).replace('.',','),f=x=>fmt(x),pc=x=>String(x).replace('.',',')+'%';
+  L.push([`Giá mở cửa (gồm ${String(v.bkm).replace('.',',')} km đầu)`,f(v.base)]);const kc=kmCost(v,d);
+  if(kc>0)L.push([v.tiers.length?`${String(Math.round((d-v.bkm)*10)/10).replace('.',',')} km tiếp theo (theo bậc giá km)`:`${String(Math.round((d-v.bkm)*10)/10).replace('.',',')} km tiếp theo × ${v.km.toLocaleString('vi-VN')} đ`,f(kc)]);
+  let p=v.base+kc;if(peak()&&st.mode!=='pool'){L.push([`Giờ cao điểm +${pc(CFG.gioCaoDiem.tangPhanTram)}`,'+'+f(p*(PK()-1))]);p*=PK()}
+  if(WKP()){const w=WKP();L.push([`${new Date(atTime()||Date.now()).getDay()===6?'Thứ 7':'Chủ nhật'} +${pc(w)}`,'+'+f(p*w/100)]);p*=1+w/100}
+  if(SG()){L.push([`Đang đông khách +${pc(SG())}`,'+'+f(p*SG()/100)]);p*=1+SG()/100}
+  if(st.mode==='pool'){const g=CFG.ghepDon.giamPhanTram;L.push([`Ghép đơn −${pc(g)}`,'−'+f(p*g/100)]);p*=1-g/100}
+  el.innerHTML=`<b>${esc(v.n)} · ${k} km</b><table id="howT" style="width:100%;border-collapse:collapse;margin-top:6px;font-size:14px">${L.map(([a,b])=>`<tr><td style="padding:3px 0">${a}</td><td style="text-align:right;white-space:nowrap">${b}</td></tr>`).join('')}<tr style="border-top:1px solid var(--line)"><td style="padding:4px 0"><b>Cước</b></td><td style="text-align:right"><b>${f(price(v,d))}</b></td></tr></table><small class="mute">Tuỳ chọn thêm, phí bê vác, mã giảm giá tính riêng ở phần chi phí.</small>`;
+  el.classList.remove('hide')}
+$('howB').addEventListener('click',()=>{const b=$('howB'),on=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',on);const k=km();if(on&&k)howP(k.d);else $('howP').classList.add('hide')});
 // Chọn tài xế: chỉ hiện cho chuyến từ VC.PICK_KM km (không áp dụng ghép đơn)
 const PKM=()=>CFG.chonTaiXe?.tuKm??VC.PICK_KM,PFEE=()=>CFG.chonTaiXe?.phi??VC.PICK_FEE0;
 const pickOn=d=>d>=PKM()&&st.mode!=='pool'&&!tow();
@@ -731,7 +746,7 @@ const RETP=()=>CFG.hoanHang?.phanTramCuocChinh??100; // cước chiều về = %
 function retCalc(c){const ds=drops();
   if(ds.length<2)return {fee:vnd(c.lines[0][1]*RETP()/100)};
   const a=place(ds[ds.length-1]),b=place($('from').value),d=Math.max(1,Math.round(leg(a,b)*10)/10);
-  let p=c.v.base+kmCost(c.v,d);if(peak()&&st.mode!=='pool')p*=PK();if(SG())p*=1+SG()/100;if(st.mode==='pool')p*=1-CFG.ghepDon.giamPhanTram/100;return {fee:vnd(p*RETP()/100),km:d}}
+  let p=c.v.base+kmCost(c.v,d);if(peak()&&st.mode!=='pool')p*=PK();if(WKP())p*=1+WKP()/100;if(SG())p*=1+SG()/100;if(st.mode==='pool')p*=1-CFG.ghepDon.giamPhanTram/100;return {fee:vnd(p*RETP()/100),km:d}}
 const multiDrop=()=>drops().length>1;
 const codVal=()=>Math.max(0,Math.round(+$('cod').value||0));
 const codFee=v=>{if(!v)return 0;const B=TH().bac,b=B.find(x=>v<=x.den);return b?b.phi:B[B.length-1].phi};
@@ -2078,9 +2093,12 @@ const getCfg=()=>fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>r.ok?r.json()
 getCfg().then(useCfg);
 // NVC vừa lưu bảng giá mới trên máy chủ. Khách chưa có giá đang báo: tính lại ngay. Khách đang xem giá (nút Đặt bấm được): giữ giá đã báo 10 phút, đơn đặt trong lúc đó tính theo giá cũ
 VC.custCfg=()=>CFG; // bảng giá trang đang dùng (kiểm thử đọc)
+VC.custPrice=()=>{const v=VEH.find(v=>v.id===st.veh),k=km();return v&&k?{p:price(v,k.d),b:v.base,k:v.bkm}:null};VC.custRender=()=>render();VC.custWhen=()=>st.when;VC.custSoon=()=>soon(); // kiểm thử
 // NVC hẹn giờ bảng giá mới làm cước tăng: báo trước để khách đặt sớm còn được giá hiện tại
 const soon=()=>{const n=VC.srv&&VC.srv.cfgNext&&VC.srv.cfgNext(),el=$('cfgSoon'),on=!!(n&&n.pct>=1&&n.at>Date.now());el.classList.toggle('hide',!on);
-  if(on)el.textContent=`⏰ Từ ${when(n.at)} cước tăng khoảng ${String(n.pct).replace('.',',')}%. Đặt trước giờ đó vẫn tính giá hiện tại.`};
+  if(on)el.innerHTML=`⏰ Từ ${esc(when(n.at))} cước tăng khoảng ${String(n.pct).replace('.',',')}%. Đặt trước giờ đó vẫn tính giá hiện tại.${st.when==='later'?'':' <button type="button" id="soonGo" style="margin-left:4px;background:none;border:0;color:var(--ink);font-weight:700;font:inherit;text-decoration:underline;cursor:pointer;padding:4px 0">Đặt chuyến hẹn giờ ngay</button>'}`};
+// Đặt chuyến hẹn giờ ngay: chuyển sang hẹn giờ, chọn giờ, đặt bây giờ vẫn tính giá hiện tại
+document.addEventListener('click',e=>{if(e.target.id!=='soonGo')return;const b=document.querySelector('#when [data-w="later"]');if(b)b.click();soon();setTimeout(()=>{const a=$('at');if(a){a.scrollIntoView({block:'center'});a.focus()}},50)});
 addEventListener('vc-cfgsoon',soon);setInterval(soon,6e4);soon(); // lịch có thể đã tải xong trước khi gắn bộ nghe
 let HOLD=null,cfgT0=null;const HOLD_MS=6e5;VC.custHold=()=>HOLD&&{until:HOLD.until,t:HOLD.t};VC.custHoldEnd=()=>holdEnd(); // kiểm thử: không chờ đủ 10 phút
 const holdEnd=quiet=>{if(!HOLD)return;const h=HOLD;HOLD=null;clearTimeout(h.tm);$('cfgHold').classList.add('hide');cfgT0=h.t;if(useCfg(h.j)&&!quiet&&!$('vBook').classList.contains('hide'))toast('Cước đã tính theo bảng giá mới',3500)};
