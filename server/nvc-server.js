@@ -197,21 +197,30 @@ function makeServer(o={}){
   // thì mời tài xế rảnh gần nhất trong 5 km. Mỗi tài xế nhiều nhất 1 lời mời mỗi giờ; một khu chỉ mời 1 người mỗi 30 phút. Chạy mỗi 10 phút
   const hav=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b[0]-a[0])*r,dg=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(x))},
     VH=x=>new Date(x+7*36e5).getUTCHours(),cell=g=>Math.round(g[0]*100)+','+Math.round(g[1]*100);
-  function invSweep(t=now(),force){if(!P((S.kvGet.get('autoinv')||{}).v))return [];const last=+P((S.kvGet.get('autoinvt')||{}).v)||0;if(!force&&t-last<6e5)return [];S.kvPut.run('autoinvt',J(t));
+  // Cấu hình tự mời: bật/tắt, tối đa bao nhiêu lời mời mỗi ngày, chỉ mời trong khung giờ (giờ Việt Nam, từ h0 tới trước h1)
+  const AIDEF={on:false,max:30,h0:7,h1:21},aiCfg=()=>{const v=P((S.kvGet.get('autoinv')||{}).v);return typeof v==='object'&&v?{...AIDEF,...v}:{...AIDEF,on:!!v}};
+  function invSweep(t=now(),force){const AC=aiCfg();if(!AC.on)return [];{const h=VH(t);if(AC.h0<AC.h1?(h<AC.h0||h>=AC.h1):(h<AC.h0&&h>=AC.h1))return []}const last=+P((S.kvGet.get('autoinvt')||{}).v)||0;if(!force&&t-last<6e5)return [];S.kvPut.run('autoinvt',J(t));
     const O=S.ordSince.all(t-15*DAY).map(r=>P(r.rec)).filter(o=>o&&!o.cancel&&Array.isArray(o.gp)&&o.gp.length>=2&&o.gp.every(g=>Array.isArray(g)&&isFinite(g[0])&&isFinite(g[1])));
     const hr=(VH(t)+1)%24,C={};for(const x of O){if(!(x.t>t-14*DAY&&x.t<=t)||VH(x.t)!==hr)continue;const k=cell(x.gp[0]),c=C[k]=C[k]||{n:0,la:0,lo:0,A:{}};c.n++;c.la+=x.gp[0][0];c.lo+=x.gp[0][1];const a=String(x.from||'').split(',').pop().trim();if(a)c.A[a]=(c.A[a]||0)+1}
     const busy=new Set(O.filter(x=>x.dId&&(x.s|0)>=1&&(x.s|0)<4).map(x=>x.dId)),lastPos={};for(const x of O)if(x.dId&&(x.s|0)===4&&(!lastPos[x.dId]||x.t>lastPos[x.dId].t))lastPos[x.dId]={t:x.t,p:x.gp[x.gp.length-1]};
-    const DR=S.tbl.all('drivers').map(r=>({r,d:P(r.rec)})).filter(({d})=>d&&d.on&&!d.lock&&!d.del&&!d.pend&&!busy.has(d.id)&&lastPos[d.id]);
+    // Vị trí: vị trí thật khi rảnh (app tài xế gửi, 15 phút gần đây) hoặc điểm giao của đơn vừa xong
+    const at=d=>d.idleP&&Array.isArray(d.idleP.p)&&t-d.idleP.t<9e5&&d.idleP.t<=t+6e4?d.idleP.p:lastPos[d.id]&&lastPos[d.id].p;
+    const DR=S.tbl.all('drivers').map(r=>({r,d:P(r.rec)})).filter(({d})=>d&&d.on&&!d.lock&&!d.del&&!d.pend&&!busy.has(d.id)&&at(d)&&!(d.idleLog||[]).some(e=>e.inv&&e.ans==='no'&&(e.at||e.t)>t-3*36e5));
+    const d0=t-((t+7*36e5)%DAY);let today=0;for(const r of S.tbl.all('drivers')){const d=P(r.rec);for(const e of (d&&d.idleLog)||[])if(e.inv==='auto'&&e.t>=d0)today++}
     const recent=[];for(const {d} of S.tbl.all('drivers').map(r=>({d:P(r.rec)})))for(const e of (d&&d.idleLog)||[])if(e.inv&&e.t>t-18e5&&Array.isArray(e.p))recent.push(e.p);
     const out=[];for(const c of Object.values(C).filter(c=>c.n>=3).sort((a,b)=>b.n-a.n).slice(0,5)){const p=[c.la/c.n,c.lo/c.n],name=Object.entries(c.A).sort((a,b)=>b[1]-a[1])[0]?.[0]||p.map(v=>v.toFixed(3)).join(', ');
-      if(recent.some(q=>hav(q,p)<1))continue;const N=DR.map(x=>({...x,km:hav(lastPos[x.d.id].p,p)})).sort((a,b)=>a.km-b.km);if(!N.length||N[0].km<=3)continue;
+      if(recent.some(q=>hav(q,p)<1))continue;if(today>=AC.max)break;const N=DR.map(x=>({...x,km:hav(at(x.d),p)})).sort((a,b)=>a.km-b.km);if(!N.length||N[0].km<=3)continue;
       const w=N.find(x=>x.km<=5&&!(x.d.idleLog||[]).some(e=>e.inv&&e.t>t-36e5));if(!w)continue;
-      const old=S.get.get('drivers',w.d.id),d={...w.d,idleLog:[...(w.d.idleLog||[]),{t,a:name,p:p.map(v=>+v.toFixed(4)),n:c.n,inv:'auto'}].slice(-100)};store('drivers',d.id,d,'máy chủ',old);w.d.idleLog=d.idleLog;recent.push(p);
+      const old=S.get.get('drivers',w.d.id),d={...w.d,idleLog:[...(w.d.idleLog||[]),{t,a:name,p:p.map(v=>+v.toFixed(4)),n:c.n,inv:'auto'}].slice(-100)};store('drivers',d.id,d,'máy chủ',old);w.d.idleLog=d.idleLog;recent.push(p);today++;
       if(o.push!==false)pushTo(d.id,{title:`📍 NVC mời bạn tới khu ${String(name).slice(0,40)}`,body:'Giờ tới khu này thường đông đơn. Mở tab Đơn mới để xem đường đi.',url:'driver.html?go=new',tag:'inv',icon:'icon-192.png'});
       out.push({d:d.id,a:name,km:Math.round(w.km*10)/10})}
     return out}
-  function autoInv(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];if(b.on!==undefined){if(!['chu','dp'].includes(v.a.role))return [403,{err:'role'}];const on=!!b.on;S.kvPut.run('autoinv',J(on));audit('a:'+v.a.u,on?'Bật tự mời tài xế tới khu':'Tắt tự mời tài xế tới khu','')}
-    return [200,{on:!!P((S.kvGet.get('autoinv')||{}).v)}]}
+  function autoInv(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];const ch=['on','max','h0','h1'].filter(k=>b[k]!==undefined);
+    if(ch.length){if(!['chu','dp'].includes(v.a.role))return [403,{err:'role'}];const c=aiCfg(),n=(x,a,z)=>Math.round(+x)>=a&&Math.round(+x)<=z?Math.round(+x):null;
+      if(b.on!==undefined)c.on=!!b.on;for(const [k,a,z] of [['max',1,500],['h0',0,23],['h1',0,24]])if(b[k]!==undefined){const x=n(b[k],a,z);if(x==null)return [400,{err:k}];c[k]=x}
+      if(c.h0===c.h1%24&&c.h1!==24)return [400,{err:'h1'}];S.kvPut.run('autoinv',J(c));
+      audit('a:'+v.a.u,b.on===true?'Bật tự mời tài xế tới khu':b.on===false?'Tắt tự mời tài xế tới khu':'Đổi cài đặt tự mời tài xế',`tối đa ${c.max} lời mời/ngày, ${c.h0}:00–${c.h1}:00`)}
+    return [200,aiCfg()]}
   function homeSweep(t=now()){if(o.push===false)return [];const hm=new Date(t+7*36e5).toISOString().slice(11,16),day=vnDay(t),has=new Set(S.pAll.all().map(r=>r.did)),out=[];
     for(const r of S.tbl.all('drivers')){const d=P(r.rec),h=d&&d.home;if(!h||!h.auto||h.on||!d.on||d.lock||!has.has(d.id)||h.autoDay===day||!/^\d\d:\d\d$/.test(h.auto))continue;
       const [a,b]=h.auto.split(':').map(Number),[c,e]=hm.split(':').map(Number),late=(c*60+e)-(a*60+b);if(late<0||late>10)continue;
@@ -368,6 +377,14 @@ function makeServer(o={}){
   const offFile=()=>o.file&&o.file!==':memory:'?path.join(path.dirname(o.file),'offsite.json'):null;
   const offGet=(n='offsite.json')=>{const f=offFile();if(!f)return null;try{return JSON.parse(fs.readFileSync(path.join(path.dirname(f),n),'utf8'))}catch(e){return null}};
   // Thử khôi phục hằng tháng (nvc-offsite.sh thu): hỏng thì báo chủ một lần cho mỗi lần thử
+  // Thử khôi phục hằng tháng lâu không chạy (quá 35 ngày, vd. mất lịch cron sau khi cài lại máy): báo chủ, nhắc lại mỗi tuần
+  function staleCheck(t=now()){const L=35*DAY,out=[],first=k=>{const v=+((S.kvGet.get(k)||{}).v||0);if(!v){S.kvPut.run(k,String(t));return t}return v};
+    const run=P((S.kvGet.get('bakrun')||{}).v),hasBak=BDIR&&(()=>{try{return fs.readdirSync(BDIR).some(x=>BAKRE.test(x))}catch(e){return false}})();
+    if(hasBak&&(run?run.t:first('bakrun0'))<t-L)out.push({k:'vps',last:run&&run.t,n:'Thử khôi phục bản sao lưu trên VPS',fix:'nvc thu-khoi-phuc'});
+    if(offGet()){const x=offGet('offsite-test.json');if((x&&x.t?x.t:first('offt0'))<t-L)out.push({k:'off',last:x&&x.t,n:'Thử khôi phục bản sao lưu ngoài VPS',fix:'bash /var/www/nvc/server/nvc-offsite.sh thu'})}
+    for(const x of out){const k='stalenag:'+x.k,lt=+((S.kvGet.get(k)||{}).v||0);if(t-lt<7*DAY){x.quiet=1;continue}S.kvPut.run(k,String(t));const w=x.last?`lần cuối ${Math.floor((t-x.last)/DAY)} ngày trước`:'chưa chạy lần nào';
+      audit('máy chủ','Thử khôi phục hằng tháng không chạy',x.n+': '+w);pushChu({title:'⚠️ Thử khôi phục hằng tháng không chạy',body:`${x.n}: ${w}. Lịch tự chạy có thể đã mất (vd. sau khi cài lại máy). Trên VPS chạy: ${x.fix}`,url:'admin.html?tab=dash',tag:'stale'+x.k})}
+    return out}
   function offTestCheck(){const x=offGet('offsite-test.json');if(!x||x.ok)return x;const k='offtnag:'+x.t;if(S.kvGet.get(k))return x;S.kvPut.run(k,'1');
     audit('máy chủ','Thử khôi phục sao lưu ngoài VPS lỗi',String(x.msg||'').slice(0,160));
     pushChu({title:'☁️ Bản sao lưu ngoài VPS không khôi phục được',body:`${String(x.msg||'').slice(0,140)}. Kiểm tra trên VPS: bash /var/www/nvc/server/nvc-offsite.sh thu`,url:'admin.html?tab=dash',tag:'offtest'});return {...x,nag:true}}
@@ -518,11 +535,15 @@ function makeServer(o={}){
   function cfgPub(b){const c=cfgGet(),{v}=viewer(b&&b.toks),nx=cfgNext();if(!v.a)return [200,{cfg:c?c.cfg:null,t:c?c.t:0,next:nx&&nx.pct!=null?{at:nx.at,pct:nx.pct}:null}]; // khách thấy giờ áp dụng, mức đổi cước // ai lưu, lịch sử: chỉ quản trị thấy
     const n=cfgNext();return [200,{cfg:c?c.cfg:null,t:c?c.t:0,by:c?c.by:'',next:n?{at:n.at,by:n.by,t:n.t,ch:n.ch||[],pct:n.pct??null}:null,hist:(P((S.kvGet.get('excfgh')||{}).v)||[]).map(x=>({t:x.t,by:x.by}))}]}
   // Trước giờ áp dụng bảng giá hẹn giờ 1 giờ: báo chủ (còn kịp huỷ), báo tài xế giá cước đổi từ mấy giờ, tăng giảm khoảng bao nhiêu
+  // Thu nhập dự kiến đổi bao nhiêu mỗi cuốc, tính trên cuốc 14 ngày qua của từng tài xế (tài xế nhận 80% cước, làm tròn 500 đ)
+  function drvEarnDelta(pct,t=now()){if(pct==null)return {};const A={};for(const r of S.ordSince.all(t-14*DAY)){const x=P(r.rec);if(!x||x.cancel||(x.s|0)!==4||!x.dId||!(x.t>t-14*DAY))continue;const a=A[x.dId]=A[x.dId]||{n:0,s:0};a.n++;a.s+=+(x.sub||x.total)||0}
+    const R={};for(const [k,a] of Object.entries(A))R[k]={n:a.n,d:Math.round(a.s/a.n*0.8*pct/100/500)*500};return R}
+  const drvPriceMsg=(pct,e)=>pct==null?'NVC cập nhật bảng giá. Thu nhập mỗi cuốc tính theo giá mới từ giờ đó.':`Cước mỗi cuốc ${pct>=0?'tăng':'giảm'} khoảng ${String(Math.abs(pct)).replace('.',',')}%`+(e&&e.d?`: với ${e.n} cuốc 14 ngày qua của bạn, thu nhập dự kiến ${e.d>0?'+':'−'}${String(Math.abs(e.d)).replace(/\B(?=(\d{3})+(?!\d))/g,'.')} đ/cuốc.`:', thu nhập của bạn đổi theo.');
   function cfgSweep(t=now()){const n=cfgNext();if(!n||n.warn||n.at-t>36e5||n.at<=t)return null;n.warn=t;S.kvPut.run('excfgn',J(n));
     const hm=new Date(n.at+7*36e5).toISOString().slice(11,16),ch=(n.ch||[]).length,pc=n.pct==null?'':` (cước ${n.pct>=0?'tăng':'giảm'} khoảng ${String(Math.abs(n.pct)).replace('.',',')}%)`;
     pushChu({title:`⏰ Bảng giá mới áp dụng lúc ${hm}`,body:`Đổi ${ch} mục${pc}. Hẹn nhầm thì huỷ ở tab Bảng giá.`,url:'admin.html?tab=price',tag:'cfgsoon'});let nd=0;
-    if(o.push!==false){const has=new Set(S.pAll.all().map(r=>r.did));for(const r of S.tbl.all('drivers')){const d=P(r.rec);if(!d||d.del||d.pend||!has.has(d.id))continue;nd++;
-      pushTo(d.id,{title:`💰 Giá cước đổi từ ${hm}`,body:n.pct==null?'NVC cập nhật bảng giá. Thu nhập mỗi cuốc tính theo giá mới từ giờ đó.':`Cước mỗi cuốc ${n.pct>=0?'tăng':'giảm'} khoảng ${String(Math.abs(n.pct)).replace('.',',')}%, thu nhập của bạn đổi theo.`,url:'driver.html?go=earn',tag:'cfgsoon',icon:'icon-192.png'})}}
+    if(o.push!==false){const has=new Set(S.pAll.all().map(r=>r.did)),E=drvEarnDelta(n.pct,t);for(const r of S.tbl.all('drivers')){const d=P(r.rec);if(!d||d.del||d.pend||!has.has(d.id))continue;nd++;
+      pushTo(d.id,{title:`💰 Giá cước đổi từ ${hm}`,body:drvPriceMsg(n.pct,E[d.id]),url:'driver.html?go=earn',tag:'cfgsoon',icon:'icon-192.png'})}}
     audit('máy chủ','Nhắc bảng giá sắp áp dụng','lúc '+hm+', báo '+nd+' tài xế');return {at:n.at,drivers:nd}}
   function cfgSet(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];if(v.a.role!=='chu')return [403,{err:'chu'}];const c=b.cfg;
     const cur=cfgGet(),hist=()=>P((S.kvGet.get('excfgh')||{}).v)||[],push=()=>{if(cur&&cur.cfg)S.kvPut.run('excfgh',J([cur,...hist()].slice(0,10)))};
@@ -825,7 +846,7 @@ function makeServer(o={}){
     const L=fs.readdirSync(dir).filter(x=>BAKRE.test(x)).sort();for(const x of L.slice(0,Math.max(0,L.length-keep)))fs.unlinkSync(path.join(dir,x));return f}
   function clean(){const t=now();db.exec(`DELETE FROM otp WHERE exp<${t-36e5};DELETE FROM sess WHERE exp<${t};DELETE FROM log WHERE t<${t-365*DAY}`)}
   const dump=()=>{const o={};for(const t of TBL)o[t]={};for(const w of q('SELECT * FROM rec').all())if(w.rec!=null)o[w.tbl][w.key]={...P(w.rec),_sv:w.sv};return {seq,tables:o}};
-  return {api,sync,hotp:(s,c)=>hotp(b32d(s),c),admSet,admOff,admList:()=>S.aAll.all(),backup,bakOld,bakRun,runOn,cfgSweep,invSweep,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,homeSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck,certCheck,offCheck,cerrSum,offTestCheck,staleSweep,nightCheck,secWeek,secText}}
+  return {api,sync,hotp:(s,c)=>hotp(b32d(s),c),admSet,admOff,admList:()=>S.aAll.all(),staleCheck,drvEarnDelta,drvPriceMsg,backup,bakOld,bakRun,runOn,cfgSweep,invSweep,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,homeSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck,certCheck,offCheck,cerrSum,offTestCheck,staleSweep,nightCheck,secWeek,secText}}
 
 // ---- Phát trang tĩnh khi thử trên máy (NVC_STATIC)
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};
@@ -898,7 +919,7 @@ if(require.main===module){
     if(!S.admList().length)console.log('Chưa có tài khoản quản trị. Tạo bằng: node server/nvc-server.js quan-tri chu');
     const daily=()=>{try{S.clean();console.log('Đã sao lưu: '+S.backup(bdir))}catch(e){console.log('[LỖI] Sao lưu: '+e.message)}try{const c=S.bakCheck();if(c)console.log('Kiểm tra sao lưu: '+(c.ok?'đọc được, '+c.msg:'HỎNG, '+c.msg))}catch(e){}try{const k=S.bakRun();if(k&&!k.none)console.log('Thử khôi phục '+k.name+': '+(k.ok?'được, '+k.ms+' ms':'LỖI, '+k.steps.filter(x=>!x.ok).map(x=>x.n).join(', ')))}catch(e){}try{const o=S.bakOld();if(o)console.log('Thử giải nén '+o.name+': '+(o.ok?'đọc được, '+o.msg:'HỎNG, '+o.msg))}catch(e){}
       try{const z=S.staleSweep();if(z.length)console.log('Tự khoá tài khoản không dùng: '+z.join(', '))}catch(e){}
-      try{S.offTestCheck()}catch(e){}
+      try{S.offTestCheck()}catch(e){}try{S.staleCheck()}catch(e){}
       try{const f=S.offCheck();if(f&&f.bad)console.log('Sao lưu ra ngoài VPS: '+(f.ok?'quá 2 ngày chưa gửi':'lỗi '+f.err))}catch(e){}
       S.certCheck().then(c=>{if(c)console.log('Chứng chỉ HTTPS: '+(c.err?'chưa đọc được ('+c.err+')':'còn '+c.days+' ngày'))}).catch(()=>{})};
     setTimeout(daily,60e3);setInterval(daily,DAY);setInterval(()=>{try{S.holdSweep();S.homeSweep();S.cfgSweep();S.invSweep()}catch(e){console.log('[PUSH] '+e.message)}},30e3);

@@ -99,8 +99,14 @@ module.exports=async({nc,page,phone,ok,until,see,T,U})=>{
      const iv=a.locator('#busySoon [data-inv]').first();ok(await iv.count()===1,'thẻ khu sắp đông: có nút Mời tới khu này cạnh tài xế rảnh gần nhất');const id=await iv.getAttribute('data-inv');await iv.click();
      ok(await see(a.locator('#busySoon [data-inv]').first(),/Đã mời/)&&await a.evaluate(id=>{const l=(VC.drivers().find(x=>x.id===id).idleLog||[]).slice(-1)[0];return !!(l&&l.inv&&l.a==='Khu Xa Tít'&&l.p.length===2)},id),'bấm Mời tới khu này: ghi lời mời cho tài xế đó');
      ok(await d.evaluate(id=>{const t=VC.home.idleTxt({id,on:true,onLog:[[Date.now()-6e5]]},VC.orders());return /📍 NVC mời bạn tới khu <b>Khu Xa Tít<\/b>/.test(t)&&/maps\/dir\/\?api=1&destination=10\.95/.test(t)},id),'app tài xế được mời: hiện lời mời tới khu đó, kèm Chỉ đường (thay cho gợi ý tự động)');
+     // Tài xế trả lời lời mời: Tôi đang tới / Không tiện
+     await d.evaluate(id=>{const w=document.createElement('div');w.id='invT';w.innerHTML=VC.home.idleTxt({id,on:true,onLog:[[Date.now()-6e5]]},VC.orders());document.body.prepend(w)},id);
+     ok(await d.locator('#invT [data-ans]').count()===2,'lời mời có nút Tôi đang tới và Không tiện');await d.click('#invT [data-ans="go"]');
+     ok(await d.evaluate(id=>{const l=VC.drivers().find(x=>x.id===id).idleLog.slice(-1)[0];return l.ans==='go'&&l.go>0&&/Đã báo NVC: bạn đang tới/.test(document.getElementById('invT').textContent)&&!document.querySelector('#invT [data-ans]')},id)
+       &&/Đã báo NVC: bạn đang tới/.test(await d.evaluate(id=>VC.home.idleTxt({id,on:true,onLog:[[Date.now()-6e5]]},VC.orders()),id)),'bấm Tôi đang tới: ghi trả lời, thay nút bằng dòng đã báo');
+     await d.evaluate(()=>document.getElementById('invT').remove());
      await a.evaluate(()=>VC.saveOrders(VC.ordersAll().filter(o=>!/^BS\d$/.test(o.id))));await a.click('[data-tab="rep"]');
-     ok(await see(a.locator('#invStat'),/Điều phối mời tài xế tới khu \(14 ngày\): 1 lần, tài xế bấm Chỉ đường 0 lần/),'tab Báo cáo: đếm lời mời của điều phối riêng với gợi ý tự động',T(await a.locator('#invStat').innerText().catch(()=>'')));
+     ok(await see(a.locator('#invStat'),/Điều phối mời tài xế tới khu \(14 ngày\): 1 lần, tài xế bấm Chỉ đường 1 lần.*Tài xế trả lời 1 lời mời: nhận lời 1 \(100%\), không tiện 0\./s),'tab Báo cáo: đếm lời mời của điều phối riêng với gợi ý tự động, kèm tỉ lệ tài xế nhận lời',T(await a.locator('#invStat').innerText().catch(()=>'')));
      await a.evaluate(id=>{const D=VC.drivers(),z=D.find(x=>x.id===id);z.idleLog=z.idleLog.filter(e=>!e.inv);VC.saveDrivers(D)},id)}
     // Dự đoán khu đông có đúng không (7 ngày qua)
     {const r=await a.evaluate(()=>{const D0=new Date();D0.setHours(0,0,0,0);const d0=+D0,L=[],mk=(dd,h,g)=>({id:'PA'+L.length,t:d0-dd*864e5+h*36e5+6e5,s:4,drops:['x'],gp:[g,g]});

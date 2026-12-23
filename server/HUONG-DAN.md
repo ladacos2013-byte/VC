@@ -135,6 +135,14 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.32.0**:
+  - **Tài xế biết thu nhập dự kiến khi giá đổi**: lời báo "Giá cước đổi từ …" ghi thêm thu nhập mỗi cuốc dự kiến đổi bao nhiêu, tính trên các cuốc 14 ngày qua của chính tài xế đó.
+  - **Tài xế trả lời lời mời**: lời mời tới khu đông có nút "Tôi đang tới" / "Không tiện". Ai bấm "Không tiện" thì máy chủ 3 giờ không mời lại. Báo cáo có tỉ lệ nhận lời.
+  - **Tự mời theo vị trí thật**: tài xế đã cho phép vị trí thì khi rảnh app gửi vị trí (làm tròn khoảng 100 m, 5 phút một lần), máy chủ dùng để mời đúng người gần nhất. Chưa cho phép thì tính theo điểm giao của đơn vừa xong như trước.
+  - **Giới hạn tự mời**: tab Điều phối đặt được tối đa bao nhiêu lời mời mỗi ngày và khung giờ được mời (mặc định 30 lời mời, 7:00–21:00).
+  - **Xem trước bảng giá theo loại xe và khu**: ngoài mức đổi chung, tab Bảng giá ghi 3 loại xe và 3 khu đổi giá nhiều nhất (100 đơn gần đây).
+  - **Nhắc khi thử khôi phục không chạy**: quá 35 ngày chưa có kết quả thử khôi phục (bản trên VPS hoặc ngoài VPS) thì thẻ Sức khoẻ báo đỏ và máy chủ nhắc chủ mỗi tuần. Thường do mất lịch cron sau khi cài lại máy: chạy lại `bash /var/www/nvc/server/nvc-offsite.sh` để cài lại lịch.
+  - **Kiểm thử**: thứ tự phím Tab cho trang quản lý; CI ghi phần chập chờn (lỗi rồi chạy lại cùng commit thì đạt) trong 20 lần chạy gần đây. Sửa lỗi ô gợi ý của biểu đồ ở Tổng quan không hiện khi rê chuột hay nhấn Tab.
 - **Bản 2.31.0**:
   - **Bảng giá trên từng đơn**: tab Đơn hàng ghi mỗi đơn tính theo bảng giá lưu lúc nào, ai lưu (hoặc "file gia-cuoc.json").
   - **Nhắc trước bảng giá hẹn giờ**: trước giờ áp dụng 1 giờ, máy chủ nhắc chủ (đổi mấy mục, cước tăng/giảm khoảng bao nhiêu, còn kịp huỷ) và báo tài xế "Giá cước đổi từ …". App khách hiện "Từ … cước tăng khoảng x%" khi giá sắp tăng.

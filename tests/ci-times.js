@@ -9,10 +9,18 @@ function table(cur,prev){const P={};for(const j of prev||[])P[j.name]=sec(j);let
     return `| ${bad?'⚠️ ':''}${j.name} | ${mmss(a)} | ${mmss(b??null)} | ${d==null?'–':(d>=0?'+':'−')+Math.abs(d)+' s'+(b>0?` (${d>=0?'+':'−'}${Math.abs(Math.round(d/b*100))}%)`:'')} |`});
   const all=cur.map(sec).filter(x=>x!=null),longest=all.length?Math.max(...all):null;
   return {slow,md:`### Thời gian kiểm thử\n\nPhần lâu nhất: ${mmss(longest)}.${slow?` **${slow} phần chậm hơn lần trước quá 30%.**`:' Không phần nào chậm đi đáng kể.'}\n\n| Phần | Lần này | Lần trước (main) | Chênh |\n|---|---|---|---|\n${rows.join('\n')}\n`}}
-module.exports={table,sec};
+// Chập chờn: cùng một commit, phần đó có lần lỗi và có lần đạt (chạy lại cả lần chạy hoặc chạy lại phần lỗi). G: [{sha, jobs:[{name,conclusion}]}] (mọi lần thử)
+function flaky(G){const S={};for(const g of G||[]){const s=S[g.sha]=S[g.sha]||{};for(const j of g.jobs||[])(s[j.name]=s[j.name]||new Set()).add(j.conclusion)}
+  const F={};for(const s of Object.values(S))for(const [n,c] of Object.entries(s))if(c.has('failure')&&c.has('success'))F[n]=(F[n]||0)+1;return F}
+const flakyMd=(F,n)=>{const L=Object.entries(F).sort((a,b)=>b[1]-a[1]);return L.length?`\n**Chập chờn** (${n} lần chạy gần đây, lỗi rồi chạy lại cùng commit thì đạt): ${L.map(([k,v])=>`${k} ${v} lần`).join(', ')}. Nên sửa tận gốc.\n`:`\nKhông phần nào chập chờn trong ${n} lần chạy gần đây.\n`};
+module.exports={table,sec,flaky,flakyMd};
 if(require.main===module)(async()=>{const {GH_TOKEN,REPO,RUN}=process.env,H={authorization:'Bearer '+GH_TOKEN,accept:'application/vnd.github+json'};
   const api=p=>fetch('https://api.github.com/repos/'+REPO+p,{headers:H}).then(r=>r.ok?r.json():Promise.reject(new Error(p+': '+r.status)));
   const me=process.env.SELF||'tóm tắt thời gian',cur=(await api(`/actions/runs/${RUN}/jobs?per_page=100`)).jobs.filter(j=>j.name!==me);
   const runs=((await api('/actions/workflows/test.yml/runs?branch=main&status=success&per_page=5')).workflow_runs||[]).filter(r=>String(r.id)!==String(RUN));
   const prev=runs[0]?(await api(`/actions/runs/${runs[0].id}/jobs?per_page=100`)).jobs:[];
-  const {md}=table(cur,prev);console.log(md);if(process.env.GITHUB_STEP_SUMMARY)require('fs').appendFileSync(process.env.GITHUB_STEP_SUMMARY,md)})().catch(e=>{console.log('Không lấy được thời gian chạy: '+e.message)}); // không làm hỏng CI
+  let {md}=table(cur,prev);
+  try{const R=((await api('/actions/workflows/test.yml/runs?status=completed&per_page=20')).workflow_runs||[]),G=[];
+    for(const r of R)G.push({sha:r.head_sha,jobs:(await api(`/actions/runs/${r.id}/jobs?filter=all&per_page=100`)).jobs.filter(j=>j.name!==me)});
+    G.push({sha:process.env.SHA||'',jobs:(await api(`/actions/runs/${RUN}/jobs?filter=all&per_page=100`)).jobs.filter(j=>j.name!==me&&j.status==='completed')});md+=flakyMd(flaky(G),R.length)}catch(e){md+='\n(Chưa đọc được lịch sử chạy để tìm phần chập chờn: '+e.message+')\n'}
+  console.log(md);if(process.env.GITHUB_STEP_SUMMARY)require('fs').appendFileSync(process.env.GITHUB_STEP_SUMMARY,md)})().catch(e=>{console.log('Không lấy được thời gian chạy: '+e.message)}); // không làm hỏng CI
