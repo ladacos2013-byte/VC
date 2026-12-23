@@ -52,6 +52,14 @@ async function scanDA(b,U,shot){const out={},add=(scr,L)=>L.forEach(x=>{(out[x]=
  for(const t of await a.locator('#tabs button').all()){const k=await t.getAttribute('data-tab');await t.click();await a.waitForTimeout(700);add('adm:'+k,await scanPage(a));if(k==='rep'&&shot)await shot(a,'57-quan-tri-tieng-anh');
    for(const s of await a.locator('main:not(.hide) details summary').all())await s.click().catch(()=>{});add('adm:'+k+':det',await scanPage(a))}
  await a.click('#bell').catch(()=>{});add('adm:bell',await scanPage(a));
+ // Lúc chưa có dữ liệu: mỗi tab có câu "Chưa có..." riêng
+ await a.evaluate(()=>{for(const k of ['vc_orders','vc_tickets','vc_promos'])localStorage.setItem(k,'[]');localStorage.setItem('vc_users','{}')});
+ for(const t of await a.locator('#tabs button').all()){const k=await t.getAttribute('data-tab');await t.click();await a.waitForTimeout(500);add('adm-trống:'+k,await scanPage(a))}
+ // Thẻ Sức khoẻ hệ thống lúc có chỗ cần sửa: mỗi dòng có cách sửa riêng
+ await a.evaluate(async()=>{document.querySelector('[data-tab="sec"]').click();if(!VC.sec||!VC.sec.health||!VC.srv)return;const n=Date.now(),D=864e5,el=document.getElementById('pSec');el.insertAdjacentHTML('afterbegin','<div id="hlBox"></div>');
+   VC.srv.stor=async()=>({t:n,up:9*D,bakT:n-50*36e5,chk:{ok:false,msg:'x'},old:{t:n,name:'nvc-2026-12-01.db.gz',ok:false,msg:'x',of:3},dl:n-40*D,free:2e9,total:80e9,cert:{exp:n+3*D,days:3,host:'nvc68.com'},off:{ok:false,t:n,last:n-9*D,err:'x'},offT:{ok:false,t:n-40*D,msg:'x'},cerr:{n:3,k:1,top:[{id:'a|b|1',m:'x',pg:'driver.html',src:'driver.html',ln:1,n:3,v:'2.27.0',ua:['Chrome'],again:true}]}});
+   await VC.sec.health(document.getElementById('hlBox'),{noex:['cskh'],stale:60,staff:[{u:'cskh',role:'cs',totp:false,last:n-45*D}]},[{u:'chu'}])}).catch(e=>console.log('ERR hl',e.message));
+ await a.waitForTimeout(600);add('adm:sức khoẻ',await scanPage(a));
  await ctx.close();
  const DATA=/^“.*”$|You explained:|Chi nhánh|Tầng \d|^Quận \d+ →|^Quận \d+$/; /* địa chỉ, khu vực là dữ liệu của khách */for(const k of Object.keys(out))if(DATA.test(k))delete out[k];return out}
 module.exports={scanDA};

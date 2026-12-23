@@ -24,10 +24,20 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - name: Cài Playwright và Chromium
+      - name: Cài Playwright
+        id: pw
         run: |
           npm i --no-save playwright axe-core
-          npx playwright install --with-deps chromium
+          echo "v=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      # Giữ trình duyệt đã tải giữa các lần chạy (theo phiên bản Playwright): lần sau chỉ cài thư viện hệ thống
+      - uses: actions/cache@v4
+        id: pwc
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ steps.pw.outputs.v }}
+      - name: Cài Chromium
+        run: |
+          if [ "${{ steps.pwc.outputs.cache-hit }}" = "true" ]; then npx playwright install-deps chromium; else npx playwright install --with-deps chromium; fi
       - name: Mở máy chủ thử
         run: |
           python3 -m http.server 8765 >/dev/null 2>&1 &
@@ -67,10 +77,20 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - name: Cài Playwright và Chromium
+      - name: Cài Playwright
+        id: pw
         run: |
           npm i --no-save playwright axe-core
-          npx playwright install --with-deps chromium
+          echo "v=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      # Giữ trình duyệt đã tải giữa các lần chạy (theo phiên bản Playwright): lần sau chỉ cài thư viện hệ thống
+      - uses: actions/cache@v4
+        id: pwc
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ steps.pw.outputs.v }}
+      - name: Cài Chromium
+        run: |
+          if [ "${{ steps.pwc.outputs.cache-hit }}" = "true" ]; then npx playwright install-deps chromium; else npx playwright install --with-deps chromium; fi
       - name: Mở máy chủ thử
         run: |
           python3 -m http.server 8765 >/dev/null 2>&1 &
@@ -101,10 +121,20 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - name: Cài Playwright và Chromium
+      - name: Cài Playwright
+        id: pw
         run: |
           npm i --no-save playwright axe-core
-          npx playwright install --with-deps chromium
+          echo "v=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      # Giữ trình duyệt đã tải giữa các lần chạy (theo phiên bản Playwright): lần sau chỉ cài thư viện hệ thống
+      - uses: actions/cache@v4
+        id: pwc
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ steps.pw.outputs.v }}
+      - name: Cài Chromium
+        run: |
+          if [ "${{ steps.pwc.outputs.cache-hit }}" = "true" ]; then npx playwright install-deps chromium; else npx playwright install --with-deps chromium; fi
       - name: Kiểm thử máy chủ NVC
         run: node tests/server.js
   # Chèn mã độc vào mọi dữ liệu người dùng nhập rồi mở mọi màn hình: mã độc nào chạy được là lỗi bảo mật.
@@ -124,10 +154,20 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - name: Cài Playwright và Chromium
+      - name: Cài Playwright
+        id: pw
         run: |
           npm i --no-save playwright axe-core
-          npx playwright install --with-deps chromium
+          echo "v=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      # Giữ trình duyệt đã tải giữa các lần chạy (theo phiên bản Playwright): lần sau chỉ cài thư viện hệ thống
+      - uses: actions/cache@v4
+        id: pwc
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ steps.pw.outputs.v }}
+      - name: Cài Chromium
+        run: |
+          if [ "${{ steps.pwc.outputs.cache-hit }}" = "true" ]; then npx playwright install-deps chromium; else npx playwright install --with-deps chromium; fi
       - name: Mở máy chủ thử
         run: |
           python3 -m http.server 8765 >/dev/null 2>&1 &

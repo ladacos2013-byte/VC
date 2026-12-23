@@ -101,7 +101,10 @@ function rules(){console.log('1. Quy tắc máy chủ');
    const c=X.bakCheck();ok(c&&c.ok&&c.name===L[2],'kiểm tra sao lưu vẫn đọc bản mới nhất (chưa nén)');ok(X.storInfo().bakN===3,'đếm số bản sao lưu tính cả bản nén');
    {const o=X.bakOld(true,()=>1);ok(o.ok&&o.name===L[1]&&o.n===300&&o.of===2,'thử giải nén một bản cũ: đọc được, đủ 300 đơn',o);ok(X.bakOld()===null,'mỗi tuần thử một lần: chưa tới hạn thì bỏ qua');
     fs.writeFileSync(path.join(bd,L[0]),'không phải gzip');const z=X.bakOld(true,()=>0);ok(!z.ok&&z.name===L[0]&&X.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Bản sao lưu cũ bị hỏng'").get().n===1,'bản cũ hỏng: ghi nhật ký, báo chủ',z);
-    ok(!fs.readdirSync(bd).some(x=>x.startsWith('.kiem-tra'))&&X.storInfo().old.name===L[0],'xoá file tạm sau khi thử; thẻ Sức khoẻ có kết quả lần thử gần nhất')}
+    ok(!fs.readdirSync(bd).some(x=>x.startsWith('.kiem-tra'))&&X.storInfo().old.name===L[0],'xoá file tạm sau khi thử; thẻ Sức khoẻ có kết quả lần thử gần nhất')
+    ok(X.bakOld(true,L[1]).name===L[1]&&X.bakOld(true,'khong-co.db.gz').none===1,'thử đúng bản theo tên file; tên sai thì báo không có')
+    {const r=require('child_process').spawnSync(process.execPath,['--disable-warning=ExperimentalWarning',path.join(__dirname,'..','server','nvc-server.js'),'thu-sao-luu-cu','het'],{env:{...process.env,NVC_DB:path.join(bd,'..','cli.db'),NVC_BACKUP:bd},encoding:'utf8'});
+     ok(r.status===2&&/❌ .*HỎNG/.test(r.stdout)&&/✅ .*đọc được, 300 đơn/.test(r.stdout)&&/Đã thử 2\/2 bản nén\. 1 bản hỏng/.test(r.stdout),'lệnh nvc thu-sao-luu-cu het: thử mọi bản nén, in bản nào hỏng, thoát mã 2',r.stdout+r.stderr)}}
    const sh=fs.readFileSync(path.join(__dirname,'..','server','nvc-restore.sh'),'utf8');ok(/1f8b/.test(sh)&&/gzip -dc/.test(sh),'lệnh khôi phục nhận ra file nén và giải nén trước');X.db.close()}
   {const X=makeServer({file:f});ok(X.dump().tables.promos.A1&&X.dump().seq===1,'khởi động lại máy chủ vẫn còn dữ liệu');X.db.close()}
   fs.rmSync(dir,{recursive:true,force:true})}
@@ -144,7 +147,11 @@ async function browser(){console.log('2. Ba máy dùng chung máy chủ thật')
      ok(await until(a,()=>/Đã lưu lên máy chủ \(\d+ mục đổi\)/.test(document.body.textContent)),'chủ bấm "Lưu lên máy chủ, áp dụng ngay": báo đã lưu, số mục đổi');
      const kc=JSON.parse(S.db.prepare("SELECT v FROM kv WHERE k='excfg'").get().v);ok(kc.cfg.veNha.ngayToiDa===123000&&kc.by==='chu','máy chủ giữ bảng giá mới, ghi ai lưu');
      const d2=await pg('driver.html',1500);ok(await until(d2,()=>VC.EX.veNha.ngayToiDa===123000),'app tài xế mở lại: dùng giá trên máy chủ',await d2.evaluate(()=>VC.EX.veNha));
-     ok(await d2.evaluate(async()=>(await (await fetch('gia-cuoc.json',{cache:'no-store'})).json()).veNha.ngayToiDa)===123000,'trang tải gia-cuoc.json nhận bản đã ghép với bảng giá máy chủ');await d2.context().close()}
+     ok(await d2.evaluate(async()=>(await (await fetch('gia-cuoc.json',{cache:'no-store'})).json()).veNha.ngayToiDa)===123000,'trang tải gia-cuoc.json nhận bản đã ghép với bảng giá máy chủ');await d2.context().close();
+     ok(await until(a,()=>/Đang dùng bảng giá lưu trên máy chủ lúc .+, bởi chu\. Khác file gia-cuoc\.json ở 1 mục: veNha/.test(document.querySelector('#cfgNow')?.textContent||'')),'tab Bảng giá: ghi đang dùng bảng giá máy chủ, ai lưu, khác file ở mục nào',await a.evaluate(()=>document.querySelector('#cfgNow')?.textContent));
+     await a.fill('[data-p="veNha.ngayToiDa"]','124000');await a.dispatchEvent('[data-p="veNha.ngayToiDa"]','change');await a.click('#saveBtn');await a.click('#cfgSrv');
+     ok(await until(a,()=>!!document.querySelector('#cfgUndo')),'lưu lần hai: có nút Quay lại bản trước');a.once('dialog',x=>x.accept());await a.click('#cfgUndo');
+     ok(await until(a,()=>/Đang dùng bảng giá lưu trên máy chủ/.test(document.querySelector('#cfgNow')?.textContent||'')&&!document.querySelector('#cfgUndo')&&VC.EX.veNha.ngayToiDa===123000,null,10000),'bấm Quay lại bản trước: trang mở lại, dùng 123.000 đ',await a.evaluate(()=>VC.EX.veNha.ngayToiDa))}
     // Tài xế
     const d=await pg('driver.html');
     ok(await d.evaluate(()=>VC.srv.on&&VC.settings().sim===false),'app tài xế nhận máy chủ');
@@ -767,7 +774,15 @@ function cfgSrv(){console.log('20. Bảng giá lưu trên máy chủ');let t=1e1
   ok(A('cfgset',{toks:{a:tk('chu')},cfg:[1,2]})[0]===400&&A('cfgset',{toks:{a:tk('chu')},cfg:{x:'a'.repeat(4e5)}})[0]===400,'bảng giá sai dạng hoặc quá lớn: từ chối');
   const r=A('cfgset',{toks:{a:tk('chu')},cfg:{veNha:{ngayToiDa:9000}}})[1];ok(r.ok&&r.changed.join()==='veNha','lưu bảng giá: báo mục nào đổi');
   ok(A('cfg',{})[1].cfg.veNha.ngayToiDa===9000,'ai cũng đọc được bảng giá đã lưu (như gia-cuoc.json)');
-  ok(S.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Lưu bảng giá lên máy chủ' AND x LIKE '%veNha%'").get().n===1,'nhật ký ghi ai lưu, mục nào đổi');
+  ok(A('cfg',{})[1].by===undefined&&A('cfg',{})[1].hist===undefined&&A('cfg',{toks:{a:tk('ketoan')}})[1].by==='chu','người ngoài không thấy ai lưu, lịch sử; quản trị thấy');
+  // Lịch sử: mỗi lần lưu giữ bản trước (tối đa 10); quay lại bản trước một lần bấm
+  {const c=tk('chu');t+=6e4;A('cfgset',{toks:{a:c},cfg:{veNha:{ngayToiDa:7000}}});const h=A('cfg',{toks:{a:c}})[1];ok(h.hist.length===1&&h.cfg.veNha.ngayToiDa===7000,'lưu lần hai: lịch sử giữ bản trước',h.hist);
+   ok(A('cfgset',{toks:{a:tk('ketoan')},undo:1})[0]===403,'chỉ chủ được quay lại bản trước');
+   const u=A('cfgset',{toks:{a:c},undo:1})[1];ok(u.ok&&A('cfg',{})[1].cfg.veNha.ngayToiDa===9000&&A('cfg',{toks:{a:c}})[1].hist.length===0,'quay lại bản trước: dùng lại 9.000 đ, lịch sử bớt một',u);
+   ok(A('cfgset',{toks:{a:c},undo:1})[0]===409,'hết lịch sử: báo không còn bản nào để quay lại');
+   for(let i=0;i<13;i++)A('cfgset',{toks:{a:c},cfg:{veNha:{ngayToiDa:9000}},x:i});ok(A('cfg',{toks:{a:c}})[1].hist.length===10,'lịch sử giữ tối đa 10 lần lưu');
+   ok(S.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Quay lại bảng giá trước'").get().n===1,'nhật ký ghi lần quay lại bản trước')}
+  ok(S.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Lưu bảng giá lên máy chủ' AND x LIKE '%veNha%'").get().n>=1,'nhật ký ghi ai lưu, mục nào đổi');
   // Máy chủ dùng bảng giá đã ghép: ngayToiDa 9000 từ máy chủ, giamToiDa giữ từ file
   const ta=tk('chu'),mk=(id,off)=>({tbl:'orders',key:id,base:0,rec:{id,t,uid:'0910000005',total:50000,disc:off,hmOff:off,hmTx:0,hmT:t,lines:[],s:1}});
   S.sync({toks:{a:ta},changes:[mk('G1',9000)]});const y=S.sync({toks:{a:ta},changes:[mk('G2',5000)]})[1].ok[0].rec;ok(y&&y.hmCap===1,'máy chủ dùng mức trong bảng giá đã lưu (9.000 đ) để ngưng giảm');

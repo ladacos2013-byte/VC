@@ -135,6 +135,13 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.28.0**:
+  - **Lịch sử bảng giá trên máy chủ**: đầu tab Bảng giá ghi bảng giá đang dùng được lưu lúc nào, bởi ai, khác `gia-cuoc.json` ở mục nào. Nút **Quay lại bản trước** (máy chủ giữ 10 lần lưu gần nhất) và **Bỏ, dùng file gia-cuoc.json**. Chỉ tài khoản chủ bấm được; nhật ký ghi lại. Người ngoài đọc bảng giá nhưng không thấy ai lưu.
+  - **Lệnh `nvc thu-sao-luu-cu`**: giải nén thử ngay một bản sao lưu nén (chọn ngẫu nhiên), không chờ lịch hằng tuần. `nvc thu-sao-luu-cu het` thử mọi bản; `nvc thu-sao-luu-cu nvc-2026-12-01.db.gz` thử đúng bản đó. Có bản hỏng thì lệnh thoát mã 2.
+  - **Đo gợi ý cho tài xế rảnh**: tab Báo cáo › Khu đông khách ghi số lần gợi ý hiện, số lần tài xế bấm Chỉ đường, và số lần tài xế nhận được đơn ở khu đó trong 30 phút.
+  - **Bàn phím**: hàng tab trang quản lý dùng ← → Home End để chuyển tab; phím Tab đi thẳng vào nội dung. Thanh dưới app tài xế đi bằng ← →.
+  - Sửa độ tương phản các nhãn màu ở trang quản lý (nhãn trạng thái, chữ cảnh báo màu cam ở chế độ tối). Dịch nốt chữ tiếng Anh lúc chưa có dữ liệu và ở thẻ Sức khoẻ hệ thống.
+  - Kiểm thử trên GitHub giữ lại trình duyệt đã tải, chạy nhanh hơn vài phút mỗi phần.
 - **Bản 2.27.0**:
   - **Sửa bảng giá không cần GitHub**: Bảng giá › Lưu bảng giá › **Lưu lên máy chủ, áp dụng ngay** (chỉ tài khoản chủ). Máy chủ giữ bản này, ghép lên `gia-cuoc.json` (mục nào có trên máy chủ thì dùng của máy chủ), và cả 3 app dùng giá mới khi mở lại. Nhật ký ghi ai lưu và mục nào đổi. Vẫn dán lên GitHub được như cũ nếu muốn lưu lâu dài.
   - **Tiền giảm thuận đường hôm nay**: Tổng quan có thẻ "NVC đã chịu X / mức Y" kèm thanh tiến độ; gần chạm mức (từ 80%) hay đã chạm mức thì ghi rõ. Thẻ Chạy xe không ở tab Báo cáo cũng ghi số hôm nay.

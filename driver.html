@@ -266,6 +266,8 @@ function sheet(h,bind){if(shRel){shRel();shRel=null}$('shBody').innerHTML=h;$('s
 function closeSheet(){if($('sheet').classList.contains('hide'))return;$('sheet').classList.add('hide');chatId=null;if(shRel){const r=shRel;shRel=null;r()}}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').classList.contains('hide'))closeSheet()});
 $('shBg').onclick=closeSheet;$('shX').onclick=closeSheet;
+// Thanh tab dưới: ← → đi giữa các nút (Enter để mở)
+$('nav').addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;const B=[...$('nav').querySelectorAll('button')],i=B.indexOf(document.activeElement);if(i<0)return;e.preventDefault();B[(i+(e.key==='ArrowRight'?1:-1)+B.length)%B.length].focus()});
 
 // ---- Đăng nhập tài xế (đăng ký làm tài xế nằm ở vc-reg.js)
 const reg=VC.drvReg({$,esc,VN,login,drivers,saveDrivers,otp6,showPh,normPh,validPh,shrink,toast});
