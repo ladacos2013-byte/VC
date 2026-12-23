@@ -73,7 +73,8 @@ function openDb(file){
     CREATE TABLE IF NOT EXISTS push(ep TEXT PRIMARY KEY,did TEXT,sub TEXT,t INTEGER);
     CREATE TABLE IF NOT EXISTS pk(id TEXT PRIMARY KEY,did TEXT,jwk TEXT,alg INTEGER,cnt INTEGER,t INTEGER,nm TEXT);
     CREATE TABLE IF NOT EXISTS med(k TEXT PRIMARY KEY,d TEXT,t INTEGER,by TEXT);`);
-  for(const c of ['ip TEXT','dev TEXT'])try{db.exec('ALTER TABLE sess ADD COLUMN '+c)}catch(e){}
+  for(const c of ['ip TEXT','dev TEXT','lim INTEGER DEFAULT 0'])try{db.exec('ALTER TABLE sess ADD COLUMN '+c)}catch(e){}
+  try{db.exec('ALTER TABLE adm ADD COLUMN totp TEXT')}catch(e){}
   return db}
 
 const pwHash=(pw,salt)=>crypto.scryptSync(String(pw),salt,32,{N:16384,r:8,p:1}).toString('hex');
@@ -86,7 +87,7 @@ function makeServer(o={}){
   const S={get:q('SELECT * FROM rec WHERE tbl=? AND key=?'),put:q('INSERT OR REPLACE INTO rec(tbl,key,rec,sv,by,t,ow,wo,dh) VALUES(?,?,?,?,?,?,?,?,?)'),
     since:q('SELECT * FROM rec WHERE sv>? ORDER BY sv LIMIT ?'),tbl:q('SELECT key,rec FROM rec WHERE tbl=? AND rec IS NOT NULL'),
     otpGet:q('SELECT * FROM otp WHERE ph=? AND role=?'),otpPut:q('INSERT OR REPLACE INTO otp VALUES(?,?,?,?,?,?)'),otpTry:q('UPDATE otp SET tries=tries+1 WHERE ph=? AND role=?'),otpDel:q('DELETE FROM otp WHERE ph=? AND role=?'),
-    sGet:q('SELECT * FROM sess WHERE h=?'),sPut:q('INSERT INTO sess(h,role,uid,t,exp,seen) VALUES(?,?,?,?,?,?)'),sSeen:q('UPDATE sess SET seen=? WHERE h=?'),sDel:q('DELETE FROM sess WHERE h=?'),sMeta:q('UPDATE sess SET ip=?,dev=? WHERE h=?'),sAdm:q("SELECT h,uid,t,seen,ip,dev FROM sess WHERE role='a' AND exp>? ORDER BY seen DESC"),
+    sGet:q('SELECT * FROM sess WHERE h=?'),sPut:q('INSERT INTO sess(h,role,uid,t,exp,seen) VALUES(?,?,?,?,?,?)'),sSeen:q('UPDATE sess SET seen=? WHERE h=?'),sDel:q('DELETE FROM sess WHERE h=?'),sMeta:q('UPDATE sess SET ip=?,dev=? WHERE h=?'),sLim:q('UPDATE sess SET lim=? WHERE h=?'),aTotp:q('UPDATE adm SET totp=? WHERE u=?'),sAdm:q("SELECT h,uid,t,seen,ip,dev FROM sess WHERE role='a' AND exp>? ORDER BY seen DESC"),
     aGet:q('SELECT * FROM adm WHERE u=?'),aPut:q('INSERT OR REPLACE INTO adm(u,role,salt,h,off,t) VALUES(?,?,?,?,?,?)'),aAll:q('SELECT u,role,off,t FROM adm ORDER BY u'),aOff:q('UPDATE adm SET off=1 WHERE u=?'),sDelU:q("DELETE FROM sess WHERE role='a' AND uid=?"),
     log:q('INSERT INTO log VALUES(?,?,?,?)'),
     mPut:q('INSERT OR IGNORE INTO med VALUES(?,?,?,?)'),mGet:q('SELECT d FROM med WHERE k=?'),mHas:q('SELECT 1 FROM med WHERE k=?'),mOld:q('SELECT k FROM med WHERE t<?'),mDel:q('DELETE FROM med WHERE k=?'),
@@ -230,16 +231,25 @@ function makeServer(o={}){
   const failed=k=>{const f=fails.get(k)||{n:0,u:0};f.n++;let hit=false;if(f.n>=5){f.n=0;f.u=now()+LOCK_MIN*60000;hit=true}fails.set(k,f);return hit};
 
   // ---- Thẻ đăng nhập
+  // ---- Mã 2 lớp (TOTP, RFC 6238: 30 giây, 6 số, như Google Authenticator)
+  const B32='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567',b32e=b=>{let bits=0,v=0,o='';for(const x of b){v=(v<<8)|x;bits+=8;while(bits>=5){o+=B32[(v>>>(bits-5))&31];bits-=5}}if(bits)o+=B32[(v<<(5-bits))&31];return o},
+    b32d=s=>{let bits=0,v=0;const o=[];for(const c of String(s).toUpperCase().replace(/[^A-Z2-7]/g,'')){v=(v<<5)|B32.indexOf(c);bits+=5;if(bits>=8){o.push((v>>>(bits-8))&255);bits-=8}}return Buffer.from(o)};
+  const hotp=(k,c)=>{const b=Buffer.alloc(8);b.writeBigUInt64BE(BigInt(c));const h=crypto.createHmac('sha1',k).update(b).digest(),i=h[19]&15;return String(((h.readUInt32BE(i)&0x7fffffff)%1e6)).padStart(6,'0')};
+  function totpOk(u,sec,code){code=String(code||'').replace(/\D/g,'');if(code.length!==6||!sec)return false;const k=b32d(sec),st=Math.floor(now()/3e4),lk='totplast:'+u,last=+((S.kvGet.get(lk)||{}).v||0);
+    for(const d of [0,-1,1]){const c=st+d;if(c>last&&same(hotp(k,c),code)){S.kvPut.run(lk,String(c));return true}}return false}
+  // Danh sách IP được vào trang quản lý (chủ đặt; trống = mọi nơi). "203.0.113.5" đúng một IP, "203.0.113." cả dải
+  const ipOk=(a,ip)=>{if(a.role==='chu')return true;const L=acfgGet().ips||[];if(!L.length)return true;const x=String(ip||'').replace(/^::ffff:/,'');return L.some(p=>p.endsWith('.')||p.endsWith(':')?x.startsWith(p):x===p)};
+  function ipBlock(u,ip){audit(ip,'Chặn đăng nhập quản trị ngoài mạng cho phép',u);pushChu({title:'⛔ Chặn đăng nhập quản trị từ IP lạ',body:`Tài khoản "${u}" đăng nhập từ IP ${ip}, không nằm trong danh sách được phép. Đã chặn.`,url:'admin.html?tab=sec',tag:'aip'+u});return [403,{err:'ip'}]}
   // Quản trị đăng nhập từ máy chưa từng dùng: báo chủ (lần đầu của tài khoản thì chỉ ghi nhớ)
   function newDev(u,ip,dev){const k='adev:'+u,L=P((S.kvGet.get(k)||{}).v)||[],id=String(dev||'').slice(0,80)||'IP '+ip;if(L.includes(id))return false;
     S.kvPut.run(k,J([id,...L].slice(0,30)));if(!L.length)return false;audit('a:'+u,'Đăng nhập từ máy mới',id+' · '+ip);
     pushChu({title:'🔔 Đăng nhập quản trị từ máy mới',body:`Tài khoản "${u}" vừa đăng nhập trên ${id} (IP ${ip}). Không phải người của bạn: mở tab Bảo mật và đăng xuất máy đó.`,url:'admin.html?tab=sec#sessCard',tag:'adev'+u});return true}
   function sessNew(role,uid,m){const tok=tokNew(),t=now(),h=sha(tok);S.sPut.run(h,role,uid,t,t+TTL[role],t);if(m)S.sMeta.run(String(m.ip||'').slice(0,64),String(m.dev||'').replace(/[<>]/g,'').slice(0,80),h);return tok}
-  function viewer(toks){const v={c:null,d:null,a:null},bad=[];if(!toks||typeof toks!=='object')return {v,bad};
+  function viewer(toks,lim){const v={c:null,d:null,a:null},bad=[];if(!toks||typeof toks!=='object')return {v,bad};
     for(const role of ['c','d','a']){const tok=toks[role];if(!tok)continue;const h=sha(tok),s=S.sGet.get(h);
       if(!s||s.role!==role||s.exp<now()){bad.push(role);continue}
       if(role==='d'){const d=recOf(row('drivers',s.uid));if(!d){bad.push(role);continue}}
-      if(role==='a'){const a=S.aGet.get(s.uid);if(!a||a.off){bad.push(role);continue}v.a={u:a.u,role:a.role};}
+      if(role==='a'){const a=S.aGet.get(s.uid);if(!a||a.off){bad.push(role);continue}if(s.lim&&!lim){v.alim=a.u;continue}v.a={u:a.u,role:a.role};}
       else v[role]=s.uid;
       if(now()-s.seen>36e5)S.sSeen.run(now(),h)}
     return {v,bad}}
@@ -308,9 +318,12 @@ function makeServer(o={}){
     if(!L.length)return [404,{err:'none'}];audit('a:'+v.a.u,pw?'Tải bản sao lưu (có mật khẩu)':'Tải bản sao lưu',L[L.length-1]);S.kvPut.run('bakdl',String(now()));return [200,{file:path.join(BDIR,L[L.length-1]),name:L[L.length-1]+(pw?'.nvc':''),pw}]}
   // Kiểm tra bản sao lưu mới nhất còn đọc được (mở chỉ đọc, PRAGMA quick_check). Hỏng thì báo tài khoản chủ.
   function bakCheck(){if(!BDIR)return null;let L=[];try{L=fs.readdirSync(BDIR).filter(x=>/^nvc-\d{4}-\d\d-\d\d\.db$/.test(x)).sort()}catch(e){}if(!L.length)return null;
-    const name=L[L.length-1];let ok=false,msg='';try{const x=new DatabaseSync(path.join(BDIR,name),{readOnly:true});try{const r=x.prepare('PRAGMA quick_check').all().map(z=>Object.values(z)[0]);ok=r.length===1&&r[0]==='ok';msg=ok?'':r.slice(0,3).join('; ');
-      if(ok){const n=x.prepare('SELECT COUNT(*) n FROM rec').get().n;msg=n+' bản ghi'}}finally{x.close()}}catch(e){msg=String(e&&e.message||e).slice(0,200)}
-    const r={t:now(),name,ok,msg};S.kvPut.run('bakchk',J(r));
+    const name=L[L.length-1];let ok=false,msg='',cnt=null,live=null,low=[];try{const x=new DatabaseSync(path.join(BDIR,name),{readOnly:true});try{const r=x.prepare('PRAGMA quick_check').all().map(z=>Object.values(z)[0]);ok=r.length===1&&r[0]==='ok';msg=ok?'':r.slice(0,3).join('; ');
+      if(ok){const n=x.prepare('SELECT COUNT(*) n FROM rec').get().n;msg=n+' bản ghi';const C=db=>{const o={};for(const t of ['orders','users','drivers'])o[t]=db.prepare('SELECT COUNT(*) n FROM rec WHERE tbl=? AND rec IS NOT NULL').get(t).n;return o};
+        cnt=C(x);live=C(db);low=Object.keys(cnt).filter(t=>live[t]>=20&&cnt[t]<live[t]*0.8);
+        msg+=` · ${cnt.orders} đơn, ${cnt.users} khách, ${cnt.drivers} tài xế`+(low.length?` · THIẾU so với đang chạy: ${low.map(t=>`${{orders:'đơn',users:'khách',drivers:'tài xế'}[t]} ${cnt[t]}/${live[t]}`).join(', ')}`:'')}}finally{x.close()}}catch(e){msg=String(e&&e.message||e).slice(0,200)}
+    const r={t:now(),name,ok,msg,cnt,live,low};S.kvPut.run('bakchk',J(r));
+    if(ok&&low.length){audit('máy chủ','Bản sao lưu thiếu dữ liệu',name+': '+msg);say('[SAO LƯU THIẾU] '+msg);pushChu({title:'⚠️ Bản sao lưu mới nhất thiếu dữ liệu',body:`${name}: ${msg}. Chạy lại: nvc sao-luu, rồi xem nhật ký máy chủ.`,url:'admin.html?tab=dash#storCard',tag:'bakchk'})}
     if(!ok){audit('máy chủ','Bản sao lưu bị hỏng',name+': '+msg);say('[SAO LƯU HỎNG] '+name+': '+msg);pushChu({title:'❌ Bản sao lưu mới nhất bị hỏng',body:`${name} không đọc được. Kiểm tra ổ đĩa VPS và chạy: nvc sao-luu`,url:'admin.html?tab=dash#storCard',tag:'bakchk'})}
     return r}
   // Máy chủ chạy lại do nvc-watch (treo, không trả lời): báo quản trị
@@ -449,7 +462,11 @@ function makeServer(o={}){
         if(h1||h2){audit(ip,`Tạm khoá đăng nhập quản trị ${LOCK_MIN} phút (sai mật khẩu 5 lần)`,u);say(`[KHOÁ] quản trị ${u} từ ${ip}`);pushChu({title:'🚨 Có người đoán mật khẩu quản trị',body:`Sai mật khẩu 5 lần cho tài khoản "${u.slice(0,40)}" từ IP ${ip}. Đã tạm khoá ${LOCK_MIN} phút. Không phải bạn thì đổi mật khẩu: nvc quan-tri ${a?u:'<tên>'}`,url:'admin.html?tab=log',tag:'alock'})}
         return [401,{err:'pw'}]}
       if(a.off)return [403,{err:'off'}];
-      fails.delete('a:'+u);audit('a:'+u,'Quản trị đăng nhập',ip+(b.dev?' · '+String(b.dev).slice(0,60):''));newDev(u,ip,b.dev);return [200,{tok:sessNew('a',u,{ip,dev:b.dev}),role:'a',id:u,ar:a.role}]}
+      if(!ipOk(a,ip))return ipBlock(u,ip);
+      if(a.totp){if(!b.totp)return [401,{err:'totp'}];if(!totpOk(u,a.totp,b.totp)){const h=failed('a:'+u);audit(ip,'Quản trị nhập sai mã 2 lớp',u);if(h)pushChu({title:'🚨 Sai mã 2 lớp nhiều lần',body:`Tài khoản "${u}" đúng mật khẩu nhưng sai mã 2 lớp 5 lần từ IP ${ip}. Mật khẩu có thể đã lộ: đổi bằng nvc quan-tri ${u}`,url:'admin.html?tab=log',tag:'atotp'});return [401,{err:'totpbad'}]}}
+      fails.delete('a:'+u);audit('a:'+u,'Quản trị đăng nhập',ip+(b.dev?' · '+String(b.dev).slice(0,60):'')+(a.totp?' · có mã 2 lớp':''));newDev(u,ip,b.dev);
+      const tok=sessNew('a',u,{ip,dev:b.dev}),need=!a.totp&&acfgGet().totpReq&&a.role!=='chu';if(need)S.sLim.run(1,sha(tok));
+      return [200,{tok,role:'a',id:u,ar:a.role,...(need?{totpSetup:true}:{})}]}
     const ph=normPh(b&&b.ph),role=b&&b.role,code=String((b&&b.code)||'').replace(/\D/g,'');
     if(role!=='c'&&role!=='d')return [400,{err:'role'}];
     {const m=phLock(ph);if(m)return [429,{err:'phlock',min:m}]}
@@ -526,7 +543,7 @@ function makeServer(o={}){
     if(p==='apklogin'){const c=chTake(b&&b.ch,'aget');if(!c)return [400,{err:'pkch'}];const r=S.pkGet.get(String(b.id||''));
       if(!r||r.did!==c.did)return [400,{err:'pk'}];const u=c.did.slice(2);
       let cnt;try{cnt=PK.getVerify({cdj:b.cdj,ad:b.ad,sig:b.sig,ch:b.ch,okOrigin,jwk:P(r.jwk),alg:r.alg,cnt:r.cnt})}catch(e){audit(ip,'Đăng nhập vân tay quản trị sai',u+' '+e.message);failed('a:'+u);return [400,{err:'pk'}]}
-      S.pkCnt.run(cnt,r.id);const a=S.aGet.get(u);if(!a)return [404,{err:'pw'}];if(a.off)return [403,{err:'off'}];
+      S.pkCnt.run(cnt,r.id);const a=S.aGet.get(u);if(!a)return [404,{err:'pw'}];if(a.off)return [403,{err:'off'}];if(!ipOk(a,ip))return ipBlock(u,ip);
       fails.delete('a:'+u);audit('a:'+u,'Quản trị đăng nhập bằng vân tay',ip);newDev(u,ip,b.dev||r.nm);return [200,{tok:sessNew('a',u,{ip,dev:b.dev||r.nm}),role:'a',id:u,ar:a.role}]}
     return [404,{err:'path'}]}
   // Thiết bị đang đăng nhập trang quản lý. Chủ thấy mọi tài khoản; nhân viên thấy của mình. Đăng xuất từng máy hoặc tất cả trừ máy này.
@@ -544,25 +561,42 @@ function makeServer(o={}){
     return [200,maintOn()||{on:false}]}
   // Nhân viên tải file có dữ liệu khách, tài xế: ghi nhật ký, báo chủ
   // Cài đặt trang quản lý (chủ đặt): tự khoá khi không dùng (phút, 0 = tắt), nhân viên nào KHÔNG được tải file dữ liệu
-  const acfgGet=()=>({idle:30,noex:[],...(P((S.kvGet.get('acfg')||{}).v)||{})}),exOk=a=>a.role==='chu'||!acfgGet().noex.includes(a.u);
+  const acfgGet=()=>({idle:30,noex:[],ips:[],totpReq:false,...(P((S.kvGet.get('acfg')||{}).v)||{})}),exOk=a=>a.role==='chu'||!acfgGet().noex.includes(a.u);
   function acfg(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];const c=acfgGet(),chu=v.a.role==='chu';
     if(b.set){if(!chu)return [403,{err:'chu'}];const x=b.set,n={...c};
       if(x.idle!=null)n.idle=Math.max(0,Math.min(480,Math.round(+x.idle||0)));
+      if(x.totpReq!=null)n.totpReq=!!x.totpReq;
+      if(Array.isArray(x.ips))n.ips=x.ips.map(z=>String(z).trim()).filter(z=>/^[0-9a-f.:]{3,45}$/i.test(z)).slice(0,20);
       if(Array.isArray(x.noex))n.noex=x.noex.map(u=>String(u).toLowerCase()).filter(u=>{const a=S.aGet.get(u);return a&&a.role!=='chu'}).slice(0,50);
-      S.kvPut.run('acfg',J(n));audit('a:'+v.a.u,'Đổi cài đặt bảo mật quản trị',`tự khoá ${n.idle} phút · không được tải: ${n.noex.join(', ')||'không ai'}`);return [200,{...n,ok:true}]}
-    return [200,{idle:c.idle,ex:exOk(v.a),...(chu?{noex:c.noex,staff:S.aAll.all().filter(a=>a.role!=='chu'&&!a.off).map(a=>({u:a.u,role:a.role}))}:{})}]}
+      S.kvPut.run('acfg',J(n));audit('a:'+v.a.u,'Đổi cài đặt bảo mật quản trị',`tự khoá ${n.idle} phút · không được tải: ${n.noex.join(', ')||'không ai'} · bắt buộc mã 2 lớp: ${n.totpReq?'có':'không'} · IP được phép: ${n.ips.join(', ')||'mọi nơi'}`);return [200,{...n,ok:true}]}
+    const me=S.aGet.get(v.a.u)||{};return [200,{idle:c.idle,ex:exOk(v.a),totp:!!me.totp,totpReq:c.totpReq,...(chu?{ips:c.ips,noex:c.noex,staff:S.aAll.all().filter(a=>a.role!=='chu'&&!a.off).map(a=>({u:a.u,role:a.role,totp:!!(S.aGet.get(a.u)||{}).totp}))}:{})}]}
   function exlog(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];
     if(!exOk(v.a)){audit('a:'+v.a.u,'Bị chặn tải dữ liệu',String(b.what||'').replace(/[<>]/g,'').slice(0,120));return [403,{err:'noex'}]}
     const what=String(b.what||'').replace(/[<>]/g,'').slice(0,120),n=Math.max(0,+b.n||0);
     audit('a:'+v.a.u,'Tải dữ liệu',what+(n?` (${n} dòng)`:''));
     if(v.a.role!=='chu')pushChu({title:'📥 Nhân viên tải dữ liệu',body:`${v.a.u} vừa tải ${what}${n?` (${n} dòng)`:''}.`,url:'admin.html?tab=log',tag:'ex'+v.a.u});return [200,{ok:true}]}
+  // Bật / tắt mã 2 lớp cho tài khoản đang đăng nhập. Phiên bị giới hạn (chủ bắt buộc mà chưa bật) chỉ gọi được hàm này.
+  function atotp(b){const {v}=viewer(b&&b.toks,true);if(!v.a)return [401,{err:'login'}];const u=v.a.u,a=S.aGet.get(u),k='totpnew:'+u;
+    if(b.step==='new'){const sec=b32e(crypto.randomBytes(20));S.kvPut.run(k,J({sec,t:now()}));return [200,{sec,url:`otpauth://totp/NVC:${encodeURIComponent(u)}?secret=${sec}&issuer=NVC&digits=6&period=30`}]}
+    if(b.step==='on'){const x=P((S.kvGet.get(k)||{}).v);if(!x||now()-x.t>15*60e3)return [400,{err:'exp'}];if(!totpOk(u,x.sec,b.code))return [400,{err:'code'}];
+      S.aTotp.run(x.sec,u);S.kvPut.run(k,'');if(b.toks&&b.toks.a)S.sLim.run(0,sha(b.toks.a));audit('a:'+u,'Bật mã 2 lớp','');pushChu({title:'🔐 Bật mã 2 lớp',body:`Tài khoản "${u}" đã bật mã 2 lớp.`,url:'admin.html?tab=sec',tag:'atotpon'+u});return [200,{ok:true}]}
+    if(b.step==='off'){if(!a||!a.totp)return [200,{ok:true}];if(acfgGet().totpReq&&a.role!=='chu')return [403,{err:'req'}];if(!totpOk(u,a.totp,b.code))return [400,{err:'code'}];
+      S.aTotp.run(null,u);audit('a:'+u,'Tắt mã 2 lớp','');pushChu({title:'🔓 Tắt mã 2 lớp',body:`Tài khoản "${u}" vừa tắt mã 2 lớp.`,url:'admin.html?tab=sec',tag:'atotpoff'+u});return [200,{ok:true}]}
+    return [400,{err:'step'}]}
+  // Nhật ký trên máy chủ: chủ xem tất cả, nhân viên xem việc của mình. Lọc theo người, việc, số ngày, chữ tìm
+  function alog(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];const chu=v.a.role==='chu',days=Math.max(0,Math.min(400,+b.days||0)),lim=Math.max(1,Math.min(5000,+b.n||500));
+    const W=[],A=[];if(days){W.push('t>=?');A.push(now()-days*DAY)}if(!chu){W.push('who=?');A.push('a:'+v.a.u)}else if(b.who){W.push('who=?');A.push(String(b.who).slice(0,80))}
+    if(b.what){W.push('what=?');A.push(String(b.what).slice(0,120))}if(b.q){W.push("(who LIKE ? OR what LIKE ? OR x LIKE ?)");const z='%'+String(b.q).slice(0,60).replace(/[%_]/g,'')+'%';A.push(z,z,z)}
+    const wh=W.length?' WHERE '+W.join(' AND '):'',rows=q('SELECT t,who,what,x FROM log'+wh+' ORDER BY t DESC LIMIT '+lim).all(...A),n=q('SELECT COUNT(*) n FROM log'+wh).get(...A).n;
+    const opt=chu&&b.opt?{who:q("SELECT who,COUNT(*) n FROM log WHERE t>=? GROUP BY who ORDER BY n DESC LIMIT 60").all(now()-90*DAY).map(r=>r.who),what:q("SELECT what,COUNT(*) n FROM log WHERE t>=? GROUP BY what ORDER BY what LIMIT 200").all(now()-90*DAY).map(r=>r.what)}:undefined;
+    if(b.csv)audit('a:'+v.a.u,'Tải dữ liệu','Nhật ký máy chủ ('+rows.length+' dòng)');return [200,{rows,n,opt}]}
   function me(b){const {v,bad}=viewer(b&&b.toks);return [200,{c:v.c,d:v.d,a:v.a,bad}]}
 
   function api(method,p,b,ip){
     try{
       if(method==='GET'&&p==='/api/health'){const m=maintOn();return [200,{ok:true,v:1,otp:OTP,t:now(),pk:VK.pub,...(m?{maint:{msg:m.msg,t:m.t}}:{})}]}
       if(method!=='POST')return [404,{err:'not found'}];
-      switch(p){case '/api/sync':return sync(b);case '/api/m':return mediaGet(b);case '/api/stor':return stor(b);case '/api/mmiss':return mediaMiss(b);case '/api/nudge':return nudge(b);case '/api/asess':return asess(b);case '/api/maint':return maint(b);case '/api/exlog':return exlog(b);case '/api/acfg':return acfg(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
+      switch(p){case '/api/sync':return sync(b);case '/api/m':return mediaGet(b);case '/api/stor':return stor(b);case '/api/mmiss':return mediaMiss(b);case '/api/nudge':return nudge(b);case '/api/asess':return asess(b);case '/api/maint':return maint(b);case '/api/exlog':return exlog(b);case '/api/acfg':return acfg(b);case '/api/atotp':return atotp(b);case '/api/alog':return alog(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
         case '/api/logout':return logout(b);case '/api/me':return me(b);case '/api/push':return pushSub(b);case '/api/apply':return apply(b,ip);case '/api/otpdesk':return otpDesk(b);case '/api/regst':return regSt(b,ip);case '/api/apkregopt':case '/api/apkreg':case '/api/apklist':case '/api/apkdel':case '/api/apkopt':case '/api/apklogin':case '/api/pkregopt':case '/api/pkreg':case '/api/pklist':case '/api/pkdel':case '/api/pkopt':case '/api/pklogin':return pk(p.slice(5),b,ip)}
       return [404,{err:'not found'}]}
     catch(e){say('[LỖI] '+(e&&e.stack||e));return [500,{err:'server'}]}}
@@ -570,14 +604,16 @@ function makeServer(o={}){
   // ---- Tài khoản quản trị (dùng từ dòng lệnh)
   function admSet(u,pw,role){u=String(u||'').trim().toLowerCase();if(!/^[a-z0-9._-]{2,30}$/.test(u))throw new Error('Tên đăng nhập chỉ gồm chữ thường không dấu, số, dấu chấm, gạch (2–30 ký tự).');
     if(String(pw||'').length<8)throw new Error('Mật khẩu ít nhất 8 ký tự.');role=ROLES.includes(role)?role:'chu';
-    const salt=crypto.randomBytes(16).toString('hex');S.aPut.run(u,role,salt,pwHash(pw,salt),0,now());audit('dòng lệnh','Đặt tài khoản quản trị',u+' '+role);return u}
+    const old=S.aGet.get(u),salt=crypto.randomBytes(16).toString('hex');S.aPut.run(u,role,salt,pwHash(pw,salt),0,now());if(old&&old.totp)S.aTotp.run(old.totp,u);
+    const n=old?S.sDelU.run(u).changes:0;audit('dòng lệnh',old?'Đổi mật khẩu quản trị':'Đặt tài khoản quản trị',u+' '+role+(old?` · đã đăng xuất ${n} máy`:''));
+    if(old)pushChu({title:'🔑 Đã đổi mật khẩu quản trị',body:`Tài khoản "${u}" vừa đổi mật khẩu trên VPS. ${n} máy đang đăng nhập đã bị đăng xuất.`,url:'admin.html?tab=sec',tag:'apw'+u});return u}
   function admOff(u){u=String(u||'').toLowerCase();S.aOff.run(u);S.sDelU.run(u)}
   function backup(dir,keep){keep=keep||(+process.env.NVC_BACKUP_KEEP||14);try{if(storSweep().low)keep=Math.min(keep,7)}catch(e){}fs.mkdirSync(dir,{recursive:true});const d=new Date(now()),f=path.join(dir,`nvc-${d.toISOString().slice(0,10)}.db`);
     try{fs.unlinkSync(f)}catch(e){}db.exec(`VACUUM INTO '${f.replace(/'/g,"''")}'`);
     const L=fs.readdirSync(dir).filter(x=>/^nvc-\d{4}-\d\d-\d\d\.db$/.test(x)).sort();for(const x of L.slice(0,Math.max(0,L.length-keep)))fs.unlinkSync(path.join(dir,x));return f}
   function clean(){const t=now();db.exec(`DELETE FROM otp WHERE exp<${t-36e5};DELETE FROM sess WHERE exp<${t};DELETE FROM log WHERE t<${t-365*DAY}`)}
   const dump=()=>{const o={};for(const t of TBL)o[t]={};for(const w of q('SELECT * FROM rec').all())if(w.rec!=null)o[w.tbl][w.key]={...P(w.rec),_sv:w.sv};return {seq,tables:o}};
-  return {api,sync,admSet,admOff,admList:()=>S.aAll.all(),backup,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck}}
+  return {api,sync,hotp:(s,c)=>hotp(b32d(s),c),admSet,admOff,admList:()=>S.aAll.all(),backup,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck}}
 
 // ---- Phát trang tĩnh khi thử trên máy (NVC_STATIC)
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};
@@ -619,6 +655,8 @@ if(require.main===module){
       const S=makeServer({file});const p1=E.NVC_PW||await ask('Mật khẩu mới (ít nhất 8 ký tự): ',true),p2=E.NVC_PW||await ask('Nhập lại mật khẩu: ',true);
       if(p1!==p2){console.log('Hai lần nhập chưa khớp.');process.exit(1)}
       try{console.log('Đã lưu tài khoản quản trị: '+S.admSet(A[0],p1,A[1]||'chu'))}catch(e){console.log(e.message);process.exit(1)}return}
+    if(cmd==='tat-2-lop'){const S=makeServer({file}),u=String(A[0]||'').toLowerCase();if(!S.admList().some(a=>a.u===u)){console.log('Không có tài khoản: '+u);process.exit(1)}
+      S.db.prepare('UPDATE adm SET totp=NULL WHERE u=?').run(u);S.db.prepare("INSERT INTO log(t,who,what,x) VALUES(?,?,?,?)").run(Date.now(),'dòng lệnh','Tắt mã 2 lớp',u);console.log('Đã tắt mã 2 lớp cho '+u+'. Lần sau đăng nhập chỉ cần mật khẩu.');return}
     if(cmd==='khoa-quan-tri'){makeServer({file}).admOff(A[0]||'');console.log('Đã khoá '+A[0]);return}
     if(cmd==='ds-quan-tri'){for(const a of makeServer({file}).admList())console.log(`${a.u}\t${a.role}\t${a.off?'đã khoá':'đang dùng'}`);return}
     if(cmd==='bao-tri'){const on=A[0]==='bat'?true:A[0]==='tat'?false:null;if(on==null){console.log('Cách dùng: nvc bao-tri bat [lời nhắn] · nvc bao-tri tat');process.exit(1)}
