@@ -74,7 +74,14 @@ module.exports=async({nc,page,phone,ok,until,see,T,U})=>{
    ok(F[0][0]==='D1'&&F[0][1]!=null,'điều phối: tài xế đang về nhà mà cuốc cùng đường được gợi ý trước',F);
    await a.evaluate(()=>{const now=Date.now(),L=VC.orders(),mk=(id,h,ga,gb,hm)=>{const t=now-h*36e5;return {...L.find(x=>x.id==='VN1'),id,t,s:4,dId:'D1',drv:['Minh','59X','0901000001','D1'],manual:false,ts:[t,t+6e4,t+12e4,t+18e4,t+24e4],gp:[ga,gb],...(hm!=null?{hm}:{})}};
      L.unshift(mk('EK1',3,[10.7725,106.698],[10.729,106.719]),mk('EK2',2,[10.75,106.70],[10.795,106.7218]),{...mk('EK3',1,[10.79,106.72],[10.803,106.735],0.0),hmOff:4000,hmTx:2000});VC.saveOrders(L)});
+   await a.evaluate(()=>{const now=Date.now(),L=VC.orders();for(let k=1;k<=6;k++){const t=now-k*36e5;L.unshift({...L.find(x=>x.id==='VN1'),id:'BZ'+k,t,s:4,from:k+' Lê Lợi, Bến Thành',dId:'',drv:null,manual:false,ts:[t],gp:[[10.7726,106.6981],[10.78,106.70]]})}
+     L.unshift({...L.find(x=>x.id==='VN1'),id:'BZ9',t:now-2*36e5,s:4,cancel:{by:'Khách',why:'x'},from:'9 Lê Lợi, Bến Thành',ts:[now],gp:[[10.7726,106.6981],[10.78,106.70]]});VC.saveOrders(L)});
    await a.click('[data-tab="rep"]');
+   {
+    ok(await see(a.locator('#busyT'),/1\.\s*Bến Thành/)&&await a.locator('#busyCard svg.map').count()===1,'tab Báo cáo: thẻ khu đông khách theo giờ, kèm bản đồ đánh số khu',T(await a.locator('#busyCard').innerText()).slice(0,400));
+    const row=T(await a.locator('#busyT tbody tr').first().innerText()),exp=await a.evaluate(()=>VC.ordersAll().filter(o=>!o.cancel&&o.t>Date.now()-14*864e5&&VC.geoOk(o)&&Math.round(o.gp[0][0]*100)===1077&&Math.round(o.gp[0][1]*100)===10670).length);
+    ok(exp>=7&&new RegExp('\\s'+exp+'$').test(row),`khu Bến Thành: đủ ${exp} đơn cùng ô khoảng 1 km, không tính đơn huỷ`,row);
+    ok(await a.locator('#busyT th[aria-current="time"]').count()===1,'đánh dấu khung giờ hiện tại')}
    ok(await see(a.locator('#emptyCard'),/Chạy xe không \(14 ngày\)/)&&await see(a.locator('#emptyT'),/Minh\s+3\s/),'tab Báo cáo: thẻ chạy xe không, mỗi tài xế số chuyến, km chở, km chạy không',T(await a.locator('#emptyCard').innerText()).slice(0,300));
    ok(await see(a.locator('#emptyDisc'),/Giảm cuốc thuận đường\s*4\.000 đ\s*1 cuốc · NVC chịu 2\.000 đ, tài xế chịu 2\.000 đ/),'thẻ chạy xe không: tổng tiền giảm cuốc thuận đường, phần NVC và tài xế chịu',T(await a.locator('#emptyCard').innerText()).slice(0,400));
    const X=await a.evaluate(()=>VC.emptyKm(VC.ordersAll()));const r=X.R.find(x=>x.id==='D1');
@@ -89,6 +96,10 @@ module.exports=async({nc,page,phone,ok,until,see,T,U})=>{
    await d.evaluate(()=>{const L=VC.orders().filter(o=>!/^VN/.test(o.id)||o.dId);VC.saveOrders(L)});await ctx.setGeolocation({latitude:10.7725,longitude:106.698});await d.evaluate(()=>{const D=VC.drivers();D.find(y=>y.id==='D1').home.on=false;VC.saveDrivers(D)});await d.click('[data-t="me"]');await d.click('#homeOn');await d.waitForTimeout(1500);await d.click('[data-t="new"]');
    ok(await see(d.locator('#homeSpot'),/Chưa có cuốc hợp đường\. Khu Bình Thạnh thường có \d+ đơn vào giờ này \(14 ngày qua\), gần như nằm trên đường về/)&&await d.locator('#homeSpot a[href*="maps"]').count()===1,'tab Cuốc mới: gợi ý khu đông khách kèm nút chỉ đường',await d.locator('#homeBar').innerText().catch(()=>''))}
   // Cuốc đã trả trước: phần giảm hoàn vào ví khách; khách nhận thông báo
+  {const c=await d.evaluate(()=>{const X=VC.EX.veNha,t=Date.now(),L=VC.orders();X.giamPhanTram=10;X.ngayToiDa=5000;L.unshift({id:'CP1',t,total:40000,hmOff:6000,hmTx:0,hmT:t,s:4});VC.saveOrders(L);
+     const o={id:'CP2',pay:'Tiền mặt',total:50000,lines:[]},r=[VC.home.disc(o),VC.home.capOut(),VC.home.spent()];X.ngayToiDa=0;const o2={id:'CP3',pay:'Tiền mặt',total:50000,lines:[]};r.push(VC.home.disc(o2),typeof o2.hmT);
+     X.giamPhanTram=0;VC.saveOrders(VC.orders().filter(x=>x.id!=='CP1'));return r});
+   ok(c[0]===0&&c[1]===true&&c[2]>=6000&&c[3]===5000&&c[4]==='number','bản chạy thử: NVC đã chịu đủ mức trong ngày thì ngưng giảm; mức 0 thì giảm như thường, ghi giờ giảm',c)}
   {const w=await d.evaluate(()=>{VC.EX.veNha.giamPhanTram=10;const o={id:'W1',pay:'Ví NVC',total:50000,lines:[]};VC.home.disc(o);VC.EX.veNha.giamPhanTram=0;return [o.total,o.hmOff,o.hmWal]});
    ok(w[0]===45000&&w[1]===5000&&w[2]===5000,'cuốc trả bằng ví: giảm 10%, ghi khoản chờ hoàn vào ví',w);
    const c=await page(ctx,'index.html');await c.evaluate(()=>{const ph='0909123456';VC.updUser&&0;const U=JSON.parse(localStorage.vc_users||'{}');U[ph]=U[ph]||{ph,n:'Khách',t:Date.now(),ref:'VC1',saved:[],pays:{wallet:0,links:[],cards:[],def:'Tiền mặt',tx:[]},vouchers:[],inbox:[]};U[ph].pays.wallet=10000;localStorage.vc_users=JSON.stringify(U);

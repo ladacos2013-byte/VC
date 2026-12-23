@@ -74,7 +74,7 @@ const MEDIA_K=['vc_orders','vc_users','vc_tickets'];
 const save=(k,v)=>store.set(k,MEDIA_K.includes(k)?mPack(v):v);
 const K={orders:'vc_orders',users:'vc_users',sess:'vc_session',promos:'vc_promos',drivers:'vc_drivers',tickets:'vc_tickets',set:'vc_settings',seen:'vc_seen',dev:'vc_dev',dsess:'vc_driver_session'};
 const FEE=0.2; // VC giữ 20% phí giao, tài xế nhận 80% và 100% tiền bo (số MẪU)
-const VERSION='2.25.0';
+const VERSION='2.26.0';
 
 // Trạng thái đơn
 const STEPS=['Đang tìm tài xế','Tài xế đang đến lấy hàng','Đã lấy hàng','Đang giao','Giao thành công'];
@@ -196,7 +196,7 @@ const PK={phi:500000,tuKm:PICK_KM,giuPhut:PICK_MIN,mocSao:4.8,mocDanhGia:2,hoaHo
 function setPick(c){if(c&&typeof c==='object')for(const k in PK)if(typeof c[k]==='number'&&isFinite(c[k]))PK[k]=c[k];try{dispatchEvent(new Event('vc-pick'))}catch(e){}}
 const pickCfg=()=>({...PK});
 // Phụ phí ban đêm / ngày lễ (gia-cuoc.json › phuPhi), phí chờ (› phiCho), thưởng tuần cho tài xế (› thuongTuan)
-const EX={phuPhi:{demPhanTram:20,demTu:22,demDen:5,lePhanTram:30,ngayLe:'01-01, 04-30, 05-01, 09-02'},phiCho:{mienPhut:10,moiPhut:5,xeMay:3000,xeKhac:5000},thuongTuan:{moc1:30,thuong1:300000,moc2:50,thuong2:600000},gioVang:{phanTram:10,toiDa:20000,khung:'13-16, 20-22'},gioiThieu:{thuong:30000},chatLuong:{huyNhac:2,huyKhoa:4,khoaGio:24,baoKhach:2},boiThuong:{toiDa:1000000,ngay:7,taiXePhanTram:30,hanXuLy:3,tuDong:7},hoiVien:{gia:99000,giamPhanTram:10,giamToiDa:20000},caTruc:{khung:'6-10, 10-14, 14-18, 18-22',caoDiem:'10-14, 18-22',thuong:40000,soChuyen:2,donMoiTaiXe:3},danhGiaKhach:{thap:3.5,toiThieu:3},giuChan:{ngayVang:30,giamVang:30000,sinhNhat:50000,hanNgay:14},dinhKy:{taoTruocGio:12,phutGiao:60},dieuPhoi:{choPhut:5,sapTrePhut:10,themKmToiDa:4},congNo:{nhacTruocNgay:5},thue:{gtgtPhanTram:3,tncnPhanTram:1.5,nguongNam:100000000,canhBaoPhanTram:80},luuTru:{catThang:6,anhThang:6,chungTuNam:5,ngungThang:24,nhacNgay:30},batThuong:{chamPhanTram:50,huyPhanTram:30,boDon:5,choPhut:10,minDon:3},nhuCau:{tiLe1:1.5,tang1:10,tiLe2:2.5,tang2:20,toiDa:30,minDon:2},taiXe:{lienTucGio:4,nghiPhut:20,toiDaGio:10},veNha:{lanNgay:2,vongPhanTram:30,giamPhanTram:0,giamToiDa:20000,taiXeChiuPhanTram:0},loiNhuan:{chiPhiThang:0}};
+const EX={phuPhi:{demPhanTram:20,demTu:22,demDen:5,lePhanTram:30,ngayLe:'01-01, 04-30, 05-01, 09-02'},phiCho:{mienPhut:10,moiPhut:5,xeMay:3000,xeKhac:5000},thuongTuan:{moc1:30,thuong1:300000,moc2:50,thuong2:600000},gioVang:{phanTram:10,toiDa:20000,khung:'13-16, 20-22'},gioiThieu:{thuong:30000},chatLuong:{huyNhac:2,huyKhoa:4,khoaGio:24,baoKhach:2},boiThuong:{toiDa:1000000,ngay:7,taiXePhanTram:30,hanXuLy:3,tuDong:7},hoiVien:{gia:99000,giamPhanTram:10,giamToiDa:20000},caTruc:{khung:'6-10, 10-14, 14-18, 18-22',caoDiem:'10-14, 18-22',thuong:40000,soChuyen:2,donMoiTaiXe:3},danhGiaKhach:{thap:3.5,toiThieu:3},giuChan:{ngayVang:30,giamVang:30000,sinhNhat:50000,hanNgay:14},dinhKy:{taoTruocGio:12,phutGiao:60},dieuPhoi:{choPhut:5,sapTrePhut:10,themKmToiDa:4},congNo:{nhacTruocNgay:5},thue:{gtgtPhanTram:3,tncnPhanTram:1.5,nguongNam:100000000,canhBaoPhanTram:80},luuTru:{catThang:6,anhThang:6,chungTuNam:5,ngungThang:24,nhacNgay:30},batThuong:{chamPhanTram:50,huyPhanTram:30,boDon:5,choPhut:10,minDon:3},nhuCau:{tiLe1:1.5,tang1:10,tiLe2:2.5,tang2:20,toiDa:30,minDon:2},taiXe:{lienTucGio:4,nghiPhut:20,toiDaGio:10},veNha:{lanNgay:2,vongPhanTram:30,giamPhanTram:0,giamToiDa:20000,taiXeChiuPhanTram:0,ngayToiDa:0},loiNhuan:{chiPhiThang:0}};
 function setEx(j){if(!j)return;for(const k in EX)if(j[k]&&typeof j[k]==='object')for(const f in EX[k]){const v=j[k][f];if(typeof v===typeof EX[k][f]&&(typeof v!=='number'||isFinite(v)))EX[k][f]=v}try{dispatchEvent(new Event('vc-ex'))}catch(e){}}
 const exCfg=()=>structuredClone(EX);
 try{fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j){setPick(j.chonTaiXe);setEx(j)}}).catch(()=>{})}catch(e){}
@@ -750,21 +750,8 @@ function trap(box){const op=document.activeElement,vis=x=>x.getClientRects().len
     if(e.shiftKey&&c===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&c===z){e.preventDefault();a.focus()}};
   document.addEventListener('keydown',key,true);if(!box.contains(document.activeElement)){if(!box.hasAttribute('tabindex'))box.tabIndex=-1;box.focus({preventScroll:true})}
   return ()=>{document.removeEventListener('keydown',key,true);if(op&&op!==document.body&&document.contains(op)&&op.focus)try{op.focus({preventScroll:true})}catch(e){}}}
-function tour(key,S,force){if(!force&&localStorage.getItem(key))return false;document.getElementById('tour')?.remove();
-  if(!document.getElementById('tourCss')){const c=document.createElement('style');c.id='tourCss';c.textContent=`.tourW{position:fixed;inset:0;z-index:90;background:rgb(0 0 0/.55);display:grid;place-items:center;padding:16px}
-.tourB{background:var(--card);color:var(--ink);border-radius:20px;max-width:380px;width:100%;padding:22px 20px 16px;box-shadow:0 12px 40px rgb(0 0 0/.35);text-align:center}
-.tourI{font-size:44px;line-height:1.1}.tourB h2{margin:8px 0 6px;font-size:20px}.tourB p{margin:0;color:var(--ink);line-height:1.5}
-.tourD{display:flex;gap:6px;justify-content:center;margin:14px 0 4px}.tourD i{width:8px;height:8px;border-radius:99px;background:var(--line)}.tourD i.on{background:#0b5cad;width:20px}
-.tourN{font-size:13px;color:var(--mute);margin:4px 0 0!important}.tourA{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-top:12px}
-.tourA button{min-height:46px;border-radius:12px;font:inherit;font-weight:700;cursor:pointer}.tourS{background:transparent;border:1.5px solid var(--line);color:var(--ink)}.tourG{background:#0b5cad;border:0;color:#fff}`;document.head.append(c)}
-  const prev=document.activeElement,w=document.createElement('div');let i=0;w.id='tour';w.className='tourW';
-  w.innerHTML=`<div class="tourB" role="dialog" aria-modal="true" aria-labelledby="tourH" aria-describedby="tourP"><div class="tourI" aria-hidden="true"></div><h2 id="tourH"></h2><p id="tourP"></p><div class="tourD" aria-hidden="true">${S.map(()=>'<i></i>').join('')}</div><p class="tourN"></p><div class="tourA"><button type="button" class="tourS">Bỏ qua</button><button type="button" class="tourG">Tiếp</button></div></div>`;
-  const q=s=>w.querySelector(s),end=()=>{localStorage.setItem(key,String(Date.now()));w.remove();document.removeEventListener('keydown',kd,true);if(prev&&prev.focus)try{prev.focus()}catch(e){}};
-  const put=()=>{const [ic,h,p]=S[i];q('.tourI').textContent=ic;q('#tourH').textContent=h;q('#tourP').textContent=p;q('.tourN').textContent=`Bước ${i+1}/${S.length}`;
-    w.querySelectorAll('.tourD i').forEach((x,k)=>x.classList.toggle('on',k===i));q('.tourG').textContent=i===S.length-1?'Bắt đầu dùng':'Tiếp';q('.tourS').textContent=i?'Quay lại':'Bỏ qua';q('.tourG').focus()};
-  const kd=e=>{if(e.key==='Escape'){e.preventDefault();end()}else if(e.key==='Tab'){const B=[q('.tourS'),q('.tourG')],k=B.indexOf(document.activeElement);e.preventDefault();B[(k+1)%2].focus()}};
-  q('.tourG').onclick=()=>{if(i<S.length-1){i++;put()}else end()};q('.tourS').onclick=()=>{if(i){i--;put()}else end()};
-  document.addEventListener('keydown',kd,true);document.body.append(w);put();return true}
+// Phần vẽ hộp thoại nằm ở vc-tour.js, chỉ nạp khi cần (đã xem rồi thì không tải). Trả về true nếu sẽ mở hướng dẫn
+function tour(key,S,force){if(!force&&localStorage.getItem(key))return false;need('vc-tour.js').then(()=>window.VC._tour(key,S,force),()=>{});return true}
 const otp6=()=>String(Math.floor(100000+Math.random()*900000));
 function dev(){let d=load(K.dev,null);if(!d){d='M'+Math.random().toString(36).slice(2,10);save(K.dev,d)}return d}
 function devName(){const u=navigator.userAgent;

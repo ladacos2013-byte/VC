@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 jobs:
-  # Kiểm thử chức năng chia 2 phần chạy song song (PART=1: mục 1–8, 16, 18–21, 26; PART=2: mục 9–15, 17) cho nhanh; mỗi mục là một file trong tests/e2e/
+  # Kiểm thử chức năng chia 4 phần chạy song song (bảng PARTS trong tests/e2e.js), mỗi phần khoảng 2,5 phút; mỗi mục là một file trong tests/e2e/
   e2e:
     name: e2e (phần ${{ matrix.part }})
     runs-on: ubuntu-latest
@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2]
+        part: [1, 2, 3, 4]
     env:
       PART: ${{ matrix.part }}
     steps:
@@ -79,9 +79,6 @@ jobs:
         run: node tests/unit.js
       - name: Kiểm tra chất lượng trang (truy cập, tốc độ, kích thước)
         run: node tests/quality.js
-      # Máy chủ thật (server/nvc-server.js): quy tắc đăng nhập, phân quyền, giành đơn; 3 trình duyệt dùng chung một máy chủ
-      - name: Kiểm thử máy chủ NVC
-        run: node tests/server.js
       # So ảnh màn hình với ảnh mẫu (tests/anh-mau.json). Lỗi thì ảnh chụp và ảnh đánh dấu ô khác nằm trong artifact anh-khac-mau
       - name: So ảnh màn hình với ảnh mẫu
         if: always()
@@ -94,11 +91,34 @@ jobs:
           path: test-failures/
           if-no-files-found: ignore
           retention-days: 14
-  # Chèn mã độc vào mọi dữ liệu người dùng nhập rồi mở mọi màn hình: mã độc nào chạy được là lỗi bảo mật
+  # Máy chủ thật (server/nvc-server.js): quy tắc đăng nhập, phân quyền, giành đơn; 3 trình duyệt dùng chung một máy chủ. Chạy riêng cho nhanh
+  server:
+    name: máy chủ NVC
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Cài Playwright và Chromium
+        run: |
+          npm i --no-save playwright axe-core
+          npx playwright install --with-deps chromium
+      - name: Kiểm thử máy chủ NVC
+        run: node tests/server.js
+  # Chèn mã độc vào mọi dữ liệu người dùng nhập rồi mở mọi màn hình: mã độc nào chạy được là lỗi bảo mật.
+  # Phần 1: app khách và trang theo dõi; phần 2: app tài xế và quản trị (chạy song song)
   security:
-    name: bảo mật (chèn mã độc)
+    name: bảo mật (chèn mã độc, phần ${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    env:
+      PART: ${{ matrix.part }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

@@ -12,7 +12,7 @@ const lim=()=>+((VC.EX.veNha||{}).lanNgay)||0,used=d=>{const c=d&&d.home&&d.home
 const pos=(d,all)=>GPS&&Date.now()-GPS.t<10*6e4?GPS.p:VC.drvPos?VC.drvPos(d,all):null;
 // P: vị trí tính sẵn (một lần cho cả danh sách); không truyền thì tự tính
 function match(d,o,all,P){const h=ON(d);if(!h)return null;return VC.homeFit(h,o,P===undefined?pos(d,all):P)}
-const tag=(d,o,all,P)=>{const m=match(d,o,all,P);return m?`<span class="pill" style="background:#e6f4ea;color:#1e6b34;font-weight:700">🏠 ${m.near?'Trả khách gần nhà':'Cùng đường về nhà'} · còn ${n1(m.left)} km tới ${E(ON(d).n||'nhà')}</span> ${(()=>{const X=VC.EX.veNha;return X.giamPhanTram>0?`<span class="pill" style="background:#fff4e6;color:#a6460b">Khách được giảm ${X.giamPhanTram}%${X.taiXeChiuPhanTram>0?`, bạn chịu ${X.taiXeChiuPhanTram}% phần giảm`:''}</span> `:''})()}`:''};
+const tag=(d,o,all,P)=>{const m=match(d,o,all,P);return m?`<span class="pill" style="background:#e6f4ea;color:#1e6b34;font-weight:700">🏠 ${m.near?'Trả khách gần nhà':'Cùng đường về nhà'} · còn ${n1(m.left)} km tới ${E(ON(d).n||'nhà')}</span> ${(()=>{const X=VC.EX.veNha;return X.giamPhanTram>0&&!capOut()?`<span class="pill" style="background:#fff4e6;color:#a6460b">Khách được giảm ${X.giamPhanTram}%${X.taiXeChiuPhanTram>0?`, bạn chịu ${X.taiXeChiuPhanTram}% phần giảm`:''}</span> `:''})()}`:''};
 // Cuốc hợp đường lên đầu (gần nhà nhất trước); "chỉ hiện" thì bỏ cuốc khác (trừ cuốc khách chọn riêng mình). sort.P: vị trí đã tính, để vẽ nhãn khỏi tính lại
 function sort(d,pool,all,keep){const h=ON(d);if(!h)return pool;const P=pos(d,all),M=new Map(pool.map(o=>[o,VC.homeFit(h,o,P)]));sort.P=P;sort.n=[...M.values()].filter(Boolean).length;
   const L=pool.filter(o=>M.get(o)||!h.only||(keep&&keep(o)));L.sort((x,y)=>(M.get(x)?0:1)-(M.get(y)?0:1)||((M.get(x)||{}).left||0)-((M.get(y)||{}).left||0));return L}
@@ -78,8 +78,12 @@ const earn=(d,H)=>{if(!d||!VC.emptyKm)return '';const X=VC.emptyKm(H,Date.now(),
 // Cuốc thuận đường (Cấu hình › veNha.giamPhanTram, 0 = tắt): tài xế đang về nhà nhận cuốc cùng đường thì khách được giảm.
 // Cuốc tiền mặt: khách trả ít hơn. Cuốc đã trả trước (ví, thẻ…): phần giảm hoàn vào ví NVC (o.hmWal, app khách cộng ví khi thấy).
 // Phần tài xế chịu (taiXeChiuPhanTram) trừ vào thu nhập (o.hmTx), còn lại NVC chịu.
-const disc=o=>{const X=VC.EX.veNha,p=+X.giamPhanTram||0;if(!p||o.hmOff||!(o.total>0))return 0;
-  const x=Math.min(VC.vnd(o.total*p/100),+X.giamToiDa||Infinity,o.total);if(x<=0)return 0;o.hmOff=x;o.total-=x;o.disc=(o.disc||0)+x;o.hmTx=VC.vnd(x*Math.min(100,+X.taiXeChiuPhanTram||0)/100);if(!VC.isCash(o))o.hmWal=x;
+// Mức NVC chịu tối đa mỗi ngày (veNha.ngayToiDa, 0 = không giới hạn): chạm mức thì ngưng giảm tới hôm sau (cuốc cuối có thể vượt nhẹ).
+// Có máy chủ: máy chủ giữ mức (máy tài xế chỉ thấy đơn của mình) và bỏ phần giảm nếu đã hết. Bản chạy thử: tính trên đơn trong máy.
+const spent=(L,t)=>{const d=new Date(t||Date.now());d.setHours(0,0,0,0);return (L||VC.orders()).filter(o=>o.hmOff&&!o.cancel&&(o.hmT||o.t)>=+d).reduce((s,o)=>s+o.hmOff-(o.hmTx||0),0)};
+const capOut=()=>{const c=+VC.EX.veNha.ngayToiDa||0;return c>0&&!VC.srvOn()&&spent()>=c};
+const disc=o=>{const X=VC.EX.veNha,p=+X.giamPhanTram||0;if(!p||o.hmOff||!(o.total>0)||capOut())return 0;
+  const x=Math.min(VC.vnd(o.total*p/100),+X.giamToiDa||Infinity,o.total);if(x<=0)return 0;o.hmOff=x;o.hmT=Date.now();o.total-=x;o.disc=(o.disc||0)+x;o.hmTx=VC.vnd(x*Math.min(100,+X.taiXeChiuPhanTram||0)/100);if(!VC.isCash(o))o.hmWal=x;
   o.lines=[...(o.lines||[]),['🏠 Giảm cuốc thuận đường',-x]];return x};
-VC.home={spot,match,tag,sort,bar,card,watch,tick,pos,earn,disc,turnOn:a=>turnOn(me(),a)};
+VC.home={spot,match,tag,sort,bar,card,watch,tick,pos,earn,disc,spent,capOut,turnOn:a=>turnOn(me(),a)};
 })();

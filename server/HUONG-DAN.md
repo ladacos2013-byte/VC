@@ -135,6 +135,14 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.26.0**:
+  - **Quản trị mở app nhanh hơn**: đồng bộ không tải đơn đã 60 ngày không ai sửa. Tab Đơn hàng có nút **Tìm trong đơn cũ** (tìm theo ô tìm kiếm) và **Tải hết đơn cũ**. Đơn cũ mà có người sửa thì vẫn tự về như thường.
+  - **Sao lưu nén**: bản mới nhất để nguyên (kiểm tra, gửi ra ngoài, tải về như cũ). Các bản cũ hơn tự nén thành `.db.gz`, nhỏ đi khoảng 8 lần. `nvc khoi-phuc` nhận cả file `.db.gz`.
+  - **Mức tối đa cho giảm thuận đường**: Bảng giá › Tài xế nhận chuyến về nhà › "NVC chịu tối đa mỗi ngày". Chạm mức thì máy chủ ngưng giảm tới hôm sau (giờ VN) và báo chủ một lần. Mức đọc từ `gia-cuoc.json` (mục `veNha.ngayToiDa`), 0 là không giới hạn.
+  - **Khu đông khách theo giờ**: tab Báo cáo có bảng các khu lấy hàng/đón khách nhiều đơn nhất 14 ngày qua, chia theo khung giờ, kèm bản đồ đánh số khu.
+  - **Lỗi chỉ gặp ở bản cũ tự ẩn**: app gửi số bản khi đồng bộ. Lỗi chỉ gặp ở bản cũ hơn, từ lúc có bản mới không gặp lại, thì thẻ Sức khoẻ tự ẩn và ghi số lỗi đã ẩn.
+  - **Tệp lõi nhẹ hơn**: phần hướng dẫn lần đầu tách sang `vc-tour.js`, chỉ tải khi cần.
+  - **Kiểm thử**: thêm bài dùng hoàn toàn bằng bàn phím (khách đặt đơn, tài xế nhận đơn, quản trị duyệt hồ sơ). CI chạy 4 phần e2e, 2 phần bảo mật và phần máy chủ song song.
 - **Bản 2.25.0**:
   - **Giảm thuận đường cho cả cuốc trả trước**: cuốc trả bằng ví hoặc thẻ cũng được giảm, phần giảm hoàn vào ví NVC của khách. App khách tự cộng ví một lần và ghi "Hoàn giảm cuốc thuận đường" trong lịch sử ví.
   - **Báo khách**: khách nhận thông báo "🏠 Bạn được giảm X" khi tài xế đang về cùng hướng nhận cuốc.

@@ -122,6 +122,20 @@ function emptyCard(){const X=emptyKm(),N=Object.fromEntries(drivers().map(d=>[d.
     <div class="scroll" tabindex="0"><table class="tbl" id="emptyT"><thead><tr><th>Tài xế</th><th class="r">Chuyến</th><th class="r">Km chở</th><th class="r">Km chạy không</th><th class="r">% không</th><th class="r">Cuốc về nhà</th><th class="r">Còn tới nhà (TB)</th></tr></thead>
      <tbody>${X.R.slice(0,30).map(x=>`<tr><td>${esc(N[x.id]||x.id)}</td><td class="r">${x.n}</td><td class="r">${n1(x.load)}</td><td class="r">${n1(x.empty)}</td><td class="r">${n1(x.pct)}%</td><td class="r">${x.hm}</td><td class="r">${x.hmLeft!=null?n1(x.hmLeft)+' km':'–'}</td></tr>`).join('')}</tbody></table></div>`
     :'<p class="small">Chưa có chuyến hoàn thành có toạ độ trong 14 ngày.</p>'}</div>`}
-const rp0=repPage;function repPage2(){rp0();const el=$('pRep');if(el&&!$('emptyCard'))el.insertAdjacentHTML('beforeend',emptyCard())}
+// Khu đông khách theo giờ (14 ngày): điểm lấy gom theo ô khoảng 1 km, tên khu là phần cuối địa chỉ hay gặp nhất. Ô càng đậm càng nhiều đơn; số ghi trong ô.
+// Dùng để điều tài xế tới khu sắp đông, giống gợi ý "khu đông khách trên đường về" bên app tài xế.
+const BH=[[0,6],[6,9],[9,12],[12,15],[15,18],[18,21],[21,24]];
+function busyAreas(list,now=Date.now(),top=8){const C={};
+  for(const o of list||VC.ordersAll())if(!o.cancel&&o.t>now-14*864e5&&o.t<=now&&VC.geoOk(o)){const g=o.gp[0],k=Math.round(g[0]*100)+','+Math.round(g[1]*100),c=C[k]=C[k]||{n:0,la:0,lo:0,A:{},h:BH.map(()=>0)},hr=new Date(o.t).getHours();
+    c.n++;c.la+=g[0];c.lo+=g[1];c.h[BH.findIndex(([a,b])=>hr>=a&&hr<b)]++;const a=String(o.from||'').split(',').pop().trim();if(a)c.A[a]=(c.A[a]||0)+1}
+  const R=Object.values(C).filter(c=>c.n>=3).sort((a,b)=>b.n-a.n).slice(0,top).map(c=>({n:c.n,h:c.h,p:[c.la/c.n,c.lo/c.n],name:Object.entries(c.A).sort((a,b)=>b[1]-a[1])[0]?.[0]||''})),seen={};
+  for(const r of R){if(!r.name)r.name=r.p.map(v=>v.toFixed(3)).join(', ');if(seen[r.name])r.name+=` (${r.p.map(v=>v.toFixed(2)).join(', ')})`;seen[r.name]=1}return R}
+function busyCard(){const R=busyAreas(),hr=new Date().getHours(),cur=BH.findIndex(([a,b])=>hr>=a&&hr<b),mx=Math.max(1,...R.flatMap(r=>r.h));
+  return `<div class="card" id="busyCard"><h2>📍 Khu đông khách theo giờ (14 ngày)</h2><p class="hint">Số đơn theo khu lấy hàng/đón khách (gom theo ô khoảng 1 km) và khung giờ đặt. Ô càng đậm càng nhiều đơn. Khung giờ đang tới gần nhiều đơn ở khu nào thì nên điều tài xế rảnh tới khu đó.</p>
+   ${R.length?`<div data-raw>${VC.mapSvg(R.map((r,i)=>({p:r.p,k:'w',t:String(i+1),title:`${i+1}. ${r.name} (${r.n})`})),{h:240,label:'Bản đồ khu đông khách 14 ngày'})}</div>
+   <div class="scroll" tabindex="0" style="margin-top:10px"><table class="tbl" id="busyT"><thead><tr><th>Khu</th>${BH.map(([a,b],i)=>`<th class="r"${i===cur?' aria-current="time" style="text-decoration:underline"':''}>${a}–${b}h${i===cur?' (giờ này)':''}</th>`).join('')}<th class="r">Tổng</th></tr></thead>
+    <tbody>${R.map((r,i)=>`<tr><td><b>${i+1}.</b> <span data-raw>${esc(r.name)}</span></td>${r.h.map(v=>{const a=v?0.12+0.88*v/mx:0;return `<td class="r" style="${a?`background:rgb(11 92 173/${a.toFixed(2)});${a>0.55?'color:#fff;':''}`:''}font-weight:${v?700:400}">${v||'·'}</td>`}).join('')}<td class="r"><b>${r.n}</b></td></tr>`).join('')}</tbody></table></div>
+   <div class="hml"><span>Ít</span><b aria-hidden="true"></b><span>Nhiều đơn</span></div>`:'<p class="small">Chưa có khu nào từ 3 đơn có toạ độ trong 14 ngày.</p>'}</div>`}
+const rp0=repPage;function repPage2(){rp0();const el=$('pRep');if(el&&!$('emptyCard'))el.insertAdjacentHTML('beforeend',emptyCard());if(el&&!$('busyCard'))el.insertAdjacentHTML('beforeend',busyCard())}
 
-return {repPage:repPage2,pfData,repData}};
+return {repPage:repPage2,pfData,repData,busyAreas}};

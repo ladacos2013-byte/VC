@@ -13,8 +13,10 @@ const SHIFT=(()=>{const n=new Date(),h=n.getHours(),at=process.env.E2E_AT,t=new 
 const shiftDate=off=>{const D=Date;class X extends D{constructor(...a){if(a.length)super(...a);else super(D.now()+off)}static now(){return D.now()+off}}(typeof window!=='undefined'?window:global).Date=X};
 if(SHIFT){shiftDate(SHIFT);console.log('Đồng hồ chạy thử: '+new Date().toString().slice(0,24))}
 // Mục lỗi: chụp màn hình mọi trang đang mở vào FAIL_SHOTS (GitHub lưu thành artifact) để xem lỗi ngay
-// PART=1 chạy mục 1–8, 16, 18, 19; PART=2 chạy mục 9–15 và 17 (GitHub chạy 2 phần song song cho nhanh); không đặt PART thì chạy hết
-const PART=process.env.PART,ONLY=process.env.ONLY,RUN=n=>ONLY?ONLY.split(',').includes(String(n)):!PART||(PART==='1'?n<=8||n===16||n===18||n===19||n===20||n===21||n===26||n===27:(n>=9&&n<16)||n===17||n===22||n===23||n===24||n===25); // ONLY=16 chạy riêng một mục
+// PART=1..4: GitHub chạy 4 phần song song, mỗi phần khoảng 2,3 phút (chia theo thời gian đo bằng TIMES=1). Không đặt PART thì chạy hết.
+// Thêm mục mới thì đưa vào phần đang nhẹ nhất. Mục không có trong bảng chạy ở phần 4.
+const PARTS={1:[12,10,3,25,4,21,5],2:[7,9,22,6,17,26,1,28],3:[23,8,19,16,27,14,13],4:[15,24,2,18,11,20]};
+const PART=process.env.PART,ONLY=process.env.ONLY,RUN=n=>ONLY?ONLY.split(',').includes(String(n)):!PART||(PARTS[PART]||[]).includes(n)||(PART==='4'&&!Object.values(PARTS).flat().includes(n)); // ONLY=16 chạy riêng một mục
 const FS=process.env.FAIL_SHOTS||process.env.SHOTS,PEND=[];let BR=null;
 if(process.env.FAIL_SHOTS)require('fs').mkdirSync(process.env.FAIL_SHOTS,{recursive:true});
 const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;console.log('  ✗ '+msg+(extra!==undefined?' → '+JSON.stringify(extra):''));
@@ -53,7 +55,7 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
 
   // Mỗi mục nằm trong một file tests/e2e/NN-ten.js, chạy lần lượt theo số mục
   const H={b,nc,page,phone,ok,see,until,shot,seed,T,U,SH,ERR},DIR=require('path').join(__dirname,'e2e');
-  for(const f of require('fs').readdirSync(DIR).filter(f=>/^\d+-.*\.js$/.test(f)).sort()){const n=parseInt(f);if(RUN(n))await require(DIR+'/'+f)(H)}
+  for(const f of require('fs').readdirSync(DIR).filter(f=>/^\d+-.*\.js$/.test(f)).sort()){const n=parseInt(f);if(RUN(n)){const t0=Date.now();await require(DIR+"/"+f)(H);if(process.env.TIMES)console.log(`⏱ mục ${n}: ${((Date.now()-t0)/1000).toFixed(1)} s`)}}
   await Promise.all(PEND);
   await b.close();
   ok(ERR.length===0,'không có lỗi JavaScript trên trang',ERR);
