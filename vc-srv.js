@@ -74,17 +74,18 @@ function pushFor(r){return !!pushR()[r]&&canPush()&&Notification.permission==='g
 detect();
 // Bảng giá chủ lưu trên máy chủ: ghép lên gia-cuoc.json (trang nào tải file giá cũng nhận bản đã ghép) và áp lại vào VC.EX mỗi khi cấu hình đổi
 {const M=(a,b)=>{const r={...(a||{})};for(const [k,v] of Object.entries(b||{}))r[k]=v&&typeof v==='object'&&!Array.isArray(v)&&r[k]&&typeof r[k]==='object'&&!Array.isArray(r[k])?{...r[k],...v}:v;return r};
- let P0=null,C=null,CT=null,me=0;const get=()=>P0||(P0=call('cfg',{},6000).then(r=>{CT=r&&r.t||0;return C=r&&r.cfg||null},()=>null));
+ let P0=null,C=null,CT=null,NX=null,me=0;const nx=r=>{const v=r&&r.next||null;if(JSON.stringify(v)!==JSON.stringify(NX)){NX=v;try{dispatchEvent(new Event('vc-cfgsoon'))}catch(e){}}}, // bảng giá hẹn giờ: giờ áp dụng, mức đổi cước
+  get=()=>P0||(P0=call('cfg',{},6000).then(r=>{CT=r&&r.t||0;nx(r);return C=r&&r.cfg||null},()=>null));
  const ap=()=>{if(!C||me)return;me=1;try{VC.setEx(C);if(C.chonTaiXe&&VC.setPick)VC.setPick(C.chonTaiXe)}finally{me=0}};
  const F=window.fetch&&window.fetch.bind(window);if(F)window.fetch=(u,o)=>{const s=typeof u==='string'?u:u&&u.url||'';if(!on()||!/(^|\/)gia-cuoc\.json(\?|$)/.test(s)||/[?&]raw=1/.test(s))return F(u,o); // ?raw=1: đúng file trên GitHub, không ghép
    return Promise.all([F(u,o),get()]).then(async([r,c])=>{if(!c||!r.ok)return r;return new Response(J(M(await r.json(),c)),{status:200,headers:{'content-type':'application/json'}})})};
  if(on())get().then(ap);
  // Chủ lưu bảng giá mới: lần đồng bộ sau báo mốc giờ khác → tải lại, áp ngay (không cần mở lại app). Bỏ bảng giá máy chủ → quay về file
  addEventListener('vc-cfgt',e=>{if(CT===null||e.detail===CT)return;const old=CT;CT=e.detail;P0=null;get().then(async c=>{if(c)ap();else{const j=await F('gia-cuoc.json?raw=1',{cache:'no-store'}).then(r=>r.json()).catch(()=>null);if(j){me=1;try{VC.setEx(j);VC.setPick&&VC.setPick(j.chonTaiXe)}finally{me=0}}}
-   try{dispatchEvent(new CustomEvent('vc-cfgnew',{detail:{t:CT,old}}))}catch(x){}})});VC.srv.cfgT=()=>CT;
+   try{dispatchEvent(new CustomEvent('vc-cfgnew',{detail:{t:CT,old}}))}catch(x){}})});VC.srv.cfgT=()=>CT;VC.srv.cfgNext=()=>NX;
  // Máy chưa đăng nhập không đồng bộ: tự hỏi mốc bảng giá mỗi 5 phút và khi quay lại app
- const chk=()=>on()?call('cfg',{},6000).then(r=>{if(r&&!r.err)dispatchEvent(new CustomEvent('vc-cfgt',{detail:r.t||0}))},()=>{}):Promise.resolve();VC.srv.cfgChk=chk;
- setInterval(chk,3e5);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});addEventListener('vc-ex',()=>{if(!me)setTimeout(ap,0)});VC.srv.cfgSave=(c,at)=>call('cfgset',{cfg:c,...(at?{at}:{}),toks:{a:toks().a}},15000);VC.srv.cfgCancel=()=>call('cfgset',{next:null,toks:{a:toks().a}},15000);VC.srv.cfgInfo=()=>call('cfg',{toks:{a:toks().a}},8000);VC.srv.cfgUndo=()=>call('cfgset',{undo:1,toks:{a:toks().a}},15000)}
+ const chk=()=>on()?call('cfg',{},6000).then(r=>{if(r&&!r.err)nx(r);if(r&&!r.err)dispatchEvent(new CustomEvent('vc-cfgt',{detail:r.t||0}))},()=>{}):Promise.resolve();VC.srv.cfgChk=chk;
+ setInterval(chk,3e5);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});addEventListener('vc-ex',()=>{if(!me)setTimeout(ap,0)});VC.srv.cfgSave=(c,at,pct)=>call('cfgset',{cfg:c,...(at?{at,pct}:{}),toks:{a:toks().a}},15000);VC.srv.cfgCancel=()=>call('cfgset',{next:null,toks:{a:toks().a}},15000);VC.srv.cfgInfo=()=>call('cfg',{toks:{a:toks().a}},8000);VC.srv.cfgUndo=()=>call('cfgset',{undo:1,toks:{a:toks().a}},15000)}
 // Lỗi JavaScript trên máy người dùng: gửi về máy chủ (tối đa 5 lỗi mỗi lần mở trang, không gửi trùng), chủ xem ở thẻ Sức khoẻ hệ thống
 {const N=navigator.userAgent||'',UA=((/(Edg|OPR|SamsungBrowser|Firefox|Chrome|Version)\/(\d+)/.exec(N)||[])[0]||'').replace('Version','Safari')+' · '+(/Android/.test(N)?'Android':/iPhone|iPad/.test(N)?'iOS':/Windows/.test(N)?'Windows':/Mac/.test(N)?'Mac':/Linux/.test(N)?'Linux':'khác'),seen=new Set(),pg=location.pathname.split('/').pop()||'index.html',rep=(m,src,ln)=>{if(!on()||seen.size>=5||!m)return;const k=String(m).slice(0,200)+'|'+src;if(seen.has(k))return;seen.add(k);
   call('cerr',{m:String(m).slice(0,300),src:String(src||'').split('?')[0].split('/').pop().slice(0,80),ln:ln|0,pg,v:VC.VERSION||'',ua:UA},8000)};VC.srv.cerr=rep;

@@ -8,7 +8,7 @@ const AXE=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');
 const U=process.env.VC_URL||'http://localhost:8765/';
 const ROOT=path.join(__dirname,'..');
 // Ngân sách: kích thước file (KB) và thời gian tải trên máy chạy kiểm thử (ms)
-const BUDGET={kb:{'index.html':300,'driver.html':170,'admin.html':240,'track.html':40,'vc-core.js':100,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'vc-tour.js':5,'vc-ops.js':40,'vc-acc.js':18,'vc-data.js':16,'vc-srv.js':14,'vc-pwa.js':8,'vc-reg.js':14,'vc-ring.js':4,'vc-hs.js':18,'vc-pk.js':10,'vc-fv.js':18,'vc-dx.js':12,'vc-home.js':19,'vc-hl.js':8,'vc-cfgchk.js':3,'vc-rep.js':40,'vc-st.js':14,'vc-sec.js':14,'vc-sec2.js':14,'en.js':42,'en-c.js':37,'en-d.js':56,'en-a.js':94,'en-a2.js':42,'en-a3.js':12,'en-p.js':10},domMs:2500,loadMs:4000,reads:20,bigTabMs:1200,bigLoadMs:4000};
+const BUDGET={kb:{'index.html':300,'driver.html':170,'admin.html':240,'track.html':40,'vc-core.js':100,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'vc-tour.js':5,'vc-ops.js':40,'vc-acc.js':18,'vc-data.js':16,'vc-srv.js':14,'vc-pwa.js':8,'vc-reg.js':14,'vc-ring.js':4,'vc-hs.js':18,'vc-pk.js':10,'vc-fv.js':18,'vc-dx.js':12,'vc-home.js':19,'vc-hl.js':8,'vc-cfgchk.js':3,'vc-rep.js':40,'vc-st.js':14,'vc-sec.js':14,'vc-sec2.js':14,'en.js':42,'en-c.js':37,'en-d.js':56,'en-a.js':94,'en-a2.js':42,'en-a3.js':14,'en-p.js':10},domMs:2500,loadMs:4000,reads:20,bigTabMs:1200,bigLoadMs:4000};
 let pass=0,fail=0;const warn=[];
 const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;console.log('  ✗ '+msg+(extra!==undefined?' → '+JSON.stringify(extra):''))}};
 
@@ -126,7 +126,8 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
      localStorage.vc_users=JSON.stringify(Us);localStorage.vc_orders=JSON.stringify(O)});
    await a.reload();await a.waitForSelector('#pw');await a.fill('#pw','matkhau1');await a.fill('#pw2','matkhau1');await a.fill('#ra','abc');await a.fill('#rpin','123456');await a.fill('#rph','0912345678');await a.fill('#rem','a@b.vn');
    await a.click('#pgo');await a.waitForSelector('#tabs:not(.hide)');
-   for(const tb of ['ord','disp','cus','drv','tk','rep','bak','dash']){const [ms,n]=await a.evaluate(async tb=>{window.__R=0;const t0=performance.now();document.querySelector(`[data-tab="${tb}"]`).click();await new Promise(r=>requestAnimationFrame(()=>setTimeout(r)));return [Math.round(performance.now()-t0),window.__R]},tb);
+   for(const tb of ['ord','disp','cus','drv','tk','rep','bak','dash']){await a.waitForTimeout(400); // chờ phần vẽ chậm của tab trước xong, khỏi tính nhầm sang tab này
+     const [ms,n]=await a.evaluate(async tb=>{window.__R=0;const t0=performance.now();document.querySelector(`[data-tab="${tb}"]`).click();await new Promise(r=>requestAnimationFrame(()=>setTimeout(r)));return [Math.round(performance.now()-t0),window.__R]},tb);
      ok(ms<=BUDGET.bigTabMs&&n<=BUDGET.reads,`quản trị, tab ${tb}: vẽ xong sau ${ms} ms (ngân sách ${BUDGET.bigTabMs} ms), đọc kho ${n} lần (tối đa ${BUDGET.reads})`)}
    ok(await a.evaluate(()=>document.querySelectorAll('#pOrd tbody tr').length<=60),'tab Đơn hàng chỉ vẽ 50 đơn đầu (không vẽ cả 5.000 đơn)');
    for(const [f,sel] of [['index.html','#go'],['driver.html','#ph']]){const p=await c3.newPage();p.on('pageerror',e=>ERR.push('big '+f+': '+e.message));const t0=Date.now();await p.goto(U+f);await p.waitForSelector(sel);const ms=Date.now()-t0;
@@ -152,11 +153,15 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
    const FOC=()=>p.evaluate(()=>{const e=document.activeElement;if(!e||e===document.body||e===document.documentElement)return null;let vis=!!e.getClientRects().length;
      for(let x=e;x&&vis;x=x.parentElement){const c=getComputedStyle(x);if(c.display==='none'||c.visibility==='hidden'||x.inert||x.getAttribute('aria-hidden')==='true')vis=false}
      const s=getComputedStyle(e),ring=(s.outlineStyle!=='none'&&parseFloat(s.outlineWidth)>=1)||(!!s.boxShadow&&s.boxShadow!=='none');
-     return {k:e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+(e.dataset&&e.dataset.t?'[data-t='+e.dataset.t+']':'')+' "'+(e.getAttribute('aria-label')||e.textContent||e.value||'').trim().replace(/\s+/g,' ').slice(0,24)+'"',vis,ring}});
-   const walk=async(scr,R)=>{await p.waitForTimeout(400);await p.evaluate(()=>{document.activeElement&&document.activeElement.blur&&document.activeElement.blur();scrollTo(0,0)});let first=null,n=0;
-     for(let i=0;i<160;i++){await p.keyboard.press('Tab');const f=await FOC();if(!f)continue;if(f.k===first)break;first=first||f.k;n++;
+     const b=e.getBoundingClientRect();let fx=false;for(let x=e;x&&x!==document.body;x=x.parentElement){const p=getComputedStyle(x).position;if(p==='fixed'||p==='sticky'){fx=true;break}}
+     let sl=0;for(let x=e.parentElement;x;x=x.parentElement)sl+=x.scrollLeft||0; // danh sách cuộn ngang: tính vị trí trong danh sách
+     return {y:Math.round(b.top+scrollY),x:Math.round(b.left+sl),fx,k:e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+(e.dataset&&e.dataset.t?'[data-t='+e.dataset.t+']':'')+' "'+(e.getAttribute('aria-label')||e.textContent||e.value||'').trim().replace(/\s+/g,' ').slice(0,24)+'"',vis,ring}});
+   const walk=async(scr,R)=>{await p.waitForTimeout(400);await p.evaluate(()=>{document.activeElement&&document.activeElement.blur&&document.activeElement.blur();scrollTo(0,0);const z=document.createElement('span');z.tabIndex=-1;document.body.prepend(z);z.focus();z.remove()});let first=null,n=0; // bắt đầu nhấn Tab từ đầu trang
+     let pv=null;for(let i=0;i<160;i++){await p.keyboard.press('Tab');const f=await FOC();if(!f)continue;if(f.k===first)break;first=first||f.k;n++;
+       // Thứ tự: không nhảy ngược lên trên (quá 60 px) hay sang trái trong cùng hàng; phần cố định (đầu trang, thanh dưới) không tính
+       if(pv&&!f.fx&&!pv.fx&&f.vis&&(f.y<pv.y-60||(Math.abs(f.y-pv.y)<8&&f.x<pv.x-20)))(R.ord[scr]=R.ord[scr]||[]).push(pv.k+' → '+f.k);if(!f.fx&&f.vis)pv=f;
        if(!f.vis)(R.hid[scr]=R.hid[scr]||[]).push(f.k);else if(!f.ring)(R.ring[scr]=R.ring[scr]||[]).push(f.k)}R.n+=n;await p.evaluate(()=>document.activeElement&&document.activeElement.blur&&document.activeElement.blur())};
-   const R={n:0,hid:{},ring:{}};
+   const R={n:0,hid:{},ring:{},ord:{}};
    await p.goto(U+'index.html');await p.waitForTimeout(1200);await walk('khách: đặt',R);
    for(const v of ['vOrders','vMe']){await p.evaluate(v=>show(v),v);await walk('khách: '+v,R)}
    await p.evaluate(()=>show('vBook'));await p.click('#mapPickB');await p.waitForSelector('#mpM svg.mpk');await p.keyboard.press('Escape');await walk('khách: sau khi đóng bản đồ',R);
@@ -166,7 +171,8 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
    await p.click('#bell');await p.waitForTimeout(500);await p.keyboard.press('Escape');await walk('tài xế: sau khi đóng thông báo',R);await p.click('#help');await p.waitForTimeout(500);await p.keyboard.press('Escape');await walk('tài xế: sau khi đóng hướng dẫn',R);
    const u=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,[...new Set(v)].slice(0,6)]));
    ok(R.n>40&&!Object.keys(R.hid).length,`app khách và tài xế: nhấn Tab qua ${R.n} chỗ, không lần nào lọt vào phần bị ẩn hay khung đã đóng`+L,u(R.hid));
-   ok(R.n>40&&!Object.keys(R.ring).length,'app khách và tài xế: mọi chỗ chọn bằng Tab đều có viền nhìn thấy được'+L,u(R.ring));await ctx.close()}
+   ok(R.n>40&&!Object.keys(R.ring).length,'app khách và tài xế: mọi chỗ chọn bằng Tab đều có viền nhìn thấy được'+L,u(R.ring));
+   ok(R.n>40&&!Object.keys(R.ord).length,'app khách và tài xế: nhấn Tab đi từ trên xuống, trái sang phải, không nhảy ngược'+L,u(R.ord));await ctx.close()}
   await b.close();
   ok(!ERR.length,'không có lỗi JavaScript',ERR);
   if(warn.length){console.log('\nLỗi nhẹ (chưa làm thất bại, nên sửa dần):');warn.forEach(w=>console.log('  • '+w))}

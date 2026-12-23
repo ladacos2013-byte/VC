@@ -478,7 +478,7 @@ details p{margin:0 0 8px;color:var(--mute)}
 <section id="vSub" class="hide"></section>
 </main>
 
-<div class="bar" id="bar"><div class="in"><p id="cfgHold" class="hide" role="status" style="margin:0 0 6px;padding:8px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:13px"></p><button class="cta" id="go" disabled><span>Đặt xe</span><span class="gp"><small><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 10V7a6 6 0 0 1 12 0v3h1v12H5V10zm2 0h8V7a4 4 0 0 0-8 0z"/></svg>Giá đã chốt</small><span id="goP">0 đ</span></span></button></div></div>
+<div class="bar" id="bar"><div class="in"><p id="cfgSoon" class="hide" role="status" style="margin:0 0 6px;padding:8px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:13px"></p><p id="cfgHold" class="hide" role="status" style="margin:0 0 6px;padding:8px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:13px"></p><button class="cta" id="go" disabled><span>Đặt xe</span><span class="gp"><small><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 10V7a6 6 0 0 1 12 0v3h1v12H5V10zm2 0h8V7a4 4 0 0 0-8 0z"/></svg>Giá đã chốt</small><span id="goP">0 đ</span></span></button></div></div>
 <nav><div class="in">
   <button data-v="vBook" class="on"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Đặt xe</button>
   <button data-v="vOrders"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Đơn hàng<span class="badge hide" id="runN"></span></button>
@@ -2078,6 +2078,10 @@ const getCfg=()=>fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>r.ok?r.json()
 getCfg().then(useCfg);
 // NVC vừa lưu bảng giá mới trên máy chủ. Khách chưa có giá đang báo: tính lại ngay. Khách đang xem giá (nút Đặt bấm được): giữ giá đã báo 10 phút, đơn đặt trong lúc đó tính theo giá cũ
 VC.custCfg=()=>CFG; // bảng giá trang đang dùng (kiểm thử đọc)
+// NVC hẹn giờ bảng giá mới làm cước tăng: báo trước để khách đặt sớm còn được giá hiện tại
+const soon=()=>{const n=VC.srv&&VC.srv.cfgNext&&VC.srv.cfgNext(),el=$('cfgSoon'),on=!!(n&&n.pct>=1&&n.at>Date.now());el.classList.toggle('hide',!on);
+  if(on)el.textContent=`⏰ Từ ${when(n.at)} cước tăng khoảng ${String(n.pct).replace('.',',')}%. Đặt trước giờ đó vẫn tính giá hiện tại.`};
+addEventListener('vc-cfgsoon',soon);setInterval(soon,6e4);soon(); // lịch có thể đã tải xong trước khi gắn bộ nghe
 let HOLD=null,cfgT0=null;const HOLD_MS=6e5;VC.custHold=()=>HOLD&&{until:HOLD.until,t:HOLD.t};VC.custHoldEnd=()=>holdEnd(); // kiểm thử: không chờ đủ 10 phút
 const holdEnd=quiet=>{if(!HOLD)return;const h=HOLD;HOLD=null;clearTimeout(h.tm);$('cfgHold').classList.add('hide');cfgT0=h.t;if(useCfg(h.j)&&!quiet&&!$('vBook').classList.contains('hide'))toast('Cước đã tính theo bảng giá mới',3500)};
 addEventListener('vc-cfgnew',e=>getCfg().then(j=>{if(!(j&&j.xe))return;const d=e.detail||{};

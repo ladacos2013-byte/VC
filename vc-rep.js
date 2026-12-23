@@ -132,23 +132,25 @@ function busyAreas(list,now=Date.now(),top=8){const C={};
   for(const r of R){if(!r.name)r.name=r.p.map(v=>v.toFixed(3)).join(', ');if(seen[r.name])r.name+=` (${r.p.map(v=>v.toFixed(2)).join(', ')})`;seen[r.name]=1}return R}
 // Gợi ý khu đông cho tài xế rảnh (driver ghi idleLog): bao nhiêu lần hiện, bấm Chỉ đường, có nhận đơn lấy ở khu đó (trong 1,5 km) trong 30 phút sau không
 // Lời mời của điều phối (e.inv) đếm riêng: mời bao nhiêu lần, tài xế bấm Chỉ đường, có đơn ở khu đó trong 30 phút
-function idleStats(D,L,now=Date.now(),days=14){let n=0,go=0,hit=0,inv=0,ig=0,ih=0;const from=now-days*864e5;
+function idleStats(D,L,now=Date.now(),days=14){let n=0,go=0,hit=0,inv=0,ig=0,ih=0,au=0,ah=0;const from=now-days*864e5;
   for(const d of D||[])for(const e of d.idleLog||[]){if(e.t<from)continue;const h=(L||[]).some(o=>o.dId===d.id&&!o.cancel&&o.ts&&o.ts[1]>=e.t&&o.ts[1]<=e.t+18e5&&VC.geoOk(o)&&VC.hav(o.gp[0],e.p)<=1.5);
-    if(e.inv){inv++;if(e.go)ig++;if(h)ih++}else{n++;if(e.go)go++;if(h)hit++}}
-  return {n,go,hit,inv,ig,ih}}
+    if(e.inv){inv++;if(e.go)ig++;if(h)ih++;if(e.inv==='auto'){au++;if(h)ah++}}else{n++;if(e.go)go++;if(h)hit++}}
+  return {n,go,hit,inv,ig,ih,au,ah}}
 // Dự đoán khu đông có đúng không: mỗi giờ của 7 ngày qua, khu nào 14 ngày trước đó có từ 3 đơn vào giờ ấy (cách tab Điều phối báo "sắp đông") thì xem hôm đó giờ ấy có đơn không
 function predAcc(L,now=Date.now(),days=7){const D0=new Date(now);D0.setHours(0,0,0,0);const d0=+D0,C={};
-  for(const o of L||[]){if(o.cancel||!VC.geoOk(o)||o.t>=d0||o.t<d0-(days+14)*864e5)continue;const g=o.gp[0],k=Math.round(g[0]*100)+','+Math.round(g[1]*100),dd=Math.floor((d0-o.t)/864e5)+1,h=new Date(o.t).getHours(),c=C[k]=C[k]||{};c[dd*24+h]=(c[dd*24+h]||0)+1}
-  let n=0,ok=0;for(const c of Object.values(C))for(let dd=1;dd<=days;dd++)for(let h=0;h<24;h++){let s=0;for(let j=dd+1;j<=dd+14;j++)s+=c[j*24+h]||0;if(s>=3){n++;if(c[dd*24+h])ok++}}
-  return {n,ok}}
-function busyCard(){const R=busyAreas(),I=idleStats(VC.drivers(),VC.ordersAll()),pc=(a,b)=>b?Math.round(a/b*100)+'%':'0%',hr=new Date().getHours(),cur=BH.findIndex(([a,b])=>hr>=a&&hr<b),mx=Math.max(1,...R.flatMap(r=>r.h));
+  for(const o of L||[]){if(o.cancel||!VC.geoOk(o)||o.t>=d0||o.t<d0-(days+14)*864e5)continue;const g=o.gp[0],k=Math.round(g[0]*100)+','+Math.round(g[1]*100),dd=Math.floor((d0-o.t)/864e5)+1,h=new Date(o.t).getHours(),c=C[k]=C[k]||{N:{}};c[dd*24+h]=(c[dd*24+h]||0)+1;const a=String(o.from||'').split(',').pop().trim();if(a)c.N[a]=(c.N[a]||0)+1}
+  // Theo từng khu (ô khoảng 1 km): khu báo đông từ 5 lần mà đúng dưới 30% thì tab Điều phối thôi báo khu đó
+  let n=0,ok=0;const A=[];for(const [k,c] of Object.entries(C)){let an=0,ao=0;for(let dd=1;dd<=days;dd++)for(let h=0;h<24;h++){let s=0;for(let j=dd+1;j<=dd+14;j++)s+=c[j*24+h]||0;if(s>=3){an++;if(c[dd*24+h])ao++}}
+    n+=an;ok+=ao;if(an)A.push({k,n:an,ok:ao,name:Object.entries(c.N).sort((a,b)=>b[1]-a[1])[0]?.[0]||k,mute:an>=5&&ao/an<0.3})}
+  return {n,ok,A:A.sort((a,b)=>a.ok/a.n-b.ok/b.n||b.n-a.n)}}
+function busyCard(){const AL=VC.ordersAll(),R=busyAreas(AL),I=idleStats(VC.drivers(),AL),pc=(a,b)=>b?Math.round(a/b*100)+'%':'0%',hr=new Date().getHours(),cur=BH.findIndex(([a,b])=>hr>=a&&hr<b),mx=Math.max(1,...R.flatMap(r=>r.h));
   return `<div class="card" id="busyCard"><h2>📍 Khu đông khách theo giờ (14 ngày)</h2><p class="hint">Số đơn theo khu lấy hàng/đón khách (gom theo ô khoảng 1 km) và khung giờ đặt. Ô càng đậm càng nhiều đơn. Khung giờ đang tới gần nhiều đơn ở khu nào thì nên điều tài xế rảnh tới khu đó.</p>
    ${R.length?`<div data-raw>${VC.mapSvg(R.map((r,i)=>({p:r.p,k:'w',t:String(i+1),title:`${i+1}. ${r.name} (${r.n})`})),{h:240,label:'Bản đồ khu đông khách 14 ngày'})}</div>
    <div class="scroll" tabindex="0" style="margin-top:10px"><table class="tbl" id="busyT"><thead><tr><th>Khu</th>${BH.map(([a,b],i)=>`<th class="r"${i===cur?' aria-current="time" style="text-decoration:underline"':''}>${a}–${b}h${i===cur?' (giờ này)':''}</th>`).join('')}<th class="r">Tổng</th></tr></thead>
     <tbody>${R.map((r,i)=>`<tr><td><b>${i+1}.</b> <span data-raw>${esc(r.name)}</span></td>${r.h.map(v=>{const a=v?0.12+0.88*v/mx:0;return `<td class="r" style="${a?`background:rgb(11 92 173/${a.toFixed(2)});${a>0.55?'color:#fff;':''}`:''}font-weight:${v?700:400}">${v||'·'}</td>`}).join('')}<td class="r"><b>${r.n}</b></td></tr>`).join('')}</tbody></table></div>
    <div class="hml"><span>Ít</span><b aria-hidden="true"></b><span>Nhiều đơn</span></div>`:'<p class="small">Chưa có khu nào từ 3 đơn có toạ độ trong 14 ngày.</p>'}
-   ${I.inv?`<p class="small" id="invStat" style="margin:10px 0 0">📍 Điều phối mời tài xế tới khu (14 ngày): <b>${I.inv}</b> lần, tài xế bấm Chỉ đường <b>${I.ig}</b> lần (${pc(I.ig,I.inv)}), có đơn ở khu đó trong 30 phút <b>${I.ih}</b> lần (${pc(I.ih,I.inv)}).</p>`:''}
-   ${(A=>A.n?`<p class="small" id="predAcc" style="margin:10px 0 0">🎯 Dự đoán khu đông (7 ngày qua): đúng <b>${pc(A.ok,A.n)}</b>, ${A.ok}/${A.n} lần khu được báo đông có đơn trong giờ đó.${A.n>=20&&A.ok/A.n<0.5?' Hay sai: đừng dựa nhiều vào cảnh báo khu sắp đông.':''}</p>`:'')(predAcc(VC.ordersAll()))}
+   ${I.inv?`<p class="small" id="invStat" style="margin:10px 0 0">📍 Điều phối mời tài xế tới khu (14 ngày): <b>${I.inv}</b> lần, tài xế bấm Chỉ đường <b>${I.ig}</b> lần (${pc(I.ig,I.inv)}), có đơn ở khu đó trong 30 phút <b>${I.ih}</b> lần (${pc(I.ih,I.inv)}).${I.au?`<br><span id="invAuto">Máy chủ tự mời ${I.au} lần, có đơn ${pc(I.ah,I.au)}; điều phối mời tay ${I.inv-I.au} lần, có đơn ${pc(I.ih-I.ah,I.inv-I.au)}.</span>`:''}</p>`:''}
+   ${(A=>A.n?`<p class="small" id="predAcc" style="margin:10px 0 0">🎯 Dự đoán khu đông (7 ngày qua): đúng <b>${pc(A.ok,A.n)}</b>, ${A.ok}/${A.n} lần khu được báo đông có đơn trong giờ đó.${A.n>=20&&A.ok/A.n<0.5?' Hay sai: đừng dựa nhiều vào cảnh báo khu sắp đông.':''}${(B=>B.length?`<br><span id="predBad">Khu hay đoán sai (tab Điều phối thôi báo): ${B.map(x=>`<span data-raw>${esc(x.name)}</span> (đúng ${x.ok}/${x.n})`).join(', ')}.</span>`:'')(A.A.filter(x=>x.mute).slice(0,5))}</p>`:'')(predAcc(AL))}
    <p class="small" id="idleStat" style="margin:10px 0 0">💡 Gợi ý cho tài xế rảnh (14 ngày): ${I.n?`hiện <b>${I.n}</b> lần, tài xế bấm Chỉ đường <b>${I.go}</b> lần (${pc(I.go,I.n)}), nhận được đơn ở khu đó trong 30 phút <b>${I.hit}</b> lần (${pc(I.hit,I.n)}).${I.n>=20&&I.hit/I.n<0.1?' Ít khi giúp có đơn: nên xem lại.':''}`:'chưa hiện lần nào.'}</p></div>`}
 // Có máy chủ: máy quản trị không tự tải đơn 60 ngày không ai sửa. Còn thiếu thì nhắc ở đầu tab Báo cáo (báo cáo năm, thuế năm có thể thiếu số), kèm nút tải
 let oldAsk=0;function oldNote(el){const R=VC.srv;if(!R||!R.on||!R.atok()||Date.now()-oldAsk<6e4)return;oldAsk=Date.now();

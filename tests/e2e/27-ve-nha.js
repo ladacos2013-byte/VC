@@ -104,8 +104,9 @@ module.exports=async({nc,page,phone,ok,until,see,T,U})=>{
      await a.evaluate(id=>{const D=VC.drivers(),z=D.find(x=>x.id===id);z.idleLog=z.idleLog.filter(e=>!e.inv);VC.saveDrivers(D)},id)}
     // Dự đoán khu đông có đúng không (7 ngày qua)
     {const r=await a.evaluate(()=>{const D0=new Date();D0.setHours(0,0,0,0);const d0=+D0,L=[],mk=(dd,h,g)=>({id:'PA'+L.length,t:d0-dd*864e5+h*36e5+6e5,s:4,drops:['x'],gp:[g,g]});
-       for(let dd=1;dd<=21;dd++)L.push(mk(dd,10,[10.70,106.60]));for(let dd=5;dd<=9;dd++)L.push(mk(dd,15,[10.90,106.90]));return VC.repM().predAcc(L)});
-     ok(r.n===13&&r.ok===9,'dự đoán khu đông: khu ngày nào cũng đông đoán đúng 7/7; khu chỉ đông vài ngày đoán sai 4 lần → tổng 9/13',r);
+       for(let dd=1;dd<=21;dd++)L.push(mk(dd,10,[10.70,106.60]));for(let dd=5;dd<=9;dd++)L.push(mk(dd,15,[10.90,106.90]));for(let dd=8;dd<=14;dd++)L.push({...mk(dd,20,[10.60,106.50]),from:'1 Đường X, Khu Hay Sai'});return VC.repM().predAcc(L)});
+     ok(r.n===20&&r.ok===9,'dự đoán khu đông: khu ngày nào cũng đông đoán đúng 7/7; khu chỉ đông vài ngày đúng 2/6; khu tuần này vắng sai 7/7 → tổng 9/20',r);
+     ok(r.A[0].name==='Khu Hay Sai'&&r.A[0].mute&&r.A.filter(x=>x.mute).length===1,'theo từng khu: khu báo đông từ 5 lần mà đúng dưới 30% thì thôi báo (khu đúng 2/6 vẫn báo)',r.A);
      const A=await a.evaluate(()=>VC.repM().predAcc(VC.ordersAll()));ok(A.n?await see(a.locator('#predAcc'),/Dự đoán khu đông \(7 ngày qua\): đúng \d+%/):!(await a.locator('#predAcc').count()),'tab Báo cáo: dòng dự đoán đúng bao nhiêu phần trăm',A)}}
    ok(await see(a.locator('#emptyCard'),/Chạy xe không \(14 ngày\)/)&&await see(a.locator('#emptyT'),/Minh\s+3\s/),'tab Báo cáo: thẻ chạy xe không, mỗi tài xế số chuyến, km chở, km chạy không',T(await a.locator('#emptyCard').innerText()).slice(0,300));
    ok(await see(a.locator('#emptyDisc'),/Giảm cuốc thuận đường\s*4\.000 đ\s*(Hôm nay NVC chịu [\d.]+ đ · )?1 cuốc · NVC chịu 2\.000 đ, tài xế chịu 2\.000 đ/),'thẻ chạy xe không: tổng tiền giảm cuốc thuận đường, phần NVC và tài xế chịu',T(await a.locator('#emptyCard').innerText()).slice(0,400));

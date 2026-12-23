@@ -11,7 +11,7 @@
 #        NVC_OFFSITE_DAYS=30                   (giữ bao nhiêu ngày trên nơi lưu, mặc định 30)
 #   3. Chạy thử: bash /var/www/nvc/server/nvc-offsite.sh   (chạy được thì tự cài lịch 3:17 sáng mỗi ngày)
 # Thử khôi phục (tự chạy ngày 1 hằng tháng): bash /var/www/nvc/server/nvc-offsite.sh thu
-#   tải bản mới nhất từ nơi lưu về, giải mã, mở thử, đếm đơn/khách/tài xế so với dữ liệu đang chạy. Kết quả: /var/lib/nvc/offsite-test.json
+#   tải bản mới nhất từ nơi lưu về, giải mã, mở thử, đếm đơn/khách/tài xế so với dữ liệu đang chạy, rồi dựng một máy chủ chạy thử trên đó (nvc thu-khoi-phuc <file>). Kết quả: /var/lib/nvc/offsite-test.json
 # Kết quả ghi vào /var/lib/nvc/offsite.json (trang quản lý › Tổng quan › Dung lượng máy chủ hiện lần gửi gần nhất)
 # và nhật ký hệ thống: journalctl -t nvc-offsite
 ENVF=${NVC_ENV:-/etc/nvc/nvc.env}
@@ -49,7 +49,9 @@ if [ "$1" = thu ]; then
     const s=["orders","users","drivers"].map(k=>`${{orders:"đơn",users:"khách",drivers:"tài xế"}[k]} ${a.c[k]||0}${b?"/"+(b[k]||0):""}`).join(", ");
     console.log((low.length?"LOW ":"OK ")+s)' "$TMP/x.db" "${NVC_DB:-$DATA/nvc.db}" 2>&1)
   case "$M" in
-    OK*) tmark true "$F" "Mở được, ${M#OK }"; say "✓ Thử khôi phục $F: mở được, ${M#OK }";;
+    OK*) # Dựng một máy chủ chạy thử trên bản tải về: đăng nhập, tải toàn bộ dữ liệu, xem đơn cũ, đọc bảng giá, tính báo cáo
+      K=$(node --disable-warning=ExperimentalWarning "$APP/server/nvc-server.js" thu-khoi-phuc "$TMP/x.db" 2>&1) || tfail "$F mở được nhưng dựng thử không được: $(echo "$K" | grep -E '❌|LỖI' | head -2 | tr '\n' ' ' | cut -c1-200)" "$F"
+      tmark true "$F" "Mở được, dựng thử được, ${M#OK }"; say "✓ Thử khôi phục $F: mở được, dựng thử được (đăng nhập, tải dữ liệu, báo cáo), ${M#OK }";;
     LOW*) tfail "$F thiếu dữ liệu so với đang chạy: ${M#LOW }" "$F";;
     *) tfail "${M#ERR }" "$F";;
   esac
