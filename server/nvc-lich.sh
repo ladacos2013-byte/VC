@@ -34,6 +34,10 @@ if [ -n "$NVC_RCLONE" ]; then
 else echo "· Chưa cấu hình sao lưu ngoài VPS (NVC_RCLONE): bỏ qua lịch gửi ra ngoài"; fi
 
 # 4. Tự cập nhật app: chỉ kiểm tra (lịch này cài khi dựng VPS, không thuộc kho mã)
+UPD=${NVC_UPD:-/usr/local/bin/nvc-update}
+if [ -f "$UPD" ] && ! grep -q 'nvc-update.t' "$UPD"; then
+  echo "date +%s > ${NVC_DATA:-/var/lib/nvc}/nvc-update.t || true" >> "$UPD" && ok "nvc-update ghi giờ chạy (thẻ Sức khoẻ hệ thống báo khi quá 1 ngày không cập nhật)"
+fi
 if grep -rqs 'nvc-update' "$CR" /var/spool/cron/crontabs 2>/dev/null; then ok "Có lịch tự cập nhật app (nvc-update)"
 else echo "· Không thấy lịch tự cập nhật app (nvc-update): app sẽ không tự lấy bản mới (xem nvc-update trong server/HUONG-DAN.md)"; fi
 

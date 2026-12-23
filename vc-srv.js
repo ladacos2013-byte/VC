@@ -53,7 +53,7 @@ async function pushSub(){try{const T=toks(),pk=cfg().pk,R=['d','c','a'].filter(r
   const W=navigator.serviceWorker;if(!(await W.getRegistration()))await W.register('sw.js');const reg=await W.ready;let s=await reg.pushManager.getSubscription();
   if(s&&cfg().pk0&&cfg().pk0!==pk){await s.unsubscribe();s=null} // máy chủ đổi khoá: đăng ký lại
   s=s||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(pk)});
-  const P={};let ok=false;for(const r of R){const x=await call('push',{toks:{[r]:T[r]},role:r,sub:s.toJSON()});if(x.ok){P[r]=s.endpoint;ok=true}}
+  const P={};let ok=false;for(const r of R){const x=await call('push',{toks:{[r]:T[r]},role:r,sub:s.toJSON(),lang:VC.enOn()?'en':'vi'});if(x.ok){P[r]=s.endpoint;ok=true}}
   set({push:null,pushR:P,pk0:pk});return ok}catch(e){return false}}
 const verify=(ph,code,role)=>login({ph,code,role});
 // Chưa có SMS: máy chủ không trả mã về app, nhân viên NVC xem mã ở trang quản lý rồi nhắn Zalo / gọi đọc mã
@@ -85,7 +85,7 @@ detect();
    try{dispatchEvent(new CustomEvent('vc-cfgnew',{detail:{t:CT,old}}))}catch(x){}})});VC.srv.cfgT=()=>CT;VC.srv.cfgNext=()=>NX;
  // Máy chưa đăng nhập không đồng bộ: tự hỏi mốc bảng giá mỗi 5 phút và khi quay lại app
  const chk=()=>on()?call('cfg',{},6000).then(r=>{if(r&&!r.err)nx(r);if(r&&!r.err)dispatchEvent(new CustomEvent('vc-cfgt',{detail:r.t||0}))},()=>{}):Promise.resolve();VC.srv.cfgChk=chk;
- setInterval(chk,3e5);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});addEventListener('vc-ex',()=>{if(!me)setTimeout(ap,0)});VC.srv.cfgSave=(c,at,pct)=>call('cfgset',{cfg:c,...(at?{at,pct}:{}),toks:{a:toks().a}},15000);VC.srv.cfgCancel=()=>call('cfgset',{next:null,toks:{a:toks().a}},15000);VC.srv.cfgInfo=()=>call('cfg',{toks:{a:toks().a}},8000);VC.srv.cfgUndo=()=>call('cfgset',{undo:1,toks:{a:toks().a}},15000)}
+ setInterval(chk,3e5);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});addEventListener('vc-ex',()=>{if(!me)setTimeout(ap,0)});VC.srv.cfgSave=(c,at,pct,until)=>call('cfgset',{cfg:c,...(at?{at,pct}:{}),...(until?{until}:{}),toks:{a:toks().a}},15000);VC.srv.cfgCancel=()=>call('cfgset',{next:null,toks:{a:toks().a}},15000);VC.srv.cfgInfo=()=>call('cfg',{toks:{a:toks().a}},8000);VC.srv.cfgUndo=()=>call('cfgset',{undo:1,toks:{a:toks().a}},15000)}
 // Lỗi JavaScript trên máy người dùng: gửi về máy chủ (tối đa 5 lỗi mỗi lần mở trang, không gửi trùng), chủ xem ở thẻ Sức khoẻ hệ thống
 {const N=navigator.userAgent||'',UA=((/(Edg|OPR|SamsungBrowser|Firefox|Chrome|Version)\/(\d+)/.exec(N)||[])[0]||'').replace('Version','Safari')+' · '+(/Android/.test(N)?'Android':/iPhone|iPad/.test(N)?'iOS':/Windows/.test(N)?'Windows':/Mac/.test(N)?'Mac':/Linux/.test(N)?'Linux':'khác'),seen=new Set(),pg=location.pathname.split('/').pop()||'index.html',rep=(m,src,ln)=>{if(!on()||seen.size>=5||!m)return;const k=String(m).slice(0,200)+'|'+src;if(seen.has(k))return;seen.add(k);
   call('cerr',{m:String(m).slice(0,300),src:String(src||'').split('?')[0].split('/').pop().slice(0,80),ln:ln|0,pg,v:VC.VERSION||'',ua:UA},8000)};VC.srv.cerr=rep;

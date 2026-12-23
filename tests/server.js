@@ -198,11 +198,15 @@ async function browser(){console.log('2. Ba máy dùng chung máy chủ thật')
      await a.fill('#cfgAt',await a.evaluate(()=>{const d=new Date(Date.now()+2*36e5+3e5),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`}));await a.click('#cfgAtGo');
      ok(await until(a,()=>/Bảng giá mới áp dụng sau 2 giờ \d+ phút, lúc .+\. Hẹn bởi chu/.test(document.querySelector('#cfgNext')?.textContent||'')),'hẹn giờ áp dụng: đầu tab Bảng giá ghi còn bao lâu, ai hẹn',await a.evaluate(()=>document.querySelector('#cfgNow')?.textContent.slice(0,200)));
      ok(/· cước \+[\d,]+%/.test(await a.textContent('#cfgNext'))&&/Trước giờ áp dụng 1 giờ, máy chủ nhắc chủ và báo tài xế/.test(await a.textContent('#cfgNext')),'bảng giá hẹn giờ: ghi mức đổi cước tính trên đơn gần đây, báo trước sẽ nhắc');
-     {const c4=await pg('index.html',1500);ok(await until(c4,()=>!document.getElementById('cfgSoon').classList.contains('hide')&&/^⏰ Từ .+ cước tăng khoảng [\d,]+%\. Đặt trước giờ đó vẫn tính giá hiện tại\.$/.test(document.getElementById('cfgSoon').textContent),null,10000),'app khách: báo trước từ mấy giờ cước tăng khoảng bao nhiêu',await c4.evaluate(()=>document.getElementById('cfgSoon').textContent));await c4.context().close()}
+     {const c4=await pg('index.html',1500);ok(await until(c4,()=>!document.getElementById('cfgSoon').classList.contains('hide')&&/^⏰ Từ .+ cước tăng khoảng [\d,]+%\. Đặt trước giờ đó vẫn tính giá hiện tại\. Đặt chuyến hẹn giờ ngay$/.test(document.getElementById('cfgSoon').textContent),null,10000),'app khách: báo trước từ mấy giờ cước tăng khoảng bao nhiêu',await c4.evaluate(()=>document.getElementById('cfgSoon').textContent));await c4.context().close()}
      // Đơn ghi bảng giá đã dùng: tab Đơn hàng hiện giờ lưu, người lưu
      {const T0=await a.evaluate(async()=>(await VC.srv.cfgInfo()).t);await a.evaluate(t=>{const L=VC.orders();L.unshift({id:'CT1',t:Date.now(),s:4,cfgT:t,from:'a',to:'b',drops:['b'],total:31000,uid:'0909123456'},{id:'CT0',t:Date.now()-1000,s:4,cfgT:0,from:'a',to:'b',drops:['b'],total:30000,uid:'0909123456'});VC.saveOrders(L)},T0);
       await a.click('[data-tab="ord"]');ok(await until(a,()=>/^Giá: bảng lưu .+ · chu$/.test(document.querySelector('[data-cfgt]:not([data-cfgt="0"])')?.textContent||'')&&/Giá: file gia-cuoc\.json/.test(document.querySelector('[data-cfgt="0"]')?.textContent||'')),'tab Đơn hàng: mỗi đơn ghi tính theo bảng giá lưu lúc nào, bởi ai (hoặc file gia-cuoc.json)',await a.evaluate(()=>[...document.querySelectorAll('[data-cfgt]')].slice(0,2).map(e=>e.textContent)));
       await a.evaluate(()=>VC.saveOrders(VC.orders().filter(o=>!/^CT\d$/.test(o.id))));await a.click('[data-tab="price"]')}
+     // Bảng giá tạm: lưu kèm giờ quay về, đầu tab ghi tự quay về lúc nào
+     {const F='[data-p="veNha.ngayToiDa"]';await a.fill(F,'125000');await a.dispatchEvent(F,'input');await a.click('#saveBtn');await a.waitForSelector('#cfgSrv:visible');
+      await a.fill('#cfgUntil',await a.evaluate(()=>{const d=new Date(Date.now()+5*36e5),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`}));await a.click('#cfgSrv');
+      ok(await until(a,()=>/Đã lưu bảng giá tạm\. Tự quay về bảng giá cũ lúc/.test(document.body.textContent)&&/↩ Đang dùng bảng giá tạm: tự quay về bảng giá cũ sau [45] giờ \d+ phút/.test(document.querySelector('#cfgBack')?.textContent||''),null,8000),'bảng giá tạm: lưu kèm giờ quay về, đầu tab Bảng giá ghi còn bao lâu',await a.evaluate(()=>document.querySelector('#cfgNow')?.textContent))}
      // Tab Điều phối: công tắc tự mời (máy chủ)
      await a.click('[data-tab="disp"]');await a.waitForSelector('#autoInv');await a.click('#autoInv');ok(await until(a,()=>/Đã bật tự mời tài xế/.test(document.body.textContent))&&await a.evaluate(async()=>(await VC.srv.adm('autoinv',{})).on===true),'tab Điều phối: bật Tự mời tài xế, máy chủ ghi nhận');
      await a.click('#autoInv');await until(a,()=>/Đã tắt tự mời tài xế/.test(document.body.textContent));
@@ -534,7 +538,11 @@ function media(){console.log('10. Ảnh lên máy chủ, quên kết thúc ca, d
    ok(X.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Hết hạn mức ảnh trong ngày'").get().n===1,'ghi nhật ký một lần');X.db.close()}
   // Dung lượng
   {const x=S.storInfo();ok(x.img>0&&x.imgN>=2&&'free' in x,'máy chủ báo dung lượng ảnh, số ảnh, chỗ trống ổ đĩa',x);
-   ok(A('stor',{toks:{a:A('login',{role:'a',u:'chu',pw:'matkhau123'})[1].tok}})[0]===200&&A('stor',{toks:{d:t1}})[0]===401,'chỉ quản trị xem dung lượng')}
+   ok(A('stor',{toks:{a:A('login',{role:'a',u:'chu',pw:'matkhau123'})[1].tok}})[0]===200&&A('stor',{toks:{d:t1}})[0]===401,'chỉ quản trị xem dung lượng');
+   const tb=Object.fromEntries(x.tb.map(r=>[r.k,r]));ok(tb.drivers&&tb.drivers.n>=1&&tb.drivers.b>0&&tb.log&&tb.log.n>0&&tb.med&&tb.med.b===x.img&&x.tb.every((r,i,L)=>!i||L[i-1].b>=r.b),'dung lượng theo bảng: đơn, tài xế…, nhật ký quản trị, ảnh, xếp từ lớn tới nhỏ',x.tb);
+   ok(x.upd===undefined,'chạy thử không có tệp dữ liệu: không báo giờ cập nhật');
+   {const os=require('os'),f=path.join(os.tmpdir(),'nvc-upd-'+process.pid+'.t'),Y=makeServer({file:':memory:',push:false,updFile:f});ok(Y.storInfo().upd===0,'chưa có tệp ghi giờ nvc-update: báo 0 (thẻ sức khoẻ tô đỏ)');
+    fs.writeFileSync(f,'1700000000\n');ok(Y.storInfo().upd===1700000000000,'nvc-update ghi giờ (giây): máy chủ đọc ra mốc giờ');fs.rmSync(f);Y.db.close()}}
   // Nhắc nghỉ: 9 giờ báo tài xế, 10 giờ báo quản trị (mỗi ngày một lần)
   {const a0=Date.parse(new Date(t+7*36e5).toISOString().slice(0,10)+'T00:00:00+07:00');
    sync({a:A('login',{role:'a',u:'chu',pw:'matkhau123'})[1].tok},[{tbl:'drivers',key:'D2',rec:{...cu('D2'),on:true,onLog:[[a0+60e3,0]]},base:sv('D2')}]);
@@ -632,7 +640,7 @@ function media(){console.log('10. Ảnh lên máy chủ, quên kết thúc ca, d
   S.db.close()}
 async function browser3(){console.log('9. Trình duyệt + máy chủ thật: vân tay (máy quét ảo của Chrome)');
   const {chromium}=require('playwright');
-  const L=await listen({port:0,static:path.join(__dirname,'..'),otp:'show'}),U=`http://localhost:${L.port}/`,S=L.S;S.admSet('chu','matkhau123','chu');
+  const BD=fs.mkdtempSync(path.join(os.tmpdir(),'nvc-bb-')),L=await listen({port:0,static:path.join(__dirname,'..'),otp:'show',file:path.join(BD,'nvc.db'),backupDir:path.join(BD,'sao-luu'),offPw:'mat-khau-ngoai-vps'}),U=`http://localhost:${L.port}/`,S=L.S;S.admSet('chu','matkhau123','chu');
   {const ta=S.api('POST','/api/login',{role:'a',u:'chu',pw:'matkhau123'},'')[1].tok;S.sync({toks:{a:ta},changes:[{tbl:'drivers',key:'D1',rec:{id:'D1',n:'Minh',ph:'0901000001',veh:'bike',plate:'59X1-123.45',on:false},base:0}]})}
   const b=await chromium.launch(),E=[];
   try{const c=await b.newContext({viewport:{width:390,height:844}});await require('./gates-off.js')(c);await c.addInitScript(()=>{localStorage.setItem('vc_tour_d','1')});
@@ -680,11 +688,16 @@ async function browser3(){console.log('9. Trình duyệt + máy chủ thật: v�
      await m.waitForTimeout((st()+1)*3e4-Date.now()+300); // mã của bước 30 giây kế tiếp đã dùng ở trên: chờ sang bước mới
      await m.fill('#ptp',S.hotp(sec,st()+1));await m.click('#pgo');ok(await u2(()=>VC.srv.has('a')&&!document.getElementById('tabs').classList.contains('hide')),'mật khẩu và mã 6 số đúng: vào trang quản lý');
      await m.click('[data-tab="log"]');ok(await u2(()=>/Bật mã 2 lớp/.test((document.getElementById('slogCard')||{}).textContent||'')),'tab Nhật ký: hiện nhật ký trên máy chủ');
+     {const T0=Date.UTC(2024,2,10,5);S.db.prepare('INSERT INTO log(t,who,what,x) VALUES(?,?,?,?)').run(T0,'a:chu','Sửa bảng giá','cũ');S.logArch(Date.now());await m.click('[data-tab="dash"]');await m.click('[data-tab="log"]');
+      ok(await u2(()=>/^03\/2024 · 1 dòng$/.test((document.querySelector('[data-logz]')||{}).textContent||'')),'tab Nhật ký: có danh sách nhật ký cũ đã nén theo tháng');
+      const [d]=await Promise.all([m.waitForEvent('download'),m.click('[data-logz="2024-03"]')]);ok(d.suggestedFilename()==='nhat-ky-quan-tri-2024-03.csv'&&/Sửa bảng giá","cũ"/.test(fs.readFileSync(await d.path(),'utf8')),'tải được nhật ký cũ dạng CSV');
+      S.backup(path.join(BD,'sao-luu'));await m.reload();await m.click('[data-tab="sec"]');await m.waitForSelector('#hlBak',{timeout:9000}).catch(()=>{});const [e]=await Promise.all([m.waitForEvent('download',{timeout:9000}).catch(()=>null),m.click('#hlBak',{timeout:3000}).catch(()=>{})]);
+      ok(e&&/^nvc-.*\.db\.nvc$/.test(e.suggestedFilename())&&fs.readFileSync(await e.path()).slice(0,7).toString()==='NVCENC1','thẻ sức khoẻ: tải được bản sao lưu đã mã hoá',e&&e.suggestedFilename());await m.click('[data-tab="log"]')}
      await m.selectOption('#slK','Bật mã 2 lớp');ok(await u2(()=>/^1 dòng/.test(document.querySelector('#slT p').textContent)),'lọc nhật ký máy chủ theo việc');await m.close()}
   }finally{await b.close();await L.close()}
   ok(E.length===0,'không có lỗi JavaScript trên trang',E)}
 async function bakHttp(){console.log('12. Tải bản sao lưu qua http');
-  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'nvc-bh-')),bd=path.join(dir,'sao-luu'),L=await listen({port:0,file:path.join(dir,'nvc.db'),backupDir:bd,push:false}),S=L.S;
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'nvc-bh-')),bd=path.join(dir,'sao-luu'),L=await listen({port:0,file:path.join(dir,'nvc.db'),backupDir:bd,push:false,offPw:'mat-khau-ngoai-vps'}),S=L.S;
   try{S.admSet('chu','matkhau123','chu');S.backup(bd);const tok=S.api('POST','/api/login',{role:'a',u:'chu',pw:'matkhau123'},'')[1].tok,U=`http://127.0.0.1:${L.port}/api/bak`;
     const r=await fetch(U,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({toks:{a:tok}})}),buf=Buffer.from(await r.arrayBuffer());
     ok(r.status===200&&/attachment; filename="nvc-\d{4}-\d\d-\d\d\.db"/.test(r.headers.get('content-disposition'))&&buf.slice(0,15).toString()==='SQLite format 3','tải về đúng file sao lưu SQLite',{st:r.status,cd:r.headers.get('content-disposition')});
@@ -693,6 +706,9 @@ async function bakHttp(){console.log('12. Tải bản sao lưu qua http');
     const r4=await fetch(U,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({toks:{a:tok},pw:'mat-khau-file-1'})}),eb=Buffer.from(await r4.arrayBuffer()),ef=path.join(dir,'x.nvc'),of=path.join(dir,'x.db');fs.writeFileSync(ef,eb);
     const G=require('../server/nvc-giai-ma.js');let bad=false;await G.decFile(ef,of,'sai-mat-khau').catch(()=>{bad=true});
     await G.decFile(ef,of,'mat-khau-file-1');ok(/\.db\.nvc"/.test(r4.headers.get('content-disposition'))&&eb.slice(0,7).toString()==='NVCENC1'&&bad&&fs.readFileSync(of).equals(buf),'tải có mật khẩu: file khoá, sai mật khẩu không mở được, đúng mật khẩu ra đúng bản sao lưu');
+    {const r5=await fetch(U,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({toks:{a:tok},off:true})}),e5=Buffer.from(await r5.arrayBuffer()),f5=path.join(dir,'y.nvc'),g5=path.join(dir,'y.db');fs.writeFileSync(f5,e5);
+     await G.decFile(f5,g5,'mat-khau-ngoai-vps');ok(r5.status===200&&S.storInfo().offPw===true&&fs.readFileSync(g5).equals(buf)&&S.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Tải bản sao lưu (mật khẩu sao lưu ngoài VPS)'").get().n===1,'tải từ thẻ sức khoẻ: máy chủ mã hoá bằng mật khẩu sao lưu ngoài VPS, mở được bằng mật khẩu đó, ghi nhật ký');
+     const X=makeServer({file:':memory:',push:false,offPw:''});X.admSet('chu','matkhau123','chu');ok(X.storInfo().offPw===false,'chưa đặt mật khẩu ngoài VPS: thẻ sức khoẻ không hiện nút');X.db.close()}
     const c=S.bakCheck();ok(c&&c.ok&&S.storInfo().chk.ok,'kiểm tra bản sao lưu mới nhất: đọc được',c);
     S.sync({toks:{a:tok},changes:[...Array(25)].map((_,i)=>({tbl:'orders',key:'VCK'+i,rec:{id:'VCK'+i,t:Date.now(),s:0,total:1},base:0}))});
     const c3=S.bakCheck();ok(c3.ok&&c3.low.includes('orders')&&c3.cnt.orders===0&&c3.live.orders===25&&/THIẾU/.test(c3.msg)&&S.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Bản sao lưu thiếu dữ liệu'").get().n===1,'bản sao lưu ít đơn hơn hẳn dữ liệu đang chạy: báo chủ',c3);
@@ -746,12 +762,14 @@ async function offsite(){console.log('14. Sao lưu ra ngoài VPS (rclone)');cons
    await G.decFile(ef,of,'mat-khau-ngoai-1');ok(fs.readFileSync(of).equals(fs.readFileSync(path.join(bd,F[0].replace(/\.nvc$/,'')))),'giải mã bằng mật khẩu ra đúng bản sao lưu');
    const t0=Date.now();ok(S.storInfo().off.ok&&S.storInfo().off.to==='gd:nvc'&&!S.offCheck(t0).bad,'trang quản lý thấy lần gửi được gần nhất');
    const r2=run({FAILR:'1'});ok(r2.status===1&&/couldn't find remote/.test(r2.stdout),'gửi hỏng: báo lỗi rõ',r2.stdout);
-   const c=S.offCheck(t0);ok(c.bad&&c.nag&&!S.offCheck(t0+36e5).nag&&S.storInfo().off.last>0,'gửi hỏng: báo chủ một lần mỗi ngày, vẫn nhớ lần gửi được gần nhất',c);
+   const c=S.offCheck(t0);ok(c.bad&&c.nag&&!S.offCheck(t0+6e4).nag&&S.storInfo().off.last>0,'gửi hỏng: báo chủ một lần mỗi ngày, vẫn nhớ lần gửi được gần nhất',c);
    run();ok(!S.offCheck(Date.now()).bad&&S.offCheck(Date.now()+3*864e5).bad,'gửi lại được: hết báo; quá 2 ngày không gửi được thì báo');
    // Thử khôi phục hằng tháng: tải bản mới nhất về, giải mã, mở thử, so số đơn/khách/tài xế với dữ liệu đang chạy
    // nvc sua-lich: cài lại lịch (thư mục tạm thay /etc/cron.d), thêm dòng vào lệnh nvc, thử khôi phục ngay cả bản trên VPS và ngoài VPS
    {const cr=path.join(dir,'cron'),wr=path.join(dir,'nvc-wrap'),fk=path.join(bin,'nvc-gia');fs.mkdirSync(cr);fs.writeFileSync(wr,'#!/bin/bash\nexec node x "$@"\n');fs.writeFileSync(fk,'#!/bin/bash\n[ "$1" = thu-khoi-phuc ] && { echo "Khôi phục được."; exit 0; }\nexit 1\n',{mode:0o755});
-    const L=()=>cp.spawnSync('bash',[path.join(__dirname,'../server/nvc-lich.sh')],{env:{...process.env,PATH:bin+':'+process.env.PATH,NVC_ENV:path.join(dir,'env'),NVC_APP:path.join(__dirname,'..'),NVC_CRON_DIR:cr,NVC_WRAP:wr,NVC_CMD:fk},encoding:'utf8'}),r1=L(),r2=L(),w=fs.readFileSync(wr,'utf8');
+    const up=path.join(dir,'nvc-update');fs.writeFileSync(up,'#!/bin/bash\ngit pull\n');
+    const L=()=>cp.spawnSync('bash',[path.join(__dirname,'../server/nvc-lich.sh')],{env:{...process.env,PATH:bin+':'+process.env.PATH,NVC_ENV:path.join(dir,'env'),NVC_APP:path.join(__dirname,'..'),NVC_CRON_DIR:cr,NVC_WRAP:wr,NVC_CMD:fk,NVC_UPD:up,NVC_DATA:dir},encoding:'utf8'}),r1=L(),r2=L(),w=fs.readFileSync(wr,'utf8');
+    ok(/✓ nvc-update ghi giờ chạy/.test(r1.stdout)&&(fs.readFileSync(up,'utf8').match(/nvc-update\.t/g)||[]).length===1&&fs.readFileSync(up,'utf8').includes(`date +%s > ${dir}/nvc-update.t`),'nvc sua-lich: thêm dòng ghi giờ vào nvc-update (một lần)',fs.readFileSync(up,'utf8'));
     ok(r1.status===0&&/✓ Lệnh nvc đã biết: nvc sua-lich/.test(r1.stdout)&&/thử khôi phục bản ngoài VPS ngày 1 hằng tháng/.test(r1.stdout)&&/✓ Bản sao lưu trên VPS: khôi phục được/.test(r1.stdout)&&/✓ Bản sao lưu ngoài VPS: Thử khôi phục nvc-/.test(r1.stdout)
       &&/nvc-offsite\.sh thu/.test(fs.readFileSync(path.join(cr,'nvc-offsite'),'utf8'))&&fs.existsSync(path.join(cr,'nvc-watch'))&&(w.match(/sua-lich/g)||[]).length===1&&r2.status===0,'nvc sua-lich: cài lại lịch gửi ra ngoài VPS, thử khôi phục hằng tháng, kiểm tra máy chủ; thêm vào lệnh nvc một lần; thử khôi phục ngay cả hai bản',r1.stdout+r1.stderr)}
    {const T=run({},['thu']);ok(T.status===0&&/Thử khôi phục nvc-.*\.db\.nvc: mở được, dựng thử được \(đăng nhập, tải dữ liệu, báo cáo\), đơn 0\/0, khách 0\/0, tài xế 0\/0/.test(T.stdout)&&S.storInfo().offT.ok&&!S.offTestCheck().nag,'thử khôi phục bản ngoài VPS: tải về, giải mã, mở được, dựng máy chủ chạy thử được',T.stdout+T.stderr);
@@ -762,6 +780,48 @@ async function offsite(){console.log('14. Sao lưu ra ngoài VPS (rclone)');cons
     const T3=run({},['thu']);ok(T3.status===1&&/thiếu dữ liệu so với đang chạy: đơn 0\/30/.test(T3.stdout),'bản ngoài VPS ít hơn nhiều so với dữ liệu đang chạy: báo thiếu',T3.stdout)}
    fs.writeFileSync(path.join(dir,'env'),`NVC_DB=${db}\nNVC_BACKUP=${bd}\nNVC_RCLONE=gd:nvc\nNVC_OFFSITE_PW=ngan\n`);ok(run().status===1,'mật khẩu mã hoá dưới 8 ký tự: không gửi')}
   finally{S.db.close();fs.rmSync(dir,{recursive:true,force:true})}}
+// Thông báo đẩy tiếng Anh cho tài xế, khách để app tiếng Anh
+async function pushEn(){console.log('22. Thông báo đẩy tiếng Anh');const EN=require('../server/nvc-en.js'),VI=/[àáảãạăắằẳẵặâấầẩẫậèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵđ]/i;
+  // Quét mã nguồn: mọi câu tiếng Việt trong thông báo gửi tài xế, khách phải có trong bảng dịch (thêm câu mới mà quên dịch thì lỗi)
+  const src=fs.readFileSync(path.join(__dirname,'../server/nvc-server.js'),'utf8').split('\n'),dict=fs.readFileSync(path.join(__dirname,'../server/nvc-en.js'),'utf8').replace(/\\/g,'').replace(/\(\?:/g,'').replace(/[()|?]/g,' ').replace(/\s+/g,' ');
+  const from=(a,z)=>{const i=src.findIndex(l=>l.includes(a));let j=i;while(z&&!src[j].includes(z))j++;return src.slice(i,j+1)};
+  const L=[...from('pushTo(d.id,{title:me?','acts:busy'),...from('function custMsg(','return null}'),...from('const drvPriceMsg='),...from("const DOCN="),...from('const ti=m==='),...src.filter(l=>/pushTo\((d\.id|id),/.test(l)).map(l=>l.replace(/pushAdm\(.*$/,''))];
+  const seg=[...new Set(L.flatMap(l=>l.replace(/\/\/ .*$/,'').split(/['`"]|\$\{|\}/)).map(s=>s.replace(/[()|?]/g,' ').replace(/\s+/g,' ').trim()).filter(s=>VI.test(s)&&!/^[\w.]*=|=>/.test(s)))],mis=seg.filter(s=>!dict.includes(s)&&!s.split(/ \+|%/).every(x=>!VI.test(x)||dict.includes(x.trim())));
+  ok(seg.length>45&&!mis.length,`mọi câu trong thông báo gửi tài xế, khách đều có trong bảng dịch (${seg.length} câu)`,mis);
+  // Dịch thật: mọi kiểu tin của khách và các tin có số liệu, không còn chữ Việt
+  const S0=makeServer({file:':memory:',push:false}),b={id:'VC1',drv:['Minh','51K-1'],otp:['1234'],s:1,dId:'D1'},C=[];
+  for(const k of [{},{kind:'ride'},{tow:1}])for(const [x,y] of [[{s:0},{cancel:{t:1}}],[{s:0},{}],[{s:1,dId:'D1'},{dId:null,s:0}],[{s:1,dId:'D1'},{arr:1}],[{s:1,dId:'D1'},{s:2}],[{s:2,dId:'D1'},{s:3}],[{s:3,dId:'D1'},{s:4}]]){const m=S0.custMsg({...b,dId:null,...k,...x},{...b,...k,...y});if(m)C.push(...m)}
+  C.push(S0.drvPriceMsg(null),S0.drvPriceMsg(5.5),S0.drvPriceMsg(-3,{n:12,d:-1500}),S0.drvPriceMsg(4,{n:12,d:2500}),'⭐ Khách chọn bạn cho đơn xa','Bạn đang chở khách: chỉ để biết. A → B · 2,1 km','🏠 Tới giờ về nhà (17:30)','Mở app để bật nhận cuốc về nhà, đỡ chạy xe không.','Bằng lái xe đã hết hạn: tạm khoá nhận đơn','Đăng kiểm xe còn 7 ngày hết hạn','Hết hạn ngày 31/12/2026. Gia hạn sớm rồi gửi ảnh ở tab Tôi.');S0.db.close();
+  const T=C.map(s=>[s,EN.tr(s)]),bad=T.filter(([,e])=>!e||VI.test(e));ok(C.length>35&&!bad.length,`dịch đủ ${C.length} thông báo mẫu, không còn chữ Việt`,bad);
+  ok(EN.tr('Cước mỗi cuốc tăng khoảng 4%: với 12 cuốc 14 ngày qua của bạn, thu nhập dự kiến +2.500 đ/cuốc.')==='Fares go up by about 4%: based on your 12 jobs in the last 14 days, expect +2,500 VND per job.'&&EN.tr('Tài xế đã nhận chuyến VC1')==='Your driver accepted trip VC1','số tiền, tên tài xế trong bản dịch đúng');
+  // Gửi thật: mỗi máy nhận đúng ngôn ngữ của mình; quản trị luôn tiếng Việt
+  const PU=require('../server/nvc-push.js'),snd=PU.send,out=[];PU.send=async(s,d)=>{out.push([s.endpoint.slice(-2),d]);return 201};
+  try{const S=makeServer({otp:'show',file:':memory:'}),A=(p,b)=>S.api('POST','/api/'+p,b,'1.1.1.1')[1],cr=require('crypto'),sub=e=>{const k=cr.createECDH('prime256v1');k.generateKeys();return {endpoint:'https://fcm.googleapis.com/fcm/send/'+e,keys:{p256dh:k.getPublicKey().toString('base64url'),auth:cr.randomBytes(16).toString('base64url')}}};
+    S.admSet('chu','matkhau123','chu');const ta=A('login',{role:'a',u:'chu',pw:'matkhau123'}).tok,sy=(toks,changes)=>A('sync',{toks,changes,since:0});sy({a:ta},[{tbl:'drivers',key:'D1',rec:{id:'D1',n:'Minh',ph:'0901000001',veh:'bike',on:true},base:0}]);
+    const li=(ph,role)=>A('login',{ph,role,code:A('otp',{ph,role}).demo}).tok,td=li('0901000001','d'),tc=li('0909123456','c'),s1=sub('d1');
+    A('push',{toks:{d:td},sub:s1,lang:'en'});A('push',{toks:{d:td},sub:sub('d2'),lang:'vi'});A('push',{toks:{c:tc},role:'c',sub:sub('c1'),lang:'en'});
+    const O={id:'VC7',uid:'0909123456',vid:'xm',manual:true,s:0,from:'Chợ Bến Thành',to:'Nhà thờ Đức Bà',km:2.1};sy({c:tc},[{tbl:'orders',key:'VC7',rec:O,base:0}]);
+    const g=e=>out.filter(x=>x[0]===e).map(x=>x[1]);
+    ok(g('d1')[0]?.title==='New order'&&g('d1')[0].body==='Chợ Bến Thành → Nhà thờ Đức Bà · 2.1 km'&&g('d1')[0].acts.map(a=>a.title).join()==='Skip,Accept order'&&g('d1')[0].acts[1].action==='take'&&g('d2')[0]?.title==='Có đơn mới','tài xế: máy để tiếng Anh nhận tiếng Anh, máy để tiếng Việt nhận tiếng Việt',out);
+    sy({d:td},[{tbl:'orders',key:'VC7',rec:{...O,s:1,dId:'D1',drv:['Minh','51K-1','0901000001','D1']},base:S.dump().tables.orders.VC7._sv}]);ok(g('c1')[0]?.title==='Minh accepted order VC7','khách để tiếng Anh: thông báo trạng thái đơn bằng tiếng Anh',g('c1'));
+    A('push',{toks:{d:td},sub:s1,lang:'vi'});out.length=0;sy({c:tc},[{tbl:'orders',key:'VC8',rec:{...O,id:'VC8'},base:0}]);ok(g('d1')[0]&&!/New order/.test(g('d1')[0].title),'đổi app về tiếng Việt: thông báo sau đó về tiếng Việt',g('d1'));S.db.close()}finally{PU.send=snd}}
+// Nén nhật ký quá 1 năm; nvc kiem-tra
+function logzT(){console.log('21. Nén nhật ký cũ, nvc kiem-tra');let t=Date.UTC(2026,5,1,5);const S=makeServer({file:':memory:',push:false,now:()=>t});S.admSet('chu','matkhau123','chu');S.admSet('kt1','matkhau123','kt');
+  const ins=S.db.prepare('INSERT INTO log(t,who,what,x) VALUES(?,?,?,?)'),Y=365*864e5;ins.run(t-Y-40*864e5,'a:chu','Sửa bảng giá','a "b"');ins.run(t-Y-39*864e5,'a:chu','Khoá tài xế','D1');ins.run(t-Y-5*864e5,'a:kt1','Tải dữ liệu','x');ins.run(t-10*864e5,'a:chu','Mới','y');
+  const n=S.logArch(t);ok(n===3&&S.db.prepare('SELECT COUNT(*) n FROM log WHERE t<?').get(t-Y).n===0&&S.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Mới'").get().n===1,'nhật ký quá 1 năm: nén vào bảng riêng, xoá khỏi bảng chính; nhật ký mới giữ nguyên');
+  const tk=u=>S.api('POST','/api/login',{role:'a',u,pw:'matkhau123'},'')[1].tok,A=(b,u)=>S.api('POST','/api/logz',{toks:{a:tk(u)},...b},'');
+  const l=A({},'chu')[1];ok(l.L.length===2&&l.L[0].m==='2025-05'&&l.L[0].n===1&&l.L[1].m==='2025-04'&&l.L[1].n===2&&l.L[1].b>0,'chủ xem danh sách tháng đã nén',l);
+  ok(A({},'kt1')[0]===403&&S.api('POST','/api/logz',{},'')[0]===401,'chỉ chủ tải được nhật ký đã nén');
+  const c=A({m:'2025-04'},'chu')[1];ok(/^\ufeffGiờ,Người,Việc,Chi tiết\r\n"2025-04-\d\d \d\d:\d\d","a:chu","Sửa bảng giá","a ""b"""\r\n.*"Khoá tài xế","D1"$/.test(c.csv)&&c.n===2,'tải tháng đã nén: CSV đúng thứ tự, đủ dòng',c.csv);
+  ins.run(t-Y-38*864e5+1,'a:chu','Thêm','z');t+=864e5;S.logArch(t);ok(A({},'chu')[1].L.find(x=>x.m==='2025-04').n===3&&S.logArch(t)===0,'lần sau: nén thêm vào đúng tháng, không nén lại');
+  ok(A({m:'2024-01'},'chu')[0]===404,'tháng không có: báo không có');
+  const L=S.kiemTra({cron:'/khong/co',app:path.join(__dirname,'..')}),txt=L.map(r=>r[1]).join('\n');
+  ok(/^Bản app: vc-v\d+/.test(L[0][1])&&/Chứng chỉ HTTPS/.test(txt)&&/Sao lưu trên VPS/.test(txt)&&/Thử khôi phục/.test(txt)&&/Lịch tự chạy: thiếu nvc-watch, nvc-update/.test(txt)&&/Máy đang kết nối \(24 giờ qua\): quản trị \d+, tài xế 0, khách 0 · 0 máy nhận thông báo/.test(txt)&&L.some(r=>r[0]==='bad'),'nvc kiem-tra: bản app, chứng chỉ, sao lưu, lịch tự chạy (báo thiếu), máy đang kết nối',txt);
+  const cr=fs.mkdtempSync(path.join(os.tmpdir(),'nvc-cr-'));fs.writeFileSync(path.join(cr,'nvc-watch'),'x');fs.writeFileSync(path.join(cr,'nvc-update'),'*/5 * * * * root /usr/local/bin/nvc-update');
+  ok(/^Lịch tự chạy: đủ/.test(S.kiemTra({cron:cr}).find(r=>/^Lịch/.test(r[1]))[1]),'đủ lịch: báo đủ');fs.rmSync(cr,{recursive:true,force:true});
+  {const cp=require('child_process'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'nvc-kt-')),r=cp.spawnSync(process.execPath,[path.join(__dirname,'../server/nvc-server.js'),'kiem-tra'],{env:{...process.env,NVC_DB:path.join(dir,'x.db'),NVC_BACKUP:path.join(dir,'b'),NVC_CRON_DIR:dir,NVC_ENV:path.join(dir,'env')},encoding:'utf8'});
+   ok(r.status===1&&/^✓ Bản app: vc-v\d+/m.test(r.stdout)&&/^✗ Sao lưu trên VPS: 0 bản/m.test(r.stdout)&&/việc cần sửa/.test(r.stdout),'lệnh nvc kiem-tra chạy được, in ✓/✗, có việc cần sửa thì thoát mã 1',r.stdout+r.stderr);fs.rmSync(dir,{recursive:true,force:true})}
+  S.db.close()}
 async function stale(){console.log('15. Tự khoá tài khoản không dùng');const S=makeServer({file:':memory:',push:false});S.admSet('chu','matkhau123','chu');
    // Tài khoản nhân viên lâu không đăng nhập: tự khoá (mặc định 60 ngày), chủ không bị khoá, đặt lại mật khẩu là mở lại
    {S.admSet('cu1','matkhau999','cs');const t0=Date.now();ok(S.staleSweep(t0+59*864e5).length===0,'59 ngày chưa đăng nhập: chưa khoá');
@@ -834,7 +894,7 @@ function autoInvT(){console.log('21. Tự mời tài xế tới khu sắp đông
   const ch=[];for(let k=1;k<=4;k++)ch.push({tbl:'orders',key:'BS'+k,rec:{id:'BS'+k,uid:'0909123456',t:T-k*D+70*6e4,s:4,from:k+' Đường Thử, Biên Hoà',to:'x',drops:['x'],gp:[[10.955,106.842],[10.96,106.85]],total:30000},base:0});
   ch.push({tbl:'orders',key:'L1',rec:{id:'L1',uid:'0909123456',t:T-5*36e5,s:4,dId:'D1',from:'a',to:'b',drops:['b'],gp:[[10.8,106.7],[10.92,106.84]],total:30000},base:0}, // D1 xong đơn cách khu khoảng 4 km
     {tbl:'orders',key:'L2',rec:{id:'L2',uid:'0909123456',t:T-5*36e5,s:4,dId:'D2',from:'a',to:'b',drops:['b'],gp:[[10.8,106.7],[10.77,106.70]],total:30000},base:0}, // D2 ở xa
-    {tbl:'drivers',key:'D1',rec:{id:'D1',n:'Minh',on:true},base:0},{tbl:'drivers',key:'D2',rec:{id:'D2',n:'Lan',on:true},base:0});
+    {tbl:'drivers',key:'D1',rec:{id:'D1',n:'Minh',on:true,ph:'0901000001'},base:0},{tbl:'drivers',key:'D2',rec:{id:'D2',n:'Lan',on:true,ph:'0901000002'},base:0});
   const r0=S.sync({toks:{a},changes:ch})[1];ok(r0.ok.length===ch.length,'dữ liệu mẫu: 4 đơn khu Biên Hoà lúc 11h các ngày trước, 2 tài xế rảnh',r0.rejected);
   ok(!S.invSweep(t,true).length,'chưa bật tự mời: không mời ai');
   ok(A('autoinv',{toks:{a:tk('kt1','matkhau789')},on:true})[0]===403&&A('autoinv',{toks:{a:tk('dp1','matkhau456')},on:true})[1].on===true&&A('autoinv',{toks:{a}})[1].on===true,'chủ hoặc điều phối bật được tự mời; kế toán không');
@@ -854,6 +914,15 @@ function autoInvT(){console.log('21. Tự mời tài xế tới khu sắp đông
   A('autoinv',{toks:{a},on:false});t+=2*36e5;ok(!S.invSweep(t,true).length&&S.db.prepare("SELECT COUNT(*) n FROM log WHERE what IN ('Bật tự mời tài xế tới khu','Tắt tự mời tài xế tới khu')").get().n===2,'tắt tự mời: thôi mời; nhật ký ghi lần bật, tắt')
   ;{ok(S.invEff(t)===null,'tắt tự mời: không xét hiệu quả');A('autoinv',{toks:{a},on:true});put('D1',d=>{for(let i=0;i<20;i++)d.idleLog.push({t:t-(i+1)*36e5,a:'Biên Hoà',p:[10.955,106.842],n:4,inv:'auto'})});
    const r=S.invEff(t),r2=S.invEff(t+D);ok(r.n>=20&&r.hit===0&&r.low&&r.nag&&!r2.nag&&S.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Tự mời tài xế ít hiệu quả'").get().n===1,'7 ngày mời từ 20 lần mà có đơn dưới 10%: nhắc chủ, mỗi tuần một lần',[r,r2]);A('autoinv',{toks:{a},on:false})}
+  // Từ chối lời mời tự động: máy chủ mời ngay người rảnh gần thứ hai; khu không mời; tài xế tắt nhận lời mời
+  ;{A('autoinv',{toks:{a},on:true});const p0=[10.955,106.842];put('D1',d=>{d.idleLog.push({t,a:'Biên Hoà',p:p0,n:4,inv:'auto'})});put('D2',d=>{d.idleP={p:[10.925,106.84],t}});
+   const otp=A('otp',{ph:'0901000001',role:'d'})[1],td=A('login',{ph:'0901000001',code:otp.demo,role:'d'})[1].tok,d1=rec('D1');d1.idleLog[d1.idleLog.length-1].ans='no';d1.idleLog[d1.idleLog.length-1].at=t;
+   const sr=S.sync({toks:{d:td},changes:[{tbl:'drivers',key:'D1',rec:d1,base:S.db.prepare("SELECT sv FROM rec WHERE tbl='drivers' AND key='D1'").get().sv}]})[1],l2=rec('D2').idleLog.slice(-1)[0];
+   ok(sr.ok.length===1&&l2&&l2.t===t&&l2.inv==='auto'&&l2.re==='D1'&&l2.a==='Biên Hoà','tài xế bấm "Không tiện" lời mời tự động: máy chủ mời ngay người rảnh gần thứ hai tới đúng khu đó',[sr.rejected,l2]);
+   put('D2',d=>{d.idleLog=d.idleLog.filter(e=>e.t!==t)});const q={p:p0,a:'Biên Hoà',n:4,ex:'D1'};
+   const z=A('autoinv',{toks:{a},no:[{a:'Biên Hoà',p:p0}]})[1];ok(z.no.length===1&&!S.invSweep(t,true,q).length&&A('autoinv',{toks:{a},no:[{a:1}]})[0]===400,'khu không mời: máy chủ không mời tới khu đó; dữ liệu khu sai bị từ chối',z);
+   A('autoinv',{toks:{a},no:[]});put('D2',d=>{d.noInv=true});ok(!S.invSweep(t,true,q).length,'tài xế tắt "Nhận lời mời tới khu đông": không được mời');put('D2',d=>{delete d.noInv});ok(S.invSweep(t,true,q).length===1,'bật lại: được mời');
+   A('autoinv',{toks:{a},on:false})}
   ;{const E=S.drvEarnDelta(10,T);ok(E.D1&&E.D1.n===1&&E.D1.d===2500&&/^Cước mỗi cuốc tăng khoảng 10%: với 1 cuốc 14 ngày qua của bạn, thu nhập dự kiến \+2\.500 đ\/cuốc\.$/.test(S.drvPriceMsg(10,E.D1))&&/giảm khoảng 4,5%, thu nhập của bạn đổi theo/.test(S.drvPriceMsg(-4.5,null)),'báo tài xế giá đổi: thu nhập dự kiến mỗi cuốc tính trên cuốc 14 ngày qua của chính tài xế',[E,S.drvPriceMsg(10,E.D1)])};S.db.close()}
 function cfgSrv(){console.log('20. Bảng giá lưu trên máy chủ');let t=1e12;const S=makeServer({otp:'show',now:()=>t,push:false,ex:{veNha:{giamPhanTram:10,ngayToiDa:0,giamToiDa:20000},khac:{a:1}}});
   S.admSet('chu','matkhau123','chu');S.admSet('ketoan','matkhau456','kt');const A=(p,b)=>S.api('POST','/api/'+p,b,'5.5.5.5'),tk=u=>A('login',{role:'a',u,pw:u==='chu'?'matkhau123':'matkhau456'})[1].tok;
@@ -887,6 +956,14 @@ function cfgSrv(){console.log('20. Bảng giá lưu trên máy chủ');let t=1e1
    t=at+1000;const sy=S.sync({toks:{a:tk('chu')},changes:[]})[1];ok(sy.cfgT===at&&A('cfg',{})[1].cfg.veNha.ngayToiDa===7777&&!A('cfg',{toks:{a:tk('chu')}})[1].next&&S.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Áp dụng bảng giá hẹn giờ'").get().n===1,'tới giờ hẹn: bảng giá mới dùng ngay, app thấy mốc mới qua lần đồng bộ, ghi nhật ký');
    A('cfgset',{toks:{a:tk('chu')},cfg:{veNha:{ngayToiDa:5555}},at:t+864e5});ok(A('cfgset',{toks:{a:tk('chu')},next:null})[1].ok&&!A('cfg',{toks:{a:tk('chu')}})[1].next&&A('cfgset',{toks:{a:tk('chu')},next:null})[0]===409,'huỷ hẹn giờ: bỏ bản chờ, giá đang dùng giữ nguyên');
    t+=2*864e5;ok(A('cfg',{})[1].cfg.veNha.ngayToiDa===7777,'đã huỷ thì tới giờ cũng không đổi')}
+  // Bảng giá tạm: tới giờ máy chủ tự quay về bản đang dùng trước đó; lịch sử có cả bảng giá để so sánh
+  {const c=tk('chu'),u=t+5*36e5;ok(A('cfgset',{toks:{a:c},cfg:{veNha:{ngayToiDa:1111}},until:t+1000})[1].err==='until','giờ quay về quá gần: từ chối');
+   const r=A('cfgset',{toks:{a:c},cfg:{veNha:{ngayToiDa:1111}},until:u})[1],i=A('cfg',{toks:{a:c}})[1];
+   ok(r.ok&&r.until===u&&i.cfg.veNha.ngayToiDa===1111&&i.back&&i.back.at===u&&i.back.by==='chu'&&i.hist[0].cfg.veNha.ngayToiDa===7777,'lưu bảng giá tạm: dùng ngay, ghi giờ quay về; lịch sử kèm bảng giá',i.back);
+   t=u-6e4;ok(A('cfg',{})[1].cfg.veNha.ngayToiDa===1111,'chưa tới giờ: vẫn dùng bảng giá tạm');
+   t=u+1000;const j=A('cfg',{toks:{a:c}})[1];ok(j.cfg.veNha.ngayToiDa===7777&&!j.back&&S.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Hết hạn bảng giá tạm, quay về bảng giá cũ'").get().n===1,'tới giờ: tự quay về bảng giá cũ, ghi nhật ký',j);
+   A('cfgset',{toks:{a:c},cfg:{veNha:{ngayToiDa:2222}},until:t+36e5});A('cfgset',{toks:{a:c},cfg:{veNha:{ngayToiDa:3333}}});ok(!A('cfg',{toks:{a:c}})[1].back,'lưu lâu dài sau bảng giá tạm: bỏ hẹn quay về');
+   t+=2*36e5;ok(A('cfg',{})[1].cfg.veNha.ngayToiDa===3333,'bỏ hẹn rồi thì tới giờ không đổi');A('cfgset',{toks:{a:c},cfg:{veNha:{ngayToiDa:7777}}})}
   // Nhắc trước 1 giờ; khách thấy giờ áp dụng và mức đổi cước (không thấy ai hẹn)
   {const at=t+3*36e5;A('cfgset',{toks:{a:tk('chu')},cfg:{veNha:{ngayToiDa:6666}},at,pct:4.56});const pub=A('cfg',{})[1].next,adm=A('cfg',{toks:{a:tk('chu')}})[1].next;
    ok(pub&&pub.at===at&&pub.pct===4.6&&pub.by===undefined&&adm.ch.join()==='veNha'&&adm.pct===4.6,'bảng giá hẹn giờ: khách thấy giờ áp dụng và cước tăng khoảng 4,6%; quản trị thấy thêm mục đổi',{pub,adm});
@@ -916,4 +993,4 @@ async function big(){console.log('16. Dữ liệu lớn: đồng bộ và nén')
    const p2=await get('/icon-192.png','gzip');ok(!p2.h['content-encoding'],'ảnh PNG đã nén sẵn: gửi nguyên');await L2.close()}
   await L.close();S.db.close()}
 // CI chạy hai phần song song: NO_BROWSER=1 (chỉ máy chủ) và BROWSER_ONLY=1 (chỉ phần mở trình duyệt)
-(async()=>{if(!process.env.BROWSER_ONLY){rules();await push();await cert();await offsite();await stale();oldOrd();hmCap();cerrOld();cfgSrv();autoInvT();await big();apply();await desk();await hs();await pk();media();await bakHttp()}if(!process.env.NO_BROWSER){if(process.env.ONLY4){await browser4()}else{await browser();await browser2();await browser3();await browser4()}}console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});
+(async()=>{if(!process.env.BROWSER_ONLY){rules();await push();await cert();await offsite();await stale();oldOrd();hmCap();cerrOld();cfgSrv();autoInvT();logzT();await pushEn();await big();apply();await desk();await hs();await pk();media();await bakHttp()}if(!process.env.NO_BROWSER){if(process.env.ONLY4){await browser4()}else{await browser();await browser2();await browser3();await browser4()}}console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});

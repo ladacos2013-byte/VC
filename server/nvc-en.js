@@ -1,0 +1,46 @@
+// Dịch thông báo đẩy cho tài xế và khách đang để app tiếng Anh (thông báo hiện cả khi app đóng nên phải dịch ở máy chủ).
+// Tên người, tên khu, địa chỉ giữ nguyên. Câu chưa có bản dịch thì gửi tiếng Việt như cũ (tests/server.js báo câu còn thiếu).
+// Thông báo cho quản trị luôn là tiếng Việt.
+'use strict';
+const cap=s=>s?s[0].toUpperCase()+s.slice(1):s;
+const DOC={'Bằng lái xe':'Driving licence','Đăng kiểm xe':'Vehicle inspection','Bảo hiểm xe':'Vehicle insurance'};
+const W=w=>w.toLowerCase()==='chuyến'?'trip':'order',nm=n=>n==='Tài xế'?'Your driver':n,num=s=>s.replace(/\./g,',');
+const D={
+  // Tài xế
+  'Có chuyến cứu hộ mới':'New towing job','Có chuyến chở khách mới':'New passenger trip','Có đơn mới':'New order',
+  'Không nhận được':"Can't take it",'Bỏ qua':'Skip','Nhận chuyến':'Accept trip','Nhận đơn':'Accept order',
+  '⏰ Hôm nay bạn đã nhận đơn 9 giờ':'⏰ You have been online for 9 hours today','Nghỉ ngơi cho an toàn. Quá 10 giờ một ngày NVC sẽ nhắc bạn dừng.':'Take a rest to stay safe. After 10 hours a day NVC will ask you to stop.',
+  '⛔ Đã nhận đơn quá 10 giờ hôm nay':'⛔ You have been online for over 10 hours today','App đã tắt nhận đơn. Nghỉ ngơi, mai làm tiếp nhé.':'The app has taken you offline. Rest now and continue tomorrow.','Xong chuyến này hãy nghỉ cho an toàn.':'Please rest after this trip to stay safe.',
+  'Đã tự tắt nhận đơn':'You were taken offline','Bạn chưa chụp ảnh kết thúc ca. Lần sau bấm tắt nhận đơn và chụp ảnh trước khi đóng app.':'You did not take the end-of-shift photo. Next time, go offline and take the photo before closing the app.',
+  'Giờ tới khu này thường đông đơn. Mở tab Đơn mới để xem đường đi.':'This area is usually busy around this time. Open the New orders tab for directions.',
+  'Gửi giấy tờ mới ở tab Tôi để nhận đơn lại.':'Send the new document in the Me tab to receive orders again.',
+  '📷 NVC cần bạn mở app một lần':'📷 Please open the app once','Một số ảnh (giấy tờ, ảnh xác thực) chưa lên máy chủ. Mở app NVC Tài xế khi có mạng, app sẽ tự gửi.':'Some photos (documents, verification) are not uploaded yet. Open the NVC Driver app while online and it will send them.',
+  'NVC cập nhật bảng giá. Thu nhập mỗi cuốc tính theo giá mới từ giờ đó.':'NVC is updating its prices. Earnings per job follow the new prices from that time.',
+  // Khách
+  'Mở app NVC để xem chi tiết.':'Open the NVC app for details.','Tài xế đang đến lấy hàng.':'The driver is on the way to pick up your parcel.','NVC đang tìm tài xế khác cho bạn.':'NVC is finding you another driver.',
+  'Ra gặp tài xế giúp NVC nhé.':'Please come out to meet the driver.','Chuyến đi đã kết thúc':'Your trip has ended','Đã giao xe tới gara':'Your vehicle has reached the garage','Cảm ơn bạn. Chấm điểm tài xế trong app.':'Thank you. Rate your driver in the app.',
+  'Đơn đang trên đường giao.':'Your parcel is on its way.','Người nhận chuẩn bị nhận hàng.':'The recipient should get ready to receive it.'};
+const P=[
+  [/^⭐ Khách chọn bạn cho (chuyến|đơn) xa$/,(m,w)=>`⭐ A customer chose you for a long-distance ${W(w)}`],
+  [/^(Bạn đang chở khách: chỉ để biết\. )?(.*) → (.*?)( · ([\d,.]+) km)?$/s,(m,b,x,y,k,n)=>`${b?'You have a passenger: for information only. ':''}${x} → ${y}${k?` · ${n.replace(',','.')} km`:''}`],
+  [/^📍 NVC mời bạn tới khu (.+)$/,'📍 NVC invites you to $1'],
+  [/^🏠 Tới giờ về nhà \((.+)\)$/,'🏠 Time to head home ($1)'],
+  [/^Mở app để bật nhận cuốc về (.+), đỡ chạy xe không\.$/,(m,a)=>`Open the app and turn on jobs towards ${a==='nhà'?'home':a}, so you don't drive back empty.`],
+  [/^(Bằng lái xe|Đăng kiểm xe|Bảo hiểm xe) đã hết hạn: tạm khoá nhận đơn$/,(m,d)=>DOC[d]+' has expired: new orders are paused'],
+  [/^(Bằng lái xe|Đăng kiểm xe|Bảo hiểm xe) còn (\d+) ngày hết hạn$/,(m,d,n)=>`${DOC[d]} expires in ${n} ${n==='1'?'day':'days'}`],
+  [/^Hết hạn ngày (\S+)\. Gia hạn sớm rồi gửi ảnh ở tab Tôi\.$/,'Expires on $1. Renew early and send a photo in the Me tab.'],
+  [/^💰 Giá cước đổi từ (.+)$/,(m,h)=>'💰 Prices change from '+h.replace(/ngày /,'on ')],
+  [/^Cước mỗi cuốc (tăng|giảm) khoảng ([\d,.]+)%(?:, thu nhập của bạn đổi theo\.|: với (\d+) cuốc 14 ngày qua của bạn, thu nhập dự kiến ([+−])([\d.]+) đ\/cuốc\.)$/,
+    (m,d,p,n,s,v)=>`Fares ${d==='tăng'?'go up':'go down'} by about ${p.replace(',','.')}%`+(n?`: based on your ${n} jobs in the last 14 days, expect ${s}${num(v)} VND per job.`:', and your earnings change with them.')],
+  [/^(Chuyến|Đơn) (\S+) đã huỷ$/,(m,w,id)=>`${cap(W(w))} ${id} was cancelled`],
+  [/^(.+) đã nhận (chuyến|đơn) (\S+)$/,(m,n,w,id)=>`${nm(n)} accepted ${W(w)} ${id}`],
+  [/^(?:Xe (.+?)\. )?Tài xế đang đến đón bạn\.(?: Mã lên xe: (\S+))?$/,(m,x,c)=>`${x?`Vehicle ${x}. `:''}Your driver is on the way.${c?' Boarding code: '+c:''}`],
+  [/^Tài xế đã trả (chuyến|đơn) (\S+)$/,(m,w,id)=>`The driver gave up ${W(w)} ${id}`],
+  [/^(.+) (?:đã đến điểm đón|đã đến điểm lấy hàng)$/,(m,n)=>nm(n)+' has arrived at the pickup point'],
+  [/^Mã lên xe của bạn: (\S+)$/,'Your boarding code: $1'],
+  [/^Đơn (\S+) đã giao thành công$/,'Order $1 was delivered'],
+  [/^Tài xế đã lấy hàng (\S+)$/,'The driver picked up order $1'],
+  [/^Đơn (\S+) đang được giao$/,'Order $1 is being delivered']];
+function tr(s){s=String(s||'');if(!s)return s;if(Object.hasOwn(D,s))return D[s];for(const [r,x] of P)if(r.test(s))return s.replace(r,x);return null}
+const en=d=>({...d,title:tr(d.title)??d.title,body:tr(d.body)??d.body,...(d.acts?{acts:d.acts.map(a=>({...a,title:tr(a.title)??a.title}))}:{})});
+module.exports={tr,en};
