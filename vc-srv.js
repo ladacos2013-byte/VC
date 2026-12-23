@@ -72,6 +72,13 @@ VC.srv={get on(){return on()},api:API,old,otp,verify,apply,waitTxt,desk,stor:()=
   get pushOn(){return pushFor('d')},pushFor,canPush};
 function pushFor(r){return !!pushR()[r]&&canPush()&&Notification.permission==='granted'}
 detect();
+// Bảng giá chủ lưu trên máy chủ: ghép lên gia-cuoc.json (trang nào tải file giá cũng nhận bản đã ghép) và áp lại vào VC.EX mỗi khi cấu hình đổi
+{const M=(a,b)=>{const r={...(a||{})};for(const [k,v] of Object.entries(b||{}))r[k]=v&&typeof v==='object'&&!Array.isArray(v)&&r[k]&&typeof r[k]==='object'&&!Array.isArray(r[k])?{...r[k],...v}:v;return r};
+ let P0=null,C=null,me=0;const get=()=>P0||(P0=call('cfg',{},6000).then(r=>(C=r&&r.cfg||null),()=>null));
+ const ap=()=>{if(!C||me)return;me=1;try{VC.setEx(C);if(C.chonTaiXe&&VC.setPick)VC.setPick(C.chonTaiXe)}finally{me=0}};
+ const F=window.fetch&&window.fetch.bind(window);if(F)window.fetch=(u,o)=>{const s=typeof u==='string'?u:u&&u.url||'';if(!on()||!/(^|\/)gia-cuoc\.json(\?|$)/.test(s))return F(u,o);
+   return Promise.all([F(u,o),get()]).then(async([r,c])=>{if(!c||!r.ok)return r;return new Response(J(M(await r.json(),c)),{status:200,headers:{'content-type':'application/json'}})})};
+ if(on())get().then(ap);addEventListener('vc-ex',()=>{if(!me)setTimeout(ap,0)});VC.srv.cfgSave=c=>call('cfgset',{cfg:c,toks:{a:toks().a}},15000)}
 // Lỗi JavaScript trên máy người dùng: gửi về máy chủ (tối đa 5 lỗi mỗi lần mở trang, không gửi trùng), chủ xem ở thẻ Sức khoẻ hệ thống
 {const N=navigator.userAgent||'',UA=((/(Edg|OPR|SamsungBrowser|Firefox|Chrome|Version)\/(\d+)/.exec(N)||[])[0]||'').replace('Version','Safari')+' · '+(/Android/.test(N)?'Android':/iPhone|iPad/.test(N)?'iOS':/Windows/.test(N)?'Windows':/Mac/.test(N)?'Mac':/Linux/.test(N)?'Linux':'khác'),seen=new Set(),pg=location.pathname.split('/').pop()||'index.html',rep=(m,src,ln)=>{if(!on()||seen.size>=5||!m)return;const k=String(m).slice(0,200)+'|'+src;if(seen.has(k))return;seen.add(k);
   call('cerr',{m:String(m).slice(0,300),src:String(src||'').split('?')[0].split('/').pop().slice(0,80),ln:ln|0,pg,v:VC.VERSION||'',ua:UA},8000)};VC.srv.cerr=rep;

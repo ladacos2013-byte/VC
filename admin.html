@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f3f6fa,#0a1a2b);--card:light-dark(#fff,#13283f);--ink:light-dark(#0b1024,#eef1ff);--mute:light-dark(#5b6380,#9aa3c7);--line:light-dark(#dfe7f0,#23405e);--brand:#0078d4;--brand2:light-dark(#e5f1fb,#10304d);
---bar:light-dark(#0078d4,#3aa0ea);--grid:light-dark(#e8edf3,#1d3550);--ok:light-dark(#12813f,#3ccf7a);--bad:light-dark(#c42b1c,#ff8a80);--wait:light-dark(#a14d00,#ffb870)}
+--bar:light-dark(#0078d4,#3aa0ea);--grid:light-dark(#e8edf3,#1d3550);--ok:light-dark(#107a3a,#3ccf7a);--bad:light-dark(#c42b1c,#ff8a80);--wait:light-dark(#a14d00,#ffb870)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
@@ -75,12 +75,12 @@ ol{margin:6px 0 10px;padding-left:22px}
 ol li{margin:4px 0}
 textarea{min-height:90px}
 #json{min-height:180px;font:13px/1.45 ui-monospace,Consolas,monospace}
-a{color:var(--brand);font-weight:600}
+a{color:light-dark(var(--brand),#4fa8f0);font-weight:600}
 .hide{display:none!important}
 .psec{font-size:22px;font-weight:800;margin:10px 2px 0}
 .pill.ride{background:light-dark(#ede7fe,#2a2350);color:light-dark(#6d28d9,#c4b5fd)}
 /* Thanh toán: màu theo cách trả */
-:root{--po:light-dark(#c2570c,#fb923c);--pp:light-dark(#7c3aed,#c4b5fd);--pg:light-dark(#12813f,#4ade80);--pb:light-dark(#0067b8,#60a5fa);--pt:light-dark(#0f766e,#5eead4)}
+:root{--po:light-dark(#a8470a,#fb923c);--pp:light-dark(#7c3aed,#c4b5fd);--pg:light-dark(#12813f,#4ade80);--pb:light-dark(#0067b8,#60a5fa);--pt:light-dark(#0f766e,#5eead4)}
 .pp{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:800;padding:3px 10px;border-radius:99px;white-space:nowrap;margin-top:5px;color:var(--pc);background:color-mix(in srgb,var(--pc) 13%,transparent);border:1.5px solid color-mix(in srgb,var(--pc) 45%,transparent)}
 .amt{font-size:17px;font-weight:800;white-space:nowrap;color:var(--ink)}
 .cashs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:10px 0 14px}
@@ -139,7 +139,7 @@ a{color:var(--brand);font-weight:600}
 .chart svg{display:block;width:100%;height:220px;overflow:visible}
 .chart .hit{fill:transparent;cursor:pointer}
 .tip{position:absolute;pointer-events:none;background:#0b1024;color:#fff;font-size:13px;padding:6px 10px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-100%);z-index:2}
-details summary{cursor:pointer;color:var(--brand);font-weight:600;margin-top:8px}
+details summary{cursor:pointer;color:light-dark(var(--brand),#4fa8f0);font-weight:600;margin-top:8px}
 .tk{border-bottom:1px solid var(--line);padding:12px 0}.tk:last-child{border:0}
 .hm{display:grid;grid-template-columns:34px repeat(24,minmax(12px,1fr));gap:2px;font-size:11px;min-width:420px}.hm span{color:var(--mute);line-height:18px}.hm i{height:18px;border-radius:3px;background:rgb(11 92 173/var(--a))}
 .hml{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute);margin-top:6px}.hml b{display:inline-block;width:90px;height:8px;border-radius:4px;background:linear-gradient(90deg,rgb(11 92 173/.08),rgb(11 92 173/1))}
@@ -168,9 +168,11 @@ details summary{cursor:pointer;color:var(--brand);font-weight:600;margin-top:8px
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .sst{margin:8px 0;font-weight:600}.sst.ok{color:var(--ok)}.sst.bad{color:var(--bad)}.slog{margin:6px 0 0;padding-left:18px}.slog li{margin:4px 0}
 .rgpics{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.rgpics figure{margin:0;display:grid;gap:2px}.rgpic{width:150px;height:100px;object-fit:cover;border-radius:8px;cursor:zoom-in;border:1px solid #d8e0ea}.rgpic.big{width:min(720px,90vw);height:auto;object-fit:contain;cursor:zoom-out}.rgno{width:150px;height:100px;display:grid;place-items:center;border:1px dashed #e3a008}
+.skip{position:fixed;left:8px;top:-80px;z-index:99999;background:#0b1024;color:#fff;padding:12px 16px;border-radius:10px;font-weight:700;text-decoration:none;outline:3px solid #ffb020}.skip:focus{top:8px}
 </style>
 </head>
 <body>
+<a class="skip" href="#main" onclick="event.preventDefault();const m=[...document.querySelectorAll('main')].find(x=>x.getClientRects().length);if(m){m.tabIndex=-1;m.focus();m.scrollIntoView()}">Bỏ qua tới nội dung chính</a>
 <header>
   <div class="logo"><span><b title="NVC68 · Người vận chuyển">NVC68</b></span><span style="display:flex;gap:6px;align-items:center"><span id="whoAmI" class="hide" style="color:#fff;font-size:13px;font-weight:600"></span><button class="lo" id="langB" type="button" lang="en" aria-label="EN: English">EN</button><button class="lo bellb hide" id="bell" aria-label="Thông báo" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg><span class="hide" id="bellN"></span></button><a class="lo" href="index.html" style="text-decoration:none;display:grid;place-items:center">← Về app</a><button class="lo hide" id="logout">Khoá trang</button></span></div>
   <div class="thx">Cảm ơn bạn đã sử dụng dịch vụ của NGƯỜI VẬN CHUYỂN</div>
@@ -210,6 +212,8 @@ details summary{cursor:pointer;color:var(--brand);font-weight:600;margin-top:8px
   <div id="form" style="display:grid;gap:14px"></div>
   <div class="card hide" id="out">
     <h2>Đưa bảng giá mới lên app</h2>
+    <div id="cfgSrvBox" class="hide" style="margin-bottom:12px"><button class="btn b1" id="cfgSrv">Lưu lên máy chủ, áp dụng ngay</button>
+     <p class="hint" style="margin-top:6px">Chỉ tài khoản chủ. Cả 3 app dùng giá mới khi mở lại (không cần GitHub). Máy chủ ghi nhật ký mục nào đã đổi. Muốn lưu lâu dài trên GitHub thì làm thêm các bước dưới.</p></div>
     <ol>
       <li>Bấm <b>Sao chép</b>.</li>
       <li>Bấm <a id="ghLink" href="https://github.com/ladacos2013-byte/NVC/edit/main/gia-cuoc.json" target="_blank" rel="noopener">Mở file giá trên GitHub</a> (cần đăng nhập GitHub).</li>
@@ -367,7 +371,11 @@ $('saveBtn').addEventListener('click',()=>{
     if(JSON.stringify(cfg.beVac)!==JSON.stringify(orig.beVac)){n++;VC.audit('Sửa bảng giá','Phí bê vác · beVac',orig.beVac.map(x=>x.ten+': '+x.gia).join('; '),cfg.beVac.map(x=>x.ten+': '+x.gia).join('; '))}
     ALL.forEach(id=>{const A=JSON.stringify(X(orig,id)?.bacKm||[]),B=JSON.stringify(X(cfg,id)?.bacKm||[]);if(X(cfg,id)&&A!==B){n++;VC.audit('Sửa bảng giá',`Bậc giá theo km · ${X(cfg,id).ten||id}`,A,B)}});
     if(n)VC.audit('Xuất bảng giá mới',`${n} mục thay đổi`,'','Chờ dán lên GitHub')}}
+  $('cfgSrvBox').classList.toggle('hide',!(VC.srv&&VC.srv.on&&VC.srv.atok()));
   $('json').value=JSON.stringify(cfg,null,2);$('out').classList.remove('hide');$('copied').textContent='';$('out').scrollIntoView({behavior:'smooth'})});
+$('cfgSrv').addEventListener('click',async()=>{const b=$('cfgSrv');b.disabled=true;const r=await VC.srv.cfgSave(structuredClone(cfg));b.disabled=false;
+  if(r.ok){orig=structuredClone(cfg);VC.setEx&&VC.setEx(cfg);VC.setPick&&VC.setPick(cfg.chonTaiXe);build();VC.toast(r.changed&&r.changed.length?`Đã lưu lên máy chủ (${r.changed.length} mục đổi). Các app dùng giá mới khi mở lại.`:'Đã lưu lên máy chủ. Không có mục nào đổi.')}
+  else VC.toast(r.err==='chu'?'Chỉ tài khoản chủ được lưu bảng giá lên máy chủ':'Không lưu được, thử lại sau')});
 $('copy').addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText($('json').value);$('copied').textContent='Đã sao chép. Giờ mở file giá trên GitHub và dán đè.'}
   catch(e){$('json').select();$('copied').textContent='Trình duyệt chặn sao chép tự động: chữ đã được bôi đen, nhấn Ctrl + C để sao chép.'}});
@@ -864,6 +872,11 @@ function surgeCard(){const S=VC.surge(),C=VC.EX.nhuCau,n=v=>String(v).replace('.
    <div class="kpis"><div class="kpi"><p>Đang tăng</p><b id="sgP">${S.p?'+'+S.p+'%':'Không'}</b><span class="small">${S.man?`Bật tay${S.why?': '+esc(S.why):''} tới ${esc(when(S.until).slice(0,5))}`:S.auto?'Tự động theo nhu cầu':'Cung cầu bình thường'}</span></div>
     <div class="kpi"><p>Đơn chờ / tài xế rảnh</p><b>${S.w} / ${S.f}</b><span class="small">gấp ${n(S.r)} lần</span></div></div>
    ${S.man?'<button class="btn b3 sm" data-sgoff="1" style="margin-top:8px">Tắt tăng giá bật tay</button>':`<div class="chips" style="margin-top:8px;align-items:center"><label for="sgWhy" class="small" style="margin:0">Bật tay:</label><select id="sgWhy" style="max-width:150px">${['Trời mưa','Sự kiện','Ngày lễ','Thiếu tài xế'].map(x=>`<option>${x}</option>`).join('')}</select><select id="sgPct" aria-label="Mức tăng" style="max-width:100px">${[10,20,30,50].filter(v=>v<=C.toiDa).map(v=>`<option value="${v}">+${v}%</option>`).join('')}</select><select id="sgH" aria-label="Trong bao lâu" style="max-width:120px">${[1,2,4].map(h=>`<option value="${h}"${h===2?' selected':''}>${h} giờ</option>`).join('')}</select><button class="btn b1 sm" data-sgon="1">Bật</button></div>`}</div>`}
+// Giảm cuốc thuận đường hôm nay so với mức NVC chịu tối đa mỗi ngày (Bảng giá › Tài xế nhận chuyến về nhà): chủ thấy sắp chạm mức trước khi máy chủ báo
+VC.hmToday=L=>{const d=new Date();d.setHours(0,0,0,0);let a=0,n=0;for(const o of L||VC.ordersAll())if(o.hmOff&&!o.cancel&&(o.hmT||o.t)>=+d){a+=o.hmOff-(o.hmTx||0);n++}return {a,n,cap:+VC.EX.veNha.ngayToiDa||0}};
+function hmCard(O){const h=VC.hmToday(O);if(!(VC.EX.veNha.giamPhanTram>0)||!h.n&&!h.cap)return '';const p=h.cap?Math.min(100,Math.round(h.a/h.cap*100)):0,full=h.cap&&h.a>=h.cap;
+  return `<div class="card" id="hmToday"><h2>🏠 Giảm cuốc thuận đường hôm nay</h2><p style="margin:0 0 8px">NVC đã chịu <b>${fmt(h.a)}</b>${h.cap?` / mức ${fmt(h.cap)} (${p}%)`:''} trên ${h.n} cuốc.${full?' <b>Đã chạm mức: cuốc sau không giảm nữa tới hôm sau.</b>':h.cap&&p>=80?' <b>Sắp chạm mức.</b>':''}${h.cap?'':' Chưa đặt mức tối đa mỗi ngày (Bảng giá › Tài xế nhận chuyến về nhà).'}</p>
+   ${h.cap?`<div role="progressbar" aria-label="Phần mức giảm hôm nay đã dùng" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p}" style="height:10px;border-radius:5px;background:var(--line);overflow:hidden"><div style="height:100%;width:${p}%;background:${full?'#b3261e':p>=80?'#b45309':'#0b5cad'};border-radius:5px"></div></div>`:''}</div>`}
 function dash(){
   const O=VC.orders(),t0=new Date().setHours(0,0,0,0),U=Object.values(users()),D=drivers();
   const ok=O.filter(o=>stage(o)===4),today=O.filter(o=>o.t>=t0),w=O.filter(o=>o.t>=t0-6*864e5);
@@ -871,7 +884,7 @@ function dash(){
   const gmv=a=>a.reduce((s,o)=>{const m=VC.money(o);return s+o.total+m.rf},0),rev=a=>a.reduce((s,o)=>{const m=VC.money(o);return s+o.total+m.rf-m.fee-m.cd},0);
   const okw=w.filter(o=>stage(o)===4),cx=w.filter(o=>o.cancel).length;
   const days=[...Array(7)].map((_,i)=>{const a=t0-(6-i)*864e5,b=a+864e5,d=new Date(a);const L=ok.filter(o=>o.t>=a&&o.t<b);return {k:`${pad(d.getDate())}/${pad(d.getMonth()+1)}`,v:gmv(L),n:L.length}});
-  $('pDash').innerHTML=safeCard(O)+anomCard(O)+surgeCard()+`<div class="kpis">
+  $('pDash').innerHTML=safeCard(O)+anomCard(O)+surgeCard()+hmCard(O)+`<div class="kpis">
     <div class="kpi"><p>Đơn hôm nay</p><b>${today.length}</b><span class="small">${today.filter(VC.delivered).length} đã giao${(n=>n?` · ${n} hoàn hàng`:'')(today.filter(o=>stage(o)===4&&o.ret&&!o.ret.part).length)+(n=>n?` · ${n} hoàn một phần`:'')(today.filter(o=>stage(o)===4&&o.ret?.part).length)}</span></div>
     <div class="kpi"><p>Đang chạy</p><b>${O.filter(o=>{const s=stage(o);return s>=0&&s<4}).length}</b><span class="small">${O.filter(o=>o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0).length} chờ tài xế${(n=>n?` · <b style="color:#c42b1c">${n} quá giờ hẹn</b>`:'')(O.filter(o=>o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0&&o.at&&VC.atLeft(o)<0).length)}</span></div>
     <div class="kpi"><p>Phí giao 7 ngày</p><b>${fmt(gmv(okw))}</b><span class="small">${okw.filter(VC.delivered).length} đơn đã giao${(n=>n?` · ${n} hoàn hàng`:'')(okw.filter(o=>o.ret&&!o.ret.part).length)+(n=>n?` · ${n} hoàn một phần`:'')(okw.filter(o=>o.ret?.part).length)}</span></div>
@@ -1201,7 +1214,7 @@ function banner(ti,b,go){
   document.body.append(el);bnT=setTimeout(close,8000);
 }
 function ringBell(){const e=$('bell');e.classList.remove('ring');void e.offsetWidth;e.classList.add('ring')}
-function bellBadge(){const n=load('vc_adm_inbox',[]).filter(x=>!x.rd).length;$('bellN').classList.toggle('hide',!n);$('bellN').textContent=n>9?'9+':n;document.title=(n?`(${n}) `:'')+(window.VCEN&&VCEN.on()?'NVC admin':'Trang quản lý NVC')}
+function bellBadge(){const n=load('vc_adm_inbox',[]).filter(x=>!x.rd).length;$('bellN').classList.toggle('hide',!n);$('bellN').textContent=n>9?'9+':n;$('bell').setAttribute('aria-label',n?`Thông báo, ${n>9?'9+':n} chưa đọc`:'Thông báo');document.title=(n?`(${n}) `:'')+(window.VCEN&&VCEN.on()?'NVC admin':'Trang quản lý NVC')}
 function anotify(ti,b,go){
   save('vc_adm_inbox',[{t:Date.now(),ti,b,go,rd:false},...load('vc_adm_inbox',[])].slice(0,80));
   if(!VC.quietNow())beep();banner(ti,b,go);ringBell();bellBadge();VC.sysNotify(ti,b,'admin.html')

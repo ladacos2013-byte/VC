@@ -17,11 +17,20 @@ const tag=(d,o,all,P)=>{const m=match(d,o,all,P);return m?`<span class="pill" st
 function sort(d,pool,all,keep){const h=ON(d);if(!h)return pool;const P=pos(d,all),M=new Map(pool.map(o=>[o,VC.homeFit(h,o,P)]));sort.P=P;sort.n=[...M.values()].filter(Boolean).length;
   const L=pool.filter(o=>M.get(o)||!h.only||(keep&&keep(o)));L.sort((x,y)=>(M.get(x)?0:1)-(M.get(y)?0:1)||((M.get(x)||{}).left||0)-((M.get(y)||{}).left||0));return L}
 // Chưa có cuốc hợp đường: gợi ý khu hay có đơn vào giờ này (14 ngày qua, ô ~1 km theo điểm lấy) nằm gần đường về, đi vòng thêm ít
-function spot(d,t=Date.now()){const h=ON(d),P=sort.P;if(!h||!P)return null;const hr=new Date(t).getHours(),home=VC.hav(P,h.p),C={};
-  for(const o of VC.orders())if(!o.cancel&&o.t>t-14*864e5&&VC.geoOk(o)){const dh=Math.abs(new Date(o.t).getHours()-hr);if(Math.min(dh,24-dh)>1)continue;
+// Đơn 14 ngày qua gom theo ô khoảng 1 km quanh điểm lấy; ok(giờ đặt) chọn khung giờ. Trả về [{n, p (tâm), name (phần cuối địa chỉ hay gặp nhất)}], ô từ 3 đơn
+function cells(t,ok){const C={};for(const o of VC.orders())if(!o.cancel&&o.t>t-14*864e5&&VC.geoOk(o)&&ok(new Date(o.t).getHours())){
     const g=o.gp[0],k=Math.round(g[0]*100)+','+Math.round(g[1]*100),c=C[k]=C[k]||{n:0,la:0,lo:0,A:{}};c.n++;c.la+=g[0];c.lo+=g[1];const a=String(o.from||'').split(',').pop().trim();if(a)c.A[a]=(c.A[a]||0)+1}
-  let best=null;for(const c of Object.values(C)){if(c.n<3)continue;const p=[c.la/c.n,c.lo/c.n],go=VC.hav(P,p);if(go<1)continue;const km=go+VC.hav(p,h.p)-home;
-    if(km>Math.max(2,home*0.3))continue;if(!best||c.n>best.n||c.n===best.n&&km<best.km)best={n:c.n,p,km,name:Object.entries(c.A).sort((a,b)=>b[1]-a[1])[0]?.[0]||''}}return best}
+  return Object.values(C).filter(c=>c.n>=3).map(c=>({n:c.n,p:[c.la/c.n,c.lo/c.n],name:Object.entries(c.A).sort((a,b)=>b[1]-a[1])[0]?.[0]||''}))}
+function spot(d,t=Date.now()){const h=ON(d),P=sort.P;if(!h||!P)return null;const hr=new Date(t).getHours(),home=VC.hav(P,h.p);
+  let best=null;for(const c of cells(t,x=>{const dh=Math.abs(x-hr);return Math.min(dh,24-dh)<=1})){const go=VC.hav(P,c.p);if(go<1)continue;const km=go+VC.hav(c.p,h.p)-home;
+    if(km>Math.max(2,home*0.3))continue;if(!best||c.n>best.n||c.n===best.n&&km<best.km)best={...c,km}}return best}
+// Tài xế đang bật nhận đơn, không chạy chuyến, không bật về nhà, rảnh từ 10 phút: gợi ý khu gần (trong 8 km) hay có đơn giờ này và giờ tới
+const IDLE=10*6e4;
+function idleFor(d,all,t=Date.now()){if(!d||!d.on)return 0;const L=all||VC.orders();if(L.some(o=>o.dId===d.id&&!o.cancel&&(s=>s>=1&&s<4)(VC.stage(o))))return 0;
+  const on=(d.onLog||[]).filter(e=>Array.isArray(e)&&!e[1]).map(e=>e[0]),last=Math.max(0,...on,...L.filter(o=>o.dId===d.id&&o.ts&&o.ts[4]).map(o=>o.ts[4]));return last?t-last:0}
+function idle(d,all,t=Date.now()){if(ON(d))return null;const w=idleFor(d,all,t);if(w<IDLE)return null;const P=pos(d,all);if(!P)return null;const hr=new Date(t).getHours();
+  let best=null;for(const c of cells(t,x=>x===hr||x===(hr+1)%24)){const km=VC.hav(P,c.p);if(km<0.7||km>8)continue;if(!best||c.n>best.n||c.n===best.n&&km<best.km)best={...c,km}}return best&&{...best,min:Math.floor(w/6e4)}}
+const idleTxt=(d,all)=>{const x=idle(d,all);return x?`<div class="note" id="idleSpot" role="status" style="margin:0 0 12px">💡 Rảnh ${x.min} phút rồi? Khu <b>${E(x.name||(x.p[0].toFixed(3)+', '+x.p[1].toFixed(3)))}</b> thường có ${x.n} đơn vào giờ này và giờ tới (14 ngày qua), cách bạn khoảng ${n1(x.km)} km. <a href="https://www.google.com/maps/dir/?api=1&destination=${x.p[0].toFixed(5)},${x.p[1].toFixed(5)}" target="_blank" rel="noopener">Chỉ đường</a></div>`:''};
 const spotTxt=d=>{const x=sort.n===0&&spot(d);return x?`<br><span id="homeSpot">📍 Chưa có cuốc hợp đường. Khu <b>${E(x.name||(x.p[0].toFixed(3)+', '+x.p[1].toFixed(3)))}</b> thường có ${x.n} đơn vào giờ này (14 ngày qua), ${x.km<0.5?'gần như nằm trên đường về':`chỉ đi vòng thêm khoảng ${n1(x.km)} km`}. <a href="https://www.google.com/maps/dir/?api=1&destination=${x.p[0].toFixed(5)},${x.p[1].toFixed(5)}" target="_blank" rel="noopener">Chỉ đường</a></span>`:''};
 const bar=(d,hid)=>{const h=ON(d);return h?`<div class="note" id="homeBar" style="margin:0 0 12px;background:#e6f4ea;border-color:#9fd3ae"><b>🏠 Đang về nhà: ${E(h.n||'nhà')}</b><br>${h.only?'Chỉ hiện':'Ưu tiên'} cuốc trả khách trong ${h.r} km quanh nhà hoặc cùng đường về.${hid?` Đang ẩn ${hid} cuốc khác hướng.`:''}${spotTxt(d)} <button class="btn2" id="homeOff" style="min-height:34px;margin-top:6px">Tắt chế độ về nhà</button></div>`:''};
 function card(d){const h=H(d),L=pts(d),cur=d.home&&d.home.cur|0,lf=left(d);
@@ -85,5 +94,5 @@ const capOut=()=>{const c=+VC.EX.veNha.ngayToiDa||0;return c>0&&!VC.srvOn()&&spe
 const disc=o=>{const X=VC.EX.veNha,p=+X.giamPhanTram||0;if(!p||o.hmOff||!(o.total>0)||capOut())return 0;
   const x=Math.min(VC.vnd(o.total*p/100),+X.giamToiDa||Infinity,o.total);if(x<=0)return 0;o.hmOff=x;o.hmT=Date.now();o.total-=x;o.disc=(o.disc||0)+x;o.hmTx=VC.vnd(x*Math.min(100,+X.taiXeChiuPhanTram||0)/100);if(!VC.isCash(o))o.hmWal=x;
   o.lines=[...(o.lines||[]),['🏠 Giảm cuốc thuận đường',-x]];return x};
-VC.home={spot,match,tag,sort,bar,card,watch,tick,pos,earn,disc,spent,capOut,turnOn:a=>turnOn(me(),a)};
+VC.home={spot,idle,idleFor,idleTxt,match,tag,sort,bar,card,watch,tick,pos,earn,disc,spent,capOut,turnOn:a=>turnOn(me(),a)};
 })();

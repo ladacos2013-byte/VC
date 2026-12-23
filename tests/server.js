@@ -99,6 +99,9 @@ function rules(){console.log('1. Quy tắc máy chủ');
    const un=path.join(dir,'giai-nen.db');fs.writeFileSync(un,zlib.gunzipSync(fs.readFileSync(path.join(bd,L[0]))));const {DatabaseSync}=require('node:sqlite'),Y=new DatabaseSync(un,{readOnly:true});
    ok(Y.prepare("SELECT COUNT(*) n FROM rec WHERE tbl='orders'").get().n===300,'giải nén bản cũ: đủ 300 đơn');Y.close();
    const c=X.bakCheck();ok(c&&c.ok&&c.name===L[2],'kiểm tra sao lưu vẫn đọc bản mới nhất (chưa nén)');ok(X.storInfo().bakN===3,'đếm số bản sao lưu tính cả bản nén');
+   {const o=X.bakOld(true,()=>1);ok(o.ok&&o.name===L[1]&&o.n===300&&o.of===2,'thử giải nén một bản cũ: đọc được, đủ 300 đơn',o);ok(X.bakOld()===null,'mỗi tuần thử một lần: chưa tới hạn thì bỏ qua');
+    fs.writeFileSync(path.join(bd,L[0]),'không phải gzip');const z=X.bakOld(true,()=>0);ok(!z.ok&&z.name===L[0]&&X.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Bản sao lưu cũ bị hỏng'").get().n===1,'bản cũ hỏng: ghi nhật ký, báo chủ',z);
+    ok(!fs.readdirSync(bd).some(x=>x.startsWith('.kiem-tra'))&&X.storInfo().old.name===L[0],'xoá file tạm sau khi thử; thẻ Sức khoẻ có kết quả lần thử gần nhất')}
    const sh=fs.readFileSync(path.join(__dirname,'..','server','nvc-restore.sh'),'utf8');ok(/1f8b/.test(sh)&&/gzip -dc/.test(sh),'lệnh khôi phục nhận ra file nén và giải nén trước');X.db.close()}
   {const X=makeServer({file:f});ok(X.dump().tables.promos.A1&&X.dump().seq===1,'khởi động lại máy chủ vẫn còn dữ liệu');X.db.close()}
   fs.rmSync(dir,{recursive:true,force:true})}
@@ -129,6 +132,19 @@ async function browser(){console.log('2. Ba máy dùng chung máy chủ thật')
      await a.click('[data-tab="ord"]');await a.waitForSelector('#oldBox');await a.click('[data-old="all"]');
      ok(await until(a,()=>VC.orders().some(o=>o.id==='OLD1')&&/Đã tải 1 đơn cũ/.test(document.body.textContent)),'bấm "Tải hết đơn cũ": đơn cũ về máy, báo số đơn đã tải');
      ok(await a.evaluate(()=>VC.sync.status().pending===0),'đơn cũ tải về không bị gửi ngược lên máy chủ')}
+    // Tab Báo cáo nhắc khi máy còn thiếu đơn cũ trên máy chủ, bấm tải hết
+    {const tk=S.api('POST','/api/login',{role:'a',u:'chu',pw:'matkhau123'},'9.9.9.9')[1].tok,ot=Date.now()-120*864e5;
+     S.api('POST','/api/sync',{toks:{a:tk},since:0,changes:['OLD2','OLD3'].map(k=>({tbl:'orders',key:k,base:0,rec:{id:k,t:ot,uid:'0909000111',sn:'Khách cũ',from:'1 Phố Cũ',to:'2 Ngõ Xưa',total:30000,s:4,ts:[ot,ot,ot,ot,ot],lines:[],pay:'Tiền mặt',veh:'Xe máy'}}))});
+     S.db.prepare("UPDATE rec SET t=? WHERE tbl='orders' AND key IN ('OLD2','OLD3')").run(ot);
+     await a.click('[data-tab="rep"]');ok(await until(a,()=>/còn thiếu khoảng 2 đơn cũ/.test(document.querySelector('#oldRep')?.textContent||'')),'tab Báo cáo: nhắc máy còn thiếu 2 đơn cũ, báo cáo dài ngày có thể thiếu');
+     await a.click('#oldRepGo');ok(await until(a,()=>VC.orders().some(o=>o.id==='OLD3')&&!document.querySelector('#oldRep')),'bấm Tải hết đơn cũ ở tab Báo cáo: đơn về máy, hết nhắc')}
+    // Bảng giá lưu trên máy chủ: chủ sửa ở tab Bảng giá, bấm Lưu lên máy chủ; app tài xế mở lại dùng giá mới (không cần GitHub)
+    {await a.click('[data-tab="price"]');await a.waitForSelector('[data-p="veNha.ngayToiDa"]');await a.fill('[data-p="veNha.ngayToiDa"]','123000');await a.dispatchEvent('[data-p="veNha.ngayToiDa"]','change');
+     await a.click('#saveBtn');await a.waitForSelector('#cfgSrv:visible');await a.click('#cfgSrv');
+     ok(await until(a,()=>/Đã lưu lên máy chủ \(\d+ mục đổi\)/.test(document.body.textContent)),'chủ bấm "Lưu lên máy chủ, áp dụng ngay": báo đã lưu, số mục đổi');
+     const kc=JSON.parse(S.db.prepare("SELECT v FROM kv WHERE k='excfg'").get().v);ok(kc.cfg.veNha.ngayToiDa===123000&&kc.by==='chu','máy chủ giữ bảng giá mới, ghi ai lưu');
+     const d2=await pg('driver.html',1500);ok(await until(d2,()=>VC.EX.veNha.ngayToiDa===123000),'app tài xế mở lại: dùng giá trên máy chủ',await d2.evaluate(()=>VC.EX.veNha));
+     ok(await d2.evaluate(async()=>(await (await fetch('gia-cuoc.json',{cache:'no-store'})).json()).veNha.ngayToiDa)===123000,'trang tải gia-cuoc.json nhận bản đã ghép với bảng giá máy chủ');await d2.context().close()}
     // Tài xế
     const d=await pg('driver.html');
     ok(await d.evaluate(()=>VC.srv.on&&VC.settings().sim===false),'app tài xế nhận máy chủ');
@@ -743,6 +759,19 @@ function cerrOld(){console.log('19. Lỗi app: tự ẩn lỗi chỉ gặp ở b
   ok(c.k===1&&c.top[0].m==='lỗi B'&&c.old===1&&c.oldN===2&&c.av==='2.26.0','có bản 2.26.0: lỗi A chỉ gặp ở bản cũ thì tự ẩn (đếm riêng), lỗi B gặp lại ở bản mới vẫn hiện',c);
   t+=36e5;E('lỗi A','2.25.0');c=S.cerrSum(t);ok(c.k===2&&c.old===0,'máy chưa cập nhật vẫn gặp lỗi A sau khi có bản mới: hiện lại',c);
   S.sync({toks:{a:ta},changes:[],v:'2.24.9'});ok(S.cerrSum(t).av==='2.26.0','máy chạy bản cũ đồng bộ không làm lùi số bản mới nhất');S.db.close()}
+// Bảng giá lưu trên máy chủ: ai cũng đọc được, chỉ chủ lưu được; ghép từng trường lên gia-cuoc.json
+function cfgSrv(){console.log('20. Bảng giá lưu trên máy chủ');let t=1e12;const S=makeServer({otp:'show',now:()=>t,push:false,ex:{veNha:{giamPhanTram:10,ngayToiDa:0,giamToiDa:20000},khac:{a:1}}});
+  S.admSet('chu','matkhau123','chu');S.admSet('ketoan','matkhau456','kt');const A=(p,b)=>S.api('POST','/api/'+p,b,'5.5.5.5'),tk=u=>A('login',{role:'a',u,pw:u==='chu'?'matkhau123':'matkhau456'})[1].tok;
+  ok(A('cfg',{})[1].cfg===null,'chưa lưu gì: /api/cfg trả null (app dùng gia-cuoc.json)');
+  ok(A('cfgset',{toks:{a:tk('ketoan')},cfg:{veNha:{ngayToiDa:1}}})[0]===403&&A('cfgset',{cfg:{}})[0]===401,'chỉ tài khoản chủ được lưu bảng giá');
+  ok(A('cfgset',{toks:{a:tk('chu')},cfg:[1,2]})[0]===400&&A('cfgset',{toks:{a:tk('chu')},cfg:{x:'a'.repeat(4e5)}})[0]===400,'bảng giá sai dạng hoặc quá lớn: từ chối');
+  const r=A('cfgset',{toks:{a:tk('chu')},cfg:{veNha:{ngayToiDa:9000}}})[1];ok(r.ok&&r.changed.join()==='veNha','lưu bảng giá: báo mục nào đổi');
+  ok(A('cfg',{})[1].cfg.veNha.ngayToiDa===9000,'ai cũng đọc được bảng giá đã lưu (như gia-cuoc.json)');
+  ok(S.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Lưu bảng giá lên máy chủ' AND x LIKE '%veNha%'").get().n===1,'nhật ký ghi ai lưu, mục nào đổi');
+  // Máy chủ dùng bảng giá đã ghép: ngayToiDa 9000 từ máy chủ, giamToiDa giữ từ file
+  const ta=tk('chu'),mk=(id,off)=>({tbl:'orders',key:id,base:0,rec:{id,t,uid:'0910000005',total:50000,disc:off,hmOff:off,hmTx:0,hmT:t,lines:[],s:1}});
+  S.sync({toks:{a:ta},changes:[mk('G1',9000)]});const y=S.sync({toks:{a:ta},changes:[mk('G2',5000)]})[1].ok[0].rec;ok(y&&y.hmCap===1,'máy chủ dùng mức trong bảng giá đã lưu (9.000 đ) để ngưng giảm');
+  A('cfgset',{toks:{a:ta},cfg:null});ok(A('cfg',{})[1].cfg===null&&!S.sync({toks:{a:ta},changes:[mk('G3',5000)]})[1].ok[0].rec,'bỏ bảng giá trên máy chủ: quay về gia-cuoc.json (không giới hạn)');S.db.close()}
 // Dữ liệu lớn: khách đồng bộ lần đầu một lần gọi; trả lời lớn được nén gzip
 async function big(){console.log('16. Dữ liệu lớn: đồng bộ và nén');const S=makeServer({file:':memory:',otp:'show',push:false});S.admSet('chu','matkhau123');
   const A=(p,b)=>S.api('POST','/api/'+p,b,'1.1.1.1'),ta=A('login',{role:'a',u:'chu',pw:'matkhau123'})[1].tok,now=Date.now();let ch=[];
@@ -751,6 +780,9 @@ async function big(){console.log('16. Dữ liệu lớn: đồng bộ và nén')
   const x=A('otp',{ph:'0910000005',role:'c'})[1],tc=A('login',{ph:'0910000005',code:x.demo,role:'c'})[1].tok,t0=Date.now(),r=A('sync',{toks:{c:tc},changes:[],since:0})[1];
   ok(!r.more&&r.changes.filter(c=>c.tbl==='orders').length===3,'12.000 đơn: khách lấy đủ 3 đơn của mình trong 1 lần gọi',[r.more,r.changes.length]);ok(Date.now()-t0<2000,'quét 12.000 đơn cho khách dưới 2 giây',Date.now()-t0);
   const ra=A('sync',{toks:{a:ta},changes:[],since:0})[1];ok(ra.more&&ra.changes.length===5000,'quản trị: mỗi lần lấy 5.000 bản ghi, còn thì lấy tiếp');
+  S.db.prepare("UPDATE rec SET t=t-90*864e5 WHERE tbl='orders'").run();{const ms=f=>{const a=process.hrtime.bigint();f();return Number(process.hrtime.bigint()-a)/1e6},o1=ms(()=>A('old',{toks:{a:ta}})),o2=ms(()=>{if(A('old',{toks:{a:ta},q:'B9876'})[1].list.length!==1)throw new Error('không thấy B9876')});
+   ok(o1<200&&o2<200,`12.000 đơn cũ: tải trang đầu ${o1.toFixed(0)} ms, tìm một mã ${o2.toFixed(0)} ms (dưới 200 ms)`);
+   ok(S.db.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE type='index' AND name='rec_tt'").get().n===1,'có chỉ mục theo thời gian sửa (tìm đơn cũ, tính giảm thuận đường trong ngày)')}
   const L=await listen({server:S,port:0,host:'127.0.0.1'}),http=require('http'),zlib=require('zlib');
   const post=(body,ae)=>new Promise((ok2,no)=>{const q=http.request({host:'127.0.0.1',port:L.port,path:'/api/sync',method:'POST',headers:{'content-type':'application/json',...(ae?{'accept-encoding':ae}:{})}},res=>{const B=[];res.on('data',d=>B.push(d));res.on('end',()=>ok2({h:res.headers,b:Buffer.concat(B)}))});q.on('error',no);q.end(JSON.stringify(body))});
   const g=await post({toks:{a:ta},changes:[],since:0},'gzip, deflate, br'),raw=await post({toks:{a:ta},changes:[],since:0});
@@ -761,4 +793,4 @@ async function big(){console.log('16. Dữ liệu lớn: đồng bộ và nén')
    const z=await get('/index.html','gzip'),raw=fs.statSync(path.join(__dirname,'..','index.html')).size;ok(z.h['content-encoding']==='gzip'&&zlib.gunzipSync(z.b).length===raw&&z.b.length*2.5<raw,`trang app gửi nén gzip (${Math.round(raw/1024)} KB → ${Math.round(z.b.length/1024)} KB)`);
    const p2=await get('/icon-192.png','gzip');ok(!p2.h['content-encoding'],'ảnh PNG đã nén sẵn: gửi nguyên');await L2.close()}
   await L.close();S.db.close()}
-(async()=>{rules();await push();await cert();await offsite();await stale();oldOrd();hmCap();cerrOld();await big();apply();await desk();await hs();await pk();media();await bakHttp();if(!process.env.NO_BROWSER){if(process.env.ONLY4){await browser4()}else{await browser();await browser2();await browser3();await browser4()}}console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});
+(async()=>{rules();await push();await cert();await offsite();await stale();oldOrd();hmCap();cerrOld();cfgSrv();await big();apply();await desk();await hs();await pk();media();await bakHttp();if(!process.env.NO_BROWSER){if(process.env.ONLY4){await browser4()}else{await browser();await browser2();await browser3();await browser4()}}console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});
