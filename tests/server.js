@@ -538,7 +538,11 @@ function media(){console.log('10. Ảnh lên máy chủ, quên kết thúc ca, d
    ok(X.db.prepare("SELECT COUNT(*) n FROM log WHERE what='Hết hạn mức ảnh trong ngày'").get().n===1,'ghi nhật ký một lần');X.db.close()}
   // Dung lượng
   {const x=S.storInfo();ok(x.img>0&&x.imgN>=2&&'free' in x,'máy chủ báo dung lượng ảnh, số ảnh, chỗ trống ổ đĩa',x);
-   ok(A('stor',{toks:{a:A('login',{role:'a',u:'chu',pw:'matkhau123'})[1].tok}})[0]===200&&A('stor',{toks:{d:t1}})[0]===401,'chỉ quản trị xem dung lượng')}
+   ok(A('stor',{toks:{a:A('login',{role:'a',u:'chu',pw:'matkhau123'})[1].tok}})[0]===200&&A('stor',{toks:{d:t1}})[0]===401,'chỉ quản trị xem dung lượng');
+   const tb=Object.fromEntries(x.tb.map(r=>[r.k,r]));ok(tb.drivers&&tb.drivers.n>=1&&tb.drivers.b>0&&tb.log&&tb.log.n>0&&tb.med&&tb.med.b===x.img&&x.tb.every((r,i,L)=>!i||L[i-1].b>=r.b),'dung lượng theo bảng: đơn, tài xế…, nhật ký quản trị, ảnh, xếp từ lớn tới nhỏ',x.tb);
+   ok(x.upd===undefined,'chạy thử không có tệp dữ liệu: không báo giờ cập nhật');
+   {const os=require('os'),f=path.join(os.tmpdir(),'nvc-upd-'+process.pid+'.t'),Y=makeServer({file:':memory:',push:false,updFile:f});ok(Y.storInfo().upd===0,'chưa có tệp ghi giờ nvc-update: báo 0 (thẻ sức khoẻ tô đỏ)');
+    fs.writeFileSync(f,'1700000000\n');ok(Y.storInfo().upd===1700000000000,'nvc-update ghi giờ (giây): máy chủ đọc ra mốc giờ');fs.rmSync(f);Y.db.close()}}
   // Nhắc nghỉ: 9 giờ báo tài xế, 10 giờ báo quản trị (mỗi ngày một lần)
   {const a0=Date.parse(new Date(t+7*36e5).toISOString().slice(0,10)+'T00:00:00+07:00');
    sync({a:A('login',{role:'a',u:'chu',pw:'matkhau123'})[1].tok},[{tbl:'drivers',key:'D2',rec:{...cu('D2'),on:true,onLog:[[a0+60e3,0]]},base:sv('D2')}]);
@@ -755,7 +759,9 @@ async function offsite(){console.log('14. Sao lưu ra ngoài VPS (rclone)');cons
    // Thử khôi phục hằng tháng: tải bản mới nhất về, giải mã, mở thử, so số đơn/khách/tài xế với dữ liệu đang chạy
    // nvc sua-lich: cài lại lịch (thư mục tạm thay /etc/cron.d), thêm dòng vào lệnh nvc, thử khôi phục ngay cả bản trên VPS và ngoài VPS
    {const cr=path.join(dir,'cron'),wr=path.join(dir,'nvc-wrap'),fk=path.join(bin,'nvc-gia');fs.mkdirSync(cr);fs.writeFileSync(wr,'#!/bin/bash\nexec node x "$@"\n');fs.writeFileSync(fk,'#!/bin/bash\n[ "$1" = thu-khoi-phuc ] && { echo "Khôi phục được."; exit 0; }\nexit 1\n',{mode:0o755});
-    const L=()=>cp.spawnSync('bash',[path.join(__dirname,'../server/nvc-lich.sh')],{env:{...process.env,PATH:bin+':'+process.env.PATH,NVC_ENV:path.join(dir,'env'),NVC_APP:path.join(__dirname,'..'),NVC_CRON_DIR:cr,NVC_WRAP:wr,NVC_CMD:fk},encoding:'utf8'}),r1=L(),r2=L(),w=fs.readFileSync(wr,'utf8');
+    const up=path.join(dir,'nvc-update');fs.writeFileSync(up,'#!/bin/bash\ngit pull\n');
+    const L=()=>cp.spawnSync('bash',[path.join(__dirname,'../server/nvc-lich.sh')],{env:{...process.env,PATH:bin+':'+process.env.PATH,NVC_ENV:path.join(dir,'env'),NVC_APP:path.join(__dirname,'..'),NVC_CRON_DIR:cr,NVC_WRAP:wr,NVC_CMD:fk,NVC_UPD:up,NVC_DATA:dir},encoding:'utf8'}),r1=L(),r2=L(),w=fs.readFileSync(wr,'utf8');
+    ok(/✓ nvc-update ghi giờ chạy/.test(r1.stdout)&&(fs.readFileSync(up,'utf8').match(/nvc-update\.t/g)||[]).length===1&&fs.readFileSync(up,'utf8').includes(`date +%s > ${dir}/nvc-update.t`),'nvc sua-lich: thêm dòng ghi giờ vào nvc-update (một lần)',fs.readFileSync(up,'utf8'));
     ok(r1.status===0&&/✓ Lệnh nvc đã biết: nvc sua-lich/.test(r1.stdout)&&/thử khôi phục bản ngoài VPS ngày 1 hằng tháng/.test(r1.stdout)&&/✓ Bản sao lưu trên VPS: khôi phục được/.test(r1.stdout)&&/✓ Bản sao lưu ngoài VPS: Thử khôi phục nvc-/.test(r1.stdout)
       &&/nvc-offsite\.sh thu/.test(fs.readFileSync(path.join(cr,'nvc-offsite'),'utf8'))&&fs.existsSync(path.join(cr,'nvc-watch'))&&(w.match(/sua-lich/g)||[]).length===1&&r2.status===0,'nvc sua-lich: cài lại lịch gửi ra ngoài VPS, thử khôi phục hằng tháng, kiểm tra máy chủ; thêm vào lệnh nvc một lần; thử khôi phục ngay cả hai bản',r1.stdout+r1.stderr)}
    {const T=run({},['thu']);ok(T.status===0&&/Thử khôi phục nvc-.*\.db\.nvc: mở được, dựng thử được \(đăng nhập, tải dữ liệu, báo cáo\), đơn 0\/0, khách 0\/0, tài xế 0\/0/.test(T.stdout)&&S.storInfo().offT.ok&&!S.offTestCheck().nag,'thử khôi phục bản ngoài VPS: tải về, giải mã, mở được, dựng máy chủ chạy thử được',T.stdout+T.stderr);

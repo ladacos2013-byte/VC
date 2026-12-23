@@ -87,6 +87,11 @@ if [ -f /usr/local/bin/nvc-update ] && ! grep -q "nvc-watch" /usr/local/bin/nvc-
 fi
 ok "Tự kiểm tra máy chủ mỗi phút (nhật ký: journalctl -t nvc-watch)"
 
+# 6c. Mỗi lần nvc-update chạy thì ghi giờ: thẻ Sức khoẻ hệ thống báo đỏ khi quá 1 ngày không cập nhật
+if [ -f /usr/local/bin/nvc-update ] && ! grep -q "nvc-update.t" /usr/local/bin/nvc-update; then
+  echo 'date +%s > /var/lib/nvc/nvc-update.t || true' >> /usr/local/bin/nvc-update
+fi
+
 # 7. Tài khoản quản trị đầu tiên
 if [ -z "$(nvc ds-quan-tri)" ]; then
   echo; echo "Tạo tài khoản quản trị (tên đăng nhập: chu). Gõ mật khẩu rồi Enter, mật khẩu không hiện trên màn hình."

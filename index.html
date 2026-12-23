@@ -410,7 +410,7 @@ details p{margin:0 0 8px;color:var(--mute)}
     <div class="smart hide" id="poolNote" style="margin:0 0 10px"></div>
     <div class="veh" id="veh"></div>
     <button type="button" id="howB" aria-expanded="false" aria-controls="howP" class="hide" style="background:none;border:0;color:var(--ink);font:inherit;font-size:14px;padding:8px 0;min-height:44px;cursor:pointer;text-decoration:underline">ⓘ Cách tính giá</button><div class="smart hide" id="howP" style="display:block"></div>
-    <div class="smart hide" id="peak"></div><div class="smart hide" id="surgeN" role="status"></div>
+    <div class="smart hide" id="svSug" role="status"></div><div class="smart hide" id="peak"></div><div class="smart hide" id="surgeN" role="status"></div>
   </div>
 
   <div class="card hide" id="pickCard"></div>
@@ -643,10 +643,12 @@ function render(){
   const sug=suggest(),k=km(),d=k?k.d:0;
   if(!VEH.find(v=>v.id===st.veh))st.veh=VEH[0].id;
   $('dist').textContent=k?`· ${String(d).replace('.',',')} km${k.est?' (ước tính)':''}`:'';
-  $('veh').innerHTML=VEH.map(v=>`<button class="v${st.veh===v.id?' on':''}" data-id="${v.id}" aria-pressed="${st.veh===v.id}"${ride()&&!rideFit(v)?' disabled':''}>
+  const DR=st.when==='now'?VC.drivers():null;
+  $('veh').innerHTML=VEH.map(v=>{const ne=DR&&nearEta(v.id,DR);return `<button class="v${st.veh===v.id?' on':''}" data-id="${v.id}" aria-pressed="${st.veh===v.id}"${ride()&&!rideFit(v)?' disabled':''}>
     <svg class="ic" viewBox="0 0 56 40">${icon(v.id)}</svg>
-    <span><span class="n">${v.n}${ride()&&!tow()?`<span class="cap">👤 ${v.cap}</span>`:''}${sug===v.id&&!tow()?'<span class="tag">Hợp nhất</span>':''}</span><span class="d" style="display:block">${v.d} · tài xế đến ~${v.eta} phút</span></span>
-    <span class="p">${k?fmt(price(v,d)):'–'}</span></button>`).join('');
+    <span><span class="n">${v.n}${ride()&&!tow()?`<span class="cap">👤 ${v.cap}</span>`:''}${sug===v.id&&!tow()?'<span class="tag">Hợp nhất</span>':''}</span><span class="d" style="display:block">${v.d} · ${ne?`tài xế gần nhất đến ~${ne} phút`:`tài xế đến ~${v.eta} phút`}</span></span>
+    <span class="p">${k?fmt(price(v,d)):'–'}</span></button>`}).join('');
+  svSug();
   const truck=st.veh!=='bike';
   $('opts').innerHTML=OPTS.filter(o=>(o.svc||'goods')===st.svc&&!(o.car&&st.veh==='xm')&&(!o.truck||truck)&&!(o.id==='fast'&&st.mode!=='now')).map(o=>`<label class="opt" style="margin:0;color:inherit"><span>${o.n}<small>${esc(typeof o.s==='function'?o.s():o.s)}</small></span><input type="checkbox" data-o="${o.id}"${st.opt[o.id]?' checked':''}></label>`).join('');
   if(st.mode!=='now')delete st.opt.fast;
@@ -665,6 +667,21 @@ function render(){
   $('howB').classList.toggle('hide',!k);if(k&&$('howB').getAttribute('aria-expanded')==='true')howP(d);else $('howP').classList.add('hide');
   bill();
 }
+// Tài xế rảnh gần điểm lấy nhất: vị trí lúc rảnh (app tài xế gửi, 15 phút gần đây) hoặc điểm giao chuyến vừa xong (3 giờ): ước tính phút tới (~24 km/giờ)
+function nearEta(vid,D){const f=place($('from').value);if(!f)return null;const n=Date.now();let best=null;
+  for(const d of D){if(!d.on||d.lock||d.del||d.pend||!VC.canTake(d,{vid})||VC.drvBusy(d.id,orders))continue;
+    let p=d.idleP&&n-d.idleP.t<9e5&&Array.isArray(d.idleP.p)&&d.idleP.p;if(!p){const o=orders.find(o=>o.dId===d.id&&!o.cancel&&stage(o)===4&&Array.isArray(o.gp)&&o.gp.length>1&&n-((o.ts&&o.ts[4])||o.t)<108e5);p=o&&o.gp[o.gp.length-1]}
+    if(!p)continue;const k=leg({lat:p[0],lng:p[1]},f);if(best==null||k<best)best=k}
+  return best==null?null:Math.max(2,Math.round(2+best*2.5))}
+// Đặt từ 3 lần ở cùng một địa chỉ chưa lưu: gợi ý lưu thành Nhà / Công ty (bấm Không thì thôi hỏi địa chỉ đó)
+function svSug(){const el=$('svSug'),u=me();if(!el)return;const a=u&&sugAddr(u);el.classList.toggle('hide',!a);if(!a)return;
+  el.innerHTML=`<span style="flex:1">📍 Bạn đã đặt ${a.n} lần ở <b>${esc(a.a)}</b>. Lưu lại để lần sau chọn 1 chạm?<span style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${['Nhà','Công ty'].map(n=>`<button type="button" class="btn2" data-svs="${n}">Lưu là ${n}</button>`).join('')}<button type="button" class="btn2" data-svno>Không</button></span></span>`;el.dataset.a=a.a}
+function sugAddr(u){const C={},nm=x=>String(x||'').trim().toLowerCase(),S=new Set([...(u.saved||[]).map(x=>nm(x.a)),...(u.svNo||[]).map(nm)]);
+  for(const o of orders){if(o.uid!==u.ph||o.cancel)continue;for(const a of new Set([o.from,...(o.drops||[o.to])].map(x=>String(x||'').trim()).filter(Boolean))){const k=nm(a);if(S.has(k))continue;const c=C[k]=C[k]||{a,n:0};c.n++}}
+  return Object.values(C).filter(c=>c.n>=3).sort((x,y)=>y.n-x.n)[0]||null}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-svs],[data-svno]');if(!b||!b.closest('#svSug'))return;const u=me(),a=$('svSug').dataset.a;if(!u||!a)return;
+  if(b.dataset.svs){let n=b.dataset.svs;if((u.saved||[]).some(x=>x.n===n))n+=' 2';updUser(u.ph,x=>x.saved=[...(x.saved||[]),{n,a}]);chips();toast(`Đã lưu ${n}: ${a}`)}
+  else{updUser(u.ph,x=>x.svNo=[...(x.svNo||[]),a].slice(-30))}svSug()});
 // Cách tính giá của loại xe đang chọn: giá mở cửa, km tiếp theo, giờ cao điểm, cuối tuần, giá theo nhu cầu, ghép đơn
 function howP(d){const v=VEH.find(v=>v.id===st.veh),el=$('howP');if(!v){el.classList.add('hide');return}const L=[],k=String(d).replace('.',','),f=x=>fmt(x),pc=x=>String(x).replace('.',',')+'%';
   L.push([`Giá mở cửa (gồm ${String(v.bkm).replace('.',',')} km đầu)`,f(v.base)]);const kc=kmCost(v,d);
