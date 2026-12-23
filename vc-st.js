@@ -14,6 +14,7 @@ async function stor(){const V=VC.srv,P=$('pDash');if(!V||!V.on||!V.has('a')||!V.
      ${x.up!=null?`<div class="small" id="srvSt" style="margin-top:4px">Máy chủ chạy liên tục ${dur(x.up)}${x.watch?` · tự khởi động lại gần nhất ${ago(x.watch)}`:''} · sao lưu mới nhất ${ago(x.bakT)} · tải về máy gần nhất <span${!x.dl||Date.now()-x.dl>7*864e5?' style="color:#c92a2a;font-weight:600"':''}>${ago(x.dl)}</span></div>`:''}
      ${x.chk?`<div class="small" style="margin-top:4px${x.chk.ok?'':';color:#c92a2a;font-weight:600'}">${x.chk.ok?'✅ Bản sao lưu mới nhất đọc được':'❌ Bản sao lưu mới nhất bị hỏng'} (${E(x.chk.name)}, kiểm tra ${ago(x.chk.t)})</div>`:''}
      ${x.off?`<div class="small" id="offSt" style="margin-top:4px${!x.off.ok||Date.now()-x.off.last>2*864e5?';color:#c92a2a;font-weight:600':''}">☁️ Sao lưu ra ngoài VPS (${E(x.off.to)}): ${x.off.ok?`gửi được ${ago(x.off.t)}`:`lỗi ${ago(x.off.t)}: ${E(x.off.err)}${x.off.last?` · gửi được gần nhất ${ago(x.off.last)}`:''}`}</div>`:''}
+     ${x.offT?`<div class="small" id="offTSt" style="margin-top:4px${x.offT.ok?'':';color:#c92a2a;font-weight:600'}">${x.offT.ok?'✅':'❌'} Thử khôi phục bản ngoài VPS ${ago(x.offT.t)}: ${E(x.offT.msg)}</div>`:''}
      ${x.cert&&x.cert.exp?`<div class="small" id="certSt" style="margin-top:4px${x.cert.days<14?';color:#c92a2a;font-weight:600':''}">${x.cert.days<0?'🚨':x.cert.days<14?'⚠️':'🔒'} Chứng chỉ HTTPS ${E(x.cert.host)} ${x.cert.days<0?'đã hết hạn':`còn ${x.cert.days} ngày`}${x.cert.days<14?'. Trên VPS chạy: <code>certbot renew &amp;&amp; systemctl reload nginx</code>':''}</div>`:''}
      ${low?'<p class="small" style="color:#c92a2a;margin:6px 0 0">Ổ đĩa sắp đầy: máy chủ chỉ giữ 7 bản sao lưu. Nâng dung lượng VPS hoặc xoá bớt file không dùng.</p>':''}
      ${x.bakN?'<label for="bakPw" class="small" style="display:block;margin-top:8px">Mật khẩu cho file (ít nhất 8 ký tự, nên đặt; nhớ kỹ, mất là không mở được)</label><input id="bakPw" type="password" autocomplete="new-password" style="max-width:260px"><button class="btn b2 sm" id="bakGo" style="margin-top:6px">⬇️ Tải bản sao lưu mới nhất</button><p class="small" style="margin:4px 0 0">Sao lưu đang nằm cùng ổ đĩa VPS. Mỗi tuần tải một bản về máy tính hoặc Google Drive cho chắc.</p>':''}
@@ -39,6 +40,7 @@ function todo(){const P=$('pDash');if(!P)return;const L=[],D=VC.drivers(),go=(t,
   if(pend)L.push(['📝',`${pend} hồ sơ tài xế chờ duyệt`,go('drv'),0]);
   if(SX){const x=SX.x,mm=SX.mm;
     if(x.chk&&!x.chk.ok)L.push(['❌','Bản sao lưu mới nhất bị hỏng',go('dash','storCard'),1]);
+    if(x.offT&&!x.offT.ok)L.push(['☁️','Bản sao lưu ngoài VPS không khôi phục được',go('dash','storCard'),1]);
     if(x.off&&(!x.off.ok||Date.now()-x.off.last>2*864e5))L.push(['☁️','Sao lưu ra ngoài VPS chưa chạy',go('dash','storCard'),1]);
     if(x.cert&&x.cert.exp&&x.cert.days<14)L.push(['🔒',x.cert.days<0?'Chứng chỉ HTTPS đã hết hạn':`Chứng chỉ HTTPS còn ${x.cert.days} ngày`,go('dash','storCard'),1]);
     if(x.free!=null&&(x.free<2e9||x.free<x.total*0.1))L.push(['💽','Ổ đĩa máy chủ sắp đầy',go('dash','storCard'),1]);

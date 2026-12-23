@@ -12,11 +12,13 @@ const fmt=n=>(n<0?'−':'')+vnd(Math.abs(n)).toLocaleString('vi-VN')+' đ';
 // chỉ cần VC.store.use({name,get(k),set(k,str),del(k),keys()}) với cùng 4 hàm, các trang không phải sửa.
 const LOCAL={name:'local',get:k=>localStorage.getItem(k),set:(k,s)=>localStorage.setItem(k,s),del:k=>localStorage.removeItem(k),
   keys:()=>{const a=[];for(let i=0;i<localStorage.length;i++)a.push(localStorage.key(i));return a}};
-const store={a:LOCAL,use(x){this.a=x||LOCAL;return this},get name(){return this.a.name},
+// Bản đọc chỉ-để-xem dùng chung trong cùng một lượt chạy (vẽ 500 cuốc không đọc lại kho hàng nghìn lần); ghi kho là bỏ ngay
+const RO={},roClr=()=>{for(const k in RO)delete RO[k]},ro=(k,f)=>{if(!(k in RO)){RO[k]=f();queueMicrotask(roClr)}return RO[k]};
+const store={a:LOCAL,use(x){roClr();this.a=x||LOCAL;return this},get name(){return this.a.name},
   get(k,d){try{const s=this.a.get(k);return s==null?d:JSON.parse(s)??d}catch(e){return d}},
-  set(k,v){try{this.a.set(k,JSON.stringify(v));return true}catch(e){return false}},
-  raw(k){try{return this.a.get(k)}catch(e){return null}},put(k,s){try{this.a.set(k,s);return true}catch(e){return false}},
-  del(k){try{this.a.del(k)}catch(e){}},keys(){try{return this.a.keys()}catch(e){return []}}};
+  set(k,v){roClr();try{this.a.set(k,JSON.stringify(v));return true}catch(e){return false}},
+  raw(k){try{return this.a.get(k)}catch(e){return null}},put(k,s){roClr();try{this.a.set(k,s);return true}catch(e){return false}},
+  del(k){roClr();try{this.a.del(k)}catch(e){}},keys(){try{return this.a.keys()}catch(e){return []}}};
 // ===== Ảnh lưu riêng trong IndexedDB =====
 // Bộ nhớ chính của trình duyệt chỉ khoảng 5 MB nên ảnh (ảnh hàng, ảnh lúc lấy/giao, ảnh đại diện, ảnh khiếu nại) được cất
 // vào IndexedDB (chứa được nhiều hơn hẳn). Trong dữ liệu đơn chỉ còn "mã ảnh": một ảnh GIF trong suốt 1×1 kèm #m=khoá,
@@ -72,7 +74,7 @@ const MEDIA_K=['vc_orders','vc_users','vc_tickets'];
 const save=(k,v)=>store.set(k,MEDIA_K.includes(k)?mPack(v):v);
 const K={orders:'vc_orders',users:'vc_users',sess:'vc_session',promos:'vc_promos',drivers:'vc_drivers',tickets:'vc_tickets',set:'vc_settings',seen:'vc_seen',dev:'vc_dev',dsess:'vc_driver_session'};
 const FEE=0.2; // VC giữ 20% phí giao, tài xế nhận 80% và 100% tiền bo (số MẪU)
-const VERSION='2.22.0';
+const VERSION='2.23.0';
 
 // Trạng thái đơn
 const STEPS=['Đang tìm tài xế','Tài xế đang đến lấy hàng','Đã lấy hàng','Đang giao','Giao thành công'];
@@ -194,7 +196,7 @@ const PK={phi:500000,tuKm:PICK_KM,giuPhut:PICK_MIN,mocSao:4.8,mocDanhGia:2,hoaHo
 function setPick(c){if(c&&typeof c==='object')for(const k in PK)if(typeof c[k]==='number'&&isFinite(c[k]))PK[k]=c[k];try{dispatchEvent(new Event('vc-pick'))}catch(e){}}
 const pickCfg=()=>({...PK});
 // Phụ phí ban đêm / ngày lễ (gia-cuoc.json › phuPhi), phí chờ (› phiCho), thưởng tuần cho tài xế (› thuongTuan)
-const EX={phuPhi:{demPhanTram:20,demTu:22,demDen:5,lePhanTram:30,ngayLe:'01-01, 04-30, 05-01, 09-02'},phiCho:{mienPhut:10,moiPhut:5,xeMay:3000,xeKhac:5000},thuongTuan:{moc1:30,thuong1:300000,moc2:50,thuong2:600000},gioVang:{phanTram:10,toiDa:20000,khung:'13-16, 20-22'},gioiThieu:{thuong:30000},chatLuong:{huyNhac:2,huyKhoa:4,khoaGio:24,baoKhach:2},boiThuong:{toiDa:1000000,ngay:7,taiXePhanTram:30,hanXuLy:3,tuDong:7},hoiVien:{gia:99000,giamPhanTram:10,giamToiDa:20000},caTruc:{khung:'6-10, 10-14, 14-18, 18-22',caoDiem:'10-14, 18-22',thuong:40000,soChuyen:2,donMoiTaiXe:3},danhGiaKhach:{thap:3.5,toiThieu:3},giuChan:{ngayVang:30,giamVang:30000,sinhNhat:50000,hanNgay:14},dinhKy:{taoTruocGio:12,phutGiao:60},dieuPhoi:{choPhut:5,sapTrePhut:10,themKmToiDa:4},congNo:{nhacTruocNgay:5},thue:{gtgtPhanTram:3,tncnPhanTram:1.5,nguongNam:100000000,canhBaoPhanTram:80},luuTru:{catThang:6,anhThang:6,chungTuNam:5,ngungThang:24,nhacNgay:30},batThuong:{chamPhanTram:50,huyPhanTram:30,boDon:5,choPhut:10,minDon:3},nhuCau:{tiLe1:1.5,tang1:10,tiLe2:2.5,tang2:20,toiDa:30,minDon:2},taiXe:{lienTucGio:4,nghiPhut:20,toiDaGio:10},loiNhuan:{chiPhiThang:0}};
+const EX={phuPhi:{demPhanTram:20,demTu:22,demDen:5,lePhanTram:30,ngayLe:'01-01, 04-30, 05-01, 09-02'},phiCho:{mienPhut:10,moiPhut:5,xeMay:3000,xeKhac:5000},thuongTuan:{moc1:30,thuong1:300000,moc2:50,thuong2:600000},gioVang:{phanTram:10,toiDa:20000,khung:'13-16, 20-22'},gioiThieu:{thuong:30000},chatLuong:{huyNhac:2,huyKhoa:4,khoaGio:24,baoKhach:2},boiThuong:{toiDa:1000000,ngay:7,taiXePhanTram:30,hanXuLy:3,tuDong:7},hoiVien:{gia:99000,giamPhanTram:10,giamToiDa:20000},caTruc:{khung:'6-10, 10-14, 14-18, 18-22',caoDiem:'10-14, 18-22',thuong:40000,soChuyen:2,donMoiTaiXe:3},danhGiaKhach:{thap:3.5,toiThieu:3},giuChan:{ngayVang:30,giamVang:30000,sinhNhat:50000,hanNgay:14},dinhKy:{taoTruocGio:12,phutGiao:60},dieuPhoi:{choPhut:5,sapTrePhut:10,themKmToiDa:4},congNo:{nhacTruocNgay:5},thue:{gtgtPhanTram:3,tncnPhanTram:1.5,nguongNam:100000000,canhBaoPhanTram:80},luuTru:{catThang:6,anhThang:6,chungTuNam:5,ngungThang:24,nhacNgay:30},batThuong:{chamPhanTram:50,huyPhanTram:30,boDon:5,choPhut:10,minDon:3},nhuCau:{tiLe1:1.5,tang1:10,tiLe2:2.5,tang2:20,toiDa:30,minDon:2},taiXe:{lienTucGio:4,nghiPhut:20,toiDaGio:10},veNha:{lanNgay:2,vongPhanTram:30},loiNhuan:{chiPhiThang:0}};
 function setEx(j){if(!j)return;for(const k in EX)if(j[k]&&typeof j[k]==='object')for(const f in EX[k]){const v=j[k][f];if(typeof v===typeof EX[k][f]&&(typeof v!=='number'||isFinite(v)))EX[k][f]=v}try{dispatchEvent(new Event('vc-ex'))}catch(e){}}
 const exCfg=()=>structuredClone(EX);
 try{fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j){setPick(j.chonTaiXe);setEx(j)}}).catch(()=>{})}catch(e){}
@@ -249,7 +251,7 @@ function qScore(d,list){const L=list||hist(),now=Date.now(),from=now-30*864e5,mi
   return {score,tier:score>=90?'Xuất sắc':score>=75?'Tốt':score>=60?'Cần cải thiện':'Cần chú ý',acc,can,ont,rate:Math.round(rate*10)/10,offers,got,drops,miss,done:done.length,rated:R.length,tips,
     n7:(d.drops||[]).filter(x=>x.t>now-W7).length,lock:qLocked(d)?d.qLock:0}}
 // ---- Chặn và báo cáo: khách chặn tài xế (u.blk = [id tài xế]); tài xế báo khách (u.rep = [{t,by,why,oid}]) và không nhận đơn của khách đó nữa (d.blkU)
-const blkOf=uid=>{const u=uid&&users()[uid];return (u&&u.blk)||[]};
+const blkOf=uid=>{const u=uid&&ro('u',users)[uid];return (u&&u.blk)||[]};
 function repCust(uid,dId,why,oid){const U=users(),u=U[uid];if(!u)return 0;u.rep=[...(u.rep||[]),{t:Date.now(),by:dId,why,oid}];save(K.users,U);
   const a=drivers(),d=a.find(x=>x.id===dId);if(d&&!(d.blkU||[]).includes(uid)){d.blkU=[...(d.blkU||[]),uid];saveDrivers(a)}return repN(u)}
 const repN=u=>new Set(((u&&u.rep)||[]).map(x=>x.by)).size;
@@ -477,7 +479,8 @@ function pickClash(list){const L=(list||hist()).filter(o=>o.at&&!o.cancel&&o.at>
   for(const d in by){const a=by[d].sort((x,y)=>x.at-y.at);for(let i=1;i<a.length;i++){const p=a[i-1],need=((p.km||0)/40+1)*3600e3;if(a[i].at-p.at<need)out.push({d,a:p,b:a[i]})}}
   return out}
 // Số chuyến đã xong trước đơn o của cùng khách với tài xế id (khách quen)
-const repeatN=(o,id,list)=>{id=id||o.dId||o.want;if(!id||!o.uid)return 0;return (list||hist()).filter(x=>x.id!==o.id&&x.uid===o.uid&&x.drv&&x.drv[3]===id&&stage(x)===4&&x.t<o.t).length};
+const repIdx=()=>ro('rq',()=>{const m={};for(const x of hist())if(x.uid&&x.drv&&stage(x)===4)(m[x.uid]=m[x.uid]||[]).push(x);return m});
+const repeatN=(o,id,list)=>{id=id||o.dId||o.want;if(!id||!o.uid)return 0;return (list||repIdx()[o.uid]||[]).filter(x=>x.id!==o.id&&x.uid===o.uid&&x.drv&&x.drv[3]===id&&stage(x)===4&&x.t<o.t).length};
 // Lý do tài xế không nhận đơn khách chọn
 const PICK_WHY=['Đang chạy chuyến khác','Quá xa điểm đón','Đã nghỉ, không chạy nữa','Lý do khác'];
 const wantLeft=o=>o.want&&!o.wantNo&&!o.dId?Math.ceil(((o.wantT||o.t)+(o.wantMin||PK.giuPhut)*60000-Date.now())/60000):0; // phút còn giữ đơn cho tài xế được chọn

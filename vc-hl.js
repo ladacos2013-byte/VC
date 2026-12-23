@@ -1,0 +1,32 @@
+// NVC – trang quản lý (khi chạy với máy chủ): thẻ "Sức khoẻ hệ thống" cho chủ ở đầu tab Bảo mật. Gom trên một màn hình:
+// chứng chỉ HTTPS, sao lưu trên VPS / tải về máy / ngoài VPS / thử khôi phục, ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng,
+// lần khởi động lại gần nhất. Mỗi dòng xanh (ổn), vàng (nên xem), đỏ (cần sửa ngay).
+(()=>{const VC=window.VC;if(!VC||!VC.sec)return;
+const E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),D=864e5;
+const ago=t=>{if(!t)return 'chưa có';const m=Math.round((Date.now()-t)/6e4);return m<60?`${Math.max(1,m)} phút trước`:m<1440?`${Math.round(m/60)} giờ trước`:`${Math.round(m/1440)} ngày trước`};
+const GB=b=>(Math.round(b/1e8)/10).toString().replace('.',',')+' GB';
+const C3={ok:['🟢','#2b8a3e','Ổn'],warn:['🟡','#e67700','Nên xem'],bad:['🔴','#c92a2a','Cần sửa']};
+// Các dòng: [mức, tên, chi tiết, cách sửa]
+function rows(x,C,L){const R=[],now=Date.now();
+  if(x.cert&&x.cert.exp)R.push([x.cert.days<7?'bad':x.cert.days<14?'warn':'ok','Chứng chỉ HTTPS',x.cert.days<0?'đã hết hạn':`còn ${x.cert.days} ngày (${E(x.cert.host)})`,x.cert.days<14?'Trên VPS: certbot renew && systemctl reload nginx':'']);
+  else R.push(['warn','Chứng chỉ HTTPS',x.cert&&x.cert.err?'chưa đọc được: '+E(x.cert.err):'chưa kiểm tra (máy chủ kiểm tra mỗi ngày)','']);
+  R.push([!x.bakT||now-x.bakT>30*36e5?'bad':x.chk&&!x.chk.ok?'bad':'ok','Sao lưu trên VPS',`bản mới nhất ${ago(x.bakT)}${x.chk?x.chk.ok?', đọc được':', bị hỏng':''}`,!x.bakT||now-x.bakT>30*36e5?'Trên VPS: nvc sao-luu':'']);
+  R.push([!x.dl||now-x.dl>7*D?'warn':'ok','Tải sao lưu về máy',`gần nhất ${ago(x.dl)}`,!x.dl||now-x.dl>7*D?'Tổng quan › Dung lượng máy chủ › Tải bản sao lưu':'']);
+  if(x.off)R.push([!x.off.ok||now-x.off.last>2*D?'bad':'ok','Sao lưu ngoài VPS',x.off.ok?`gửi được ${ago(x.off.t)} (${E(x.off.to)})`:`lỗi ${ago(x.off.t)}: ${E(x.off.err)}`,!x.off.ok?'Trên VPS: bash /var/www/nvc/server/nvc-offsite.sh':'']);
+  else R.push(['warn','Sao lưu ngoài VPS','chưa cài: VPS hỏng là mất cả bản sao lưu','Xem server/HUONG-DAN.md, mục "Sao lưu ra ngoài VPS"']);
+  if(x.offT)R.push([!x.offT.ok?'bad':now-x.offT.t>40*D?'warn':'ok','Thử khôi phục bản ngoài VPS',`${ago(x.offT.t)}: ${E(x.offT.msg)}`,!x.offT.ok||now-x.offT.t>40*D?'Trên VPS: bash /var/www/nvc/server/nvc-offsite.sh thu':'']);
+  else if(x.off)R.push(['warn','Thử khôi phục bản ngoài VPS','chưa thử lần nào (tự chạy ngày 1 hằng tháng)','Trên VPS: bash /var/www/nvc/server/nvc-offsite.sh thu']);
+  if(x.free!=null&&x.total){const p=Math.round(x.free/x.total*100);R.push([x.free<2e9||p<10?'bad':p<20?'warn':'ok','Ổ đĩa',`còn trống ${GB(x.free)} (${p}%)`,p<20?'Nâng dung lượng VPS hoặc xoá bớt file không dùng':''])}
+  R.push(['ok','Máy đang đăng nhập quản trị',`${L.length} máy${L.length?': '+[...new Set(L.map(s=>s.u))].map(E).join(', '):''}`,'']);
+  const ST=C.staff||[],no2=ST.filter(a=>!a.totp);R.push([no2.length?'warn':'ok','Mã 2 lớp của nhân viên',ST.length?no2.length?`${no2.length}/${ST.length} chưa bật: ${no2.map(a=>E(a.u)).join(', ')}`:`cả ${ST.length} tài khoản đã bật`:'chưa có nhân viên',no2.length?'Tab Bảo mật › Bắt buộc mọi nhân viên dùng mã 2 lớp':'']);
+  const old=ST.filter(a=>a.last&&now-a.last>30*D);R.push([old.length?'warn':'ok','Tài khoản lâu không dùng',old.length?old.map(a=>`${E(a.u)} (${Math.floor((now-a.last)/D)} ngày)`).join(', '):'không có tài khoản nào quá 30 ngày không đăng nhập',old.length?(C.stale?`Tự khoá sau ${C.stale} ngày, hoặc khoá ngay: nvc khoa-quan-tri <tên>`:'Bật tự khoá bên dưới, hoặc: nvc khoa-quan-tri <tên>'):'']);
+  R.push([x.watch&&now-x.watch<D?'warn':'ok','Máy chủ',`chạy liên tục ${x.up!=null?ago(now-x.up).replace(' trước',''):'?'}${x.watch?` · tự khởi động lại ${ago(x.watch)}`:''}`,x.watch&&now-x.watch<D?'Xem lỗi trên VPS: journalctl -u nvc -n 100':'']);
+  return R}
+async function health(el,C,L){if(!C.noex||el.querySelector('#hlCard'))return; // chỉ chủ
+  el.insertAdjacentHTML('afterbegin','<div class="card" id="hlCard"><h2>🩺 Sức khoẻ hệ thống</h2><p class="hint">Đang kiểm tra…</p></div>');
+  const x=await VC.srv.stor().catch(()=>null),c=el.querySelector('#hlCard');if(!c)return;if(!x||x.t==null){c.querySelector('.hint').textContent='Chưa đọc được thông tin máy chủ.';return}
+  const R=rows(x,C,L),n={ok:0,warn:0,bad:0};for(const r of R)n[r[0]]++;
+  c.innerHTML=`<h2>🩺 Sức khoẻ hệ thống</h2><p class="small" id="hlSum" style="margin:0 0 8px;font-weight:600;color:${n.bad?C3.bad[1]:n.warn?C3.warn[1]:C3.ok[1]}">${n.bad?`${n.bad} việc cần sửa ngay`:n.warn?`${n.warn} việc nên xem`:'Mọi thứ đều ổn'}</p>
+   <div class="scroll"><table class="tbl" id="hlT"><tbody>${R.map(([lv,k,v,fix])=>`<tr data-lv="${lv}"><td style="width:28px" title="${C3[lv][2]}"><span aria-label="${C3[lv][2]}">${C3[lv][0]}</span></td><td><b>${k}</b><div class="small">${v}</div>${fix?`<div class="small" style="color:${C3[lv][1]}">${E(fix)}</div>`:''}</td></tr>`).join('')}</tbody></table></div>`}
+const m0=VC.sec.more;VC.sec.more=(el,C,L)=>{if(m0)m0(el,C,L);health(el,C,L)};VC.sec.health=health;
+})();

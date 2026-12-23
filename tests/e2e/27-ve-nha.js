@@ -1,6 +1,6 @@
 // Mục 27. Tài xế nhận chuyến về nhà: đặt điểm về (nhà), bật "Đang về nhà" thì cuốc trả khách gần nhà hoặc cùng đường lên đầu, hoặc chỉ hiện cuốc đó.
 // Chạy qua tests/e2e.js (ONLY=27 để chạy riêng mục này).
-module.exports=async({nc,page,phone,ok,until,see,T})=>{
+module.exports=async({nc,page,phone,ok,until,see,T,U})=>{
   console.log('27. Nhận chuyến về nhà');
   const ctx=await nc(phone),d=await page(ctx,'driver.html');
   await ctx.grantPermissions(['geolocation']);await ctx.setGeolocation({latitude:10.803,longitude:106.735}); // đứng ở nhà (Thảo Điền) lúc đặt điểm về
@@ -16,7 +16,8 @@ module.exports=async({nc,page,phone,ok,until,see,T})=>{
   await d.click('#homeSet');await d.fill('#homeN','Nhà ở Thảo Điền');await d.click('#homeGps');
   ok(await see(d.locator('#homeT'),/Đã chọn 10\.8030, 106\.7350/),'lấy chỗ đang đứng làm điểm về');
   await d.click('#homeSave');
-  ok(await until(d,()=>{const x=VC.drivers().find(y=>y.id==='D1').home;return x&&x.n==='Nhà ở Thảo Điền'&&x.p[0]===10.803&&!x.on}),'lưu điểm về vào hồ sơ tài xế, chưa bật');
+  ok(await until(d,()=>{const x=VC.drivers().find(y=>y.id==='D1').home;return x&&x.pts.length===1&&x.pts[0].n==='Nhà ở Thảo Điền'&&x.pts[0].p[0]===10.803&&!x.on}),'lưu điểm về vào hồ sơ tài xế, chưa bật');
+  ok(await see(d.locator('#homeLeft'),/Hôm nay còn 2\/2 lần bật/),'thấy số lần bật còn lại trong ngày (quản trị đặt, mặc định 2)');
   await d.click('#homeOn');await d.click('[data-t="new"]');
   ok(await see(d.locator('#homeBar'),/Đang về nhà: Nhà ở Thảo Điền/),'bật "Đang về nhà": tab Cuốc mới báo đang về nhà');
   ok((await ids()).join()==='VN3,VN2,VN1','cuốc trả khách gần nhà lên đầu (gần nhất trước), cuốc khác hướng xuống cuối',await ids());
@@ -31,8 +32,44 @@ module.exports=async({nc,page,phone,ok,until,see,T})=>{
   const m=await until(d,()=>{const x=VC.drivers().find(y=>y.id==='D1'),h={...x,home:{n:'Nhà',p:[10.85,106.77],on:true,r:3}},o=g=>({gp:[[10.7725,106.698],g],drops:['x']});
     const a=VC.home.match(h,o([10.82,106.74]),[]);return a&&!a.near&&!VC.home.match(h,o([10.729,106.719]),[])},null,8000);
   ok(m,'cuốc trả khách trên đường về nhà (theo vị trí GPS) được tính là cùng đường; cuốc ngược hướng thì không');
+  // Cuốc mới hợp đường khi đang về nhà: thông báo riêng "🏠 Có cuốc về nhà", chuông riêng
+  await d.evaluate(()=>{const L=VC.orders(),o=L.find(x=>x.id==='VN2');L.unshift({...o,id:'VN4',t:Date.now(),ts:[Date.now()]});VC.saveOrders(L)});
+  ok(await until(d,()=>/🏠 Có cuốc về nhà \+/.test((document.querySelector('.nbn')||{}).textContent||'')&&VC.ring.kind==='home',null,8000),'cuốc mới cùng đường về nhà: thông báo "🏠 Có cuốc về nhà" và chuông riêng',await d.evaluate(()=>[(document.querySelector('.nbn')||{}).textContent,VC.ring.kind]));
+  await d.click('.nbn [data-na="take"]');
+  ok(await until(d,()=>{const o=VC.orders().find(x=>x.id==='VN4');return o.dId==='D1'&&o.hm!=null}),'nhận cuốc về nhà: đơn ghi lại để báo cáo chạy xe không');
+  await d.evaluate(()=>{VC.updOrder('VN4',o=>{o.dId='';o.drv=null;o.s=0;o.cancel=true})});await d.click('[data-t="new"]');
   await d.click('#homeOff');
   ok(await until(d,()=>!document.getElementById('homeBar')&&!VC.drivers().find(y=>y.id==='D1').home.on),'tắt chế độ về nhà ngay trên tab Cuốc mới');
   ok((await ids()).join()==='VN1,VN2,VN3','tắt rồi: hiện lại đủ cuốc, thứ tự như cũ',await ids());
+  // Giới hạn số lần bật mỗi ngày (mặc định 2)
+  await d.click('[data-t="me"]');await d.click('#homeOn');await d.click('#homeOff');
+  ok(await see(d.locator('#homeLeft'),/đã bật đủ 2 lần/)&&await d.locator('#homeOn').isDisabled(),'bật đủ 2 lần trong ngày: nút bật bị khoá tới mai');
+  // Nhiều điểm về
+  await d.click('#homeAdd');await d.fill('#homeN','Bãi xe');await d.click('#homeGps');await see(d.locator('#homeT'),/Đã chọn 10\.7725/);await d.click('#homeSave');
+  ok(await until(d,()=>{const h=VC.drivers().find(y=>y.id==='D1').home;return h.pts.length===2&&h.cur===1&&h.pts[1].n==='Bãi xe'})&&await d.locator('[data-hpt]').count()===2,'thêm điểm về thứ hai (Bãi xe): chọn nhanh giữa các điểm');
+  await d.click('[data-hpt="0"]');ok(await until(d,()=>VC.drivers().find(y=>y.id==='D1').home.cur===0),'chọn lại điểm Nhà ở Thảo Điền');
+  // Hẹn giờ tự bật (bỏ giới hạn để thử)
+  await d.evaluate(()=>{VC.EX.veNha.lanNgay=0});
+  const hm=await d.evaluate(()=>{const t=new Date(Date.now()-6e4);return String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')});
+  await d.fill('#homeAuto',hm);
+  ok(await until(d,()=>{const h=VC.drivers().find(y=>y.id==='D1').home;return h.on&&h.auto&&h.autoDay}),'hẹn giờ tự bật: tới giờ thì tự bật chế độ về nhà (mỗi ngày một lần)',hm);
+  // Về tới nhà: tự tắt
+  await ctx.setGeolocation({latitude:10.7725,longitude:106.698});await d.waitForTimeout(1500); // đang ở xa (Bến Thành)
+  await ctx.setGeolocation({latitude:10.8031,longitude:106.7351});
+  ok(await until(d,()=>!VC.drivers().find(y=>y.id==='D1').home.on,null,10000),'về tới gần điểm về (dưới 0,7 km): tự tắt chế độ về nhà');
+  await d.evaluate(()=>VC.home.tick());ok(!(await d.evaluate(()=>VC.drivers().find(y=>y.id==='D1').home.on)),'đã tự bật hôm nay rồi: không tự bật lại');
+  // Trang quản lý: điều phối gợi ý tài xế đang về nhà trước; báo cáo chạy xe không
+  {const a=await ctx.newPage();await a.setViewportSize({width:1280,height:900});a.on('dialog',x=>x.accept());
+   await a.goto(U+'admin.html');await a.waitForSelector('#pw');await a.fill('#pw','matkhau1');await a.fill('#pw2','matkhau1');await a.fill('#ra','abc');await a.fill('#rpin','123456');await a.fill('#rph','0912345678');await a.fill('#rem','a@b.vn');await a.click('#pgo');await a.waitForSelector('#tabs:not(.hide)');
+   const F=await a.evaluate(()=>{const D=VC.drivers();for(const x of D){x.on=x.id==='D1'||x.id==='D2';if(x.id==='D1')x.home={pts:[{n:'Nhà',p:[10.803,106.735]}],cur:0,on:true,r:5}}VC.saveDrivers(D);
+     const o=VC.orders().find(x=>x.id==='VN2');return VC.freeNear(o,VC.orders(),3).map(x=>[x.d.id,x.hm])});
+   ok(F[0][0]==='D1'&&F[0][1]!=null,'điều phối: tài xế đang về nhà mà cuốc cùng đường được gợi ý trước',F);
+   await a.evaluate(()=>{const now=Date.now(),L=VC.orders(),mk=(id,h,ga,gb,hm)=>{const t=now-h*36e5;return {...L.find(x=>x.id==='VN1'),id,t,s:4,dId:'D1',drv:['Minh','59X','0901000001','D1'],manual:false,ts:[t,t+6e4,t+12e4,t+18e4,t+24e4],gp:[ga,gb],...(hm!=null?{hm}:{})}};
+     L.unshift(mk('EK1',3,[10.7725,106.698],[10.729,106.719]),mk('EK2',2,[10.75,106.70],[10.795,106.7218]),mk('EK3',1,[10.79,106.72],[10.803,106.735],0.0));VC.saveOrders(L)});
+   await a.click('[data-tab="rep"]');
+   ok(await see(a.locator('#emptyCard'),/Chạy xe không \(14 ngày\)/)&&await see(a.locator('#emptyT'),/Minh\s+3\s/),'tab Báo cáo: thẻ chạy xe không, mỗi tài xế số chuyến, km chở, km chạy không',T(await a.locator('#emptyCard').innerText()).slice(0,300));
+   const X=await a.evaluate(()=>VC.emptyKm(VC.ordersAll()));const r=X.R.find(x=>x.id==='D1');
+   ok(r.n===3&&r.empty>2&&r.hm===1&&r.hmLeft===0&&X.home!=null,'km chạy không = quãng từ điểm trả tới điểm lấy chuyến sau; đếm cuốc nhận khi về nhà',r);
+   await a.close()}
   await ctx.close();
 };

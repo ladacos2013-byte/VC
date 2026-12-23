@@ -8,7 +8,7 @@ const AXE=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');
 const U=process.env.VC_URL||'http://localhost:8765/';
 const ROOT=path.join(__dirname,'..');
 // Ngân sách: kích thước file (KB) và thời gian tải trên máy chạy kiểm thử (ms)
-const BUDGET={kb:{'index.html':300,'driver.html':170,'admin.html':240,'track.html':40,'vc-core.js':100,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'vc-ops.js':38,'vc-acc.js':18,'vc-data.js':16,'vc-srv.js':10,'vc-pwa.js':8,'vc-reg.js':14,'vc-ring.js':4,'vc-hs.js':18,'vc-pk.js':10,'vc-fv.js':18,'vc-dx.js':12,'vc-home.js':10,'vc-rep.js':40,'vc-st.js':14,'vc-sec.js':14,'vc-sec2.js':14,'en.js':40,'en-c.js':35,'en-d.js':52,'en-a.js':94,'en-a2.js':30,'en-p.js':10},domMs:2500,loadMs:4000,bigTabMs:1200,bigLoadMs:4000};
+const BUDGET={kb:{'index.html':300,'driver.html':170,'admin.html':240,'track.html':40,'vc-core.js':100,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'vc-ops.js':38,'vc-acc.js':18,'vc-data.js':16,'vc-srv.js':10,'vc-pwa.js':8,'vc-reg.js':14,'vc-ring.js':4,'vc-hs.js':18,'vc-pk.js':10,'vc-fv.js':18,'vc-dx.js':12,'vc-home.js':12,'vc-hl.js':8,'vc-rep.js':40,'vc-st.js':14,'vc-sec.js':14,'vc-sec2.js':14,'en.js':40,'en-c.js':35,'en-d.js':56,'en-a.js':94,'en-a2.js':34,'en-p.js':10},domMs:2500,loadMs:4000,bigTabMs:1200,bigLoadMs:4000};
 let pass=0,fail=0;const warn=[];
 const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;console.log('  ✗ '+msg+(extra!==undefined?' → '+JSON.stringify(extra):''))}};
 
@@ -94,6 +94,15 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
    for(const [f,ready,tabs] of [['driver.html','#nav:not(.hide)',['new','run','earn','me']],['index.html','nav',['vOrders','vMe','vBook']]]){const p=await c3.newPage();p.on('pageerror',e=>ERR.push('big '+f+': '+e.message));await p.goto(U+f);await p.waitForSelector(ready);await p.waitForTimeout(800);
      for(const t of tabs){const ms=await p.evaluate(async sel=>{const t0=performance.now();document.querySelector(sel).click();await new Promise(r=>requestAnimationFrame(()=>setTimeout(r)));return Math.round(performance.now()-t0)},f==='driver.html'?`[data-t="${t}"]`:`[data-v="${t}"]`);
        ok(ms<=BUDGET.bigTabMs,`${f}, tab ${t}: vẽ xong sau ${ms} ms (ngân sách ${BUDGET.bigTabMs} ms)`)}await p.close()}
+   // Tài xế bật "về nhà" khi có 500 cuốc đang chờ: tab Đơn mới vẫn nhanh (tính cùng đường cho từng cuốc)
+   {const p=await c3.newPage();p.on('pageerror',e=>ERR.push('big home: '+e.message));await p.goto(U+'driver.html');await p.waitForSelector('#nav:not(.hide)');
+    await p.evaluate(()=>{const O=VC.orders(),b=O.find(o=>o.gp&&o.gp.length===2)||O[0],now=Date.now(),A=[];for(let i=0;i<500;i++){const la=10.70+(i%50)/300,lo=106.62+Math.floor(i/50)/80;
+      A.push({...b,id:'HQ'+i,t:now-i*1e3,s:0,dId:'',drv:null,cancel:false,manual:true,want:'',at:0,pool:'',drops:['x'],gp:[[la,lo],[la+0.03,lo+0.02]],ts:[now]})}VC.saveOrders([...A,...O]);
+      const D=VC.drivers(),x=D.find(y=>y.id==='D1');x.on=true;x.home={pts:[{n:'Nhà',p:[10.85,106.77]}],cur:0,on:true,r:5};VC.saveDrivers(D)});
+    await p.click('[data-t="me"]');await p.waitForTimeout(300);
+    const ms=await p.evaluate(async()=>{const t0=performance.now();document.querySelector('[data-t="new"]').click();await new Promise(r=>requestAnimationFrame(()=>setTimeout(r)));return Math.round(performance.now()-t0)});
+    const n=await p.evaluate(()=>document.querySelectorAll('#homeBar').length+':'+document.querySelectorAll('.job').length);
+    ok(ms<=BUDGET.bigTabMs&&n.startsWith('1:'),`driver.html, tab Đơn mới khi đang về nhà với 500 cuốc chờ: vẽ xong sau ${ms} ms (ngân sách ${BUDGET.bigTabMs} ms)`,n);await p.close()}
    await c3.close()}
   await b.close();
   ok(!ERR.length,'không có lỗi JavaScript',ERR);

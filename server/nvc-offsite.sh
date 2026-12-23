@@ -10,6 +10,8 @@
 #        NVC_OFFSITE_PW='mat-khau-rieng-dai'   (từ 8 ký tự, cất kỹ: mất là không mở được file)
 #        NVC_OFFSITE_DAYS=30                   (giữ bao nhiêu ngày trên nơi lưu, mặc định 30)
 #   3. Chạy thử: bash /var/www/nvc/server/nvc-offsite.sh   (chạy được thì tự cài lịch 3:17 sáng mỗi ngày)
+# Thử khôi phục (tự chạy ngày 1 hằng tháng): bash /var/www/nvc/server/nvc-offsite.sh thu
+#   tải bản mới nhất từ nơi lưu về, giải mã, mở thử, đếm đơn/khách/tài xế so với dữ liệu đang chạy. Kết quả: /var/lib/nvc/offsite-test.json
 # Kết quả ghi vào /var/lib/nvc/offsite.json (trang quản lý › Tổng quan › Dung lượng máy chủ hiện lần gửi gần nhất)
 # và nhật ký hệ thống: journalctl -t nvc-offsite
 ENVF=${NVC_ENV:-/etc/nvc/nvc.env}
@@ -24,6 +26,35 @@ say(){ echo "$1"; logger -t nvc-offsite "$1" 2>/dev/null || true; }
 mark(){ printf '{"t":%s,"ok":%s,"to":"%s","f":"%s","b":%s,"err":"%s"}\n' "$(date +%s)000" "$1" "${NVC_RCLONE//\"/}" "$2" "${3:-0}" "${4//\"/}" > "$ST.tmp" && mv "$ST.tmp" "$ST" && chown nvc:nvc "$ST" 2>/dev/null; true; }
 fail(){ say "❌ $1"; mark false "${2:-}" 0 "$1"; exit 1; }
 
+# ---- Thử khôi phục: tải về, giải mã, kiểm tra đọc được và đủ dữ liệu
+if [ "$1" = thu ]; then
+  TS=$DATA/offsite-test.json
+  tmark(){ printf '{"t":%s,"ok":%s,"f":"%s","msg":"%s"}\n' "$(date +%s)000" "$1" "$2" "${3//\"/}" > "$TS.tmp" && mv "$TS.tmp" "$TS" && chown nvc:nvc "$TS" 2>/dev/null; true; }
+  tfail(){ say "❌ Thử khôi phục: $1"; tmark false "${2:-}" "$1"; exit 1; }
+  [ -n "$NVC_RCLONE" ] || { echo "Chưa cấu hình NVC_RCLONE trong $ENVF."; exit 0; }
+  [ ${#NVC_OFFSITE_PW} -ge 8 ] || tfail "Thiếu NVC_OFFSITE_PW trong $ENVF"
+  command -v rclone >/dev/null || tfail "Chưa cài rclone"
+  R=$(rclone lsf "${NVC_RCLONE%/}" --include 'nvc-*.db.nvc' 2>&1) || tfail "Không đọc được $NVC_RCLONE: $(echo "$R" | tail -1 | cut -c1-150)"
+  F=$(echo "$R" | grep -E '^nvc-[0-9]{4}-[0-9]{2}-[0-9]{2}\.db\.nvc$' | sort | tail -1)
+  [ -n "$F" ] || tfail "Trên $NVC_RCLONE chưa có bản sao lưu nào"
+  TMP=$(mktemp -d) || tfail "Không tạo được thư mục tạm"; trap 'rm -rf "$TMP"' EXIT
+  rclone copyto "${NVC_RCLONE%/}/$F" "$TMP/$F" --retries 3 >/dev/null 2>&1 || tfail "Không tải được $F về" "$F"
+  NVC_PW="$NVC_OFFSITE_PW" node "$APP/server/nvc-giai-ma.js" "$TMP/$F" "$TMP/x.db" >/dev/null 2>&1 || tfail "Giải mã $F không được (sai mật khẩu hoặc file hỏng)" "$F"
+  M=$(node --disable-warning=ExperimentalWarning -e '
+    const {DatabaseSync}=require("node:sqlite"),[,f,live]=process.argv;
+    const cnt=p=>{const d=new DatabaseSync(p,{readOnly:true});const q=d.prepare("PRAGMA quick_check").get();const c={};for(const r of d.prepare("SELECT tbl,COUNT(*) n FROM rec WHERE rec IS NOT NULL GROUP BY tbl").all())c[r.tbl]=r.n;d.close();return {ok:Object.values(q)[0]==="ok",c}};
+    const a=cnt(f);let b=null;try{b=cnt(live).c}catch(e){}
+    if(!a.ok){console.log("ERR File hỏng (quick_check không đạt)");process.exit(0)}
+    const low=b?["orders","users","drivers"].filter(k=>(b[k]||0)>=20&&(a.c[k]||0)<(b[k]||0)*0.8):[];
+    const s=["orders","users","drivers"].map(k=>`${{orders:"đơn",users:"khách",drivers:"tài xế"}[k]} ${a.c[k]||0}${b?"/"+(b[k]||0):""}`).join(", ");
+    console.log((low.length?"LOW ":"OK ")+s)' "$TMP/x.db" "${NVC_DB:-$DATA/nvc.db}" 2>&1)
+  case "$M" in
+    OK*) tmark true "$F" "Mở được, ${M#OK }"; say "✓ Thử khôi phục $F: mở được, ${M#OK }";;
+    LOW*) tfail "$F thiếu dữ liệu so với đang chạy: ${M#LOW }" "$F";;
+    *) tfail "${M#ERR }" "$F";;
+  esac
+  exit 0
+fi
 [ -n "$NVC_RCLONE" ] || { echo "Chưa cấu hình: thêm NVC_RCLONE=gdrive:nvc-sao-luu vào $ENVF (xem server/HUONG-DAN.md, mục \"Sao lưu ra ngoài VPS\")."; exit 0; }
 [ ${#NVC_OFFSITE_PW} -ge 8 ] || fail "Thiếu NVC_OFFSITE_PW (mật khẩu mã hoá, từ 8 ký tự) trong $ENVF"
 command -v rclone >/dev/null || fail "Chưa cài rclone. Cài: curl https://rclone.org/install.sh | bash   rồi: rclone config"
@@ -43,6 +74,8 @@ rclone delete "${NVC_RCLONE%/}" --min-age "${KEEP}d" --include 'nvc-*.db.nvc' >/
 mark true "$F.nvc" "$SZ" ""
 say "✓ Đã gửi $F.nvc ($SZ byte) lên $NVC_RCLONE"
 # Lần đầu chạy được: cài lịch chạy mỗi đêm 3:17
-if [ -z "$NVC_NO_CRON" ] && [ "$(id -u)" = 0 ] && [ ! -f /etc/cron.d/nvc-offsite ] && [ -d /etc/cron.d ]; then
-  echo "17 3 * * * root bash $APP/server/nvc-offsite.sh >/dev/null 2>&1" > /etc/cron.d/nvc-offsite && chmod 644 /etc/cron.d/nvc-offsite && say "✓ Đã cài lịch gửi mỗi đêm 3:17 (/etc/cron.d/nvc-offsite)"
+# Lần đầu chạy được: cài lịch gửi mỗi đêm 3:17 và thử khôi phục ngày 1 hằng tháng lúc 4:47 (bản cũ chỉ có lịch gửi thì thêm lịch thử)
+CR=/etc/cron.d/nvc-offsite
+if [ -z "$NVC_NO_CRON" ] && [ "$(id -u)" = 0 ] && [ -d /etc/cron.d ] && ! grep -qs ' thu' $CR; then
+  printf '17 3 * * * root bash %s/server/nvc-offsite.sh >/dev/null 2>&1\n47 4 1 * * root bash %s/server/nvc-offsite.sh thu >/dev/null 2>&1\n' "$APP" "$APP" > $CR && chmod 644 $CR && say "✓ Đã cài lịch: gửi mỗi đêm 3:17, thử khôi phục ngày 1 hằng tháng ($CR)"
 fi
