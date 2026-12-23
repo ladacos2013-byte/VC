@@ -366,7 +366,7 @@ function app(){
   if(tab==='run'){
     m.innerHTML=CW.map(cashCard).join('')+(act.length?`<button class="btn1" id="driveB" style="width:100%;margin:0 0 10px">🚗 Chế độ lái xe: nút to, đọc to điểm đến</button>`:'')+`<button class="btn2" id="scanBtn" style="width:100%;margin:0 0 12px">📷 Quét mã QR trên gói hàng</button>`+stopsCard(d,all)+alongCard(d,all)+(act.length?act.map(trip).join(''):`<div class="card" style="text-align:center"><h2>Không có chuyến nào</h2><p class="mute">Nhận đơn ở tab Đơn mới.</p></div>`)+crCards(mine);
   }
-  if(tab==='earn'){const H=VC.ordersAll();m.innerHTML=claimCard(d,all)+goalCard(d)+(VC.home?VC.home.earn(d,H):'')+moneyTab(d,H)+monthCard(d,H)+crCards(mine)}
+  if(tab==='earn'){const H=VC.ordersAll();m.innerHTML=claimCard(d,all)+goalCard(d)+cfgSoonD(d,H)+invMine(d,H)+(VC.home?VC.home.earn(d,H):'')+moneyTab(d,H)+monthCard(d,H)+crCards(mine)}
   if(tab==='me'){
     m.innerHTML=`<div class="card"><h2>${esc(d.n)}</h2><div class="row"><span class="mute">Số điện thoại</span><span>${esc(showPh(d.ph))}</span></div>
      <div class="row"><span class="mute">Xe</span><span>${esc(VN[d.veh]||d.veh)} · ${esc(d.plate)}</span></div><div class="row"><span class="mute">Đánh giá</span><span>★ ${String(ds.rate).replace('.',',')} · ${ds.trips} chuyến</span></div></div>
@@ -392,6 +392,16 @@ ${d.delNo&&!d.delReq?`<div class="note" style="margin-bottom:8px">NVC chưa xoá
   }
 }
 // Khách yêu cầu bồi thường hàng trên đơn của bạn: giải trình trước khi NVC quyết định
+// Bảng giá hẹn giờ sắp áp dụng (máy chủ): đếm ngược, thu nhập dự kiến mỗi cuốc tính trên cuốc 14 ngày qua của bạn (tài xế nhận 80% cước, làm tròn 500 đ)
+function cfgSoonD(d,H){const n=VC.srv&&VC.srv.cfgNext&&VC.srv.cfgNext(),now=Date.now();if(!n||!(n.at>now)||n.at-now>7*864e5)return '';
+  const L=H.filter(o=>o.dId===d.id&&!o.cancel&&o.s===4&&o.t>now-14*864e5),pct=n.pct,av=L.length?L.reduce((s,o)=>s+(+(o.sub||o.total)||0),0)/L.length:0,e=pct!=null&&av?Math.round(av*0.8*pct/100/500)*500:0;
+  const l=n.at-now,lt=l<36e5?Math.max(1,Math.round(l/6e4))+' phút':l<864e5?Math.round(l/36e5)+' giờ':Math.round(l/864e5)+' ngày';
+  return `<div class="note" id="cfgSoonD" role="status" style="margin:0 0 12px">⏰ Giá cước mới từ ${when(n.at)} (còn ${lt})${pct!=null?`: cước ${pct>=0?'tăng':'giảm'} khoảng ${String(Math.abs(pct)).replace('.',',')}%`:''}${e?`, thu nhập dự kiến ${e>0?'+':'−'}${fmt(Math.abs(e))}/cuốc`:''}.</div>`}
+addEventListener('vc-cfgsoon',()=>{if(tab==='earn'&&typeof app==='function')app()});
+// Lời mời 7 ngày qua: được mời mấy lần, nhận lời mấy lần, có đơn ở khu đó trong 30 phút sau lời mời mấy lần (giúp tài xế thấy nhận lời có đáng không)
+function invMine(d,H){const z=VC.drivers().find(x=>x.id===d.id),now=Date.now(),L=((z&&z.idleLog)||[]).filter(e=>e.inv&&e.t>now-7*864e5&&Array.isArray(e.p));if(!L.length)return '';
+  const hit=e=>H.some(o=>o.dId===d.id&&!o.cancel&&o.ts&&o.ts[1]>=e.t&&o.ts[1]<=e.t+18e5&&VC.geoOk(o)&&VC.hav(o.gp[0],e.p)<=1.5),yes=L.filter(e=>e.ans==='go'),hy=yes.filter(hit).length;
+  return `<div class="note" id="invMine" style="margin:0 0 12px">📍 7 ngày qua NVC mời bạn tới khu đông <b>${L.length}</b> lần, bạn nhận lời <b>${yes.length}</b> lần${yes.length?`, có đơn sau khi tới <b>${hy}</b> lần`:''}. Tổng cộng có đơn ở khu được mời ${L.filter(hit).length}/${L.length} lần.</div>`}
 function claimCard(d,all){const L=all.filter(o=>o.drv&&o.drv[3]===d.id&&o.claim&&VC.CLAIM_OPEN.includes(o.claim.st));if(!L.length)return '';
   return `<div class="card" id="clDrv" style="border:2px solid #d97706"><h2 style="margin:0 0 6px">⚠️ Khách yêu cầu bồi thường (${L.length})</h2><p class="mute" style="margin:0 0 6px;font-size:13px">NVC đọc giải trình của bạn trước khi quyết định. Có lỗi của tài xế thì NVC có thể trừ ${VC.EX.boiThuong.taiXePhanTram}% số tiền bồi thường vào bảng kê tuần.</p>
    ${L.map(o=>{const c=o.claim;return `<div style="padding:8px 0;border-top:1px solid var(--line)"><b>${esc(o.id)} · ${esc(c.kind)}</b> <span class="mute">· khai ${fmt(c.val)}</span><div style="font-size:14px">“${esc(c.why)}”</div>

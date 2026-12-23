@@ -135,6 +135,14 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.33.0**:
+  - **Lời mời 2 giờ qua** (tab Điều phối): mời ai, tới khu nào, máy chủ hay điều phối mời, tài xế trả lời gì, đã có đơn ở khu đó chưa.
+  - **Tài xế xem lời mời đã nhận**: tab Thu nhập ghi "7 ngày qua được mời N lần, nhận lời x, có đơn sau khi tới y lần".
+  - **Nhắc khi tự mời ít hiệu quả**: 7 ngày qua máy chủ mời từ 20 lần mà có đơn dưới 10% thì nhắc chủ (mỗi tuần một lần) xem lại khung giờ hoặc tắt.
+  - **Xem trước bảng giá theo giờ cao điểm**: tách đơn giờ cao điểm với giờ thường; cước giờ cao điểm tính cả hệ số tăng.
+  - **Đếm ngược bảng giá hẹn giờ trên app tài xế**: tab Thu nhập hiện "Giá cước mới từ … (còn 3 giờ): cước tăng khoảng x%, thu nhập dự kiến +y/cuốc".
+  - **`nvc sua-lich`**: cài lại lịch kiểm tra máy chủ, gửi sao lưu ra ngoài VPS, thử khôi phục bản ngoài VPS hằng tháng, rồi thử khôi phục ngay cả hai bản. Máy cài từ bản cũ: chạy lần đầu `sudo bash /var/www/nvc/server/nvc-lich.sh` (lần chạy đó thêm `sua-lich` vào lệnh `nvc`).
+  - **CI**: bảng thời gian so sánh riêng phần kiểm thử (cài Chromium chậm không còn bị báo nhầm); kiểm thử phím Tab cho mọi tab của trang quản lý.
 - **Bản 2.32.0**:
   - **Tài xế biết thu nhập dự kiến khi giá đổi**: lời báo "Giá cước đổi từ …" ghi thêm thu nhập mỗi cuốc dự kiến đổi bao nhiêu, tính trên các cuốc 14 ngày qua của chính tài xế đó.
   - **Tài xế trả lời lời mời**: lời mời tới khu đông có nút "Tôi đang tới" / "Không tiện". Ai bấm "Không tiện" thì máy chủ 3 giờ không mời lại. Báo cáo có tỉ lệ nhận lời.

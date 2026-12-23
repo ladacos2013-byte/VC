@@ -4,16 +4,19 @@
 const sec=j=>j&&j.started_at&&j.completed_at?Math.round((new Date(j.completed_at)-new Date(j.started_at))/1000):null;
 const mmss=s=>s==null?'–':`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
 // cur, prev: danh sách job ({name, started_at, completed_at, conclusion}) của lần này và lần trước
-function table(cur,prev){const P={};for(const j of prev||[])P[j.name]=sec(j);let slow=0;
-  const rows=cur.filter(j=>j.conclusion!=='skipped').map(j=>{const a=sec(j),b=P[j.name],d=a!=null&&b!=null?a-b:null,bad=d!=null&&b>0&&d>20&&d/b>0.3;if(bad)slow++;
-    return `| ${bad?'⚠️ ':''}${j.name} | ${mmss(a)} | ${mmss(b??null)} | ${d==null?'–':(d>=0?'+':'−')+Math.abs(d)+' s'+(b>0?` (${d>=0?'+':'−'}${Math.abs(Math.round(d/b*100))}%)`:'')} |`});
+// Bước cài đặt (dựng máy, tải mã, cài Node/Playwright/Chromium, bộ nhớ đệm): tính riêng, không đánh dấu chậm (phụ thuộc mạng của GitHub, không phải kiểm thử)
+const SETUP=/^(Set up job|Complete job|Post |Run actions\/|Cài |Mở máy chủ thử)/;
+const split=j=>{const S=(j&&j.steps)||[];if(!S.length)return {test:sec(j),setup:null};let t=0,u=0;for(const x of S){const v=sec(x);if(v==null)continue;if(SETUP.test(x.name))u+=v;else t+=v}return {test:t,setup:u}};
+function table(cur,prev){const P={};for(const j of prev||[])P[j.name]=split(j).test;let slow=0;
+  const rows=cur.filter(j=>j.conclusion!=='skipped').map(j=>{const {test:a,setup:u}=split(j),b=P[j.name],d=a!=null&&b!=null?a-b:null,bad=d!=null&&b>0&&d>20&&d/b>0.3;if(bad)slow++;
+    return `| ${bad?'⚠️ ':''}${j.name} | ${mmss(a)} | ${mmss(b??null)} | ${d==null?'–':(d>=0?'+':'−')+Math.abs(d)+' s'+(b>0?` (${d>=0?'+':'−'}${Math.abs(Math.round(d/b*100))}%)`:'')} | ${mmss(u)} |`});
   const all=cur.map(sec).filter(x=>x!=null),longest=all.length?Math.max(...all):null;
-  return {slow,md:`### Thời gian kiểm thử\n\nPhần lâu nhất: ${mmss(longest)}.${slow?` **${slow} phần chậm hơn lần trước quá 30%.**`:' Không phần nào chậm đi đáng kể.'}\n\n| Phần | Lần này | Lần trước (main) | Chênh |\n|---|---|---|---|\n${rows.join('\n')}\n`}}
+  return {slow,md:`### Thời gian kiểm thử\n\nPhần lâu nhất (cả cài đặt): ${mmss(longest)}.${slow?` **${slow} phần kiểm thử chậm hơn lần trước quá 30%.**`:' Không phần kiểm thử nào chậm đi đáng kể.'} Cột Cài đặt (dựng máy, cài Chromium…) không tính vào so sánh.\n\n| Phần | Kiểm thử lần này | Lần trước (main) | Chênh | Cài đặt |\n|---|---|---|---|---|\n${rows.join('\n')}\n`}}
 // Chập chờn: cùng một commit, phần đó có lần lỗi và có lần đạt (chạy lại cả lần chạy hoặc chạy lại phần lỗi). G: [{sha, jobs:[{name,conclusion}]}] (mọi lần thử)
 function flaky(G){const S={};for(const g of G||[]){const s=S[g.sha]=S[g.sha]||{};for(const j of g.jobs||[])(s[j.name]=s[j.name]||new Set()).add(j.conclusion)}
   const F={};for(const s of Object.values(S))for(const [n,c] of Object.entries(s))if(c.has('failure')&&c.has('success'))F[n]=(F[n]||0)+1;return F}
 const flakyMd=(F,n)=>{const L=Object.entries(F).sort((a,b)=>b[1]-a[1]);return L.length?`\n**Chập chờn** (${n} lần chạy gần đây, lỗi rồi chạy lại cùng commit thì đạt): ${L.map(([k,v])=>`${k} ${v} lần`).join(', ')}. Nên sửa tận gốc.\n`:`\nKhông phần nào chập chờn trong ${n} lần chạy gần đây.\n`};
-module.exports={table,sec,flaky,flakyMd};
+module.exports={table,sec,split,flaky,flakyMd};
 if(require.main===module)(async()=>{const {GH_TOKEN,REPO,RUN}=process.env,H={authorization:'Bearer '+GH_TOKEN,accept:'application/vnd.github+json'};
   const api=p=>fetch('https://api.github.com/repos/'+REPO+p,{headers:H}).then(r=>r.ok?r.json():Promise.reject(new Error(p+': '+r.status)));
   const me=process.env.SELF||'tóm tắt thời gian',cur=(await api(`/actions/runs/${RUN}/jobs?per_page=100`)).jobs.filter(j=>j.name!==me);

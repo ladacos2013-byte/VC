@@ -215,6 +215,13 @@ function makeServer(o={}){
       if(o.push!==false)pushTo(d.id,{title:`📍 NVC mời bạn tới khu ${String(name).slice(0,40)}`,body:'Giờ tới khu này thường đông đơn. Mở tab Đơn mới để xem đường đi.',url:'driver.html?go=new',tag:'inv',icon:'icon-192.png'});
       out.push({d:d.id,a:name,km:Math.round(w.km*10)/10})}
     return out}
+  // Tự mời ít hiệu quả: 7 ngày qua máy chủ mời từ 20 lần mà có đơn (tài xế đó, ở khu được mời, trong 30 phút) dưới 10% thì nhắc chủ, mỗi tuần một lần
+  function invEff(t=now()){if(!aiCfg().on)return null;const L=[];for(const r of S.tbl.all('drivers')){const d=P(r.rec);for(const e of (d&&d.idleLog)||[])if(e.inv==='auto'&&e.t>t-7*DAY&&e.t<=t&&Array.isArray(e.p))L.push({id:d.id,e})}
+    const O=S.ordSince.all(t-8*DAY).map(r=>P(r.rec)).filter(x=>x&&!x.cancel&&x.dId&&Array.isArray(x.ts)&&Array.isArray(x.gp)&&Array.isArray(x.gp[0]));
+    const hit=L.filter(({id,e})=>O.some(x=>x.dId===id&&x.ts[1]>=e.t&&x.ts[1]<=e.t+18e5&&hav(x.gp[0],e.p)<=1.5)).length,r={n:L.length,hit,low:L.length>=20&&hit/L.length<0.1};
+    if(r.low){const lt=+((S.kvGet.get('inveffnag')||{}).v||0);if(t-lt>=7*DAY){S.kvPut.run('inveffnag',String(t));r.nag=1;const pc=Math.round(hit/L.length*100);
+      audit('máy chủ','Tự mời tài xế ít hiệu quả',`7 ngày: ${L.length} lời mời, có đơn ${hit} (${pc}%)`);pushChu({title:'📍 Tự mời tài xế ít hiệu quả',body:`7 ngày qua máy chủ mời ${L.length} lần, chỉ ${hit} lần (${pc}%) có đơn sau đó. Nên thu hẹp khung giờ mời hoặc tắt ở tab Điều phối.`,url:'admin.html?tab=disp',tag:'inveff'})}}
+    return r}
   function autoInv(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];const ch=['on','max','h0','h1'].filter(k=>b[k]!==undefined);
     if(ch.length){if(!['chu','dp'].includes(v.a.role))return [403,{err:'role'}];const c=aiCfg(),n=(x,a,z)=>Math.round(+x)>=a&&Math.round(+x)<=z?Math.round(+x):null;
       if(b.on!==undefined)c.on=!!b.on;for(const [k,a,z] of [['max',1,500],['h0',0,23],['h1',0,24]])if(b[k]!==undefined){const x=n(b[k],a,z);if(x==null)return [400,{err:k}];c[k]=x}
@@ -380,8 +387,8 @@ function makeServer(o={}){
   // Thử khôi phục hằng tháng lâu không chạy (quá 35 ngày, vd. mất lịch cron sau khi cài lại máy): báo chủ, nhắc lại mỗi tuần
   function staleCheck(t=now()){const L=35*DAY,out=[],first=k=>{const v=+((S.kvGet.get(k)||{}).v||0);if(!v){S.kvPut.run(k,String(t));return t}return v};
     const run=P((S.kvGet.get('bakrun')||{}).v),hasBak=BDIR&&(()=>{try{return fs.readdirSync(BDIR).some(x=>BAKRE.test(x))}catch(e){return false}})();
-    if(hasBak&&(run?run.t:first('bakrun0'))<t-L)out.push({k:'vps',last:run&&run.t,n:'Thử khôi phục bản sao lưu trên VPS',fix:'nvc thu-khoi-phuc'});
-    if(offGet()){const x=offGet('offsite-test.json');if((x&&x.t?x.t:first('offt0'))<t-L)out.push({k:'off',last:x&&x.t,n:'Thử khôi phục bản sao lưu ngoài VPS',fix:'bash /var/www/nvc/server/nvc-offsite.sh thu'})}
+    if(hasBak&&(run?run.t:first('bakrun0'))<t-L)out.push({k:'vps',last:run&&run.t,n:'Thử khôi phục bản sao lưu trên VPS',fix:'nvc sua-lich'});
+    if(offGet()){const x=offGet('offsite-test.json');if((x&&x.t?x.t:first('offt0'))<t-L)out.push({k:'off',last:x&&x.t,n:'Thử khôi phục bản sao lưu ngoài VPS',fix:'nvc sua-lich'})}
     for(const x of out){const k='stalenag:'+x.k,lt=+((S.kvGet.get(k)||{}).v||0);if(t-lt<7*DAY){x.quiet=1;continue}S.kvPut.run(k,String(t));const w=x.last?`lần cuối ${Math.floor((t-x.last)/DAY)} ngày trước`:'chưa chạy lần nào';
       audit('máy chủ','Thử khôi phục hằng tháng không chạy',x.n+': '+w);pushChu({title:'⚠️ Thử khôi phục hằng tháng không chạy',body:`${x.n}: ${w}. Lịch tự chạy có thể đã mất (vd. sau khi cài lại máy). Trên VPS chạy: ${x.fix}`,url:'admin.html?tab=dash',tag:'stale'+x.k})}
     return out}
@@ -846,7 +853,7 @@ function makeServer(o={}){
     const L=fs.readdirSync(dir).filter(x=>BAKRE.test(x)).sort();for(const x of L.slice(0,Math.max(0,L.length-keep)))fs.unlinkSync(path.join(dir,x));return f}
   function clean(){const t=now();db.exec(`DELETE FROM otp WHERE exp<${t-36e5};DELETE FROM sess WHERE exp<${t};DELETE FROM log WHERE t<${t-365*DAY}`)}
   const dump=()=>{const o={};for(const t of TBL)o[t]={};for(const w of q('SELECT * FROM rec').all())if(w.rec!=null)o[w.tbl][w.key]={...P(w.rec),_sv:w.sv};return {seq,tables:o}};
-  return {api,sync,hotp:(s,c)=>hotp(b32d(s),c),admSet,admOff,admList:()=>S.aAll.all(),staleCheck,drvEarnDelta,drvPriceMsg,backup,bakOld,bakRun,runOn,cfgSweep,invSweep,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,homeSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck,certCheck,offCheck,cerrSum,offTestCheck,staleSweep,nightCheck,secWeek,secText}}
+  return {api,sync,hotp:(s,c)=>hotp(b32d(s),c),admSet,admOff,admList:()=>S.aAll.all(),staleCheck,invEff,drvEarnDelta,drvPriceMsg,backup,bakOld,bakRun,runOn,cfgSweep,invSweep,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,homeSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck,certCheck,offCheck,cerrSum,offTestCheck,staleSweep,nightCheck,secWeek,secText}}
 
 // ---- Phát trang tĩnh khi thử trên máy (NVC_STATIC)
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};
@@ -900,6 +907,7 @@ if(require.main===module){
       const S=makeServer({file});S.maintSet(on,A.slice(1).join(' '),'dòng lệnh');console.log(on?'Đã bật chế độ bảo trì: app khách tạm không nhận đơn mới.':'Đã tắt chế độ bảo trì.');try{S.db.close()}catch(e){}return}
     if(cmd==='sao-luu'){console.log('Đã sao lưu: '+makeServer({file}).backup(bdir));return}
     // nvc thu-sao-luu-cu: giải nén thử một bản .db.gz ngẫu nhiên ngay (không chờ lịch hằng tuần) · thêm tên file để thử đúng bản đó · thêm "het" để thử mọi bản
+    if(cmd==='sua-lich'){console.log('Lệnh nvc trên máy này cài từ bản cũ. Chạy một lần bằng root: sudo bash '+path.join(__dirname,'nvc-lich.sh')+'  (lần sau gõ: nvc sua-lich)');process.exit(1)}
     if(cmd==='thu-khoi-phuc'&&A[0]&&A[0].includes('/')){ // một file bất kỳ (vd. bản tải từ ngoài VPS về, đã giải mã): chỉ dựng thử, không ghi kết quả vào máy chủ
       if(!fs.existsSync(A[0])){console.log('Không thấy file '+A[0]);process.exit(1)}const S=makeServer({push:false}),r=S.runOn(path.resolve(A[0]),path.dirname(path.resolve(A[0])));
       for(const x of r.steps)console.log((x.ok?'  ✅ ':'  ❌ ')+x.n+' ('+x.ms+' ms)'+(x.m?': '+x.m:''));console.log(r.ok?'Khôi phục được.':'LỖI: '+r.steps.filter(x=>!x.ok).map(x=>x.n).join(', '));process.exit(r.ok?0:2)}
@@ -919,7 +927,7 @@ if(require.main===module){
     if(!S.admList().length)console.log('Chưa có tài khoản quản trị. Tạo bằng: node server/nvc-server.js quan-tri chu');
     const daily=()=>{try{S.clean();console.log('Đã sao lưu: '+S.backup(bdir))}catch(e){console.log('[LỖI] Sao lưu: '+e.message)}try{const c=S.bakCheck();if(c)console.log('Kiểm tra sao lưu: '+(c.ok?'đọc được, '+c.msg:'HỎNG, '+c.msg))}catch(e){}try{const k=S.bakRun();if(k&&!k.none)console.log('Thử khôi phục '+k.name+': '+(k.ok?'được, '+k.ms+' ms':'LỖI, '+k.steps.filter(x=>!x.ok).map(x=>x.n).join(', ')))}catch(e){}try{const o=S.bakOld();if(o)console.log('Thử giải nén '+o.name+': '+(o.ok?'đọc được, '+o.msg:'HỎNG, '+o.msg))}catch(e){}
       try{const z=S.staleSweep();if(z.length)console.log('Tự khoá tài khoản không dùng: '+z.join(', '))}catch(e){}
-      try{S.offTestCheck()}catch(e){}try{S.staleCheck()}catch(e){}
+      try{S.offTestCheck()}catch(e){}try{S.staleCheck()}catch(e){}try{S.invEff()}catch(e){}
       try{const f=S.offCheck();if(f&&f.bad)console.log('Sao lưu ra ngoài VPS: '+(f.ok?'quá 2 ngày chưa gửi':'lỗi '+f.err))}catch(e){}
       S.certCheck().then(c=>{if(c)console.log('Chứng chỉ HTTPS: '+(c.err?'chưa đọc được ('+c.err+')':'còn '+c.days+' ngày'))}).catch(()=>{})};
     setTimeout(daily,60e3);setInterval(daily,DAY);setInterval(()=>{try{S.holdSweep();S.homeSweep();S.cfgSweep();S.invSweep()}catch(e){console.log('[PUSH] '+e.message)}},30e3);
