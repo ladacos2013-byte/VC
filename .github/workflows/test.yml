@@ -8,17 +8,42 @@ on:
 permissions:
   contents: read
 jobs:
+  # PR chỉ đổi tiếng Anh (en*.js) hoặc tài liệu (.md): e2e chỉ chạy các mục có tiếng Anh, bỏ kiểm thử máy chủ. Đẩy lên main thì luôn chạy hết
+  scope:
+    name: xem PR đổi gì
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      light: ${{ steps.d.outputs.light }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: d
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          light=false
+          if [ -n "$BASE" ]; then
+            F=$(git diff --name-only "$BASE" HEAD)
+            echo "$F"
+            if [ -n "$F" ] && ! echo "$F" | grep -Eqv '^(en[a-z0-9-]*\.js|([^/]+/)*[^/]+\.md|tests/en-scan[a-z0-9-]*\.js)$'; then light=true; fi
+          fi
+          echo "light=$light" | tee -a "$GITHUB_OUTPUT"
   # Kiểm thử chức năng chia 4 phần chạy song song (bảng PARTS trong tests/e2e.js), mỗi phần khoảng 2,5 phút; mỗi mục là một file trong tests/e2e/
   e2e:
     name: e2e (phần ${{ matrix.part }})
+    needs: scope
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: ${{ fromJSON(needs.scope.outputs.light == 'true' && '[1]' || '[1, 2, 3, 4]') }}
     env:
       PART: ${{ matrix.part }}
+      # Chỉ đổi tiếng Anh: chạy các mục quét tiếng Anh (12, 15, 16, 17)
+      ONLY: ${{ needs.scope.outputs.light == 'true' && '12,15,16,17' || '' }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -115,6 +140,8 @@ jobs:
   # Phần không cần trình duyệt và phần mở trình duyệt chạy song song
   server:
     name: máy chủ NVC (${{ matrix.part }})
+    needs: scope
+    if: needs.scope.outputs.light != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:

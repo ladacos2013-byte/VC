@@ -95,7 +95,18 @@ module.exports=async({nc,page,phone,ok,until,see,T,U})=>{
     {await a.evaluate(()=>{const now=Date.now(),L=VC.ordersAll(),h=new Date(now+36e5);for(let k=1;k<=4;k++){const t=new Date(now-k*864e5);t.setHours(h.getHours(),10,0,0);L.unshift({id:'BS'+k,t:+t,s:4,from:k+' Đường Thử, Khu Xa Tít',to:'x',drops:['x'],total:30000,gp:[[10.955,106.842],[10.96,106.85]],ts:[+t]})}VC.saveOrders(L)});
      await a.click('[data-tab="disp"]');
      ok(await see(a.locator('#busySoon'),/Khu Xa Tít · thường có 4 đơn lúc \d+h/)&&/Tài xế rảnh gần nhất: .+ \([\d,]+ km\) Gọi|Chưa có tài xế nào đang bật nhận đơn/.test(await a.locator('#busySoon').innerText()),'tab Điều phối: khu sắp đông chưa có tài xế rảnh trong 3 km, kèm tài xế rảnh gần nhất để gọi',T(await a.locator('#busySoon').innerText().catch(()=>'')));
-     await a.evaluate(()=>VC.saveOrders(VC.ordersAll().filter(o=>!/^BS\d$/.test(o.id))));await a.click('[data-tab="rep"]')}}
+     // Mời tài xế rảnh gần nhất tới khu: ghi lời mời, app tài xế hiện lời mời kèm chỉ đường, báo cáo đếm riêng
+     const iv=a.locator('#busySoon [data-inv]').first();ok(await iv.count()===1,'thẻ khu sắp đông: có nút Mời tới khu này cạnh tài xế rảnh gần nhất');const id=await iv.getAttribute('data-inv');await iv.click();
+     ok(await see(a.locator('#busySoon [data-inv]').first(),/Đã mời/)&&await a.evaluate(id=>{const l=(VC.drivers().find(x=>x.id===id).idleLog||[]).slice(-1)[0];return !!(l&&l.inv&&l.a==='Khu Xa Tít'&&l.p.length===2)},id),'bấm Mời tới khu này: ghi lời mời cho tài xế đó');
+     ok(await d.evaluate(id=>{const t=VC.home.idleTxt({id,on:true,onLog:[[Date.now()-6e5]]},VC.orders());return /📍 NVC mời bạn tới khu <b>Khu Xa Tít<\/b>/.test(t)&&/maps\/dir\/\?api=1&destination=10\.95/.test(t)},id),'app tài xế được mời: hiện lời mời tới khu đó, kèm Chỉ đường (thay cho gợi ý tự động)');
+     await a.evaluate(()=>VC.saveOrders(VC.ordersAll().filter(o=>!/^BS\d$/.test(o.id))));await a.click('[data-tab="rep"]');
+     ok(await see(a.locator('#invStat'),/Điều phối mời tài xế tới khu \(14 ngày\): 1 lần, tài xế bấm Chỉ đường 0 lần/),'tab Báo cáo: đếm lời mời của điều phối riêng với gợi ý tự động',T(await a.locator('#invStat').innerText().catch(()=>'')));
+     await a.evaluate(id=>{const D=VC.drivers(),z=D.find(x=>x.id===id);z.idleLog=z.idleLog.filter(e=>!e.inv);VC.saveDrivers(D)},id)}
+    // Dự đoán khu đông có đúng không (7 ngày qua)
+    {const r=await a.evaluate(()=>{const D0=new Date();D0.setHours(0,0,0,0);const d0=+D0,L=[],mk=(dd,h,g)=>({id:'PA'+L.length,t:d0-dd*864e5+h*36e5+6e5,s:4,drops:['x'],gp:[g,g]});
+       for(let dd=1;dd<=21;dd++)L.push(mk(dd,10,[10.70,106.60]));for(let dd=5;dd<=9;dd++)L.push(mk(dd,15,[10.90,106.90]));return VC.repM().predAcc(L)});
+     ok(r.n===13&&r.ok===9,'dự đoán khu đông: khu ngày nào cũng đông đoán đúng 7/7; khu chỉ đông vài ngày đoán sai 4 lần → tổng 9/13',r);
+     const A=await a.evaluate(()=>VC.repM().predAcc(VC.ordersAll()));ok(A.n?await see(a.locator('#predAcc'),/Dự đoán khu đông \(7 ngày qua\): đúng \d+%/):!(await a.locator('#predAcc').count()),'tab Báo cáo: dòng dự đoán đúng bao nhiêu phần trăm',A)}}
    ok(await see(a.locator('#emptyCard'),/Chạy xe không \(14 ngày\)/)&&await see(a.locator('#emptyT'),/Minh\s+3\s/),'tab Báo cáo: thẻ chạy xe không, mỗi tài xế số chuyến, km chở, km chạy không',T(await a.locator('#emptyCard').innerText()).slice(0,300));
    ok(await see(a.locator('#emptyDisc'),/Giảm cuốc thuận đường\s*4\.000 đ\s*(Hôm nay NVC chịu [\d.]+ đ · )?1 cuốc · NVC chịu 2\.000 đ, tài xế chịu 2\.000 đ/),'thẻ chạy xe không: tổng tiền giảm cuốc thuận đường, phần NVC và tài xế chịu',T(await a.locator('#emptyCard').innerText()).slice(0,400));
    {const h=await a.evaluate(()=>{VC.EX.veNha.giamPhanTram=10;VC.EX.veNha.ngayToiDa=4000;return VC.hmToday()});await a.click('[data-tab="dash"]');
