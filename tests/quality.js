@@ -8,7 +8,7 @@ const AXE=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');
 const U=process.env.VC_URL||'http://localhost:8765/';
 const ROOT=path.join(__dirname,'..');
 // Ngân sách: kích thước file (KB) và thời gian tải trên máy chạy kiểm thử (ms)
-const BUDGET={kb:{'index.html':300,'driver.html':170,'admin.html':240,'track.html':40,'vc-core.js':100,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'vc-tour.js':5,'vc-ops.js':40,'vc-acc.js':18,'vc-data.js':16,'vc-srv.js':14,'vc-pwa.js':8,'vc-reg.js':14,'vc-ring.js':4,'vc-hs.js':18,'vc-pk.js':10,'vc-fv.js':18,'vc-dx.js':12,'vc-home.js':18,'vc-hl.js':8,'vc-rep.js':40,'vc-st.js':14,'vc-sec.js':14,'vc-sec2.js':14,'en.js':42,'en-c.js':37,'en-d.js':56,'en-a.js':94,'en-a2.js':42,'en-a3.js':8,'en-p.js':10},domMs:2500,loadMs:4000,reads:20,bigTabMs:1200,bigLoadMs:4000};
+const BUDGET={kb:{'index.html':300,'driver.html':170,'admin.html':240,'track.html':40,'vc-core.js':100,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'vc-tour.js':5,'vc-ops.js':40,'vc-acc.js':18,'vc-data.js':16,'vc-srv.js':14,'vc-pwa.js':8,'vc-reg.js':14,'vc-ring.js':4,'vc-hs.js':18,'vc-pk.js':10,'vc-fv.js':18,'vc-dx.js':12,'vc-home.js':18,'vc-hl.js':8,'vc-cfgchk.js':3,'vc-rep.js':40,'vc-st.js':14,'vc-sec.js':14,'vc-sec2.js':14,'en.js':42,'en-c.js':37,'en-d.js':56,'en-a.js':94,'en-a2.js':42,'en-a3.js':8,'en-p.js':10},domMs:2500,loadMs:4000,reads:20,bigTabMs:1200,bigLoadMs:4000};
 let pass=0,fail=0;const warn=[];
 const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;console.log('  ✗ '+msg+(extra!==undefined?' → '+JSON.stringify(extra):''))}};
 
@@ -102,6 +102,13 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
       const r=await a.evaluate(async()=>(await axe.run(document.querySelector('main:not(.hide)')||document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']},resultTypes:['violations']})).violations.filter(v=>v.impact==='critical'||v.impact==='serious').map(v=>v.id+' ('+v.nodes.length+') '+v.nodes.slice(0,2).map(n=>n.target.join(' ')).join(', ')));
       if(r.length)bad[k]=r}
     ok(!Object.keys(bad).length,'quản trị: mọi tab khi có đơn mẫu, không có lỗi truy cập nghiêm trọng'+L,bad)}
+   // Viền khi chọn bằng bàn phím: mọi nút, ô nhập, liên kết trong từng tab phải có viền (outline hoặc box-shadow) nhìn thấy được
+   {const miss={};let n=0;for(const t of await a.locator('#tabs button').all()){const k=await t.getAttribute('data-tab');await t.click();await a.waitForTimeout(250);await t.focus();await a.keyboard.press('Tab'); // chế độ bàn phím
+      const r=await a.evaluate(()=>{const F='a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])',m=document.querySelector('main:not(.hide)'),out=[];let n=0;
+        for(const e of m?m.querySelectorAll(F):[]){if(!e.getClientRects().length||getComputedStyle(e).visibility==='hidden')continue;n++;e.focus();if(document.activeElement!==e)continue;const s=getComputedStyle(e);
+          const v=(s.outlineStyle!=='none'&&parseFloat(s.outlineWidth)>=1)||(s.boxShadow&&s.boxShadow!=='none');if(!v)out.push(e.tagName.toLowerCase()+(e.id?'#'+e.id:'')+(e.className&&typeof e.className==='string'?'.'+e.className.trim().split(/\s+/).join('.'):'')+' "'+(e.textContent||e.value||'').trim().slice(0,20)+'"')}return {n,out:[...new Set(out)].slice(0,8)}});
+      n+=r.n;if(r.out.length)miss[k]=r.out}
+    ok(n>100&&!Object.keys(miss).length,`quản trị: ${n} nút, ô nhập, liên kết ở mọi tab đều có viền khi chọn bằng bàn phím`+L,miss)}
    await a.click('[data-tab="price"]');await a.waitForTimeout(400);await a.evaluate(()=>{document.getElementById('out').classList.remove('hide');document.getElementById('cfgSrvBox').classList.remove('hide')});await axe(a,'quản trị: bảng giá (cấu hình về nhà, lưu lên máy chủ)'+L);
    await c.close()}
   // Dữ liệu lớn: 5.000 đơn, 1.000 khách. Trang quản trị chuyển tab, app khách và app tài xế mở vẫn nhanh

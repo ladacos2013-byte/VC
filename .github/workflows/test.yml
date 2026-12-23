@@ -112,10 +112,15 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
   # Máy chủ thật (server/nvc-server.js): quy tắc đăng nhập, phân quyền, giành đơn; 3 trình duyệt dùng chung một máy chủ. Chạy riêng cho nhanh
+  # Phần không cần trình duyệt và phần mở trình duyệt chạy song song
   server:
-    name: máy chủ NVC
+    name: máy chủ NVC (${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [api, trình duyệt]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -123,20 +128,26 @@ jobs:
           node-version: 22
       - name: Cài Playwright
         id: pw
+        if: matrix.part != 'api'
         run: |
           npm i --no-save playwright axe-core
           echo "v=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
       # Giữ trình duyệt đã tải giữa các lần chạy (theo phiên bản Playwright): lần sau chỉ cài thư viện hệ thống
       - uses: actions/cache@v4
         id: pwc
+        if: matrix.part != 'api'
         with:
           path: ~/.cache/ms-playwright
           key: pw-${{ runner.os }}-${{ steps.pw.outputs.v }}
       - name: Cài Chromium
+        if: matrix.part != 'api'
         run: |
           if [ "${{ steps.pwc.outputs.cache-hit }}" = "true" ]; then npx playwright install-deps chromium; else npx playwright install --with-deps chromium; fi
       - name: Kiểm thử máy chủ NVC
         run: node tests/server.js
+        env:
+          NO_BROWSER: ${{ matrix.part == 'api' && '1' || '' }}
+          BROWSER_ONLY: ${{ matrix.part != 'api' && '1' || '' }}
   # Chèn mã độc vào mọi dữ liệu người dùng nhập rồi mở mọi màn hình: mã độc nào chạy được là lỗi bảo mật.
   # Phần 1: app khách và trang theo dõi; phần 2: app tài xế và quản trị (chạy song song)
   security:

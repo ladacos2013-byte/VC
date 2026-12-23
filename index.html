@@ -85,7 +85,7 @@ main{flex:1;padding:0 16px 150px;margin-top:-44px;position:relative}
 label{display:block;font-size:15px;color:var(--ink);margin:10px 0 4px;font-weight:600}
 input,select,textarea{width:100%;font-size:16px;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);min-height:48px}
 textarea{min-height:90px;resize:vertical}
-input:focus,select:focus,textarea:focus{border-color:var(--brand);outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--brand);outline:none;box-shadow:0 0 0 2px var(--brand)}
 input.bad{border-color:var(--bad)}
 .addr{display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 10px;align-items:start}
 .addr>.dot{margin-top:46px}
@@ -2072,7 +2072,10 @@ applyCfg();rqRender();setSvc(st.svc);refreshAll();watch();
 {let n=0,t=0;document.querySelector('header .logo b')?.addEventListener('click',()=>{const now=Date.now();n=now-t<1500?n+1:1;t=now;if(n>=5){n=0;location.href='admin.html'}})}
 $('rqv').addEventListener('click',e=>{const b=e.target.closest('[data-rv]');if(!b)return;setSvc('ride');const id=b.dataset.rv,v=VEHR.find(x=>x.id===id);
   if(v&&!rideFit(v))st.pax=Math.min(st.pax,v.cap);st.veh=id;st.auto=false;render();$('addrCard').scrollIntoView({block:'start',behavior:'smooth'})});
-fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.xe){CFG=j;VC.setPick(j.chonTaiXe);const v=$('bv').value;applyCfg();rqRender();$('bv').value=v;stopsRender();render()}}).catch(()=>{});
+const loadCfg=()=>fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.xe){CFG=j;VC.setPick(j.chonTaiXe);const v=$('bv').value;applyCfg();rqRender();$('bv').value=v;stopsRender();render();return true}}).catch(()=>{});loadCfg();
+// NVC vừa lưu bảng giá mới trên máy chủ: tính lại cước ngay, báo khách đang đặt đơn
+VC.custCfg=()=>CFG; // bảng giá trang đang dùng (kiểm thử đọc)
+addEventListener('vc-cfgnew',()=>loadCfg().then(ok=>{if(ok&&!$('vBook').classList.contains('hide'))toast('Bảng giá vừa cập nhật, cước đã tính lại',3500)}));
 // Service worker, phiên bản mới, cài app, mất mạng: vc-pwa.js
 addEventListener('vc-install',()=>{if(curPg===pgSettings)rePg()});
 }

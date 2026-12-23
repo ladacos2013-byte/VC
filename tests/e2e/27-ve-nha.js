@@ -90,7 +90,12 @@ module.exports=async({nc,page,phone,ok,until,see,T,U})=>{
     const row=T(await a.locator('#busyT tbody tr').first().innerText()),exp=await a.evaluate(()=>VC.ordersAll().filter(o=>!o.cancel&&o.t>Date.now()-14*864e5&&VC.geoOk(o)&&Math.round(o.gp[0][0]*100)===1077&&Math.round(o.gp[0][1]*100)===10670).length);
     ok(exp>=7&&new RegExp('\\s'+exp+'$').test(row),`khu Bến Thành: đủ ${exp} đơn cùng ô khoảng 1 km, không tính đơn huỷ`,row);
     ok(await a.locator('#busyT th[aria-current="time"]').count()===1,'đánh dấu khung giờ hiện tại')
-    ok(await see(a.locator('#idleStat'),/Gợi ý cho tài xế rảnh \(14 ngày\): hiện 1 lần, tài xế bấm Chỉ đường 1 lần \(100%\), nhận được đơn ở khu đó trong 30 phút 1 lần \(100%\)/),'tab Báo cáo: đo gợi ý cho tài xế rảnh (hiện, bấm chỉ đường, có đơn sau 30 phút)',T(await a.locator('#idleStat').innerText().catch(()=>'')))}
+    ok(await see(a.locator('#idleStat'),/Gợi ý cho tài xế rảnh \(14 ngày\): hiện 1 lần, tài xế bấm Chỉ đường 1 lần \(100%\), nhận được đơn ở khu đó trong 30 phút 1 lần \(100%\)/),'tab Báo cáo: đo gợi ý cho tài xế rảnh (hiện, bấm chỉ đường, có đơn sau 30 phút)',T(await a.locator('#idleStat').innerText().catch(()=>'')))
+    // Điều phối: khu giờ tới thường đông mà không có tài xế rảnh trong 3 km
+    {await a.evaluate(()=>{const now=Date.now(),L=VC.ordersAll(),h=new Date(now+36e5);for(let k=1;k<=4;k++){const t=new Date(now-k*864e5);t.setHours(h.getHours(),10,0,0);L.unshift({id:'BS'+k,t:+t,s:4,from:k+' Đường Thử, Khu Xa Tít',to:'x',drops:['x'],total:30000,gp:[[10.955,106.842],[10.96,106.85]],ts:[+t]})}VC.saveOrders(L)});
+     await a.click('[data-tab="disp"]');
+     ok(await see(a.locator('#busySoon'),/Khu Xa Tít · thường có 4 đơn lúc \d+h/)&&/Tài xế rảnh gần nhất: .+ \([\d,]+ km\) Gọi|Chưa có tài xế nào đang bật nhận đơn/.test(await a.locator('#busySoon').innerText()),'tab Điều phối: khu sắp đông chưa có tài xế rảnh trong 3 km, kèm tài xế rảnh gần nhất để gọi',T(await a.locator('#busySoon').innerText().catch(()=>'')));
+     await a.evaluate(()=>VC.saveOrders(VC.ordersAll().filter(o=>!/^BS\d$/.test(o.id))));await a.click('[data-tab="rep"]')}}
    ok(await see(a.locator('#emptyCard'),/Chạy xe không \(14 ngày\)/)&&await see(a.locator('#emptyT'),/Minh\s+3\s/),'tab Báo cáo: thẻ chạy xe không, mỗi tài xế số chuyến, km chở, km chạy không',T(await a.locator('#emptyCard').innerText()).slice(0,300));
    ok(await see(a.locator('#emptyDisc'),/Giảm cuốc thuận đường\s*4\.000 đ\s*(Hôm nay NVC chịu [\d.]+ đ · )?1 cuốc · NVC chịu 2\.000 đ, tài xế chịu 2\.000 đ/),'thẻ chạy xe không: tổng tiền giảm cuốc thuận đường, phần NVC và tài xế chịu',T(await a.locator('#emptyCard').innerText()).slice(0,400));
    {const h=await a.evaluate(()=>{VC.EX.veNha.giamPhanTram=10;VC.EX.veNha.ngayToiDa=4000;return VC.hmToday()});await a.click('[data-tab="dash"]');
@@ -113,9 +118,14 @@ module.exports=async({nc,page,phone,ok,until,see,T,U})=>{
   {const r=await d.evaluate(()=>{const now=Date.now(),L=VC.orders().filter(o=>!/^IL\d$/.test(o.id));for(let k=1;k<=8;k++)L.unshift({id:'ID'+k,t:now-k*864e5,s:4,from:k+' Nguyễn Huệ, Thảo Điền Mới',to:'x',drops:['x'],total:30000,gp:[[10.8031,106.7351],[10.81,106.74]],ts:[now-k*864e5]});VC.saveOrders(L);
      const P0=VC.drvPos;VC.drvPos=()=>[10.7725,106.698];const me={id:'DZ',on:true,onLog:[[now-15*6e4]]},A=VC.orders(),x=VC.home.idle(me,A),t=VC.home.idleTxt(me,A);
      const y1=VC.home.idle({...me,onLog:[[now-5*6e4]]},A),y2=VC.home.idle({...me,home:{on:true,pts:[{n:'Nhà',p:[10.8,106.7]}],cur:0}},A),y3=VC.home.idle({...me,on:false},A);
-     A.unshift({id:'IDR',t:now,s:2,dId:'DZ',manual:true,ts:[now,now,now],total:1});const y4=VC.home.idle(me,A);VC.drvPos=P0;VC.saveOrders(VC.orders().filter(o=>!/^ID\d$/.test(o.id)));return {x,t,y:[y1,y2,y3,y4]}});
+     // Hai tài xế khác vừa được gợi ý Thảo Điền Mới: tài xế này được gợi ý khu khác
+     const D=VC.drivers(),D0=JSON.stringify(D);D.slice(0,2).forEach(z=>z.idleLog=[{t:now-5*6e4,a:'Thảo Điền Mới',p:[10.8031,106.7351]}]);VC.saveDrivers(D);
+     const L2=VC.orders();for(let k=1;k<=3;k++)L2.unshift({id:'IE'+k,t:now-k*864e5,s:4,from:k+' Phố Thử, Khu Khác',to:'x',drops:['x'],total:30000,gp:[[10.7905,106.7105],[10.8,106.72]],ts:[now-k*864e5]});VC.saveOrders(L2);
+     const sp=VC.home.idle(me,VC.orders());localStorage.setItem('vc_drivers',D0);VC.saveOrders(VC.orders().filter(o=>!/^IE\d$/.test(o.id)));
+     A.unshift({id:'IDR',t:now,s:2,dId:'DZ',manual:true,ts:[now,now,now],total:1});const y4=VC.home.idle(me,A);VC.drvPos=P0;VC.saveOrders(VC.orders().filter(o=>!/^ID\d$/.test(o.id)));return {x,t,y:[y1,y2,y3,y4],sp}});
    ok(r.x&&r.x.name==='Thảo Điền Mới'&&r.x.n>=8&&r.x.min===15&&r.x.km>4&&r.x.km<8,'tài xế rảnh 15 phút: gợi ý khu Thảo Điền Mới hay có đơn giờ này, cách khoảng 4–5 km',r.x);
    ok(/💡 Rảnh 15 phút rồi\? Khu <b>Thảo Điền Mới<\/b> thường có \d+ đơn vào giờ này và giờ tới \(14 ngày qua\), cách bạn khoảng [\d,]+ km\./.test(r.t)&&/maps\/dir/.test(r.t),'gợi ý kèm nút Chỉ đường',r.t.slice(0,200));
+   ok(r.sp&&r.sp.name!=='Thảo Điền Mới'&&!r.sp.full,'2 tài xế khác vừa được gợi ý Thảo Điền Mới: tài xế này được gợi ý khu khác (không dồn về một chỗ)',r.sp);
    ok(r.y.every(v=>v===null),'không gợi ý khi mới rảnh 5 phút, đang bật về nhà, đang tắt nhận đơn hoặc đang chạy chuyến',r.y)}
   // Cuốc đã trả trước: phần giảm hoàn vào ví khách; khách nhận thông báo
   {const c=await d.evaluate(()=>{const X=VC.EX.veNha,t=Date.now(),L=VC.orders();X.giamPhanTram=10;X.ngayToiDa=5000;L.unshift({id:'CP1',t,total:40000,hmOff:6000,hmTx:0,hmT:t,s:4});VC.saveOrders(L);

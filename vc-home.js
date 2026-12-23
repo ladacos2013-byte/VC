@@ -29,7 +29,10 @@ const IDLE=10*6e4;
 function idleFor(d,all,t=Date.now()){if(!d||!d.on)return 0;const L=all||VC.orders();if(L.some(o=>o.dId===d.id&&!o.cancel&&(s=>s>=1&&s<4)(VC.stage(o))))return 0;
   const on=(d.onLog||[]).filter(e=>Array.isArray(e)&&!e[1]).map(e=>e[0]),last=Math.max(0,...on,...L.filter(o=>o.dId===d.id&&o.ts&&o.ts[4]).map(o=>o.ts[4]));return last?t-last:0}
 function idle(d,all,t=Date.now()){if(ON(d))return null;const w=idleFor(d,all,t);if(w<IDLE)return null;const P=pos(d,all);if(!P)return null;const hr=new Date(t).getHours();
-  let best=null;for(const c of cells(t,x=>x===hr||x===(hr+1)%24)){const km=VC.hav(P,c.p);if(km<0.7||km>8)continue;if(!best||c.n>best.n||c.n===best.n&&km<best.km)best={...c,km}}return best&&{...best,min:Math.floor(w/6e4)}}
+  // Khu đã gợi ý cho từ 2 tài xế khác trong 30 phút qua thì xếp sau, để không dồn mọi người về một chỗ
+  const R=[];for(const z of VC.drivers())if(z.id!==d.id)for(const e of z.idleLog||[])if(e.t>t-18e5&&e.p)R.push(e.p);
+  let best=null;for(const c of cells(t,x=>x===hr||x===(hr+1)%24)){const km=VC.hav(P,c.p);if(km<0.7||km>8)continue;const x={...c,km,full:R.filter(p=>VC.hav(p,c.p)<1).length>=2};
+    if(!best||(x.full!==best.full?!x.full:c.n>best.n||c.n===best.n&&km<best.km))best=x}return best&&{...best,min:Math.floor(w/6e4)}}
 // Ghi lần gợi ý (mỗi khu tối đa một lần / 30 phút) và lần bấm Chỉ đường, để quản trị đo gợi ý có giúp tài xế có đơn không (Báo cáo › Khu đông khách)
 const idleLog=(d,x)=>{const z=VC.drivers().find(y=>y.id===d.id),l=z&&(z.idleLog||[]).slice(-1)[0];if(z&&(!l||l.a!==x.name||Date.now()-l.t>18e5))VC.drvLog(d.id,'idleLog',{a:x.name,p:x.p.map(v=>+v.toFixed(4)),n:x.n})};
 addEventListener('click',e=>{if(!e.target.closest||!e.target.closest('#idleSpot a'))return;const id=e.target.closest('#idleSpot').dataset.d,a=VC.drivers(),z=a.find(y=>y.id===id),l=z&&(z.idleLog||[]).slice(-1)[0];if(l&&!l.go){l.go=Date.now();VC.saveDrivers(a)}},true);
