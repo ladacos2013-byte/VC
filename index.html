@@ -90,10 +90,14 @@ input,select,textarea{width:100%;font-size:16px;padding:12px;border:1.5px solid 
 textarea{min-height:90px;resize:vertical}
 input:focus,select:focus,textarea:focus{border-color:var(--brand);outline:none;box-shadow:0 0 0 2px var(--brand)}
 input.bad{border-color:var(--bad)}
-.addr{display:grid;grid-template-columns:24px minmax(0,1fr);gap:0 10px;align-items:start}
-.addr>.dot{margin-top:46px}
-.swp{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:8px 0 -8px}.swp::before,.swp::after{content:"";flex:1;height:1px;background:var(--line)}
-.swp button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--acc);display:grid;place-items:center;padding:0;cursor:pointer}.swp button:active{transform:scale(.94)}
+#addrCard h2.st{margin-bottom:4px}
+.addr{display:grid;grid-template-columns:32px minmax(0,1fr);gap:0 6px;align-items:start}
+.addr>.dot{margin-top:41px}#addrCard .addr label{margin:6px 0 2px}#addrCard .addr input{min-height:44px;padding:9px 12px}
+/* Nút đổi chiều: mũi tên xuống nằm dưới chấm xanh, mũi tên lên nằm trên chấm đỏ, nối bằng một đường kẻ */
+.addr>.dot.a,.swp{grid-area:1/1}
+.swp{align-self:stretch;justify-self:center;margin:57px 0 -39px;display:flex}
+.swp button{width:44px;min-height:44px;border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;cursor:pointer}.swp button:active{opacity:.6}
+.swp svg{flex:none;display:block}.swp .dn{color:var(--brand)}.swp .up{color:var(--warn)}.swp i{flex:1;width:2px;min-height:4px;margin:2px 0;border-radius:2px;background:var(--line)}
 .dot{width:14px;height:14px;border-radius:50%;margin:auto}
 .dot.a{background:var(--brand)}.dot.b{background:var(--warn)}
 .lrow{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
@@ -104,7 +108,7 @@ input.bad{border-color:var(--bad)}
 label[for=from] span,label[for=to] span,#rEdit{animation:nhay 1.2s ease-in-out infinite alternate}
 .rcv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:6px}
 .rcv input{min-height:42px;padding:8px 10px;font-size:15px}
-.sender{font-size:14px;color:var(--mute);margin:6px 0 2px}
+.sender{font-size:14px;color:var(--mute);margin:2px 0 0}
 .sender b{color:var(--ink)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .chip{border:1.5px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;min-height:40px;font-size:14px}
@@ -139,6 +143,7 @@ nav .badge{top:6px;right:calc(50% - 22px)}
 .g3 label{margin-top:6px;font-size:13px;line-height:1.3}
 @media(max-width:480px){.g3{grid-template-columns:minmax(0,1fr)}.g3 label{min-height:0}}
 .sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.ad2{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.ad2 .addBtn{flex:1 1 0;min-width:0;margin:0;padding:0 4px;font-size:14px}.ad2 .note{flex:1 0 100%;margin:0!important}
 label.addBtn{display:grid;place-items:center;cursor:pointer}
 .addBtn{background:none;border:1.5px dashed var(--line);border-radius:12px;min-height:44px;width:100%;margin-top:10px;color:var(--acc);font-weight:600}
 .x{background:none;border:0;color:var(--mute);font-size:22px;width:44px;height:44px;flex:none}
@@ -362,13 +367,12 @@ details p{margin:0 0 8px;color:var(--mute)}
         <input id="from" list="places" placeholder="Nhập địa chỉ lấy hàng" autocomplete="off">
         <div class="sender goods" id="sender"></div><div class="sender rideonly notow" id="rider"></div>
       </div>
-      <div class="swp" id="swp"><button type="button" id="khSwap" aria-label="Đổi chiều" title="Đổi chiều"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 20V4M4 8l4-4 4 4M16 4v16M12 16l4 4 4-4"/></svg></button></div>
+      <div class="swp" id="swp"><button type="button" id="khSwap" aria-label="Đổi chiều" title="Đổi chiều"><svg class="dn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 14l7 7 7-7"/></svg><i></i><svg class="up" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V3M5 10l7-7 7 7"/></svg></button></div>
       <span class="dot b"></span><div><label for="to"><span class="goods">Giao đến</span><span class="rideonly notow">Điểm đến</span><span class="towonly">Gara cần chở xe tới</span></label><input id="to" list="places" placeholder="Nhập địa chỉ giao" autocomplete="off">
         <div id="rcv0" class="goods"></div></div>
     </div>
     <div class="addr" id="stops"></div>
-    <button class="addBtn notow" id="addStop"><span class="goods">+ Thêm điểm giao (giao nhiều nơi trong 1 đơn)</span><span class="rideonly">+ Thêm điểm đến (đi nhiều nơi trong 1 chuyến)</span></button>
-    <button class="addBtn" id="mapPickB" type="button">🗺️ Chọn điểm trên bản đồ</button>
+    <div class="ad2"><button class="addBtn notow" id="addStop"><span class="goods">+ Thêm điểm giao</span><span class="rideonly">+ Thêm điểm đến</span></button><button class="addBtn" id="mapPickB" type="button">🗺️ Mở bản đồ</button></div>
     <datalist id="places"></datalist>
     <div class="chips" id="saved"></div>
     <div class="note goods hide" id="whG" role="status" style="margin-top:12px"></div>
@@ -662,7 +666,7 @@ function render(){if(VC.kh)VC.kh.rn();if(lich())lkUI();
     sn.innerHTML=`<span style="flex:1">⚡ ${S.man&&S.why?esc(S.why)+': ':'Đang nhiều người đặt, ít tài xế rảnh: '}giá cao hơn ${g}% (${fmt(sv)}).${VC.goiRe?` ${ride()?`Đặt hẹn từ ${t.toTimeString().slice(0,5)} trở đi`:'Chọn Ghép đơn'} thì không tính phần này.`:''}</span>`}}
   const pn=$('poolNote');pn.classList.toggle('hide',st.mode==='now');
   pickRender(d);
-  if(st.mode==='pool')pn.innerHTML=`<span><b>Ghép đơn:</b> tài xế gom nhiều đơn cùng hướng nên rẻ hơn. Hàng đến <b>${poolDay()}</b>. Đặt trước ${CFG.ghepDon.gioChot} giờ để nhận trong ngày. Không tính phụ phí giờ cao điểm. Không dùng được giao hoả tốc. Giao trễ từ ${VC.LATE_MIN} phút, NVC tự tặng bạn mã giảm giá 20.000 đ.</span>`;
+  if(st.mode==='pool')pn.innerHTML=`<span><b>Ghép đơn:</b> tài xế gom nhiều đơn cùng hướng nên rẻ hơn. Hàng đến <b>${poolDay()}</b>. Đặt trước ${CFG.ghepDon.gioChot} giờ để nhận trong ngày. Không tính phụ phí giờ cao điểm. Không dùng được giao hoả tốc.</span>`;
   $('howB').classList.toggle('hide',!k);if(k&&$('howB').getAttribute('aria-expanded')==='true')howP(d);else $('howP').classList.add('hide');
   bill();if(VC.tk)VC.tk.rn();
 }
@@ -784,7 +788,7 @@ function bill(){
    (c.cf?`<div class="row mute"><span>Tài xế ứng trước cho bạn, thu lại của người nhận${multiDrop()?` ở điểm giao 1${(n=>n?' ('+esc(n)+')':'')((st.rcv[0]||{}).n)}`:''}</span><span>${fmt(c.cod)}</span></div>`:'')+
    `<div class="row t"><span>${ride()?'Tổng tiền chuyến':'Tổng phí giao'}</span><span>${fmt(c.total)}</span></div>
    <p class="mute" style="margin:4px 0 0;font-size:13px">${ride()?`Huỷ miễn phí trước khi tài xế đón.${st.opt.rt?' Khứ hồi: tài xế chờ tối đa '+DX().tuyChon.phutChoKhuHoi+' phút ở điểm đến.':''}${choOn()?` Giá đã gồm hai chiều và ${st.ng} ngày xe chờ.`:''}`:(r=>multiDrop()?`Nếu có điểm không nhận hàng, tài xế giao tiếp các điểm còn lại rồi mang hàng về. Bạn trả cước chiều về ${fmt(r.fee)} (${String(r.km).replace('.',',')} km từ điểm giao cuối về điểm lấy), một lần cho cả đơn.`:`Nếu người nhận không nhận hàng, tài xế mang hàng về và bạn trả cước chiều về ${fmt(r.fee)}.`)(retCalc(c))}</p>
-   ${(e=>e?`<div style="margin-top:12px">${etaHtml({kind:'wait',lb:st.mode==='pool'?'Hạn giao ghép đơn':ride()?'Đến nơi trước':'Giao trước',big:when(e).slice(0,5),day:VC.dueTxt(e).slice(5).trim(),sub:`${st.mode==='pool'?'Giao trong hạn ghép đơn':atTime()?(ride()?'Tính từ giờ hẹn đón':'Tính từ giờ hẹn lấy'):'Khoảng '+VC.dur(Math.round((e-Date.now())/60000))+' sau khi đặt'}. Trễ từ ${VC.LATE_MIN} phút, NVC tự tặng bạn mã giảm giá 20.000 đ.`})}</div>`:'')(etaPromise(c))}
+   ${(e=>e?`<div style="margin-top:12px">${etaHtml({kind:'wait',lb:st.mode==='pool'?'Hạn giao ghép đơn':ride()?'Đến nơi trước':'Giao trước',big:when(e).slice(0,5),day:VC.dueTxt(e).slice(5).trim()})}</div>`:'')(etaPromise(c))}
    <div class="promise"><div>${ICK}<span><b>Giá đã chốt, không phát sinh</b> khi kẹt xe, đi đường vòng hay chờ đèn đỏ.</span></div></div>`:`<p class="mute" style="margin:0">${ride()?'Nhập điểm đón và điểm đến để xem giá.':'Nhập điểm lấy và điểm giao để xem giá.'}</p>`;
   if(c&&VC.ks)VC.ks.dem('gia'); // đếm ẩn danh, mỗi máy một lần mỗi ngày
   $('promoErr').textContent=c&&c.perr?c.perr:'';
