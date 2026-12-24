@@ -135,6 +135,11 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.45.0**: báo cáo và khuyến mãi.
+  - **Tab Báo cáo** có thêm: so sánh hai khoảng thời gian; dự báo đơn 7 ngày tới (cùng thứ của 4 tuần gần nhất, chưa tính lễ, thời tiết, khuyến mãi); khu nhiều đơn thiếu tài xế; khách sắp bỏ kèm nút gửi mã QUAYLAI; báo cáo tháng một trang để in hoặc lưu PDF.
+  - **Xem giá rồi đặt:** máy chủ đếm số máy xem giá và số máy đặt đơn mỗi ngày. Không ghi IP, tên hay số điện thoại. Chỉ có số từ bản này trở đi.
+  - **Khảo sát ngắn:** chủ đặt một câu hỏi, khách thấy sau khi đánh giá đơn, mỗi khách trả lời một lần. Đặt câu mới thì kết quả cũ bị xoá.
+  - **Khuyến mãi:** mã có ngày bắt đầu và thứ trong tuần được dùng, tự bật và tự tắt theo lịch.
 - **Bản 2.44.0**: tiện ích cho người quản lý.
   - **Tab Đơn hàng:** đánh dấu nhiều đơn để in nhãn, gán tài xế, huỷ. Lưu bộ lọc hay dùng (theo từng máy).
   - **Hoàn tác 10 giây:** huỷ đơn chỉ thực hiện sau 10 giây, đóng trang thì thực hiện ngay. Khoá, mở khoá và xoá mã thì làm ngay, bấm Hoàn tác để trả lại.

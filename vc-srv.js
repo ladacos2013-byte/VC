@@ -68,7 +68,7 @@ const admin=(u,pw,totp)=>login({role:'a',u,pw,totp,dev:VC.devName?VC.devName():'
 async function logout(role){const tok=toks()[role];if(!tok)return;try{await VC.sync.now()}catch(e){}
   {const P=pushR();if(P[role]){call('push',{toks:{[role]:tok},role,off:P[role]},5000);delete P[role];set({push:null,pushR:P})}}
   const T={...toks()};delete T[role];set({toks:T});call('logout',{tok},5000);wipe();VC.sync.restart();VC.sync.now()}
-VC.srv={get on(){return on()},api:API,old,otp,verify,apply,waitTxt,desk,stor:()=>call('stor',{toks:{a:toks().a}},8000),adm:(p,b)=>call(p,{...b,toks:{a:toks().a}},15000),drv:(p,b)=>call(p,{...b,toks:{d:toks().d}},15000),sess:b=>call('msess',{...b,toks:{[b.role]:toks()[b.role]}}),atok:()=>toks().a,regSt:ph=>call('regst',{ph},8000),pk:(p,b)=>call(p,{...b,toks:{d:toks().d}}),pkLogin:(b,p)=>login(b,p||'pklogin'),get maint(){return cfg().maint||null},get tat(){return cfg().tat||{}},admin,logout,detect,pushSub,has:r=>!!toks()[r],get showOtp(){return cfg().otp!=='log'},
+VC.srv={get on(){return on()},api:API,old,otp,verify,apply,waitTxt,desk,stor:()=>call('stor',{toks:{a:toks().a}},8000),adm:(p,b)=>call(p,{...b,toks:{a:toks().a}},15000),drv:(p,b)=>call(p,{...b,toks:{d:toks().d}},15000),cu:(p,b)=>call(p,{...b,toks:{c:toks().c}},15000),sess:b=>call('msess',{...b,toks:{[b.role]:toks()[b.role]}}),atok:()=>toks().a,regSt:ph=>call('regst',{ph},8000),pk:(p,b)=>call(p,{...b,toks:{d:toks().d}}),pkLogin:(b,p)=>login(b,p||'pklogin'),get maint(){return cfg().maint||null},get tat(){return cfg().tat||{}},admin,logout,detect,pushSub,has:r=>!!toks()[r],get showOtp(){return cfg().otp!=='log'},
   get pushOn(){return pushFor('d')},pushFor,canPush};
 function pushFor(r){return !!pushR()[r]&&canPush()&&Notification.permission==='granted'}
 detect();

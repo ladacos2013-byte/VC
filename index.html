@@ -800,6 +800,7 @@ function bill(){
    <p class="mute" style="margin:4px 0 0;font-size:13px">${ride()?`Huỷ miễn phí trước khi tài xế đón.${st.opt.rt?' Khứ hồi: tài xế chờ tối đa '+DX().tuyChon.phutChoKhuHoi+' phút ở điểm đến.':''}`:(r=>multiDrop()?`Nếu có điểm không nhận hàng, tài xế giao tiếp các điểm còn lại rồi mang hàng về. Bạn trả cước chiều về ${fmt(r.fee)} (${String(r.km).replace('.',',')} km từ điểm giao cuối về điểm lấy), một lần cho cả đơn.`:`Nếu người nhận không nhận hàng, tài xế mang hàng về và bạn trả cước chiều về ${fmt(r.fee)}.`)(retCalc(c))}</p>
    ${(e=>e?`<div style="margin-top:12px">${etaHtml({kind:'wait',lb:st.mode==='pool'?'Hạn giao ghép đơn':ride()?'Đến nơi trước':'Giao trước',big:when(e).slice(0,5),day:VC.dueTxt(e).slice(5).trim(),sub:`${st.mode==='pool'?'Giao trong hạn ghép đơn':atTime()?(ride()?'Tính từ giờ hẹn đón':'Tính từ giờ hẹn lấy'):'Khoảng '+VC.dur(Math.round((e-Date.now())/60000))+' sau khi đặt'}. Trễ từ ${VC.LATE_MIN} phút, NVC tự tặng bạn mã giảm giá 20.000 đ.`})}</div>`:'')(etaPromise(c))}
    <div class="promise"><div>${ICK}<span><b>Giá đã chốt, không phát sinh</b> khi kẹt xe, đi đường vòng hay chờ đèn đỏ.</span></div></div>`:`<p class="mute" style="margin:0">${ride()?'Nhập điểm đón và điểm đến để xem giá.':'Nhập điểm lấy và điểm giao để xem giá.'}</p>`;
+  if(c&&VC.ks)VC.ks.dem('gia'); // đếm ẩn danh, mỗi máy một lần mỗi ngày
   $('promoErr').textContent=c&&c.perr?c.perr:'';
   $('promoGo').textContent=st.promo&&c&&!c.perr?'Bỏ mã':'Áp dụng';
   $('promo').value=st.promo||$('promo').value;payRender(c?c.total:0);
@@ -807,7 +808,7 @@ function bill(){
 }
 // Mã gợi ý: mã riêng của khách + mã chung đang chạy
 function promoChips(){
-  const u=me(),mine=(u?.vouchers||[]).filter(v=>!v.used).map(v=>v.code),pub=promos().filter(p=>p.on!==false&&!(p.to&&Date.now()>new Date(p.to+'T23:59:59'))).map(p=>p.code);
+  const u=me(),mine=(u?.vouchers||[]).filter(v=>!v.used).map(v=>v.code),pub=promos().filter(p=>p.on!==false&&!VC.promoWin(p)).map(p=>p.code);
   const all=[...new Set([...mine,...pub])].slice(0,6);
   $('promoChips').innerHTML=all.map(c=>`<button class="chip${st.promo===c?' on':''}" data-pc="${esc(c)}">${esc(c)}</button>`).join('');
 }
@@ -1098,6 +1099,7 @@ function confirmBook(u){{const k=tatOf();if(k){tatMsg(k);return}}
   {const ct=HOLD?cfgT0:VC.srv&&VC.srv.cfgT?VC.srv.cfgT():null;if(ct!=null)o.cfgT=ct} // bảng giá đã dùng tính cước đơn này (mốc giờ lưu trên máy chủ, 0 = file gia-cuoc.json)
   const a=VC.orders();a.unshift(o);saveOrders(a);orders=a;if(HOLD)setTimeout(()=>holdEnd(true),0);
   st.want='';st.pics=[];st.promo='';$('promo').value='';if(VC.kh)VC.kh.done(o);thumbs();payOpts();promoChips();bill();rcvRender();stopsRender();
+  if(VC.ks)VC.ks.dem('dat');
   track(o.id,'vBook');toast(tow()?'Đã gọi xe cứu hộ '+o.id:ride()?(o.at?'Đã đặt lịch chuyến '+o.id:'Đã đặt chuyến '+o.id):o.at?'Đã hẹn đơn '+o.id:'Đã đặt đơn '+o.id);
 }
 
@@ -1254,7 +1256,7 @@ let rs={star:0,tags:[],tip:0};
 function rateRender(){
   const o=cur,r=$('rate');r.classList.remove('hide');
   if(o.rate){r.innerHTML=`<h2>Cảm ơn bạn đã đánh giá</h2><div style="font-size:26px;color:#f5a623">${'★'.repeat(o.rate.star)}<span style="color:var(--line)">${'★'.repeat(5-o.rate.star)}</span></div>`+
-    (o.rate.tags.length?`<p class="mute" style="margin:4px 0 0">${o.rate.tags.map(esc).join(' · ')}</p>`:'')+(o.rate.tip?`<p style="margin:6px 0 0">Đã bo thêm <b>${fmt(o.rate.tip)}</b> cho tài xế</p>`:'')+(o.rate.msg?`<p class="mute" style="margin:6px 0 0">Lời nhắn: “${esc(o.rate.msg)}”</p>`:'')+(VC.pickPaid(o)&&o.rate.star<=2?(o.pkRf?`<div class="note" style="margin:8px 0 0">${o.pkRf.st==='Chờ duyệt'?`⏳ Yêu cầu hoàn ${fmt(o.pickFee)} phí chọn tài xế đang chờ NVC xem xét (trong 48 giờ).`:o.pkRf.st==='Đã hoàn'?`✅ NVC đã hoàn ${fmt(o.pkRf.a||o.pickFee)} phí chọn tài xế vào Ví NVC.${o.pkRf.reply?' '+esc(o.pkRf.reply):''}`:`NVC không hoàn phí chọn tài xế${o.pkRf.reply?': '+esc(o.pkRf.reply):'.'}`}</div>`:`<button class="btn2" id="pkRfGo" style="margin-top:8px;width:100%">Yêu cầu hoàn ${fmt(o.pickFee)} phí chọn tài xế</button>`):'')+(o.want&&o.drv&&o.drv[3]===o.want&&!o.pickRef?`<p class="mute" style="margin:8px 0 0">⭐ ${o.rate.star<=3?`NVC đã ghi nhận. Bạn đã trả thêm tiền để chọn ${esc(o.drv[0])} nên NVC sẽ nhắc tài xế giữ chất lượng. Cần hỗ trợ thêm, bạn chat với NVC ở Trung tâm hỗ trợ.`:`Đánh giá của bạn giúp khách khác chọn đúng tài xế ${esc(o.drv[0])}.`}</p>`:'');return}
+    (o.rate.tags.length?`<p class="mute" style="margin:4px 0 0">${o.rate.tags.map(esc).join(' · ')}</p>`:'')+(o.rate.tip?`<p style="margin:6px 0 0">Đã bo thêm <b>${fmt(o.rate.tip)}</b> cho tài xế</p>`:'')+(o.rate.msg?`<p class="mute" style="margin:6px 0 0">Lời nhắn: “${esc(o.rate.msg)}”</p>`:'')+(VC.pickPaid(o)&&o.rate.star<=2?(o.pkRf?`<div class="note" style="margin:8px 0 0">${o.pkRf.st==='Chờ duyệt'?`⏳ Yêu cầu hoàn ${fmt(o.pickFee)} phí chọn tài xế đang chờ NVC xem xét (trong 48 giờ).`:o.pkRf.st==='Đã hoàn'?`✅ NVC đã hoàn ${fmt(o.pkRf.a||o.pickFee)} phí chọn tài xế vào Ví NVC.${o.pkRf.reply?' '+esc(o.pkRf.reply):''}`:`NVC không hoàn phí chọn tài xế${o.pkRf.reply?': '+esc(o.pkRf.reply):'.'}`}</div>`:`<button class="btn2" id="pkRfGo" style="margin-top:8px;width:100%">Yêu cầu hoàn ${fmt(o.pickFee)} phí chọn tài xế</button>`):'')+(o.want&&o.drv&&o.drv[3]===o.want&&!o.pickRef?`<p class="mute" style="margin:8px 0 0">⭐ ${o.rate.star<=3?`NVC đã ghi nhận. Bạn đã trả thêm tiền để chọn ${esc(o.drv[0])} nên NVC sẽ nhắc tài xế giữ chất lượng. Cần hỗ trợ thêm, bạn chat với NVC ở Trung tâm hỗ trợ.`:`Đánh giá của bạn giúp khách khác chọn đúng tài xế ${esc(o.drv[0])}.`}</p>`:'');if(VC.ks)VC.ks.rn(r);return}
   r.innerHTML=`<h2>${VC.isRide(o)?`Chuyến đi với tài xế ${esc(o.drv?o.drv[0]:'')} thế nào?`:`Tài xế ${esc(o.drv?o.drv[0]:'')} giao thế nào?`}</h2>${o.want&&o.drv&&o.drv[3]===o.want&&!o.pickRef?`<p class="mute" style="margin:-4px 0 8px">⭐ Bạn đã chọn ${esc(o.drv[0])} cho ${VC.isRide(o)?'chuyến':'đơn'} xa này. Đánh giá của bạn giúp khách khác chọn đúng tài xế.</p>`:''}
    <div class="stars">${[1,2,3,4,5].map(i=>`<button data-star="${i}" class="${i<=rs.star?'on':''}" aria-label="${i} sao">★</button>`).join('')}</div>
    <div class="chips">${(VC.isRide(o)?RTAGS:TAGS).map(t=>`<button class="chip${rs.tags.includes(t)?' on':''}" data-tag="${esc(t)}">${esc(t)}</button>`).join('')}</div>
@@ -2013,7 +2015,7 @@ function watch(){
       orders=updOrder(o.id,x=>{x.lateGift=G.code});updUser(u.ph,x=>{x.vouchers=[...(x.vouchers||[]),{...G,d:`Xin lỗi vì ${VC.isRide(o)?'chuyến':'đơn'} ${o.id} ${VC.isRide(o)?'đến':'giao'} trễ ${late} phút: giảm 20.000 đ`}]});
       notify(u,VC.isRide(o)?`Xin lỗi vì chuyến ${o.id} đến trễ`:`Xin lỗi vì đơn ${o.id} giao trễ`,`${VC.isRide(o)?'Chuyến đi đến nơi':'Đơn giao'} trễ ${late} phút so với hẹn. NVC tặng bạn mã ${G.code} giảm 20.000 đ cho đơn sau.`,'order');promoChips()}}
   for(const t of tickets().filter(t=>t.uid===u.ph&&t.reply)){const k='t'+t.id+t.reply.length;if(!sn[k]){sn[k]=1;ch=true;notify(u,`NVC đã trả lời yêu cầu ${t.id}`,t.reply,'order')}}
-  for(const p of promos().filter(p=>p.on!==false&&p.push)){const k='p'+p.code;if(!sn[k]){sn[k]=1;ch=true;notify(u,`Ưu đãi mới: ${p.code}`,p.d||'','promo')}}
+  for(const p of promos().filter(p=>p.on!==false&&p.push&&!VC.promoWin(p))){const k='p'+p.code;if(!sn[k]){sn[k]=1;ch=true;notify(u,`Ưu đãi mới: ${p.code}`,p.d||'','promo')}}
   if(ch)save(K.seen,{...load(K.seen,{}),...sn});
 }
 // Tài xế đã nhận chuyến, khách đang chờ đón: luôn hiện mã lên xe và lời nhắc đừng huỷ ở đầu mọi trang (trang theo dõi chuyến đó đã có sẵn)
@@ -2156,7 +2158,7 @@ addEventListener('vc-cfgnew',e=>getCfg().then(j=>{if(!(j&&j.xe))return;const d=e
   cfgT0=d.t;if(useCfg(j)&&!$('vBook').classList.contains('hide'))toast('Bảng giá vừa cập nhật, cước đã tính lại',3500)}));
 // Service worker, phiên bản mới, cài app, mất mạng: vc-pwa.js
 addEventListener('vc-install',()=>{if(curPg===pgSettings)rePg()});
-VC.need('vc-moi.js').then(()=>{if(view==='vMe')meRender()}).catch(()=>{});VC.need('vc-tb.js').catch(()=>{});VC.need('vc-tk.js').then(()=>VC.tk.init({st,me,myOrders,rcvFill,rcvRender,stopsRender,render,ride,tow,calc,place,leg,kmCost,toast,sheet,closeSheet,rePg,watch,vehs:()=>[...VEHG,...VEHR],paint:()=>{paintKey='';if(cur)cur=orders.find(o=>o.id===cur.id)||cur;paint()},priceAt:t=>{AT0=t;try{const c=calc();return c&&c.total}finally{AT0=0}},later:t=>{st.when='later';document.querySelectorAll('#when .chip').forEach(c=>c.classList.toggle('on',c.dataset.w==='later'));const e=$('at');e.classList.remove('hide');e.min=local(Date.now()+15*6e4);e.value=local(t);render();toast('Đã hẹn lúc '+when(t));e.scrollIntoView({block:'center'})}})).catch(()=>{});VC.need('vc-shop.js').then(()=>VC.shop.init({me,rePg})).catch(()=>{});
+VC.need('vc-moi.js').then(()=>{if(view==='vMe')meRender()}).catch(()=>{});VC.need('vc-tb.js').catch(()=>{});VC.need('vc-ks.js').then(()=>{if(cur&&cur.rate&&!$('rate').classList.contains('hide'))VC.ks.rn($('rate'))}).catch(()=>{});VC.need('vc-tk.js').then(()=>VC.tk.init({st,me,myOrders,rcvFill,rcvRender,stopsRender,render,ride,tow,calc,place,leg,kmCost,toast,sheet,closeSheet,rePg,watch,vehs:()=>[...VEHG,...VEHR],paint:()=>{paintKey='';if(cur)cur=orders.find(o=>o.id===cur.id)||cur;paint()},priceAt:t=>{AT0=t;try{const c=calc();return c&&c.total}finally{AT0=0}},later:t=>{st.when='later';document.querySelectorAll('#when .chip').forEach(c=>c.classList.toggle('on',c.dataset.w==='later'));const e=$('at');e.classList.remove('hide');e.min=local(Date.now()+15*6e4);e.value=local(t);render();toast('Đã hẹn lúc '+when(t));e.scrollIntoView({block:'center'})}})).catch(()=>{});VC.need('vc-shop.js').then(()=>VC.shop.init({me,rePg})).catch(()=>{});
 VC.need('vc-kh.js').then(()=>VC.kh.init({st,$,render,setSvc,stopsRender,rcvRender,senderRender,place,ride,tow,drops,me,again,book,toast,confirmBox,list,myOrders,after:()=>{if(view==='vOrders')list()}})).catch(()=>{});
 }
 </script>

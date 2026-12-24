@@ -17,3 +17,5 @@ const F=[];
 
 VCEN.P.unshift(...P);VCEN.F.unshift(...F);
 })();
+window.VCEN&&Object.assign(VCEN.D,{"NVC · Người vận chuyển":"NVC · Delivery service","Tháng này":"This month","Tháng trước":"Last month","Đơn đã xong theo ngày":"Completed orders by day","Tiền":"Money","Khách trả":"Customers paid","Trả tài xế":"Paid to drivers","Thưởng tài xế":"Driver bonuses","Bồi thường":"Compensation","Chi phí cố định":"Fixed costs","Lợi nhuận ròng":"Net profit","Lý do huỷ":"Cancellation reasons","Khách đặt nhiều nhất":"Top customers","Tài xế chạy nhiều nhất":"Top drivers","Khu lấy hàng nhiều đơn nhất":"Busiest pickup areas","Mã khuyến mãi":"Promo codes","Chưa có":"None"});
+window.VCEN&&VCEN.P.unshift([/^Báo cáo tháng (\d{2})\/(\d{4})$/,'Report for $1/$2'],[/^(\d+) lượt$/,'$1 uses'],[/^Số liệu lấy lúc (.+)\. Đơn đang chạy chưa tính vào doanh thu\.$/,'Data taken at $1. Orders in progress are not counted as revenue.']);

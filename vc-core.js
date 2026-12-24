@@ -74,7 +74,7 @@ const MEDIA_K=['vc_orders','vc_users','vc_tickets'];
 const save=(k,v)=>store.set(k,MEDIA_K.includes(k)?mPack(v):v);
 const K={orders:'vc_orders',users:'vc_users',sess:'vc_session',promos:'vc_promos',drivers:'vc_drivers',tickets:'vc_tickets',set:'vc_settings',seen:'vc_seen',dev:'vc_dev',dsess:'vc_driver_session'};
 const FEE=0.2; // VC giữ 20% phí giao, tài xế nhận 80% và 100% tiền bo (số MẪU)
-const VERSION='2.44.0';
+const VERSION='2.45.0';
 
 // Trạng thái đơn
 const STEPS=['Đang tìm tài xế','Tài xế đang đến lấy hàng','Đã lấy hàng','Đang giao','Giao thành công'];
@@ -594,10 +594,13 @@ function findPromo(code,u){
   if(vi>=0)return {...u.vouchers[vi],vi};
   const p=promos().find(p=>p.code===code);return p?{...p}:null;
 }
+// Lịch khuyến mãi: p.from, p.to = 'YYYY-MM-DD'; p.dow = [thứ trong tuần, 0 = Chủ nhật], trống = mọi ngày. '' = đang chạy, 'soon' = chưa tới ngày, 'end' = hết hạn, 'dow' = hôm nay không áp dụng
+const DOWN=['Chủ nhật','thứ 2','thứ 3','thứ 4','thứ 5','thứ 6','thứ 7'];
+function promoWin(p,now=Date.now()){if(p.to&&now>new Date(p.to+'T23:59:59').getTime())return 'end';if(p.from&&now<new Date(p.from+'T00:00:00').getTime())return 'soon';return Array.isArray(p.dow)&&p.dow.length&&!p.dow.includes(new Date(now).getDay())?'dow':''}
 function promoDisc(p,sub,vid,uOrders){
   if(!p)return {msg:'Mã không đúng hoặc không tồn tại'};
   if(p.on===false)return {msg:'Mã đã ngừng áp dụng'};
-  if(p.to&&Date.now()>new Date(p.to+'T23:59:59').getTime())return {msg:'Mã đã hết hạn'};
+  const pw=promoWin(p);if(pw==='end')return {msg:'Mã đã hết hạn'};if(pw==='soon')return {msg:`Mã dùng được từ ngày ${p.from.slice(8)}/${p.from.slice(5,7)}`};if(pw)return {msg:`Mã chỉ dùng vào ${p.dow.map(d=>DOWN[d]).join(', ')}`};
   const used=(uOrders||[]).filter(o=>!o.cancel);
   if(p.first&&used.length)return {msg:'Mã chỉ dùng cho đơn đầu tiên'};
   if(p.veh==='truck'&&(vid==='bike'||RIDE_VEH.includes(vid)))return {msg:'Mã chỉ dùng cho giao hàng bằng xe van, xe tải'};
@@ -760,5 +763,5 @@ function devName(){const u=navigator.userAgent;
   return os+' · '+br}
 
 return {store,media,parseRcv,surge,csvQ,ordersAll:hist,say,sayStages,SH_DAYS,shBlocks,shPeak,dKey,shT,shTrips,shState,shBonus,shReg,doneT,round1,CR_TAGS,custScore,custRate,custRateOpen,AUD,audit,auditLog,tour,trap,RET_CODES,retainSweep,retainStats,hav,geoOk,seqOf,stopDone,routeKm,routeOpt,setSeq,stopEta,routeLink,enOn,loadEn,pathKm,newId,bizDueAt,bizDue,bizLock,bizRemind,LOT_ST,lotSt,lotStats,lotCsv,RECUR_F,DOW_VI,recurTxt,recurNext,recurTpl,recurSweep,recurUpcoming,qrOrderId,need,printDoc,workDays,claimAge,claimLate,claimSweep,mapSvg,along,livePos,orderMap,claimAsk,claimAdd,claimExplain,claimCanAppeal,claimAppeal,claimStats,CLAIM_OPEN,quietNow,sysNotify,openHtml,drvLog,qLocked,qScore,blkOf,repCust,repN,claimCap,claimOpen,claimDone,memOn,memDisc,memBuy,memSweep,offRanges,offOf,offDisc,refSweep,DOCS,DOC_WARN,docState,docBlocked,docTxt,docReq,docOk,sosAdd,sosDone,rideNeed,rideLate,bizOf,mKey,bizOrders,bizMonths,bizCsv,STORE_MAX,ARCH,storeUse,archive,archiveOld,EX,setEx,exCfg,holidays,surOf,waitFee,waitClose,waitRate,bonusFor,bonusNext,pickCancel,pkKeepShare,areasOf,areaHit,weekOf,pickRfd,tripsWith,pickDiscFor,pickHoldMin,drvReviews,pickRefund,pickClash,setPick,pickCfg,pickRv,pickHiTxt,pickCut,pickPaid,pickShare,repeatN,PICK_WHY,pickAgain,PICK_FEE0,PICK_LINE,pickMiss,pickSweep,get PICK_KM(){return PK.tuKm},get PICK_MIN(){return PK.giuPhut},PICK_SORT,drvProfile,pickList,wantLeft,canSee,RSTEPS,TSTEPS,isTow,addBot,isRide,rideOpen,custRide,drvBusy,noDrop,RIDE_VEH,VEHN,canTake,LATE_MIN,LATE_GIFT,doneAt,etaNote,etaBig,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,srvOn,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
-  drivers,saveDrivers,drvStats,earn,retFeeOf,delivered,codBack,CASH_PAY,isCash,money,drvDone,ledger,addSettle,setSettle,CTY0,qrPay,promos,savePromos,findPromo,promoDisc,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
+  drivers,saveDrivers,drvStats,earn,retFeeOf,delivered,codBack,CASH_PAY,isCash,money,drvDone,ledger,addSettle,setSettle,CTY0,qrPay,promos,savePromos,findPromo,promoDisc,promoWin,DOWN,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
 })();
