@@ -245,7 +245,7 @@ function makeServer(o={}){
       pushTo(d.id,{title:`🏠 Tới giờ về nhà (${h.auto})`,body:`Mở app để bật nhận cuốc về ${String(pt.n||'nhà').slice(0,40)}, đỡ chạy xe không.`,url:'driver.html?go=new',tag:'home',icon:'icon-192.png'});out.push(d.id)}
     return out}
   function holdSweep(){const t=now(),L=[];
-    if(t-shT>5*6e4){shT=t;for(const f of [shiftSweep,restSweep,weekSweep,updSweep,gkSweep,mornSweep,slowSweep,diskSweep,anSweep])try{f(t)}catch(e){say('[CA] '+(e&&e.message||e))}}
+    if(t-shT>5*6e4){shT=t;for(const f of [shiftSweep,restSweep,weekSweep,updSweep,gkSweep,mornSweep,slowSweep,diskSweep,anSweep,rateSweep])try{f(t)}catch(e){say('[CA] '+(e&&e.message||e))}}
     for(const [k,x] of DESK){if(x.exp<=t||!S.otpGet.get(x.ph,x.role)){DESK.delete(k);continue}if(!x.re&&t-x.t>120000){x.re=1;try{pushAdm({title:`⏰ ${x.ph} chờ mã đăng nhập đã 2 phút`,body:`Mã ${x.code}. Nhắn Zalo hoặc gọi báo mã ngay, khách đang đợi.`,url:'admin.html?tab=dash',tag:'otp'+x.ph})}catch(e){}}}
     if(t-docT>36e5){docT=t;try{docSweep(t)}catch(e){say('[PUSH] '+(e&&e.message||e))}
       const mk=S.kvGet.get('mgc');if(!mk||t-+mk.v>DAY-6e4){S.kvPut.run('mgc',String(t));try{mediaSweep(t)}catch(e){say('[ẢNH] '+(e&&e.message||e))}}}
@@ -278,16 +278,23 @@ function makeServer(o={}){
   function pushChu(data){if(o.push===false)return;try{for(const a of S.aAll.all())if(a.role==='chu'&&!a.off)pushTo('a:'+a.u,{icon:'icon-192.png',...data})}catch(e){}}
   function pushAdm(data){if(o.push===false)return;for(const w of new Set(S.pAll.all().map(r=>r.did).filter(x=>String(x).startsWith('a:'))))pushTo(w,{icon:'icon-192.png',...data})}
   // Báo khách khi đơn đổi trạng thái do người khác (tài xế, quản trị) làm
+  const mid=m=>{m.k='mid';return m}; // tin giữa chừng, khách tắt được
   function custMsg(a,b){const R=b.kind==='ride',T=b.tow,W=R?'chuyến':'đơn',nm=(b.drv&&b.drv[0])||'Tài xế',code=(b.otp||[])[0],s0=a.s||0,s1=b.s||0;
     if(b.cancel&&!a.cancel)return [`${R?'Chuyến':'Đơn'} ${b.id} đã huỷ`,'Mở app NVC để xem chi tiết.'];
     if(b.dId&&!a.dId)return [`${nm} đã nhận ${W} ${b.id}`,R?`${b.drv&&b.drv[1]?'Xe '+b.drv[1]+'. ':''}Tài xế đang đến đón bạn.${code?' Mã lên xe: '+code:''}`:'Tài xế đang đến lấy hàng.'];
     if(!b.dId&&a.dId)return [`Tài xế đã trả ${W} ${b.id}`,'NVC đang tìm tài xế khác cho bạn.'];
     if(b.arr&&!a.arr)return [R||T?`${nm} đã đến điểm đón`:`${nm} đã đến điểm lấy hàng`,R&&code?`Mã lên xe của bạn: ${code}`:'Ra gặp tài xế giúp NVC nhé.'];
     if(s1!==s0){if(s1===4)return [R?'Chuyến đi đã kết thúc':T?'Đã giao xe tới gara':`Đơn ${b.id} đã giao thành công`,'Cảm ơn bạn. Chấm điểm tài xế trong app.'];
-      if(!R&&!T&&s1===2)return [`Tài xế đã lấy hàng ${b.id}`,'Đơn đang trên đường giao.'];
-      if(!R&&!T&&s1===3)return [`Đơn ${b.id} đang được giao`,'Người nhận chuẩn bị nhận hàng.']}
+      if(!R&&!T&&s1===2)return mid([`Tài xế đã lấy hàng ${b.id}`,'Đơn đang trên đường giao.']);
+      if(!R&&!T&&s1===3)return mid([`Đơn ${b.id} đang được giao`,'Người nhận chuẩn bị nhận hàng.'])}
     return null}
-  function pushCust(L){if(o.push===false)return;for(const [a,b] of L){const m=custMsg(a,b);if(m&&b.uid)pushTo('c:'+b.uid,{title:m[0],body:m[1],url:'index.html?o='+encodeURIComponent(b.id),tag:'c'+b.id,icon:'icon-192.png'})}}
+  // Khách tắt loại tin nào (u.nt) thì không đẩy loại đó; tin quan trọng không có loại nên luôn gửi
+  const ntOk=(ph,k)=>{if(!k)return true;const u=recOf(row('users',ph));return !(u&&u.nt&&u.nt[k]===0)};
+  // Nhắc chấm điểm một lần, sau khi xong 1–3 giờ, từ 8 giờ sáng tới 21 giờ
+  function rateSweep(t){const h=new Date(t+7*36e5).getUTCHours();if(h<8||h>=21)return 0;let n=0;const D=P((S.kvGet.get('rtn')||{}).v)||{};for(const k of Object.keys(D))if(t-D[k]>DAY)delete D[k];
+    for(const w of S.dhT.all(t-3*36e5)){const x=P(w.rec);if(!x||x.cancel||x.ret||x.rate||(x.s||0)<4||!x.uid||!x.manual)continue;const e=+(x.ts||[])[4]||0;if(!e||t-e<36e5||t-e>3*36e5||D[w.key])continue;D[w.key]=t;n++;if(o.push!==false&&ntOk(x.uid,'rate'))pushTo('c:'+x.uid,{title:`${x.kind==='ride'?'Chuyến':'Đơn'} ${x.id} thế nào?`,body:'Chấm điểm tài xế giúp NVC, chỉ mất vài giây.',url:'index.html?o='+encodeURIComponent(x.id),tag:'c'+x.id,icon:'icon-192.png'})}
+    S.kvPut.run('rtn',J(D));return n}
+  function pushCust(L){if(o.push===false)return;for(const [a,b] of L){const m=custMsg(a,b);if(m&&b.uid&&ntOk(b.uid,m.k))pushTo('c:'+b.uid,{title:m[0],body:m[1],url:'index.html?o='+encodeURIComponent(b.id),tag:'c'+b.id,icon:'icon-192.png'})}}
 
   // ---- Giới hạn số lần thử (trong bộ nhớ, khởi động lại máy chủ thì xoá)
   const RL=new Map();
@@ -1023,7 +1030,7 @@ function makeServer(o={}){
     const B=kiemTra(c||{cron:process.env.NVC_CRON_DIR}).filter(x=>x[0]==='bad').map(x=>x[1]);if(B.length){audit('máy chủ','Kiểm tra buổi sáng có lỗi',B.join('; '));pushChu({title:`⚠️ Máy chủ có ${B.length} việc cần xem`,body:B.join('. ').slice(0,300)+'. Xem chi tiết: nvc kiem-tra',url:'admin.html?tab=sec',tag:'ktra'})}
     return B}
   const dump=()=>{const o={};for(const t of TBL)o[t]={};for(const w of q('SELECT * FROM rec').all())if(w.rec!=null)o[w.tbl][w.key]={...P(w.rec),_sv:w.sv};return {seq,tables:o}};
-  return {anSweep,spdAdd,slowSweep,diskSweep,logArch,kiemTra,updSweep,gkSweep,mornSweep,api,sync,hotp:(s,c)=>hotp(b32d(s),c),admSet,admOff,admList:()=>S.aAll.all(),staleCheck,invEff,drvEarnDelta,drvPriceMsg,custMsg,backup,bakOld,bakRun,runOn,cfgSweep,invSweep,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,homeSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck,certCheck,offCheck,cerrSum,offTestCheck,staleSweep,nightCheck,secWeek,secText}}
+  return {anSweep,rateSweep,spdAdd,slowSweep,diskSweep,logArch,kiemTra,updSweep,gkSweep,mornSweep,api,sync,hotp:(s,c)=>hotp(b32d(s),c),admSet,admOff,admList:()=>S.aAll.all(),staleCheck,invEff,drvEarnDelta,drvPriceMsg,custMsg,backup,bakOld,bakRun,runOn,cfgSweep,invSweep,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,homeSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck,certCheck,offCheck,cerrSum,offTestCheck,staleSweep,nightCheck,secWeek,secText}}
 
 // ---- Phát trang tĩnh khi thử trên máy (NVC_STATIC)
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};
