@@ -19,17 +19,12 @@ function fill(j){const s=j.s,st=X.st;X.setSvc(['goods','ride','tow'].includes(s.
 function offer(){const j=draft();if(!j||JSON.stringify({d:j.d,s:j.s})===snap())return;const p=[j.d.from,j.d.to].filter(Boolean).join(' → ');
   $('vBook').insertAdjacentHTML('afterbegin',`<div class="note" id="khDraft" role="status" style="margin:0 0 12px">📝 <b>Bạn đang nhập dở một đơn</b>${p?`<br><span>${esc(p)}</span>`:''}<div class="g3" style="margin-top:8px"><button class="btn2" id="khNo">Bỏ</button><button class="btn1" id="khYes">Nhập tiếp</button></div></div>`);
   $('khYes').onclick=()=>{$('khDraft').remove();fill(j);X.toast('Đã điền lại đơn đang nhập dở')};$('khNo').onclick=drop}
-// ---- Đổi chiều, nói địa chỉ
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+// ---- Đổi chiều
 function swap(){const st=X.st,a=$('from').value,L=[a,$('to').value,...st.stops].reverse();
   if(X.ride()){$('from').value=L[0];$('to').value=L[1];st.stops=L.slice(2)}
   else{const r=st.rcv[0]||{},u=X.me(),s=st.sOv||(u?{n:u.n,p:u.ph}:{});$('from').value=$('to').value;$('to').value=a;st.rcv[0]={n:s.n||'',p:s.p||''};st.sOv=r.n||r.p?(u&&VC.normPh(r.p||'')===u.ph?null:{n:r.n||'',p:r.p||''}):null}
   X.senderRender();X.rcvRender();X.stopsRender();X.render();save();X.toast(X.ride()?'Đã đổi điểm đón và điểm đến':'Đã đổi điểm lấy và điểm giao, kèm người gửi và người nhận')}
-function hear(id){const el=$(id),r=new SR();r.lang='vi-VN';r.interimResults=false;r.maxAlternatives=1;X.toast('🎤 Đang nghe, bạn đọc địa chỉ…',5000);
-  r.onresult=e=>{const t=String(e.results[0][0].transcript||'').trim().replace(/[.。]$/,'');if(!t)return;el.value=t[0].toUpperCase()+t.slice(1);el.dispatchEvent(new Event('input',{bubbles:true}));X.toast('Đã nhập: '+el.value+'. Xem lại cho đúng số nhà nhé.',4000)};
-  r.onerror=e=>X.toast(e.error==='not-allowed'?'Bạn chưa cho phép dùng micro':e.error==='no-speech'?'Chưa nghe thấy gì, bấm nói lại nhé':'Chưa nhận được giọng nói, bạn gõ giúp nhé',3500);try{r.start()}catch(e){}}
-function tools(){$('mapPickB').insertAdjacentHTML('afterend',`<div class="chips" id="khTools" style="margin-top:8px"><button class="chip" type="button" id="khSwap">⇅ Đổi chiều</button>${SR?'<button class="chip" type="button" data-hear="from">🎤 Nói điểm đi</button><button class="chip" type="button" data-hear="to">🎤 Nói điểm đến</button>':''}</div><div class="note hide" id="khNear" role="status" style="margin-top:8px"></div>`);
-  $('khTools').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='khSwap')swap();else hear(b.dataset.hear)});
+function tools(){$('mapPickB').insertAdjacentHTML('afterend','<div class="note hide" id="khNear" role="status" style="margin-top:8px"></div>');$('khSwap').addEventListener('click',swap);
   $('what').insertAdjacentHTML('afterend','<div class="err" id="khBan" role="status"></div>')}
 // ---- Điểm lấy và giao trùng hoặc quá gần (dưới 100 m, chỉ khi biết rõ toạ độ)
 function near(){const P=[$('from').value,...X.drops()].map(s=>s.trim()).filter(Boolean);if(P.length<2)return null;
@@ -38,7 +33,7 @@ function near(){const P=[$('from').value,...X.drops()].map(s=>s.trim()).filter(B
 const BAN=[[/\b(phao no|phao hoa|thuoc no|min no|dan duoc|luu dan)\b/,'chất nổ, pháo'],[/\b(sung|vu khi|dao gam|kiem nhat)\b/,'vũ khí'],[/\b(ma tuy|can sa|heroin|thuoc lac|bong cuoi|khi cuoi)\b/,'chất cấm'],[/\b(binh gas|binh ga|xang dau|can xang|chai xang|xang|axit|acid|hoa chat)\b/,'chất cháy nổ, hoá chất'],[/\b(tien mat|vang mieng|vang bac|ngoai te)\b/,'tiền mặt, vàng bạc'],[/\b(nga voi|sung te giac|vay te te|dong vat hoang da)\b/,'động vật hoang dã']];
 const ban=()=>{if(X.ride())return '';const t=N($('what').value+' '+$('note').value);const b=BAN.find(b=>b[0].test(t));return b?b[1]:''};
 function rn(){if(!X)return;const n=near(),e=$('khNear'),b=ban();if(!e)return;e.classList.toggle('hide',!n);if(n)e.textContent=n.same?'⚠️ Hai điểm liền nhau đang trùng địa chỉ. Bạn kiểm tra lại nhé.':'⚠️ Hai điểm rất gần nhau (dưới 100 m). Bạn kiểm tra lại địa chỉ nhé.';
-  $('khSwap').classList.toggle('hide',X.tow()||(!X.ride()&&X.st.stops.length>0));$('khBan').textContent=b?`Có vẻ là hàng cấm gửi: ${b}. NVC không nhận chở.`:''}
+  $('swp').classList.toggle('hide',X.tow()||(!X.ride()&&X.st.stops.length>0));$('khBan').textContent=b?`Có vẻ là hàng cấm gửi: ${b}. NVC không nhận chở.`:''}
 let pass='';
 function ok(){const n=near(),b=ban();if(!(n&&n.same)&&!b)return true;const k=snap();if(pass===k)return true;const go=()=>{pass=k;X.book()};
   if(b)X.confirmBox('Hàng này có bị cấm gửi không?',`Mô tả có chữ giống ${b}. Gửi hàng cấm thì tài xế được từ chối, bạn chịu trách nhiệm trước pháp luật. Chỉ đặt tiếp nếu chắc chắn không phải hàng cấm.`,'Không phải hàng cấm, đặt tiếp',go,1);

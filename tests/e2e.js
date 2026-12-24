@@ -15,7 +15,7 @@ if(SHIFT){shiftDate(SHIFT);console.log('Đồng hồ chạy thử: '+new Date().
 // Mục lỗi: chụp màn hình mọi trang đang mở vào FAIL_SHOTS (GitHub lưu thành artifact) để xem lỗi ngay
 // PART=1..4: GitHub chạy 4 phần song song, mỗi phần khoảng 2,3 phút (chia theo thời gian đo bằng TIMES=1). Không đặt PART thì chạy hết.
 // Thêm mục mới thì đưa vào phần đang nhẹ nhất. Mục không có trong bảng chạy ở phần 4.
-const PARTS={1:[12,10,3,25,4,21,5,30,31,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54],2:[7,9,22,6,17,26,1,28,29,32,33],3:[23,8,19,16,27,14,13,35,37],4:[15,24,2,18,11,20,34,36]};
+const PARTS={1:[12,10,3,25,4,21,5,30,31,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55],2:[7,9,22,6,17,26,1,28,29,32,33],3:[23,8,19,16,27,14,13,35,37],4:[15,24,2,18,11,20,34,36]};
 const PART=process.env.PART,ONLY=process.env.ONLY,RUN=n=>ONLY?ONLY.split(',').includes(String(n)):!PART||(PARTS[PART]||[]).includes(n)||(PART==='4'&&!Object.values(PARTS).flat().includes(n)); // ONLY=16 chạy riêng một mục
 const FS=process.env.FAIL_SHOTS||process.env.SHOTS,PEND=[];let BR=null;
 if(process.env.FAIL_SHOTS)require('fs').mkdirSync(process.env.FAIL_SHOTS,{recursive:true});

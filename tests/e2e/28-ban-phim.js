@@ -22,7 +22,7 @@ module.exports=async({nc,page,phone,ok,until,T})=>{
   const esc=async(p,opener,nm)=>{const n=await tabTo(p,opener,400);if(!n){ok(false,nm+': Tab tới nút mở hộp thoại',opener);return}await p.keyboard.press('Enter');
      const op=await until(p,()=>[...document.querySelectorAll('[role=dialog]')].some(x=>x.getClientRects().length));await p.keyboard.press('Escape');
      const r=await until(p,s=>![...document.querySelectorAll('[role=dialog]')].some(x=>x.getClientRects().length)&&document.activeElement.matches(s),opener);ok(op&&r,nm+': Enter mở hộp thoại, Esc đóng, ô đang chọn trở về nút đã mở',await p.evaluate(()=>document.activeElement.outerHTML.slice(0,120)))};
-  await top(c);await esc(c,'[data-paste="0"]','khách (hộp Dán người nhận)');
+  await top(c);await esc(c,'#mapPickB','khách (hộp Chọn điểm trên bản đồ)');
   // 1. Khách đặt đơn
   ok(await type(c,'#rn0','Trần Phím')&&await type(c,'#rp0','0912345678'),'khách: Tab tới ô tên và số người nhận, gõ được');
   ok(await tabTo(c,'#go')&&await ring(c),'khách: Tab tới nút Đặt giao hàng, nút có viền khi đang chọn');
