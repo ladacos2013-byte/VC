@@ -54,7 +54,7 @@ const DAY=864e5,TTL={c:180*DAY,d:180*DAY,a:7*DAY};
 const ROLES=['chu','kt','cs','dp'];
 // Trường hồ sơ tài xế chỉ quản trị được đổi; trường khách không được thấy
 const D_ADMIN=['avS','id','ph','lock','veh','plate','own','qLock','qLockN','docs','docNote','pend','fvHist','fvAdm','fvMiss','fvMode','reg','tin']; // docs: số và hạn giấy tờ NVC đã duyệt (tài xế gửi cập nhật vào docReq)
-const D_PRIVATE=['home','reg','regPic','settle','fvLog','fvHist','fvLock','fv','fvMiss','fvAdm','bank','docs','docReq','mst','mstSt','mstOkT','own','delReq','delNo','onLog','goal','goalW','miss','blkU','qLock','qLockN','cfg','base','wd','pay','debt','note','cost','leave','mnt','quiz','tin'];
+const D_PRIVATE=['home','reg','regPic','settle','fvLog','fvHist','fvLock','fv','fvMiss','fvAdm','bank','docs','docReq','mst','mstSt','mstOkT','own','delReq','delNo','onLog','goal','goalW','miss','blkU','qLock','qLockN','cfg','base','wd','pay','debt','note','cost','leave','mnt','quiz','tin','flt'];
 const SETTLE_NEW=['Chờ xác nhận','Chờ duyệt rút'];
 const isOpen=o=>!!o&&!o.cancel&&!o.dId&&(o.s||0)===0&&!(o.pre&&!o.paid); // o.pre: khách phải chuyển khoản trước, tiền về mới mở cho tài xế
 // Chuyến chở người (giống VC.rideOpen, VC.drvBusy trong app): khách 1 chuyến chưa xong; tài xế đang chạy chuyến thì không nhận thêm
@@ -122,12 +122,14 @@ function makeServer(o={}){
   const holdEnd=x=>(x.wantT||x.t||0)+(+x.wantMin||15)*60000;
   const held=(x,t)=>!!(x&&x.want&&!x.wantNo&&!x.dId&&holdEnd(x)>t);
   const relKey=x=>'rel:'+x.id+':'+x.want+':'+(x.wantT||x.t||0);
+  // Bộ lọc đơn của tài xế (tab Đơn mới, d.flt): app đang đóng cũng không báo đơn đã lọc. Chưa biết vị trí thì không lọc theo khoảng cách
+  const lotLoc=(d,x,t)=>{const f=d.flt;if(!f||typeof f!=='object')return false;const ride=x.kind==='ride',G=(x.gp||[])[0],q=d.idleP;return (f.k==='goods'&&ride)||(f.k==='ride'&&!ride)||(f.k==='nocod'&&+x.cod>0)||(+f.min>0&&((+x.total||0)+(+x.disc||0)-(+x.codFee||0))*.8+(+x.codDrv||0)<+f.min-500)||(+f.km>0&&Array.isArray(G)&&!!q&&Array.isArray(q.p)&&t-q.t<9e5&&hav(q.p,G)*1.35>+f.km)};
   // rel = hết giờ giữ: báo các tài xế còn lại (trừ tài xế được chọn và những người đã từ chối)
   function pushNew(L,rel){if(o.push===false)return;const D=S.tbl.all('drivers').map(r=>P(r.rec)).filter(Boolean),has=new Set(S.pAll.all().map(r=>r.did)),t=now();
     for(const x of L){if(rel)S.kvPut.run(relKey(x),'1');const no=new Set(rel?[x.want,...(x.wantHist||[]).map(h=>h&&h.id)]:[]);
      for(const d of D){if(!has.has(d.id)||!d.on||d.lock||no.has(d.id))continue;
       if(!(x.vid===d.veh||(x.vid==='xm'&&d.veh==='bike')))continue; // đúng loại xe (giống VC.canTake)
-      if((held(x,t)&&x.want!==d.id)||(d.blkU||[]).includes(x.uid))continue;
+      if((held(x,t)&&x.want!==d.id)||(d.blkU||[]).includes(x.uid)||(x.want!==d.id&&lotLoc(d,x,t)))continue;
       const ride=x.kind==='ride',me=x.want===d.id,busy=S.byDh.all('%,'+d.id+',%').some(r=>{const z=P(r.rec);return z&&z.dId===d.id&&rideBusy(z,t)});
       const to=x.to||(Array.isArray(x.drops)?x.drops[x.drops.length-1]:'')||'';
       pushTo(d.id,{title:me?`⭐ Khách chọn bạn cho ${ride?'chuyến':'đơn'} xa`:x.tow?'Có chuyến cứu hộ mới':ride?'Có chuyến chở khách mới':'Có đơn mới',
@@ -652,7 +654,7 @@ function makeServer(o={}){
   function store(t,k,rec,by,old){if(rec==null&&(t==='users'||t==='drivers'||t==='tickets'))nbDrop(t[0]+':'+k);const sv=++seq,ow=rec&&t!=='promos'&&t!=='drivers'?String(t==='users'?k:rec.uid||''):(old&&old.ow)||'';
     const wo=t==='orders'?((old&&old.wo)||(isOpen(rec)?1:0)):0;
     const dh=t==='orders'?[...new Set([...String((old&&old.dh)||'').split(','),rec&&rec.dId||''].filter(Boolean))].join(','):'';
-    S.put.run(t,k,rec==null?null:J(rec),sv,by,now(),ow,wo,dh);if(t==='orders'&&rec){const b=recOf(old);if(rec.biz)DN.changed(rec,b);AT.changed(rec,b);TI.changed(rec,b,by)}if(rec&&(t==='orders'||t==='users')){GL.changed(t,k,rec,recOf(old),by);if(t==='orders'){DP.changed(rec,recOf(old),by);QH.changed(rec,recOf(old),by)}}if(t==='users')CHG.user(k,rec);return sv}
+    S.put.run(t,k,rec==null?null:J(rec),sv,by,now(),ow,wo,dh);if(t==='orders'&&rec){const b=recOf(old);if(rec.biz)DN.changed(rec,b);AT.changed(rec,b);TI.changed(rec,b,by)}if(rec&&(t==='orders'||t==='users')){GL.changed(t,k,rec,recOf(old),by);if(t==='orders'){DP.changed(rec,recOf(old),by);QH.changed(rec,recOf(old),by);SMS.changed(rec,recOf(old))}}if(t==='users')CHG.user(k,rec);return sv}
 
   // Thao tác hàng loạt: một tài khoản quản trị xoá hoặc sửa nhiều hồ sơ (tài xế, khách, ...) / xoá nhiều đơn trong 10 phút thì báo chủ
   const BULK=new Map(),BULK_N=+(process.env.NVC_BULK||o.bulk||20);
@@ -769,9 +771,11 @@ function makeServer(o={}){
     const w=limit('ph:'+ph,6,36e5)||limit('ip:'+ip,40,36e5);if(w){if(!RL.get('w:'+ph)){RL.set('w:'+ph,[t]);audit(ip,'Xin mã quá nhiều lần',ph)}return [429,{err:'wait',wait:w}]}
     const ttl=OTP==='show'?5:15,code=otp6();S.otpPut.run(ph,role,sha(ph+':'+role+':'+code),t+ttl*60000,0,t); // quản trị đọc mã thủ công: cho 15 phút
     const who=role==='d'?'tài xế':role==='r'?'đăng ký tài xế':'khách';say(`[OTP] ${who} ${ph}: ${code}`);
-    if(OTP!=='show'){for(const [k,x] of DESK)if(x.exp<t)DESK.delete(k);DESK.set(ph+':'+role,{ph,role,code,t,exp:t+ttl*60000});
-      try{pushAdm({title:`🔑 Mã đăng nhập ${who} ${ph}`,body:`Mã ${code} · hết hạn sau ${ttl} phút. Nhắn Zalo hoặc gọi đọc mã cho người này.`,url:'admin.html?tab=dash',tag:'otp'+ph})}catch(e){}}
-    return [200,{ok:true,exp:ttl*60,...(OTP==='show'?{demo:code}:{})}]}
+    // Có SMS / Zalo thì gửi thẳng cho người đăng nhập. Gửi lỗi, hoặc xin lại mã trong 15 phút (chưa nhận được tin) thì nhân viên đọc mã như trước
+    const sm=OTP!=='show'&&SMS.ready('otp'),lai=!!(o0&&t-o0.sent<9e5),desk=()=>{for(const [k,x] of DESK)if(x.exp<t)DESK.delete(k);DESK.set(ph+':'+role,{ph,role,code,t,exp:t+ttl*60000});
+      try{pushAdm({title:`🔑 Mã đăng nhập ${who} ${ph}`,body:`Mã ${code} · hết hạn sau ${ttl} phút. Nhắn Zalo hoặc gọi đọc mã cho người này.`,url:'admin.html?tab=dash',tag:'otp'+ph})}catch(e){}};
+    if(sm)SMS.otp(ph,code).then(k=>{if((!k||lai)&&S.otpGet.get(ph,role))desk()}).catch(desk);else if(OTP!=='show')desk();
+    return [200,{ok:true,exp:ttl*60,...(sm?{sms:SMS.kind()}:{}),...(OTP==='show'?{demo:code}:{})}]}
   // Người đăng ký xem hồ sơ của mình: chờ duyệt / đã duyệt / chưa được duyệt (không trả thông tin cá nhân)
   function regSt(b,ip){const ph=normPh(b&&b.ph);if(!validPh(ph))return [400,{err:'ph'}];const w=limit('rs:'+ip,30,36e5);if(w)return [429,{err:'wait',wait:w}];
     const d=driverByPh(ph);if(d)return [200,{st:d.pend?'cho':d.lock?'khoa':'ok'}];
@@ -936,6 +940,8 @@ function makeServer(o={}){
   const QH=require('./nvc-qh.js')({S,P,J,row,now,store,audit,pushAdm:d=>{pushAdm(d)},pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
   const DP=require('./nvc-dp.js')({S,P,J,audit,viewer,pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
   const AT=require('./nvc-at.js')({nhay:GL.nhay,S,P,J,row,recOf,now,limit,audit,viewer,pushAdm,ntOk,pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
+  const SMS=require('./nvc-sms.js')({S,P,J,now,audit,viewer,pushChu,say:m=>say(m),sig:id=>AT.sig(id),site:String(o.site||'https://nvc68.com').replace(/\/$/,''),normPh,fetch:o.smsFetch});
+  const CK=require('./nvc-ck.js')({S,P,J,db,row,recOf,now,limit,store,audit,viewer,pushAdm:d=>{pushAdm(d);if(o.onPush)o.onPush('adm',d)},pushNew,isOpen,TI,locked:m=>!!soGet().lock[m],pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
   const maintOn=()=>{const x=P((S.kvGet.get('maint')||{}).v);return x&&x.on?x:null};
   function maintSet(on,msg,by){const x={on:!!on,msg:String(msg||'').replace(/[<>]/g,'').slice(0,200),t:now(),by};S.kvPut.run('maint',J(x));
     audit(by.includes(':')?by:'dòng lệnh',x.on?'Bật chế độ bảo trì':'Tắt chế độ bảo trì',x.msg);return x}
@@ -1029,7 +1035,7 @@ function makeServer(o={}){
     try{
       if(method==='GET'&&p==='/api/health'){const m=maintOn(),T=tatAll();return [200,{...(Object.keys(T).length?{tat:T}:{}),...NH.mo(),ok:true,v:1,otp:OTP,t:now(),pk:VK.pub,...(m?{maint:{msg:m.msg,t:m.t}}:{})}]}
       if(method!=='POST')return [404,{err:'not found'}];
-      switch(p){case '/api/sync':return sync(b);case '/api/m':return mediaGet(b);case '/api/stor':return stor(b);case '/api/tat':return tat(b);case '/api/xso':return NH.xso(b);case '/api/noibo':return noibo(b);case '/api/mmiss':return mediaMiss(b);case '/api/nudge':return nudge(b);case '/api/asess':return asess(b);case '/api/msess':return msess(b);case '/api/so':return soA(b);case '/api/dem':return dem(b,ip);case '/api/sv':return sv(b);case '/api/dn':return DN.api(b);case '/api/khu':return DP.khu(b);case '/api/gl':return GL.api(b);case '/api/vi':return TI.vi(b);case '/api/phieu':return TI.phieu(b);case '/api/theo':return AT.theo(b,ip);case '/api/gps':return AT.gps(b);case '/api/at':return AT.at(b);case '/api/v1/don':case '/api/v1/gia':case '/api/v1/xem':case '/api/v1/huy':return DN.v1(p.slice(8),b,ip);case '/api/qx':return qx(b);case '/api/gttx':return gttx(b);case '/api/dcghi':return dcghi(b);case '/api/duong':return duong(b);case '/api/repw':return repw(b,ip);case '/api/dout':return dout(b);case '/api/maint':return maint(b);case '/api/exlog':return exlog(b);case '/api/acfg':return acfg(b);case '/api/atotp':return atotp(b);case '/api/alog':return alog(b);case '/api/cerr':return cerr(b,ip);case '/api/cfix':return cfix(b);case '/api/old':return old(b);case '/api/autoinv':return autoInv(b);case '/api/logz':return logz(b);case '/api/cfg':return cfgPub(b);case '/api/cfgset':return cfgSet(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
+      switch(p){case '/api/ck':return CK.hook(b,ip);case '/api/cka':return CK.api(b);case '/api/smsc':return SMS.api(b);case '/api/sync':return sync(b);case '/api/m':return mediaGet(b);case '/api/stor':return stor(b);case '/api/tat':return tat(b);case '/api/xso':return NH.xso(b);case '/api/noibo':return noibo(b);case '/api/mmiss':return mediaMiss(b);case '/api/nudge':return nudge(b);case '/api/asess':return asess(b);case '/api/msess':return msess(b);case '/api/so':return soA(b);case '/api/dem':return dem(b,ip);case '/api/sv':return sv(b);case '/api/dn':return DN.api(b);case '/api/khu':return DP.khu(b);case '/api/gl':return GL.api(b);case '/api/vi':return TI.vi(b);case '/api/phieu':return TI.phieu(b);case '/api/theo':return AT.theo(b,ip);case '/api/gps':return AT.gps(b);case '/api/at':return AT.at(b);case '/api/v1/don':case '/api/v1/gia':case '/api/v1/xem':case '/api/v1/huy':return DN.v1(p.slice(8),b,ip);case '/api/qx':return qx(b);case '/api/gttx':return gttx(b);case '/api/dcghi':return dcghi(b);case '/api/duong':return duong(b);case '/api/repw':return repw(b,ip);case '/api/dout':return dout(b);case '/api/maint':return maint(b);case '/api/exlog':return exlog(b);case '/api/acfg':return acfg(b);case '/api/atotp':return atotp(b);case '/api/alog':return alog(b);case '/api/cerr':return cerr(b,ip);case '/api/cfix':return cfix(b);case '/api/old':return old(b);case '/api/autoinv':return autoInv(b);case '/api/logz':return logz(b);case '/api/cfg':return cfgPub(b);case '/api/cfgset':return cfgSet(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
         case '/api/logout':return logout(b);case '/api/me':return me(b);case '/api/push':return pushSub(b);case '/api/apply':return apply(b,ip);case '/api/otpdesk':return otpDesk(b);case '/api/regst':return regSt(b,ip);case '/api/apkregopt':case '/api/apkreg':case '/api/apklist':case '/api/apkdel':case '/api/apkopt':case '/api/apklogin':case '/api/pkregopt':case '/api/pkreg':case '/api/pklist':case '/api/pkdel':case '/api/pkopt':case '/api/pklogin':return pk(p.slice(5),b,ip)}
       return [404,{err:'not found'}]}
     catch(e){say('[LỖI] '+(e&&e.stack||e));return [500,{err:'server'}]}}
@@ -1112,7 +1118,9 @@ function listen(o={}){
         res.writeHead(200,H);fs.createReadStream(j.file).pipe(require('./nvc-giai-ma.js').encStream(j.pw)).pipe(res)})});return}
     let n=0;const B=[];
     req.on('data',d=>{n+=d.length;if(n>8e6){out([413,{err:'too big'}]);req.destroy();return}B.push(d)});
-    req.on('end',()=>{if(res.headersSent)return;let b;try{b=JSON.parse(Buffer.concat(B).toString('utf8')||'{}')}catch(e){return out([400,{err:'bad json'}])}if(u.startsWith('/api/v1/')){if(!b||typeof b!=='object'||Array.isArray(b))return out([400,{error:'Thân gửi lên phải là một đối tượng JSON'}]);b.key=(/^Bearer (\S+)$/i.exec(req.headers.authorization||'')||[])[1]||''}out(S.api(req.method,u,b,ip))})});
+    req.on('end',()=>{if(res.headersSent)return;let b;try{b=JSON.parse(Buffer.concat(B).toString('utf8')||'{}')}catch(e){return out([400,{err:'bad json'}])}if(u.startsWith('/api/v1/')){if(!b||typeof b!=='object'||Array.isArray(b))return out([400,{error:'Thân gửi lên phải là một đối tượng JSON'}]);b.key=(/^Bearer (\S+)$/i.exec(req.headers.authorization||'')||[])[1]||''}
+      if(u==='/api/ck'){if(!b||typeof b!=='object'||Array.isArray(b))return out([400,{success:false}]);b.key=(/^Apikey (\S+)$/i.exec(req.headers.authorization||'')||[])[1]||String(req.headers['secure-token']||'')}
+      Promise.resolve(S.api(req.method,u,b,ip)).then(out,()=>out([500,{err:'server'}]))})});
   return new Promise(r=>srv.listen(port,host,()=>r({srv,S,port:srv.address().port,close:()=>new Promise(z=>srv.close(z))})))}
 
 module.exports={makeServer,listen,openDb,normPh};
