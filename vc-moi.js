@@ -1,6 +1,7 @@
 // NVC – "Có gì mới": thay đổi của từng bản, viết cho khách (k), tài xế (d), nhân viên quản lý (a). Mỗi bản mới thêm một dòng lên đầu L (kiểm thử mục 35 nhắc nếu quên).
 (function(){if(!window.VC||VC.moi)return;
 const L=[
+ {v:'2.41.0',t:'12/2026',k:['Biết tài xế giao cho ai khi người nhận vắng mặt, kèm ảnh'],d:['Lọc đơn theo tiền, khoảng cách, loại đơn','Ghi chú địa chỉ khó tìm, báo đường ngập và cấm','Nút lớn khi đeo găng (tab Tôi)'],a:['Xem ghi chú địa chỉ và báo đường của tài xế ở tab Điều phối']},
  {v:'2.40.0',t:'12/2026',k:['Đơn xong quá 24 giờ, app tài xế che số điện thoại người gửi và người nhận'],d:['So thu nhập tuần này với tuần trước, dự kiến cả tuần','Xem hồ sơ còn thiếu gì'],a:['Khoá sổ tháng, mục tiêu doanh thu, tuổi nợ doanh nghiệp','Âm báo đơn chờ lâu, sổ giao ca']},
  {v:'2.39.0',t:'12/2026',k:['Xem và đăng xuất các máy đang đăng nhập, báo khi tài khoản vào từ máy mới'],d:['Xem và đăng xuất các máy đang đăng nhập, báo khi tài khoản vào từ máy mới'],a:['Tải tệp lớn hoặc bản sao lưu phải nhập lại mật khẩu','Che số điện thoại trong tệp nhân viên tải (chủ bật)','Báo khi máy chủ chậm, đoán ngày ổ đĩa đầy']},
  {v:'2.38.0',t:'12/2026',k:['Tổng quan cửa hàng: tỉ lệ giao thành công theo khu, người nhận hay từ chối','Nhắc đối chiếu biển số và ảnh khi tài xế tới','Trang Có gì mới'],d:['Trang Có gì mới'],a:['Máy chủ tự kiểm tra mỗi sáng, có lỗi thì báo chủ','Tự thử khôi phục sao lưu khi cấu trúc dữ liệu đổi']},

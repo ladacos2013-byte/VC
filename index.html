@@ -1210,7 +1210,7 @@ function paint(){
    ${o.ins&&o.val?`<div class="row"><span class="mute">Bảo hiểm</span><span>Giá trị ${fmt(o.val)}</span></div>`:''}
    ${o.pics&&o.pics.length?`<div class="thumbs">${o.pics.map((p,i)=>`<div><img src="${esc(p)}" alt="Ảnh hàng ${i+1}"></div>`).join('')}</div>`:''}
    ${o.pp?`<p class="mute" style="margin:10px 0 0">Ảnh tài xế chụp khi lấy hàng</p><div class="thumbs"><div><img src="${esc(o.pp)}" alt="Ảnh lúc lấy hàng"></div></div>`:''}
-   ${o.dp?`<p class="mute" style="margin:10px 0 0">Ảnh tài xế chụp khi giao</p><div class="thumbs"><div><img src="${esc(o.dp)}" alt="Ảnh lúc giao hàng"></div></div>`:''}
+   ${o.dp?`<p class="mute" style="margin:10px 0 0">Ảnh tài xế chụp khi giao${o.dto?` · <span>Giao cho: ${esc(o.dto)}</span>`:''}</p><div class="thumbs"><div><img src="${esc(o.dp)}" alt="Ảnh lúc giao hàng"></div></div>`:''}
    ${o.disc?`<div class="row disc"><span>Mã ${esc(o.promo)}</span><span>${fmt(-o.disc)}</span></div>`:''}
    <div class="row t"><span>Phí giao</span><span>${fmt(o.total)}</span></div>${o.ret&&o.ret.fee?`<div class="row"><span class="mute">Cước chiều về (hoàn hàng)</span><span>${fmt(o.ret.fee)}</span></div>`:''}`;
   const rb=$('retBox');
