@@ -4,7 +4,7 @@
 const {esc,fmt,stage,when,label}=VC,KD='vc_draft',DAY=864e5,N=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 let X=null,$=null;
 // ---- Đơn nhập dở: chỉ lưu trên máy này, giữ 24 giờ, đặt xong hoặc đăng xuất thì xoá. Không lưu ảnh
-const F=['from','to','what','kg','pcs','cod','val','note','at','carT','carP','carS'],SK=['svc','stops','rcv','veh','auto','pax','lug','rOv','sOv','when'];
+const F=['from','to','what','kg','pcs','cod','val','note','at','carT','carP','carS'],SK=['svc','stops','rcv','veh','auto','pax','lug','rOv','sOv','when','lk','ng'];
 const snap=()=>{const d={};for(const i of F){const e=$(i);if(e&&e.value)d[i]=e.value}const s={};for(const k of SK)s[k]=X.st[k];return JSON.stringify({d,s})};
 let base='',tm=0;
 function save(){clearTimeout(tm);tm=setTimeout(()=>{const j=snap();if(j===base)return;const {d,s}=JSON.parse(j);
@@ -12,9 +12,9 @@ function save(){clearTimeout(tm);tm=setTimeout(()=>{const j=snap();if(j===base)r
 const drop=()=>{clearTimeout(tm);try{localStorage.removeItem(KD)}catch(e){}const b=$('khDraft');if(b)b.remove()};
 function draft(){let j=null;try{j=JSON.parse(localStorage.getItem(KD)||'null')}catch(e){}if(!j||!j.d||!j.s)return null;const u=X.me();
   if(Date.now()-j.t>DAY||(j.u&&(!u||u.ph!==j.u))){drop();return null}return j}
-function fill(j){const s=j.s,st=X.st;X.setSvc(['goods','ride','tow'].includes(s.svc)?s.svc:'goods');for(const k of SK)if(k!=='svc'&&s[k]!==undefined)st[k]=s[k];st.stops=Array.isArray(st.stops)?st.stops.map(String).slice(0,4):[];st.rcv=Array.isArray(st.rcv)&&st.rcv.length?st.rcv.map(r=>r||{}):[{}];
+function fill(j){const s=j.s,st=X.st;if(s.svc==='ride'&&s.when==='later')s.svc='lich';X.setSvc(['goods','ride','lich','tow'].includes(s.svc)?s.svc:'goods');const hen=$('at').value;for(const k of SK)if(k!=='svc'&&s[k]!==undefined)st[k]=s[k];st.stops=Array.isArray(st.stops)?st.stops.map(String).slice(0,4):[];st.rcv=Array.isArray(st.rcv)&&st.rcv.length?st.rcv.map(r=>r||{}):[{}];
   for(const i of F)if(j.d[i]!=null&&$(i))$(i).value=j.d[i];
-  if(st.when==='later'&&new Date(j.d.at||0).getTime()>Date.now()+15*6e4){$('at').classList.remove('hide')}else{st.when='now';$('at').value='';$('at').classList.add('hide')}
+  if(st.when==='later'&&new Date(j.d.at||0).getTime()>Date.now()+15*6e4){$('at').classList.remove('hide')}else if(s.svc==='lich'){st.when='later';$('at').value=hen}else{st.when='now';$('at').value='';$('at').classList.add('hide')}
   document.querySelectorAll('#when .chip').forEach(c=>c.classList.toggle('on',c.dataset.w===st.when));X.rcvRender();X.stopsRender();X.senderRender();X.render()}
 function offer(){const j=draft();if(!j||JSON.stringify({d:j.d,s:j.s})===snap())return;const p=[j.d.from,j.d.to].filter(Boolean).join(' → ');
   $('vBook').insertAdjacentHTML('afterbegin',`<div class="note" id="khDraft" role="status" style="margin:0 0 12px">📝 <b>Bạn đang nhập dở một đơn</b>${p?`<br><span>${esc(p)}</span>`:''}<div class="g3" style="margin-top:8px"><button class="btn2" id="khNo">Bỏ</button><button class="btn1" id="khYes">Nhập tiếp</button></div></div>`);
@@ -60,7 +60,7 @@ function back(o){const D=[o.from,...(o.drops||[o.to])];
   X.st.sOv=r.p&&!(u&&VC.normPh(r.p)===u.ph)?{n:r.n||'',p:r.p}:null;X.senderRender();X.render();X.toast('Đã đổi chiều: lấy ở điểm giao, trả về điểm lấy')}
 // ---- Đơn hẹn giờ vào lịch điện thoại (.ics), nhắc trước 30 phút
 function ics(o){const z=t=>new Date(t).toISOString().replace(/[-:]|\.\d+/g,''),e=s=>String(s||'').replace(/([\\;,])/g,'\\$1').replace(/\n/g,'\\n'),R=VC.isRide(o);
-  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//NVC//VI','BEGIN:VEVENT','UID:'+o.id+'@nvc','DTSTAMP:'+z(Date.now()),'DTSTART:'+z(o.at),'DTEND:'+z(o.at+36e5),'SUMMARY:'+e((R?'NVC đón khách ':'NVC lấy hàng ')+o.id),'LOCATION:'+e(o.from),'DESCRIPTION:'+e(o.from+' → '+(o.drops||[o.to]).join(' → ')),'BEGIN:VALARM','TRIGGER:-PT30M','ACTION:DISPLAY','DESCRIPTION:'+e('Sắp tới giờ hẹn NVC '+o.id),'END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n')}
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//NVC//VI','BEGIN:VEVENT','UID:'+o.id+'@nvc','DTSTAMP:'+z(Date.now()),'DTSTART:'+z(o.at),'DTEND:'+z(o.cho?VC.choVe(o):o.at+36e5),'SUMMARY:'+e((R?'NVC đón khách ':'NVC lấy hàng ')+o.id),'LOCATION:'+e(o.from),'DESCRIPTION:'+e(o.from+' → '+(o.drops||[o.to]).join(' → ')),'BEGIN:VALARM','TRIGGER:-PT30M','ACTION:DISPLAY','DESCRIPTION:'+e('Sắp tới giờ hẹn NVC '+o.id),'END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n')}
 const cal=o=>{dl('nvc-'+o.id+'.ics',ics(o),'text/calendar');X.toast('Đã tạo lịch hẹn. Mở tệp vừa tải để thêm vào lịch.',4000)};
 function init(x){X=x;$=x.$;tools();offer();base=snap();rn();
   for(const ev of ['input','change','click'])$('vBook').addEventListener(ev,e=>{if(!e.target.closest('#khDraft'))save()});$('note').addEventListener('input',rn);

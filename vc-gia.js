@@ -1,13 +1,15 @@
 // NVC – trang quản lý, tab Bảng giá: sửa giá cước, so sánh, lưu lên máy chủ. Tải khi mở tab (show('price') trong admin.html).
 // Sửa bảng giá cước (chạy khi mở tab Bảng giá)
 // Giá đi xe mặc định (khi gia-cuoc.json chưa có mục diXe)
+// Tiền xe chờ mỗi ngày khi đặt lịch đi về: SỐ MẪU, chủ sửa ở tab Bảng giá
+const CHO_MAU={"xm":200000,"c4":500000,"c5":550000,"c7":700000,"c16":1000000,"c29":1500000};
 const DIXE_ADM={"xe":{"xm":{"ten":"Xe máy","moTa":"1 khách · có mũ bảo hiểm cho khách","khach":1,"giaMoCua":13000,"kmMoCua":2,"giaMoiKm":4300,"bacKm":[],"phutDen":4},
  "c4":{"ten":"Ô tô 4 chỗ","moTa":"Tối đa 3 khách · cốp nhỏ, vừa 2 vali xách tay","khach":3,"giaMoCua":29000,"kmMoCua":2,"giaMoiKm":10500,"bacKm":[{"denKm":25,"gia":10500},{"denKm":0,"gia":9000}],"phutDen":6},
  "c5":{"ten":"Ô tô 5 chỗ","moTa":"Tối đa 4 khách · cốp rộng, vừa 3 vali lớn","khach":4,"giaMoCua":32000,"kmMoCua":2,"giaMoiKm":12000,"bacKm":[{"denKm":25,"gia":12000},{"denKm":0,"gia":10000}],"phutDen":7},
  "c7":{"ten":"Ô tô 7 chỗ","moTa":"Tối đa 6 khách · gia đình, nhiều hành lý","khach":6,"giaMoCua":38000,"kmMoCua":2,"giaMoiKm":14000,"bacKm":[{"denKm":25,"gia":14000},{"denKm":0,"gia":12000}],"phutDen":8},
  "c16":{"ten":"Xe 16 chỗ","moTa":"Tối đa 15 khách · đi nhóm, đưa đón sân bay","khach":15,"giaMoCua":250000,"kmMoCua":5,"giaMoiKm":16000,"bacKm":[],"phutDen":25},
  "c29":{"ten":"Xe 29 chỗ","moTa":"Tối đa 28 khách · đoàn công ty, du lịch","khach":28,"giaMoCua":450000,"kmMoCua":5,"giaMoiKm":22000,"bacKm":[],"phutDen":40}},
- "tuyChon":{"khuHoiPhanTram":70,"phutChoKhuHoi":30,"gheTreEm":30000,"thuCung":20000,"hanhLyLon":25000,"bienTen":30000},"themDiemDung":{"xeMay":5000,"xeKhac":15000}};
+ "choNgay":CHO_MAU,"tuyChon":{"khuHoiPhanTram":70,"phutChoKhuHoi":30,"gheTreEm":30000,"thuCung":20000,"hanhLyLon":25000,"bienTen":30000},"themDiemDung":{"xeMay":5000,"xeKhac":15000}};
 function initPrice(){
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -52,6 +54,7 @@ const groups=()=>[
   {t:'Bảo hiểm hàng',h:'Phí tính theo giá trị hàng khách khai.',f:[['baoHiem.phanTram','Phí (% giá trị)'],['baoHiem.toiThieu','Phí tối thiểu (đ)'],['baoHiem.denToiDa','Đền tối đa (đ)']]},
   ...(cfg.diXe?[{sec:'🚗 Đi xe (chở người)'},...RX.filter(id=>X(cfg,id)).map(vg),
   {t:'Tuỳ chọn chuyến đi',h:'Khứ hồi tính theo % cước chiều đi.',f:[['diXe.tuyChon.khuHoiPhanTram','Khứ hồi (% cước)'],['diXe.tuyChon.phutChoKhuHoi','Khứ hồi: tài xế chờ tối đa (phút)']]},
+  {t:'Đặt lịch xe: tiền chờ mỗi ngày',h:'Khách đặt lịch đi về, xe chờ nhiều ngày: cước chiều đi + cước chiều về + tiền chờ mỗi ngày dưới đây. Số đang có là số mẫu, sửa lại theo giá của bạn.',f:RX.filter(id=>X(cfg,id)).map(id=>['diXe.choNgay.'+id,`${X(cfg,id).ten} (đ / ngày)`])},
   {t:'Thêm điểm đến',h:'Cộng cho mỗi điểm đến từ điểm thứ 2.',f:[['diXe.themDiemDung.xeMay','Xe máy (đ / điểm)'],['diXe.themDiemDung.xeKhac','Ô tô, xe khách (đ / điểm)']]}]:[]),
   {sec:'🪪 Tài xế: xác thực và tài khoản'},
   {t:'Xác thực khuôn mặt tài xế',h:'Tài xế chụp ảnh khuôn mặt khi mở app để nhận đơn, sau đơn xong đầu tiên trong ngày, và sau một số đơn chọn ngẫu nhiên (từ đơn thứ 2 tới đơn thứ "đơn tối đa"). Đếm lại từ 0h mỗi ngày, riêng từng tài xế. Ảnh không đạt quá số lần thử thì tạm dừng nhận đơn, báo NVC và chủ xe. Bản chạy thử chỉ lưu ảnh để quản trị đối chiếu.',f:[['xacThuc.bat','Bật xác thực (1 = bật, 0 = tắt)'],['xacThuc.ngauNhien','Số lần ngẫu nhiên mỗi ngày'],['xacThuc.toiDa','Chọn ngẫu nhiên tới đơn thứ'],['xacThuc.thuLai','Số lần thử trước khi khoá'],['xacThuc.giuAnh','Giữ bao nhiêu ảnh gần nhất mỗi tài xế']]},
@@ -197,7 +200,7 @@ $('copy').addEventListener('click',async()=>{
   catch(e){$('json').select();$('copied').textContent='Trình duyệt chặn sao chép tự động: chữ đã được bôi đen, nhấn Ctrl + C để sao chép.'}});
 
 fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
-  bvNorm(j);if(!j.diXe)j.diXe=DIXE_ADM;if(!j.xacThuc)j.xacThuc={bat:1,ngauNhien:7,toiDa:30,thuLai:3,giuAnh:20};if(!j.taiKhoan)j.taiKhoan={hanMuc:200000,khoaQuaNgay:1,rutToiThieu:50000};if(!j.cuuHo)j.cuuHo={ten:'Xe cứu hộ sàn trượt',moTa:'Chở ô tô hỏng về gara',giaMoCua:900000,kmMoCua:10,giaMoiKm:20000,bacKm:[],phutDen:30,demPhanTram:20,demTu:22,demDen:6};orig=j;let d=null;try{d=JSON.parse(localStorage.getItem('vc_admin_draft'))}catch(e){}
+  bvNorm(j);if(!j.diXe)j.diXe=DIXE_ADM;if(!j.diXe.choNgay)j.diXe.choNgay={...CHO_MAU};if(!j.xacThuc)j.xacThuc={bat:1,ngauNhien:7,toiDa:30,thuLai:3,giuAnh:20};if(!j.taiKhoan)j.taiKhoan={hanMuc:200000,khoaQuaNgay:1,rutToiThieu:50000};if(!j.cuuHo)j.cuuHo={ten:'Xe cứu hộ sàn trượt',moTa:'Chở ô tô hỏng về gara',giaMoCua:900000,kmMoCua:10,giaMoiKm:20000,bacKm:[],phutDen:30,demPhanTram:20,demTu:22,demDen:6};orig=j;let d=null;try{d=JSON.parse(localStorage.getItem('vc_admin_draft'))}catch(e){}
   cfg=d&&d.cfg&&d.base===JSON.stringify(j)?d.cfg:structuredClone(j);bvNorm(cfg);build();cfgNow(); // bản nháp chỉ dùng khi bảng giá trên GitHub chưa đổi
 }).catch(()=>{$('stat').textContent='Không tải được gia-cuoc.json. Mở trang này từ link GitHub Pages của app.'});
 }

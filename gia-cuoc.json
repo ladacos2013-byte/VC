@@ -281,6 +281,7 @@
       "c16": {"ten": "Xe 16 chỗ", "moTa": "Tối đa 15 khách · đi nhóm, đưa đón sân bay", "khach": 15, "giaMoCua": 250000, "kmMoCua": 5, "giaMoiKm": 16000, "bacKm": [], "phutDen": 25},
       "c29": {"ten": "Xe 29 chỗ", "moTa": "Tối đa 28 khách · đoàn công ty, du lịch", "khach": 28, "giaMoCua": 450000, "kmMoCua": 5, "giaMoiKm": 22000, "bacKm": [], "phutDen": 40}
     },
+    "choNgay": {"xm": 200000, "c4": 500000, "c5": 550000, "c7": 700000, "c16": 1000000, "c29": 1500000},
     "tuyChon": {"khuHoiPhanTram": 70, "phutChoKhuHoi": 30, "gheTreEm": 30000, "thuCung": 20000, "hanhLyLon": 25000, "bienTen": 30000},
     "themDiemDung": {"xeMay": 5000, "xeKhac": 15000}
   },

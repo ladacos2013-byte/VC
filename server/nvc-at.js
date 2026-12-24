@@ -22,7 +22,7 @@ module.exports=x=>{const {S,P,J,row,recOf,now,limit,audit,viewer,pushTo,pushAdm,
   // Người nhận mở link: chỉ thấy trạng thái, tài xế và điểm giao của mình; không có mã nhận hàng, số người khác, giá cước (trừ tiền chính họ phải trả)
   function theo(b,ip){const o=ord(b&&b.id),k=String(b&&b.k||''),d=Math.max(0,Math.min(50,b&&b.d|0));if(!o||!k||!((typeof o.tk==='string'&&o.tk.length>=12&&k===o.tk)||k===sig(o.id)))return limit('theo:'+ip,40,10*MIN)?[429,{err:'wait'}]:[404,{err:'none'}];
     const e=endT(o),t=now();if(e&&t-e>7*DAY)return [410,{err:'old'}];const n=(o.drops||[o.to]).length,one=n===1,on=!e&&(o.s|0)>=1,g=on&&kv('gps:'+o.id),z=g&&g.d===o.dId&&g.L[g.L.length-1],D=o.drv||null,my=(o.okd||[])[d]||(o.nok||[])[d];
-    return [200,{o:{id:o.id,t:o.t,at:o.at||0,kind:o.kind||'',tow:o.tow||0,pax:o.pax||0,manual:true,s:o.s|0,ts:o.ts||[],from:o.from,to:o.to&&one?o.to:'',drops:(o.drops||[o.to]).map((a,i)=>i===d?a:''),rcv:(o.rcv||[]).map((r,i)=>i===d?{n:r&&r.n||''}:{}),rn:o.rn||'',sn:o.sn||'',vid:o.vid,veh:o.veh,eta:o.eta||0,arr:o.arr||0,pay:o.pay==='Người nhận trả'?o.pay:'',total:d===0&&o.pay==='Người nhận trả'?o.total:0,cod:d===0?o.cod||0:0,
+    return [200,{o:{id:o.id,t:o.t,at:o.at||0,kind:o.kind||'',tow:o.tow||0,cho:o.cho?{n:o.cho.n}:undefined,pax:o.pax||0,manual:true,s:o.s|0,ts:o.ts||[],from:o.from,to:o.to&&one?o.to:'',drops:(o.drops||[o.to]).map((a,i)=>i===d?a:''),rcv:(o.rcv||[]).map((r,i)=>i===d?{n:r&&r.n||''}:{}),rn:o.rn||'',sn:o.sn||'',vid:o.vid,veh:o.veh,eta:o.eta||0,arr:o.arr||0,pay:o.pay==='Người nhận trả'?o.pay:'',total:d===0&&o.pay==='Người nhận trả'?o.total:0,cod:d===0?o.cod||0:0,
       dId:o.dId||'',drv:D?[D[0],D[1],on?D[2]:'',D[3]]:null,okd:o.okd?o.okd.map((v,i)=>i===d?v:0):undefined,nok:o.nok?o.nok.map((v,i)=>i===d?v:null):undefined,lan2:o.lan2&&o.lan2.st==='ok'?{st:'ok',at:o.lan2.at,how:o.lan2.how,fee:o.lan2.how==='mat'?o.lan2.fee:0}:undefined,ret:o.ret?{why:o.ret.why,done:o.ret.done,part:o.ret.part,drops:o.ret.drops?1:undefined}:undefined,cancel:o.cancel?{by:o.cancel.by,why:o.cancel.why,t:o.cancel.t}:undefined,...(one&&Array.isArray(o.gp)?{gp:o.gp}:{})},
       pos:z&&!my&&t-z[0]<3*MIN?{t:z[0],p:[z[1],z[2]]}:null}]}
 
@@ -33,7 +33,7 @@ module.exports=x=>{const {S,P,J,row,recOf,now,limit,audit,viewer,pushTo,pushAdm,
   function gps(b){const {v}=viewer(b&&b.toks);if(!v.d)return [401,{err:'login'}];const p=b.p,o=ord(b.id);if(!o||o.dId!==v.d||o.cancel||(o.s|0)<1||(o.s|0)>3)return [403,{err:'order'}];
     if(!Array.isArray(p)||!(p[0]>=8&&p[0]<=24&&p[1]>=102&&p[1]<=118))return [400,{err:'pos'}];if(+b.ac>300)return [200,{ok:true,skip:1}];const K='gps:'+o.id,t=now(),c=kv(K),g=c&&c.d===v.d?c:{d:v.d,L:[]},l=g.L[g.L.length-1];if(l&&t-l[0]<2e4)return [200,{ok:true,skip:1}];
     if(l&&x.nhay)x.nhay(o,g,l,[t,+p[0],+p[1]]);g.L.push([t,+(+p[0]).toFixed(5),+(+p[1]).toFixed(5)]);if(g.L.length>900)g.L=g.L.filter((_,i)=>i%2||i>600);put(K,g);
-    if(o.kind==='ride'&&o.s===3&&!(o.sos||[]).some(s=>s.st==='Mới')){const T=(o.ts||[])[3]||0,L=g.L.filter(q=>q[0]>=T),G=(o.gp||[]).filter(Array.isArray);if(o.gk===1&&G.length>1&&lech(L,G))raise(o,'lech',p);if(dung(L,t))raise(o,'dung',p)}
+    if(o.kind==='ride'&&o.s===3&&!o.cho&&!(o.sos||[]).some(s=>s.st==='Mới')){const T=(o.ts||[])[3]||0,L=g.L.filter(q=>q[0]>=T),G=(o.gp||[]).filter(Array.isArray);if(o.gk===1&&G.length>1&&lech(L,G))raise(o,'lech',p);if(dung(L,t))raise(o,'dung',p)}
     return [200,{ok:true}]}
   // Khách: cảnh báo đang chờ trả lời, vị trí xe. Quản trị: danh sách, hồ sơ
   function at(b){const {v}=viewer(b&&b.toks);b=b||{};const t=now();

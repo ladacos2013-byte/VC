@@ -13,8 +13,8 @@ module.exports=async T=>{const {nc,page,ok,phone,until,see,SH}=T;
   // Có giờ hẹn (từ kho, chờ giờ rẻ): ghi rõ và bỏ được
   await c.evaluate(()=>{setWhen('later',Date.now()+3*36e5);render()});ok(await see(c.locator('#whG'),/Hẹn lấy hàng lúc \d\d:\d\d/),'đơn giao có giờ hẹn: ghi rõ giờ');await c.click('#whN');ok(!await vis('#whG')&&await c.evaluate(()=>VC.custWhen())==='now','bấm Lấy ngay: bỏ hẹn');
   // Đi xe
-  await c.click('[data-svc="ride"]');ok(await vis('#rideQ')&&await vis('#when')&&await vis('#khSwap'),'đi xe: có Đặt xe đi lại, chọn giờ, đổi chiều');
-  await c.click('#rqv [data-rv="c7"]');ok(await c.locator('#veh .v.on').getAttribute('data-id')==='c7','bấm loại xe: chọn đúng xe');await c.click('[data-w="later"]');ok(await vis('#at'),'đi xe: đặt lịch được');if(SH)await c.screenshot({path:SH+'/55-di-xe.png',fullPage:true});
+  await c.click('[data-svc="ride"]');ok(await vis('#rideQ')&&!await vis('#when')&&!await vis('#at')&&!/Thời gian đón|Ngay bây giờ/.test(await c.locator('#addrCard').innerText())&&await vis('#khSwap'),'đi xe: chỉ đi ngay, không còn mục Thời gian đón');
+  await c.click('#rqv [data-rv="c7"]');ok(await c.locator('#veh .v.on').getAttribute('data-id')==='c7','bấm loại xe: chọn đúng xe');if(SH)await c.screenshot({path:SH+'/55-di-xe.png',fullPage:true});
   // Bỏ mục Chuyến đi, 3 tuỳ chọn thêm; ẩn gợi ý đi giá rẻ (VC.goiRe)
   const h=await c.locator('#vBook h2.st:visible').allInnerTexts();ok(h.map(x=>x.split('\n')[0].trim()).join('|')==='Đón và đến|Chọn xe|Tuỳ chọn thêm|Chi phí|Thanh toán','đi xe: không còn mục Chuyến đi',h);
   ok((await c.locator('#opts [data-o]').evaluateAll(L=>L.map(x=>x.dataset.o).join()))==='rt'&&!/thú cưng|trẻ em|bảng tên/i.test(await c.locator('#vBook').innerText()),'đi xe: tuỳ chọn thêm chỉ còn Khứ hồi');ok(await c.locator('#veh .v:disabled').count()===0&&!await vis('#veh .tag'),'chọn được mọi loại xe, không gắn nhãn gợi ý');
