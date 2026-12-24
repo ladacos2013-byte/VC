@@ -32,7 +32,7 @@ module.exports=x=>{const {S,P,J,row,recOf,now,limit,audit,viewer,pushTo,pushAdm,
   // Tài xế gửi vị trí (30 giây một lần, chỉ khi đang chạy đơn)
   function gps(b){const {v}=viewer(b&&b.toks);if(!v.d)return [401,{err:'login'}];const p=b.p,o=ord(b.id);if(!o||o.dId!==v.d||o.cancel||(o.s|0)<1||(o.s|0)>3)return [403,{err:'order'}];
     if(!Array.isArray(p)||!(p[0]>=8&&p[0]<=24&&p[1]>=102&&p[1]<=118))return [400,{err:'pos'}];if(+b.ac>300)return [200,{ok:true,skip:1}];const K='gps:'+o.id,t=now(),c=kv(K),g=c&&c.d===v.d?c:{d:v.d,L:[]},l=g.L[g.L.length-1];if(l&&t-l[0]<2e4)return [200,{ok:true,skip:1}];
-    g.L.push([t,+(+p[0]).toFixed(5),+(+p[1]).toFixed(5)]);if(g.L.length>900)g.L=g.L.filter((_,i)=>i%2||i>600);put(K,g);
+    if(l&&x.nhay)x.nhay(o,g,l,[t,+p[0],+p[1]]);g.L.push([t,+(+p[0]).toFixed(5),+(+p[1]).toFixed(5)]);if(g.L.length>900)g.L=g.L.filter((_,i)=>i%2||i>600);put(K,g);
     if(o.kind==='ride'&&o.s===3&&!(o.sos||[]).some(s=>s.st==='Mới')){const T=(o.ts||[])[3]||0,L=g.L.filter(q=>q[0]>=T),G=(o.gp||[]).filter(Array.isArray);if(o.gk===1&&G.length>1&&lech(L,G))raise(o,'lech',p);if(dung(L,t))raise(o,'dung',p)}
     return [200,{ok:true}]}
   // Khách: cảnh báo đang chờ trả lời, vị trí xe. Quản trị: danh sách, hồ sơ

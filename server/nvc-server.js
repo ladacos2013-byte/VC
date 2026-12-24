@@ -56,7 +56,7 @@ const ROLES=['chu','kt','cs','dp'];
 const D_ADMIN=['avS','id','ph','lock','veh','plate','own','qLock','qLockN','docs','docNote','pend','fvHist','fvAdm','fvMiss','fvMode','reg','tin']; // docs: số và hạn giấy tờ NVC đã duyệt (tài xế gửi cập nhật vào docReq)
 const D_PRIVATE=['home','reg','regPic','settle','fvLog','fvHist','fvLock','fv','fvMiss','fvAdm','bank','docs','docReq','mst','mstSt','mstOkT','own','delReq','delNo','onLog','goal','goalW','miss','blkU','qLock','qLockN','cfg','base','wd','pay','debt','note','cost','leave','mnt','quiz','tin'];
 const SETTLE_NEW=['Chờ xác nhận','Chờ duyệt rút'];
-const isOpen=o=>!!o&&!o.cancel&&!o.dId&&(o.s||0)===0;
+const isOpen=o=>!!o&&!o.cancel&&!o.dId&&(o.s||0)===0&&!(o.pre&&!o.paid); // o.pre: khách phải chuyển khoản trước, tiền về mới mở cho tài xế
 // Chuyến chở người (giống VC.rideOpen, VC.drvBusy trong app): khách 1 chuyến chưa xong; tài xế đang chạy chuyến thì không nhận thêm
 const rideOpen=o=>!!o&&o.kind==='ride'&&!o.cancel&&(o.s||0)<4;
 const rideBusy=(o,t)=>{if(!o||o.kind!=='ride'||o.cancel)return false;const s=o.s||0;return (s>=2&&s<4)||(s===1&&(!o.at||o.at-t<=30*60000))};
@@ -420,6 +420,7 @@ function makeServer(o={}){
     else if(b.op==='nhan'){const c=x.ca.find(c=>c.id===b.id);if(!c)return [404,{err:'none'}];if(!c.r)c.r={u,t:now()}}
     else if(b.op!=null)return [400,{err:'bad'}];
     if(b.op)soPut();const L={},K=Object.entries(x.lock),sm=K.length?moSum():null;for(const [k,y] of K)L[k]={...y,now:sm(k)};return [200,{ok:true,lock:L,mt:x.mt,ca:x.ca.slice(0,30),me:u,chu}]}
+  const noRk=r=>{if(!r.rk)return r;const {rk,...y}=r;return y}; // khách không thấy điểm rủi ro của đơn mình
   function vis(v,t,k,r,w){
     if(v.a)return r;
     if(t==='promos')return r;
@@ -427,7 +428,7 @@ function makeServer(o={}){
     if(t==='users')return !v.c?undefined:v.c===k?r:DN.stub(r,v.c); // nhân viên doanh nghiệp thấy tên công ty và hạn mức của mình
     if(t==='tickets'){if(v.c&&(r?r.uid===v.c:w&&w.ow===v.c))return r;return undefined}
     if(t==='orders'){
-      if(r&&((v.c&&r.uid===v.c)||(v.d&&(r.dId===v.d||r.want===v.d||isOpen(r)))))return v.c&&r.uid===v.c?r:hidO(r);
+      if(r&&((v.c&&r.uid===v.c)||(v.d&&(r.dId===v.d||r.want===v.d||isOpen(r)))))return v.c&&r.uid===v.c?noRk(r):hidO(r);
       if(r&&v.c&&r.biz===v.c)return DN.bossO(r); // chủ doanh nghiệp thấy đơn công nợ nhân viên đặt, không có mã nhận hàng
       if(!r&&v.c&&w&&w.ow===v.c)return null;
       if(v.d&&w&&(w.wo||String(w.dh||'').split(',').includes(v.d)))return null; // đơn đã có người khác nhận hoặc bị chuyển đi
@@ -626,11 +627,11 @@ function makeServer(o={}){
     if(t==='orders'){
       if(v.c&&(!cur||cur.uid===v.c)&&(!nr||nr.uid===v.c)){
         if(!rideOpen(cur)&&rideOpen(nr)&&S.byOw.all(v.c).some(r=>r.key!==k&&rideOpen(P(r.rec))))return null; // đã có 1 chuyến chưa xong
-        return {rec:nr}}
+        return {rec:GL.guard(nr,cur,v)}}
       if(v.d&&nr){const mayEdit=cur?(cur.dId===v.d||cur.want===v.d||isOpen(cur)):nr.dId===v.d;
         const takes=nr.dId===v.d&&(!cur||cur.dId!==v.d),t=now();
         if(takes&&S.byDh.all('%,'+v.d+',%').some(r=>{if(r.key===k)return false;const o=P(r.rec);return o&&o.dId===v.d&&rideBusy(o,t)}))return null; // đang chở khách
-        if(mayEdit&&(!nr.dId||nr.dId===v.d)&&(!cur||nr.uid===cur.uid))return {rec:unhid(nr,cur)}}
+        if(mayEdit&&(!nr.dId||nr.dId===v.d)&&(!cur||nr.uid===cur.uid))return {rec:GL.guardD(unhid(nr,cur),cur)}}
       return null}
     if(t==='drivers'){
       if(!v.d||v.d!==k||!cur||!nr)return null;
@@ -644,7 +645,7 @@ function makeServer(o={}){
   function store(t,k,rec,by,old){if(rec==null&&(t==='users'||t==='drivers'||t==='tickets'))nbDrop(t[0]+':'+k);const sv=++seq,ow=rec&&t!=='promos'&&t!=='drivers'?String(t==='users'?k:rec.uid||''):(old&&old.ow)||'';
     const wo=t==='orders'?((old&&old.wo)||(isOpen(rec)?1:0)):0;
     const dh=t==='orders'?[...new Set([...String((old&&old.dh)||'').split(','),rec&&rec.dId||''].filter(Boolean))].join(','):'';
-    S.put.run(t,k,rec==null?null:J(rec),sv,by,now(),ow,wo,dh);if(t==='orders'&&rec){const b=recOf(old);if(rec.biz)DN.changed(rec,b);AT.changed(rec,b);TI.changed(rec,b,by)}return sv}
+    S.put.run(t,k,rec==null?null:J(rec),sv,by,now(),ow,wo,dh);if(t==='orders'&&rec){const b=recOf(old);if(rec.biz)DN.changed(rec,b);AT.changed(rec,b);TI.changed(rec,b,by)}if(rec&&(t==='orders'||t==='users'))GL.changed(t,k,rec,recOf(old),by);return sv}
 
   // Thao tác hàng loạt: một tài khoản quản trị xoá hoặc sửa nhiều hồ sơ (tài xế, khách, ...) / xoá nhiều đơn trong 10 phút thì báo chủ
   const BULK=new Map(),BULK_N=+(process.env.NVC_BULK||o.bulk||20);
@@ -832,7 +833,7 @@ function makeServer(o={}){
     return [200,{list:L.map(r=>({id:r.h.slice(0,16),t:r.t,seen:r.seen,dev:r.dev||'',me:r.h===me}))}]}
   // Khách, tài xế đăng nhập từ máy chưa từng dùng: báo các máy cũ (lần đầu của tài khoản thì chỉ ghi nhớ). b.did = mã ngẫu nhiên của máy
   function newDevU(role,uid,b){const id=sha(String(b&&b.did||'').slice(0,80)).slice(0,16);if(!b||!b.did)return false;const k='udev:'+role+':'+uid,L=P((S.kvGet.get(k)||{}).v)||[];if(L.includes(id))return false;
-    S.kvPut.run(k,J([id,...L].slice(0,20)));if(!L.length)return false;const nm=String(b.dev||'').replace(/[<>]/g,'').slice(0,60)||'máy khác';audit(role+':'+uid,'Tài khoản đăng nhập trên máy mới',nm);
+    S.kvPut.run(k,J([id,...L].slice(0,20)));GL.dev(role,uid,id);if(!L.length)return false;const nm=String(b.dev||'').replace(/[<>]/g,'').slice(0,60)||'máy khác';audit(role+':'+uid,'Tài khoản đăng nhập trên máy mới',nm);
     if(o.push!==false)pushTo(role==='d'?uid:'c:'+uid,{title:'🔔 Tài khoản vừa đăng nhập trên máy mới',body:`Máy: ${nm}. Nếu không phải bạn, mở app và đăng xuất máy đó.`,url:role==='d'?'driver.html?go=me':'index.html',tag:'udev',icon:role==='d'?'icon-d-192.png':'icon-192.png'});return true}
   // ---- Đăng nhập bằng vân tay / Face ID (passkey) cho tài xế. Thử thách dùng một lần, hết hạn sau 5 phút.
   const CH=new Map(),site=(()=>{try{return new URL(o.site||'https://nvc68.com').origin}catch(e){return ''}})(),ORI=new Set([site,...String(o.origins||'').split(',').map(x=>x.trim()).filter(Boolean)]);
@@ -920,8 +921,9 @@ function makeServer(o={}){
       g.w=1;ch=true;L.push(k.slice(2));const m={title:'⏰ Khiếu nại quá hạn xử lý',body:`${k.slice(2)} giao cho ${g.u} chưa giải quyết xong.`,url:'admin.html?tab=tk',tag:'gk'+k};if(o.push!==false)pushTo('a:'+g.u,{icon:'icon-192.png',...m});pushChu(m)}
     if(ch)nbPut(x);return L}
   const DN=require('./nvc-dn.js')({S,P,J,row,recOf,now,limit,store,audit,viewer,normPh,exGet,isOpen,pushNew,say:m=>say(m),hook:o.hook,closed:q=>!!maintOn()||!!tatHit(q,tatAll())});
-  const TI=require('./nvc-tien.js')({S,P,J,row,recOf,now,limit,store,audit,viewer,exGet,pushAdm,locked:m=>!!soGet().lock[m],pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d)}});
-  const AT=require('./nvc-at.js')({S,P,J,row,recOf,now,limit,audit,viewer,pushAdm,ntOk,pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
+  const TI=require('./nvc-tien.js')({S,P,J,row,recOf,now,limit,store,audit,viewer,exGet,pushAdm,staff:(...a)=>GL.staff(...a),locked:m=>!!soGet().lock[m],pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d)}});
+  const GL=require('./nvc-gl.js')({S,P,J,row,recOf,now,store,audit,viewer,exGet,pushAdm,pushChu,hit:TI.hit,pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d)}});
+  const AT=require('./nvc-at.js')({nhay:GL.nhay,S,P,J,row,recOf,now,limit,audit,viewer,pushAdm,ntOk,pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
   const maintOn=()=>{const x=P((S.kvGet.get('maint')||{}).v);return x&&x.on?x:null};
   function maintSet(on,msg,by){const x={on:!!on,msg:String(msg||'').replace(/[<>]/g,'').slice(0,200),t:now(),by};S.kvPut.run('maint',J(x));
     audit(by.includes(':')?by:'dòng lệnh',x.on?'Bật chế độ bảo trì':'Tắt chế độ bảo trì',x.msg);return x}
@@ -1014,7 +1016,7 @@ function makeServer(o={}){
     try{
       if(method==='GET'&&p==='/api/health'){const m=maintOn(),T=tatAll();return [200,{...(Object.keys(T).length?{tat:T}:{}),ok:true,v:1,otp:OTP,t:now(),pk:VK.pub,...(m?{maint:{msg:m.msg,t:m.t}}:{})}]}
       if(method!=='POST')return [404,{err:'not found'}];
-      switch(p){case '/api/sync':return sync(b);case '/api/m':return mediaGet(b);case '/api/stor':return stor(b);case '/api/tat':return tat(b);case '/api/noibo':return noibo(b);case '/api/mmiss':return mediaMiss(b);case '/api/nudge':return nudge(b);case '/api/asess':return asess(b);case '/api/msess':return msess(b);case '/api/so':return soA(b);case '/api/dem':return dem(b,ip);case '/api/sv':return sv(b);case '/api/dn':return DN.api(b);case '/api/vi':return TI.vi(b);case '/api/phieu':return TI.phieu(b);case '/api/theo':return AT.theo(b,ip);case '/api/gps':return AT.gps(b);case '/api/at':return AT.at(b);case '/api/v1/don':case '/api/v1/gia':case '/api/v1/xem':case '/api/v1/huy':return DN.v1(p.slice(8),b,ip);case '/api/qx':return qx(b);case '/api/gttx':return gttx(b);case '/api/dcghi':return dcghi(b);case '/api/duong':return duong(b);case '/api/repw':return repw(b,ip);case '/api/dout':return dout(b);case '/api/maint':return maint(b);case '/api/exlog':return exlog(b);case '/api/acfg':return acfg(b);case '/api/atotp':return atotp(b);case '/api/alog':return alog(b);case '/api/cerr':return cerr(b,ip);case '/api/cfix':return cfix(b);case '/api/old':return old(b);case '/api/autoinv':return autoInv(b);case '/api/logz':return logz(b);case '/api/cfg':return cfgPub(b);case '/api/cfgset':return cfgSet(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
+      switch(p){case '/api/sync':return sync(b);case '/api/m':return mediaGet(b);case '/api/stor':return stor(b);case '/api/tat':return tat(b);case '/api/noibo':return noibo(b);case '/api/mmiss':return mediaMiss(b);case '/api/nudge':return nudge(b);case '/api/asess':return asess(b);case '/api/msess':return msess(b);case '/api/so':return soA(b);case '/api/dem':return dem(b,ip);case '/api/sv':return sv(b);case '/api/dn':return DN.api(b);case '/api/gl':return GL.api(b);case '/api/vi':return TI.vi(b);case '/api/phieu':return TI.phieu(b);case '/api/theo':return AT.theo(b,ip);case '/api/gps':return AT.gps(b);case '/api/at':return AT.at(b);case '/api/v1/don':case '/api/v1/gia':case '/api/v1/xem':case '/api/v1/huy':return DN.v1(p.slice(8),b,ip);case '/api/qx':return qx(b);case '/api/gttx':return gttx(b);case '/api/dcghi':return dcghi(b);case '/api/duong':return duong(b);case '/api/repw':return repw(b,ip);case '/api/dout':return dout(b);case '/api/maint':return maint(b);case '/api/exlog':return exlog(b);case '/api/acfg':return acfg(b);case '/api/atotp':return atotp(b);case '/api/alog':return alog(b);case '/api/cerr':return cerr(b,ip);case '/api/cfix':return cfix(b);case '/api/old':return old(b);case '/api/autoinv':return autoInv(b);case '/api/logz':return logz(b);case '/api/cfg':return cfgPub(b);case '/api/cfgset':return cfgSet(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
         case '/api/logout':return logout(b);case '/api/me':return me(b);case '/api/push':return pushSub(b);case '/api/apply':return apply(b,ip);case '/api/otpdesk':return otpDesk(b);case '/api/regst':return regSt(b,ip);case '/api/apkregopt':case '/api/apkreg':case '/api/apklist':case '/api/apkdel':case '/api/apkopt':case '/api/apklogin':case '/api/pkregopt':case '/api/pkreg':case '/api/pklist':case '/api/pkdel':case '/api/pkopt':case '/api/pklogin':return pk(p.slice(5),b,ip)}
       return [404,{err:'not found'}]}
     catch(e){say('[LỖI] '+(e&&e.stack||e));return [500,{err:'server'}]}}

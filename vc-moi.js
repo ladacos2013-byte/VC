@@ -1,6 +1,7 @@
 // NVC – "Có gì mới": thay đổi của từng bản, viết cho khách (k), tài xế (d), nhân viên quản lý (a). Mỗi bản mới thêm một dòng lên đầu L (kiểm thử mục 35 nhắc nếu quên).
 (function(){if(!window.VC||VC.moi)return;
 const L=[
+ {v:'2.50.0',t:'12/2026',k:['Báo sớm khi mã giảm giá đã dùng ở tài khoản khác trên cùng máy'],d:['Cảnh báo đơn thu hộ rủi ro trước khi bạn ứng tiền'],a:['Thẻ Chống gian lận ở Tổng quan: thu hộ rủi ro, một máy nhiều tài khoản, cước bất thường, vị trí nhảy','Khách hay huỷ sát giờ phải chuyển khoản trước','Theo dõi tiền nhân viên cộng cho khách']},
  {v:'2.49.0',t:'12/2026',k:['Nạp và rút Ví NVC bằng chuyển khoản, NVC đối chiếu rồi mới cộng','Thưởng giới thiệu bạn bè được trả ngay khi đơn đầu tiên xong'],d:['Báo ngay khi khách trả thiếu hoặc thừa tiền, ở tab Tiền'],a:['Sổ quỹ có phiếu thu, phiếu chi đánh số','Danh sách đơn thu khác số phải thu','Xuất bút toán cho phần mềm kế toán']},
  {v:'2.48.0',t:'12/2026',k:['Link theo dõi tự cập nhật trên máy người nhận','Thấy vị trí thật của tài xế trên bản đồ khi tài xế bật vị trí','Xe lệch đường hoặc đứng yên lâu: app hỏi thăm, NVC gọi nếu bạn không trả lời','Tự gửi chuyến đêm cho người thân'],d:['Bật vị trí khi chạy đơn để khách bớt gọi hỏi'],a:['Cảnh báo xe có dấu hiệu lạ, hồ sơ sự cố in được một trang']},
  {v:'2.47.0',t:'12/2026',k:['Doanh nghiệp: đặt hạn mức chi mỗi tháng cho từng nhân viên','Doanh nghiệp: nối phần mềm bán hàng để tạo đơn và nhận trạng thái','Doanh nghiệp: nút Giao bằng NVC cho website'],d:[],a:['Máy chủ kiểm tra ai được ghi công nợ vào công ty nào']},
