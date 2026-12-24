@@ -74,7 +74,7 @@ const MEDIA_K=['vc_orders','vc_users','vc_tickets'];
 const save=(k,v)=>store.set(k,MEDIA_K.includes(k)?mPack(v):v);
 const K={orders:'vc_orders',users:'vc_users',sess:'vc_session',promos:'vc_promos',drivers:'vc_drivers',tickets:'vc_tickets',set:'vc_settings',seen:'vc_seen',dev:'vc_dev',dsess:'vc_driver_session'};
 const FEE=0.2; // VC giữ 20% phí giao, tài xế nhận 80% và 100% tiền bo (số MẪU)
-const VERSION='2.62.5';
+const VERSION='2.62.6';
 
 // Trạng thái đơn
 const STEPS=['Đang tìm tài xế','Tài xế đang đến lấy hàng','Đã lấy hàng','Đang giao','Giao thành công'];
@@ -550,8 +550,8 @@ const CTY0={"ten":"Công ty CP Ladacos Việt Nam","mst":"0106359504","diaChi":"
 const qrPay=(b,amt,info)=>`https://img.vietqr.io/image/${b.maBin}-${b.soTk}-compact2.png?amount=${Math.max(0,Math.round(amt))}&addInfo=${encodeURIComponent(info)}&accountName=${encodeURIComponent(b.chuTk)}`;
 
 // Giờ giao dự kiến: VC hứa dư ra một chút để thường giao SỚM hơn hứa
-// Trễ từ LATE_MIN phút: tự tặng mã xin lỗi (không hứa trước trên màn hình). Trễ dưới ONTIME_MIN phút vẫn ghi là đúng hẹn.
-const LATE_MIN=59,ONTIME_MIN=15,LATE_GIFT={code:'XINLOI20K',t:'amt',v:20000,min:0};
+// Trễ dưới ONTIME_MIN phút vẫn ghi là đúng hẹn. o.lateGift: mã xin lỗi của đơn cũ (từ bản 2.62.6 không còn tự tặng)
+const ONTIME_MIN=15;
 const doneAt=o=>stage(o)!==4?null:o.manual?((o.ts||[])[4]||null):(o.at||o.t)+4*SIM;
 // Giờ kèm ngày khi không phải hôm nay: '21:00' hoặc '12:00 ngày 17/12'
 const dueTxt=t=>{const a=new Date(t),b=new Date();return when(t).slice(0,5)+(a.toDateString()===b.toDateString()?'':` ngày ${pad(a.getDate())}/${pad(a.getMonth()+1)}`)};
@@ -750,7 +750,9 @@ function trap(box){const op=document.activeElement,vis=x=>x.getClientRects().len
     if(!F.length){e.preventDefault();return}if(!box.contains(c)||c===box){e.preventDefault();(e.shiftKey?z:a).focus();return}
     if(e.shiftKey&&c===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&c===z){e.preventDefault();a.focus()}};
   document.addEventListener('keydown',key,true);if(!box.contains(document.activeElement)){if(!box.hasAttribute('tabindex'))box.tabIndex=-1;box.focus({preventScroll:true})}
-  return ()=>{document.removeEventListener('keydown',key,true);if(op&&op!==document.body&&document.contains(op)&&op.focus)try{op.focus({preventScroll:true})}catch(e){}}}
+  return ()=>{document.removeEventListener('keydown',key,true);
+    // Trang vẽ lại lúc hộp thoại đang mở thì nút cũ không còn: tìm nút mới cùng id
+    const b=op&&op!==document.body&&(document.contains(op)?op:op.id&&document.getElementById(op.id));if(b&&b.focus)try{b.focus({preventScroll:true})}catch(e){}}}
 // Phần vẽ hộp thoại nằm ở vc-tour.js, chỉ nạp khi cần (đã xem rồi thì không tải). Trả về true nếu sẽ mở hướng dẫn
 function tour(key,S,force){if(!force&&localStorage.getItem(key))return false;need('vc-tour.js').then(()=>window.VC._tour(key,S,force),()=>{});return true}
 const otp6=()=>String(Math.floor(100000+Math.random()*900000));
@@ -760,6 +762,6 @@ function devName(){const u=navigator.userAgent;
   const br=/Edg\//.test(u)?'Edge':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'Trình duyệt';
   return os+' · '+br}
 
-return {lite,store,media,surge,csvQ,ordersAll:hist,say,sayStages,SH_DAYS,shBlocks,shPeak,dKey,shT,shTrips,shState,shBonus,shReg,doneT,round1,CR_TAGS,custScore,custRate,custRateOpen,AUD,audit,auditLog,tour,trap,RET_CODES,retainSweep,retainStats,hav,geoOk,seqOf,stopDone,routeKm,routeOpt,setSeq,stopEta,routeLink,enOn,loadEn,pathKm,newId,bizDueAt,bizDue,bizLock,bizRemind,LOT_ST,lotSt,lotStats,lotCsv,RECUR_F,DOW_VI,recurTxt,recurNext,recurTpl,recurSweep,recurUpcoming,qrOrderId,need,printDoc,workDays,claimAge,claimLate,claimSweep,mapSvg,along,livePos,orderMap,claimAsk,claimAdd,claimExplain,claimCanAppeal,claimAppeal,claimStats,CLAIM_OPEN,quietNow,sysNotify,openHtml,drvLog,qLocked,qScore,blkOf,repCust,repN,claimCap,claimOpen,claimDone,memOn,memDisc,memBuy,memSweep,offRanges,offOf,offDisc,refSweep,DOCS,DOC_WARN,docState,docBlocked,docTxt,docReq,docOk,sosAdd,sosDone,rideNeed,rideLate,bizOf,mKey,bizOrders,bizMonths,bizSpent,setPos,realPos,bizCsv,STORE_MAX,ARCH,storeUse,archive,archiveOld,EX,setEx,exCfg,holidays,surOf,waitFee,waitClose,waitRate,bonusFor,bonusNext,pickCancel,pkKeepShare,areasOf,areaHit,weekOf,pickRfd,tripsWith,pickDiscFor,pickHoldMin,drvReviews,pickRefund,pickClash,setPick,pickCfg,pickRv,pickHiTxt,pickCut,pickPaid,pickShare,repeatN,PICK_WHY,pickAgain,PICK_FEE0,PICK_LINE,pickMiss,pickSweep,get PICK_KM(){return PK.tuKm},get PICK_MIN(){return PK.giuPhut},PICK_SORT,drvProfile,pickList,wantLeft,canSee,RSTEPS,TSTEPS,isTow,addBot,isRide,rideOpen,custRide,drvBusy,noDrop,RIDE_VEH,VEHN,canTake,LATE_MIN,LATE_GIFT,doneAt,etaNote,etaBig,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,srvOn,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
+return {lite,store,media,surge,csvQ,ordersAll:hist,say,sayStages,SH_DAYS,shBlocks,shPeak,dKey,shT,shTrips,shState,shBonus,shReg,doneT,round1,CR_TAGS,custScore,custRate,custRateOpen,AUD,audit,auditLog,tour,trap,RET_CODES,retainSweep,retainStats,hav,geoOk,seqOf,stopDone,routeKm,routeOpt,setSeq,stopEta,routeLink,enOn,loadEn,pathKm,newId,bizDueAt,bizDue,bizLock,bizRemind,LOT_ST,lotSt,lotStats,lotCsv,RECUR_F,DOW_VI,recurTxt,recurNext,recurTpl,recurSweep,recurUpcoming,qrOrderId,need,printDoc,workDays,claimAge,claimLate,claimSweep,mapSvg,along,livePos,orderMap,claimAsk,claimAdd,claimExplain,claimCanAppeal,claimAppeal,claimStats,CLAIM_OPEN,quietNow,sysNotify,openHtml,drvLog,qLocked,qScore,blkOf,repCust,repN,claimCap,claimOpen,claimDone,memOn,memDisc,memBuy,memSweep,offRanges,offOf,offDisc,refSweep,DOCS,DOC_WARN,docState,docBlocked,docTxt,docReq,docOk,sosAdd,sosDone,rideNeed,rideLate,bizOf,mKey,bizOrders,bizMonths,bizSpent,setPos,realPos,bizCsv,STORE_MAX,ARCH,storeUse,archive,archiveOld,EX,setEx,exCfg,holidays,surOf,waitFee,waitClose,waitRate,bonusFor,bonusNext,pickCancel,pkKeepShare,areasOf,areaHit,weekOf,pickRfd,tripsWith,pickDiscFor,pickHoldMin,drvReviews,pickRefund,pickClash,setPick,pickCfg,pickRv,pickHiTxt,pickCut,pickPaid,pickShare,repeatN,PICK_WHY,pickAgain,PICK_FEE0,PICK_LINE,pickMiss,pickSweep,get PICK_KM(){return PK.tuKm},get PICK_MIN(){return PK.giuPhut},PICK_SORT,drvProfile,pickList,wantLeft,canSee,RSTEPS,TSTEPS,isTow,addBot,isRide,rideOpen,custRide,drvBusy,noDrop,RIDE_VEH,VEHN,canTake,doneAt,etaNote,etaBig,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,srvOn,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
   stepsOf,choVe,choTxt,drivers,saveDrivers,drvStats,earn,retFeeOf,delivered,codBack,CASH_PAY,isCash,money,drvDone,ledger,addSettle,setSettle,CTY0,qrPay,promos,savePromos,findPromo,promoDisc,promoWin,DOWN,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
 })();

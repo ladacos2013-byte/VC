@@ -110,7 +110,7 @@ label[for=from] span,label[for=to] span,#rEdit{animation:nhay 1.2s ease-in-out i
 .rcv input{min-height:42px;padding:8px 10px;font-size:15px}
 .sender{font-size:14px;color:var(--mute);margin:2px 0 0}
 .sender b{color:var(--ink)}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.chips:empty{display:none}
 .chip{border:1.5px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;min-height:40px;font-size:14px}
 .chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .veh{display:grid;gap:10px}
@@ -569,7 +569,6 @@ let orders=VC.orders();
 const S0=settings();
 let st={lk:1,ng:1,svc:(q=>['ride','lich','tow'].includes(q)?q:'goods')(new URLSearchParams(location.search).get('svc')||load('vc_svc','goods')),rOv:null,vk:{},hrs:0,mode:'now',veh:S0.defVeh!=='auto'?S0.defVeh:'bike',opt:{},auto:S0.defVeh==='auto',stops:[],rcv:[{}],when:'now',pics:[],promo:'',sOv:null,want:'',psort:'fit'};
 
-$('places').innerHTML=PLACES.map(p=>`<option value="${esc(p[0])}">`).join('');
 
 // ====== Tài khoản đang đăng nhập ======
 const LEGACY_SAVED=load('vc_saved',null);
@@ -579,7 +578,10 @@ function me(){
   return u;
 }
 const myOrders=()=>{const u=me();return u?orders.filter(o=>o.uid===u.ph):[]};
-const saved=()=>me()?.saved||LEGACY_SAVED||[{n:'Nhà',a:'Thảo Điền, Thủ Đức'},{n:'Cửa hàng',a:'Chợ Bến Thành, Quận 1'}];
+// Gợi ý khi gõ địa chỉ: điểm đón, điểm đến của các chuyến đã hoàn tất (tự nhớ, mới nhất trước), địa chỉ hay dùng, rồi các địa điểm quen thuộc
+function goiY(){const u=me(),A=[];if(u)for(const o of myOrders().filter(VC.delivered).sort((a,b)=>b.t-a.t)){if(A.length>=12)break;A.push(o.from,...(o.drops||[o.to]))}
+  $('places').innerHTML=[...new Set([...A,...(u?.saved||[]).map(s=>s.a),...PLACES.map(p=>p[0])].filter(Boolean))].map(a=>`<option value="${esc(a)}">`).join('')}
+document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches('input[list=places]'))goiY()});goiY();
 const pts=u=>Math.max(0,Math.floor(orders.filter(o=>o.uid===u.ph&&stage(o)===4).reduce((s,o)=>s+o.total,0)/10000)-(u.ptsUsed||0));
 const unread=u=>(u?.inbox||[]).filter(x=>!x.rd).length;
 
@@ -803,7 +805,7 @@ function promoChips(){
   $('promoChips').innerHTML=all.map(c=>`<button class="chip${st.promo===c?' on':''}" data-pc="${esc(c)}">${esc(c)}</button>`).join('');
 }
 function chips(){if((me()?.kho||[]).length)setTimeout(()=>khoLd().catch(()=>{}));
-  $('saved').innerHTML=(me()?.kho||[]).map(k=>`<button class="chip" data-kho="chip" data-id="${esc(k.id)}">🏬 <span data-raw>${esc(k.n)}</span></button>`).join('')+saved().map((s,i)=>`<button class="chip" data-s="${i}">${esc(s.n)}</button>`).join('');
+  $('saved').innerHTML=(me()?.kho||[]).map(k=>`<button class="chip" data-kho="chip" data-id="${esc(k.id)}">🏬 <span data-raw>${esc(k.n)}</span></button>`).join('');
 }
 // Người đi mặc định là người đặt (không ghi lại tên, số), có thể đặt hộ người khác
 function riderRender(){
@@ -1766,11 +1768,6 @@ function watch(){
     if(sn[kc]!==dm){sn[kc]=dm;ch=true}
   }
   if(VC.tk)VC.tk.watch(u,notify,ev);if(VC.qh)VC.qh.watch(u,notify,ev);if(VC.gh)VC.gh.watch(u,notify,ev);
-  // Trễ quá hạn: tự tặng mã xin lỗi, khách không cần khiếu nại
-  for(const o of orders.filter(o=>o.uid===u.ph&&o.eta&&!o.lateGift&&VC.delivered(o))){const d=VC.doneAt(o);
-    if(d&&d>=o.eta+VC.LATE_MIN*60000){const late=Math.round((d-o.eta)/60000),G=VC.LATE_GIFT;
-      orders=updOrder(o.id,x=>{x.lateGift=G.code});updUser(u.ph,x=>{x.vouchers=[...(x.vouchers||[]),{...G,d:`Xin lỗi vì ${VC.isRide(o)?'chuyến':'đơn'} ${o.id} ${VC.isRide(o)?'đến':'giao'} trễ ${late} phút: giảm 20.000 đ`}]});
-      notify(u,VC.isRide(o)?`Xin lỗi vì chuyến ${o.id} đến trễ`:`Xin lỗi vì đơn ${o.id} giao trễ`,`${VC.isRide(o)?'Chuyến đi đến nơi':'Đơn giao'} trễ ${late} phút so với hẹn. NVC tặng bạn mã ${G.code} giảm 20.000 đ cho đơn sau.`,'order');promoChips()}}
   for(const t of tickets().filter(t=>t.uid===u.ph&&t.reply)){const k='t'+t.id+t.reply.length;if(!sn[k]){sn[k]=1;ch=true;notify(u,`NVC đã trả lời yêu cầu ${t.id}`,t.reply,'order')}}
   for(const p of promos().filter(p=>p.on!==false&&p.push&&!VC.promoWin(p))){const k='p'+p.code;if(!sn[k]){sn[k]=1;ch=true;notify(u,`Ưu đãi mới: ${p.code}`,p.d||'','promo')}}
   if(ch)save(K.seen,{...load(K.seen,{}),...sn});
@@ -1817,8 +1814,6 @@ $('bv').addEventListener('change',render);
 ['from','to','what','kg','cod'].forEach(i=>$(i).addEventListener('input',()=>{if(i==='what'||i==='kg')st.auto=true;render()}));
 $('veh').addEventListener('click',e=>{const b=e.target.closest('.v');if(b&&!b.disabled){st.veh=b.dataset.id;st.auto=false;render()}});
 $('opts').addEventListener('change',e=>{const c=e.target.dataset.o;if(c){st.opt[c]=e.target.checked;render()}});
-$('saved').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const a=saved()[b.dataset.s].a;
-  if(!$('from').value.trim())$('from').value=a;else $('to').value=a;render()});
 $('go').addEventListener('click',book);
 $('pickCard').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.psort){st.psort=b.dataset.psort;render();return}

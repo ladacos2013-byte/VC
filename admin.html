@@ -1057,7 +1057,6 @@ function awatch(){if(!sessionStorage.getItem('vc_adm_ok'))return;
     once('o'+o.id,1,()=>anotify(VC.isRide(o)?`Chuyến đi mới ${o.id} · ${fmt(o.total)}`:`Đơn mới ${o.id} · ${fmt(o.total)}`,`${r} · ${o.veh}${VC.isRide(o)?(o.pax?' · '+o.pax+' người':''):''}${o.at?(VC.isRide(o)?' · hẹn đón ':' · hẹn lấy ')+when(o.at):''}`,'ord'));
     if(o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0&&now-(o.at||o.t)>WAIT_MIN*60000)once('w'+o.id,1,()=>anotify(`Đơn ${o.id} chờ tài xế quá ${WAIT_MIN} phút`,`${r}. Gán tài xế ở tab Đơn hàng.`,'ord'));
     if(o.cancel)once('x'+o.id,1,()=>anotify(`Đơn ${o.id} đã huỷ`,`${o.cancel.by?o.cancel.by+' huỷ':''}${o.cancel.why?': '+o.cancel.why:''}`,'ord'));
-    if(o.lateGift)once('l'+o.id,1,()=>anotify(`Đơn ${o.id} giao trễ`,`Đã tự tặng khách mã ${o.lateGift}.`,'ord'));
     if(o.rate&&o.rate.star<=2)once('r'+o.id,1,()=>anotify(`Đơn ${o.id} bị đánh giá ${o.rate.star} sao`,`Tài xế ${o.drv?o.drv[0]:''}${o.want&&o.dId===o.want?' (khách đã trả thêm tiền chọn tài xế này)':''}${o.rate.tags?.length?' · '+o.rate.tags.join(', '):''}`,'drv'));
     if(o.pkRf&&o.pkRf.st==='Chờ duyệt')once('rf'+o.id,1,()=>anotify(`Khách yêu cầu hoàn phí chọn tài xế · đơn ${o.id}`,`${o.drv?o.drv[0]:''} · ${o.pkRf.why}`,'drv'));
     if(o.appeal&&o.appeal.st==='Chờ duyệt')once('a'+o.id,1,()=>anotify(`Tài xế kháng cáo đánh giá đơn ${o.id}`,o.appeal.why||'','drv'));

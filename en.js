@@ -44,7 +44,7 @@ const P=[
  [/^ngày (\d{1,2}\/\d{1,2})$/,'on $1'],
  [/^Nếu người nhận không nhận hàng, tài xế mang hàng về và bạn trả cước chiều về (.+)\.$/,'If the recipient refuses the item, the driver brings it back and you pay a return fare of $1.'],
  [/^Nếu có điểm không nhận hàng, tài xế giao tiếp các điểm còn lại rồi mang hàng về\. Bạn trả cước chiều về (.+) \(([\d,]+) km từ điểm giao cuối về điểm lấy\), một lần cho cả đơn\.$/,'If a stop refuses the item, the driver finishes the other stops and then brings it back. You pay a return fare of $1 ($2 km from the last stop back to pickup), once per order.'],
- [/^Đang giờ cao điểm, giá cao hơn (\d+)%\. (Hàng không gấp|Không gấp)\? Chờ tới (\d{1,2}:\d{2}) để tiết kiệm$/,(m,a,b,c)=>`Peak hours, prices ${a}% higher. ${b==='Không gấp'?'No rush?':'Not urgent?'} Wait until ${c} to save`],
+ [/^Đang giờ cao điểm, giá cao hơn (\d+)%\.$/,'Peak hours: fares are $1% higher.'],[/^Đang giờ cao điểm, giá cao hơn (\d+)%\. (Hàng không gấp|Không gấp)\? Chờ tới (\d{1,2}:\d{2}) để tiết kiệm$/,(m,a,b,c)=>`Peak hours, prices ${a}% higher. ${b==='Không gấp'?'No rush?':'Not urgent?'} Wait until ${c} to save`],
  [/^(Hẹn lấy|Đặt lịch đón) lúc (\d{1,2}:\d{2}) · rẻ hơn (.+)$/,(m,a,b,c)=>`${a==='Hẹn lấy'?'Schedule pickup':'Book pickup'} at ${b} · save ${c}`],
  [/^(\d{2}\/\d{2}\/\d{4} \d{1,2}:\d{2}) · (.+)$/,(m,a,b)=>a+' · '+vh(b)],
  [/^(\d{1,2}:\d{2}) ngày (\d{2}\/\d{2})$/,'$1 on $2'],
