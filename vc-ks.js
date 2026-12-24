@@ -1,8 +1,7 @@
 // NVC – app khách: đếm ẩn danh (máy xem giá, máy đặt đơn: mỗi máy một lần mỗi ngày, không kèm tên hay số điện thoại) và câu hỏi khảo sát ngắn sau khi đánh giá.
 (function(){const VC=window.VC;if(!VC||VC.ks)return;
 const {esc,toast}=VC,srv=()=>!!(VC.srv&&VC.srv.on),me=()=>VC.load(VC.K.sess,null);
-function dem(k){const d=VC.dKey(Date.now()),x=VC.load('vc_demk',{});if(x.d!==d){x.d=d;x.k={}}if(x.k[k])return;x.k[k]=1;VC.save('vc_demk',x);
-  if(srv())VC.srv.cu('dem',{k}).catch(()=>{});else{const L=VC.load('vc_dem',{});L[d]=L[d]||{};L[d][k]=(L[d][k]||0)+1;for(const o of Object.keys(L).sort().slice(0,-60))delete L[o];VC.save('vc_dem',L)}}
+const dem=k=>VC.need('vc-do.js').then(()=>VC.do.dem(k)).catch(()=>{});
 let Q=null,at=0,busy=false;
 async function get(){if(srv()){const r=await VC.srv.cu('sv',{}).catch(()=>null);return r&&r.ok?r.q:null}const s=VC.load('vc_sv',{}),p=me();return s.q&&s.q.on&&p&&(s.m||{})[p]==null?s.q:null}
 // Chỉ hiện sau khi khách đã đánh giá đơn; bấm Bỏ qua thì không hỏi lại câu đó trên máy này

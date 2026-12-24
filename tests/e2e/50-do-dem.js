@@ -1,0 +1,36 @@
+// Mục 50. Che số khách với nhân viên, mở thử theo nhóm, đếm tính năng, thời gian mở app, tab tải khi mở.
+// Chạy qua tests/e2e.js (ONLY=50 để chạy riêng mục này).
+module.exports=async({nc,page,ok,until,see,T,SH})=>{
+  console.log('50. Che số khách, mở thử theo nhóm, tính năng ít dùng, thời gian mở app');
+  const seed=(who)=>`const t=Date.now();VC.save(VC.K.users,{...VC.users(),'0909100001':{ph:'0909100001',n:'An Khách',t,saved:[],pays:{}},'0909100002':{ph:'0909100002',n:'Bình Khách',t,saved:[],pays:{}}});VC.saveOrders([0,1,2].map(i=>({id:'VCX'+i,t:t-6e5-i*1e3,uid:i?'0909100002':'0909100001',sn:'An',sp:'0909100001',manual:true,pay:'Tiền mặt',s:4,ts:[t,t,t,t,t],total:80000,sub:80000,km:5,from:'A',to:'B',drops:['B'],vid:'bike',veh:'Xe máy',lines:[],rcv:[{n:'L',p:'0912345678'}],otp:['1'],chat:[],dId:'D1',drv:['Minh','59-X1','0901000001','D1'],promo:i?'':'VC10',disc:0})));sessionStorage.setItem('vc_adm_ok','1');${who}`;
+  // Nhân viên
+  const c=await nc({viewport:{width:1280,height:900}}),a=await page(c,'admin.html');
+  await a.evaluate(new Function(seed(`VC.save('vc_admin',{staff:[{id:'NV1',n:'Lan',u:'lan',role:'cs'}]});sessionStorage.setItem('vc_adm_who',JSON.stringify({id:'NV1',n:'Lan',role:'cs',rn:'CS'}))`)));await a.reload();
+  await a.click('#tabs [data-tab="ord"]');await a.waitForSelector('#pOrd .xso');const tx=await a.locator('#pOrd').innerText();
+  ok(!/0909 100 00\d/.test(tx)&&/0909•••001/.test(tx),'nhân viên: số khách bị che',tx.match(/0909.{0,12}/g));if(SH)await a.screenshot({path:SH+'/50-che.png'});
+  await a.locator('#pOrd .xso[data-xs="0909100001"]').first().click();ok(await until(a,()=>/0909 100 001/.test(document.querySelector('#pOrd').innerText)&&!document.querySelector('#pOrd .xso[data-xs="0909100001"]')&&!!document.querySelector('#pOrd .xso[data-xs="0909100002"]')),'bấm thì chỉ hiện đúng số đó');
+  ok(await a.evaluate(()=>{const L=VC.auditLog().filter(r=>r.k==='Xem số khách');return L.length===1&&/An Khách/.test(L[0].obj)&&!/0909100001/.test(JSON.stringify(L[0]))&&L[0].who.includes('Lan')}),'nhật ký ghi ai xem khách nào, không lộ đủ số',await a.evaluate(()=>VC.auditLog().slice(0,2)));
+  await a.click('#tabs [data-tab="cus"]');await a.waitForSelector('#pCus .xso');ok(await a.evaluate(()=>/0909 100 001/.test(document.querySelector('#cu_0909100001').innerText)&&/0909•••002/.test(document.querySelector('#cu_0909100002').innerText)),'số đã xem thì không phải bấm lại ở tab khác');
+  // Bàn phím
+  await a.locator('#cu_0909100002 .xso').first().focus();await a.keyboard.press('Enter');ok(await until(a,()=>/0909 100 002/.test(document.querySelector('#cu_0909100002').innerText)),'dùng bàn phím cũng xem được');
+  // Chủ
+  await a.evaluate(()=>sessionStorage.setItem('vc_adm_who',JSON.stringify({id:'owner',n:'Chủ',role:'owner'})));await a.reload();await a.click('#tabs [data-tab="ord"]');await a.waitForSelector('#pOrd tbody tr');ok(!await a.locator('.xso').count()&&/0909 100 001/.test(await a.locator('#pOrd').innerText()),'chủ: thấy đủ số');
+  // Tab tải khi mở
+  ok(await a.evaluate(()=>!document.querySelector('script[src="vc-gia.js"],script[src="vc-sl.js"]')),'chưa mở tab thì chưa tải Bảng giá, Sao lưu');
+  await a.click('#tabs [data-tab="price"]');ok(await until(a,()=>!!VC.price&&!!VC.price.cfg()&&document.querySelectorAll('#pPrice input').length>10),'mở tab Bảng giá: tải và hiện ô sửa giá');await a.click('#tabs [data-tab="bak"]');ok(await see(a.locator('#pBak'),/Tải bản sao lưu[\s\S]*Đồng bộ với máy chủ/),'mở tab Sao lưu: tải và hiện đủ thẻ');
+  // Mạng rớt lúc mở tab
+  const c3=await nc({viewport:{width:1280,height:900}}),x=await page(c3,'admin.html');await x.evaluate(new Function(seed(`VC.save('vc_admin',{h:'x',rec:{q:'x'}})`)));await x.reload();await x.route('**/vc-gia.js',r=>r.abort());await x.click('#tabs [data-tab="price"]');ok(await until(x,()=>/Không tải được/.test(document.body.innerText)),'mất mạng khi mở tab: báo phải làm gì');await x.unroute('**/vc-gia.js');await x.click('#tabs [data-tab="price"]');ok(await until(x,()=>!!VC.price),'có mạng, bấm lại tab thì mở được');await c3.close();
+  // Báo cáo tính năng
+  await a.evaluate(()=>{const L={};for(let i=0;i<40;i++)L[VC.dKey(Date.now()-i*864e5)]={'c.chia':2,'m.c.0':3,'m.c.5':1,'m.d.2':1,gia:5};VC.save('vc_dem',L)});await a.click('#tabs [data-tab="rep"]');await a.waitForSelector('#dtF');
+  ok(await a.evaluate(()=>{const r=VC.dt.dem(VC.ordersAll(),VC.load('vc_dem',{})),g=n=>r.R.find(x=>x.n===n);return r.du&&g('Chia sẻ hành trình').v===56&&g('Mã giảm giá').v===1&&g('Kho của cửa hàng').v===0&&r.M[0].t===112&&r.M[0].c===28}),'đếm đúng 28 ngày: lượt bấm và từ đơn');
+  await a.click('[data-dt="all"]');ok(await see(a.locator('#dtF'),/Kho của cửa hàng\s*Không ai dùng/)&&/App khách\s+112\s+75%\s+0%\s+25%/.test(await a.locator('#dtM').innerText()),'hiện tính năng không ai dùng và thời gian mở app',await a.locator('#dtM').innerText());
+  if(SH)await a.locator('#dtRep').screenshot({path:SH+'/50-bao-cao.png'});
+  // Tab Bảo mật của chủ (máy chủ giả)
+  await a.evaluate(()=>{window.G=[];Object.defineProperty(VC.srv,'on',{get:()=>true,configurable:true});VC.srv.has=()=>true;const k=VC.dKey(Date.now());VC.srv.adm=async(p,b)=>{if(b.op)window.G.push([p,b]);if(p==='tat')return b.op?{ok:true,pc:{},ph:(b.ph||[]).filter(z=>/^0\d{9}$/.test(z))}:{ok:true,code:200,off:{},names:{goods:'Giao hàng',tow:'Cứu hộ ô tô',reg:'Đăng ký làm tài xế'},nh:{pc:{tow:10},ph:['0909100001']}};if(p==='xso')return {ok:true,L:{[k]:{lan:7}}};if(p==='acfg')return {ok:true,idle:30,ex:true,xso:true,ips:[],noex:[],staff:[]};return {ok:true,list:[]}};document.querySelector('#tabs [data-tab="sec"]').click()});
+  await a.evaluate(()=>{const el=document.createElement('div');el.id='tmpS';el.innerHTML='<div class="card" id="acfgCard"></div>';if(!document.querySelector('#tatCard'))el.insertAdjacentHTML('beforeend','<div class="card" id="tatCard"></div>');document.querySelector('#pSec').append(el);return VC.sec.more(el,{xso:true,noex:[],ips:[],staff:[]},[])});await a.waitForSelector('#xsoCard');
+  ok(await a.inputValue('[data-ngk="tow"]')==='10'&&await a.inputValue('[data-ngk="goods"]')==='100'&&!await a.locator('[data-ngk="reg"]').count()&&/lan\s+7\s+7\s+7/.test(await a.locator('#xsoCard').innerText()),'chủ: nhóm đang thử và bảng ai xem số');
+  await a.selectOption('[data-ngk="tow"]','25');await a.fill('#ngP','0909100001\nabc');await a.click('#ngS');ok(await until(a,()=>G.some(g=>g[1].op==='nhom'&&g[1].k==='tow'&&g[1].pc===25)&&G.some(g=>g[1].op==='thu')),'đổi nhóm, lưu số thử gửi lên máy chủ');if(SH)await a.locator('#pSec').screenshot({path:SH+'/50-bao-mat.png'});await c.close();
+  // Khách: tính năng đang mở thử, đếm bấm, thời gian mở app
+  const ck=await nc({viewport:{width:390,height:844}}),k=await page(ck,'index.html');ok(await until(k,()=>!!VC.do&&Object.keys((VC.load('vc_demk',{}).k)||{}).filter(z=>/^m\.c\.[0-5]$/.test(z)).length===1,8000),'đo thời gian mở app một lần trong ngày');
+  await k.evaluate(()=>{const b=document.createElement('button');b.id='shareBtn';document.body.append(b);b.click();b.click();b.remove()});ok(await k.evaluate(()=>VC.load('vc_dem',{})[VC.dKey(Date.now())]['c.chia']===1),'bấm tính năng nhiều lần chỉ đếm một');
+  ok(await k.evaluate(()=>[999,1000,2999,4999,9999,1e4].map(VC.do.nac).join()==='0,1,2,3,4,5'),'chia nấc thời gian');await ck.close()};

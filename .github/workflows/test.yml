@@ -263,6 +263,7 @@ jobs:
         with:
           node-version: 22
       - run: node tests/tai.js
+      - run: node tests/sinh-mau.js '' 20000 2000 200
   # Cuối cùng: bảng thời gian từng phần so với lần chạy thành công gần nhất trên main (chậm hơn quá 30% thì đánh dấu)
   summary:
     name: tóm tắt thời gian

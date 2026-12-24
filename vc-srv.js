@@ -20,15 +20,17 @@ function wipe(){VC.sync.wipe();wr('vc_drv_v',999);try{sessionStorage.removeItem(
 // Lần đầu thấy máy chủ: chuyển máy này sang dữ liệu thật rồi tải lại trang
 function first(h){VC.sync.disable();for(const k of Object.values(SESS))localStorage.removeItem(k);wipe();
   set({on:true,otp:h.otp,pk:h.pk,t:Date.now(),toks:{}});VC.sync.enable(API.replace(/\/$/,''));setTimeout(()=>location.reload(),50)}
+// Tính năng đang tắt với khách này: h.gr = tính năng đang thử với một nhóm, phải hỏi riêng theo tài khoản
+async function tatOf(h){let T={...h.gr,...h.tat};if(h.gr&&toks().c){const r=await call('tat',{toks:{c:toks().c}},6000);if(r.ok)T=r.off}return Object.keys(T).length?T:null}
 async function detect(){if(skip)return false;const h=await call('health',null,6000);if(h.code!==200||h.ok!==true)return false;
-  if(!on()){first(h);return true}set({otp:h.otp,pk:h.pk,seen:Date.now(),maint:h.maint||null,tat:h.tat||null});mEv();pushSub();return true}
+  if(!on()){first(h);return true}set({otp:h.otp,pk:h.pk,seen:Date.now(),maint:h.maint||null,tat:await tatOf(h)});mEv();pushSub();return true}
 // Thẻ hết hạn hoặc bị thu hồi: đăng xuất vai trò đó trên máy này
 function drop(roles){const T={...toks()};let ch=false;for(const r of roles||[])if(T[r]){delete T[r];ch=true;if(SESS[r])localStorage.removeItem(SESS[r])}
   if(!ch)return;set({toks:T});setTimeout(()=>{wipe();location.reload()},0)}
 if(on()){
   VC.sync.iv=3000;
   VC.sync.send=async body=>{const r=await call('sync',{...body,v:VC.VERSION||'',toks:toks(),...(toks().a?{recent:60}:{})},30000);if(r.code!==200)throw new Error(r.code?'http '+r.code:'network');if(r.bad&&r.bad.length)drop(r.bad);if(r.lk)VC.toast('Đơn này thuộc tháng đã khoá sổ nên không sửa được tiền.',5000);if(r.bz)VC.toast({lim:'Đơn vượt hạn mức công nợ tháng này nên chưa đặt được.',due:'Công nợ doanh nghiệp đang quá hạn thanh toán nên đơn chưa đặt được.',lock:'Tài khoản đang bị tạm khoá nên đơn chưa đặt được.'}[r.bz]||'Bạn không còn trong tài khoản doanh nghiệp này nên đơn chưa đặt được.',6000);if(r.maint&&!cfg().maint){set({maint:{t:Date.now()}});mEv()}if(r.tat){set({tat:r.tat});mEv();if(body.changes.some(c=>c.tbl==='orders'&&c.rec&&!c.rec.recur))VC.toast('NVC vừa tạm ngưng dịch vụ này nên đơn chưa được nhận. Bạn chưa bị trừ tiền.',6000)}return r};
-  setInterval(async()=>{if(document.hidden)return;const h=await call('health',null,6000);if(h.code!==200)return;const m=h.maint||null,t=h.tat||null;if(J([m,t])!==J([cfg().maint||null,cfg().tat||null])){set({maint:m,tat:t});mEv()}},12e4);
+  setInterval(async()=>{if(document.hidden)return;const h=await call('health',null,6000);if(h.code!==200)return;const m=h.maint||null,t=await tatOf(h);if(J([m,t])!==J([cfg().maint||null,cfg().tat||null])){set({maint:m,tat:t});mEv()}},12e4);
   // Ảnh máy khác chụp: gom các mã cần trong 60 ms rồi tải một lần
   if(VC.media){let W=null;VC.media.fetch=k=>new Promise(res=>{if(!W){W=new Map();setTimeout(async()=>{const M=W;W=null;const K=[...M.keys()];
     for(let i=0;i<K.length;i+=40){const ks=K.slice(i,i+40),r=await call('m',{k:ks,toks:toks()},30000),m=r.m||{};ks.forEach(x=>M.get(x).forEach(f=>f(m[x]||null)));if(r.m)VC.sync.mediaUp(Object.keys(m))}},60)}
@@ -43,7 +45,7 @@ const msg=r=>r.err==='wait'&&r.wait?`Chờ ${r.wait} giây rồi gửi lại mã
 async function otp(ph,role){const r=await call('otp',{ph,role});return r.ok?{ok:true,demo:r.demo||''}:{err:r.err||'server',msg:msg(r)}}
 // Đăng nhập: lưu thẻ, nhận ngay hồ sơ của mình, lấy lại dữ liệu mình được thấy
 async function login(b,p){const r=await call(p||'login',{dev:VC.devName(),did:VC.dev(),...b});if(!r.tok)return {err:r.err||'server',msg:msg(r)};
-  set({toks:{...toks(),[r.role]:r.tok}});VC.sync.take(r.own);VC.sync.restart();VC.sync.now();pushSub();return {ok:true,id:r.id,ar:r.ar,ts:r.totpSetup,bk:r.bk}}
+  set({toks:{...toks(),[r.role]:r.tok}});VC.sync.take(r.own);VC.sync.restart();VC.sync.now();pushSub();if(r.role==='c'&&cfg().tat)detect();return {ok:true,id:r.id,ar:r.ar,ts:r.totpSetup,bk:r.bk}}
 // Thông báo đẩy cho tài xế: máy chủ báo đơn mới tới điện thoại cả khi app chạy nền hoặc màn hình tắt (cần cho phép thông báo)
 const u8=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
 const canPush=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
