@@ -135,6 +135,7 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.61.1**: bỏ khung hỏi lưu địa chỉ thành Nhà / Công ty ở màn đặt. Khách vẫn tự lưu ở Tài khoản, mục địa chỉ.
 - **Bản 2.61.0** (màn đặt gọn hơn):
   - **Ẩn gợi ý đi giá rẻ**: không còn nút "Đặt lịch đón lúc ... rẻ hơn", "Không gấp? Đi lúc ... rẻ hơn". App vẫn báo khi giá đang cao hơn bình thường. Muốn hiện lại: trong `index.html` đổi `VC.goiRe=false` thành `VC.goiRe=true`.
   - **Đi xe**: bỏ mục Chuyến đi (số người, hành lý); bỏ tuỳ chọn ghế trẻ em, thú cưng, đón sân bay cầm bảng tên. Khách cần thì viết ở Ghi chú cho tài xế. Đơn cũ vẫn hiện đủ thông tin.
