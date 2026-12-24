@@ -52,7 +52,7 @@ const groups=()=>[
   {t:'Chọn tài xế (chuyến xa)',h:'Khách tự chọn tài xế khi chuyến dài từ số km này, cả giao hàng và đi xe. Phí cộng vào cước, không áp dụng mã giảm giá. Tài xế được chọn không nhận chuyến thì khách được hoàn khoản này.',f:[['chonTaiXe.phi','Phí chọn tài xế (đ)'],['chonTaiXe.tuKm','Áp dụng từ (km)'],['chonTaiXe.giuPhut','Giữ đơn cho tài xế được chọn (phút)'],['chonTaiXe.hoaHongPhanTram','NVC giữ trên phí chọn tài xế (%)'],['chonTaiXe.mocSao','Huy hiệu "Đánh giá cao": từ số sao'],['chonTaiXe.mocDanhGia','Huy hiệu: cần ít nhất (đánh giá)'],['chonTaiXe.quenSoChuyen','Ưu đãi khách quen: từ số chuyến với tài xế yêu thích'],['chonTaiXe.quenGiam','Ưu đãi khách quen: giảm phí chọn tài xế (đ, NVC chịu)'],['chonTaiXe.giuTruocGio','Chuyến đặt trước: giữ đơn tới trước giờ đón (giờ)'],['chonTaiXe.huyHoanPhanTram','Khách huỷ sau khi tài xế được chọn đã nhận: hoàn (%) phí chọn']]},
   {t:'Thêm điểm giao',h:'Cộng cho mỗi điểm giao từ điểm thứ 2.',f:[['themDiemGiao.xeMay','Xe máy (đ / điểm)'],['themDiemGiao.xeKhac','Xe van, xe tải (đ / điểm)']]},
   {t:'Bảo hiểm hàng',h:'Phí tính theo giá trị hàng khách khai.',f:[['baoHiem.phanTram','Phí (% giá trị)'],['baoHiem.toiThieu','Phí tối thiểu (đ)'],['baoHiem.denToiDa','Đền tối đa (đ)']]},
-  ...(cfg.diXe?[{sec:'🚗 Đi xe (chở người)'},...RX.filter(id=>X(cfg,id)).map(vg),
+  ...(cfg.diXe?[{sec:'🚗 Đặt xe đi lại (chở người)'},...RX.filter(id=>X(cfg,id)).map(vg),
   {t:'Tuỳ chọn chuyến đi',h:'Khứ hồi tính theo % cước chiều đi.',f:[['diXe.tuyChon.khuHoiPhanTram','Khứ hồi (% cước)'],['diXe.tuyChon.phutChoKhuHoi','Khứ hồi: tài xế chờ tối đa (phút)']]},
   {t:'Đặt xe dài ngày: tiền chờ mỗi ngày',h:'Khách đặt lịch đi về, xe chờ nhiều ngày: cước chiều đi + cước chiều về + tiền chờ mỗi ngày dưới đây. Số đang có là số mẫu, sửa lại theo giá của bạn.',f:RX.filter(id=>X(cfg,id)).map(id=>['diXe.choNgay.'+id,`${X(cfg,id).ten} (đ / ngày)`])},
   {t:'Thêm điểm đến',h:'Cộng cho mỗi điểm đến từ điểm thứ 2.',f:[['diXe.themDiemDung.xeMay','Xe máy (đ / điểm)'],['diXe.themDiemDung.xeKhac','Ô tô, xe khách (đ / điểm)']]}]:[]),
@@ -138,7 +138,7 @@ function realDiff(){const R=realData();if(!R)return '';const {L,A,B,pc,top}=R,sg
 function preview(){
   const d=+$('pkm').value||0,g=cfg.gioCaoDiem;
   $('prev').innerHTML=ALL.filter(id=>X(cfg,id)).map(id=>{const x=X(cfg,id),p=x.giaMoCua+kmCost(x,d),r=RX.includes(id);
-    return `${id==='xm'?'<tr><td colspan="4" class="small"><b>🚗 Đi xe (chở người)</b></td></tr>':id==='bike'?'<tr><td colspan="4" class="small"><b>📦 Giao hàng</b></td></tr>':''}<tr><td>${esc(x.ten)}${r?` <span class="small">· ${x.khach} khách</span>`:''}</td><td>${fmt(p)}</td><td>${fmt(p*(1+g.tangPhanTram/100))}</td><td>${r?'–':fmt(p*(1-cfg.ghepDon.giamPhanTram/100))}</td></tr>`}).join('');
+    return `${id==='xm'?'<tr><td colspan="4" class="small"><b>🚗 Đặt xe đi lại (chở người)</b></td></tr>':id==='bike'?'<tr><td colspan="4" class="small"><b>📦 Giao hàng</b></td></tr>':''}<tr><td>${esc(x.ten)}${r?` <span class="small">· ${x.khach} khách</span>`:''}</td><td>${fmt(p)}</td><td>${fmt(p*(1+g.tangPhanTram/100))}</td><td>${r?'–':fmt(p*(1-cfg.ghepDon.giamPhanTram/100))}</td></tr>`}).join('');
   {const w=cfg.cuoiTuan||{},a=+w.t7PhanTram||0,b=+w.cnPhanTram||0,el=$('wkPrev'),x=X(cfg,'bike');el.classList.toggle('hide',!(a||b));
    if((a||b)&&x){const p=x.giaMoCua+kmCost(x,d);el.textContent=`Cuối tuần: thứ 7 +${a}%, Chủ nhật +${b}%. ${x.ten} ${String(d).replace('.',',')} km giờ thường: thứ 7 ${fmt(p*(1+a/100))}, Chủ nhật ${fmt(p*(1+b/100))}.`}}
 }
