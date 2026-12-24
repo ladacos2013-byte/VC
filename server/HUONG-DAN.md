@@ -135,6 +135,12 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.44.0**: tiện ích cho người quản lý.
+  - **Tab Đơn hàng:** đánh dấu nhiều đơn để in nhãn, gán tài xế, huỷ. Lưu bộ lọc hay dùng (theo từng máy).
+  - **Hoàn tác 10 giây:** huỷ đơn chỉ thực hiện sau 10 giây, đóng trang thì thực hiện ngay. Khoá, mở khoá và xoá mã thì làm ngay, bấm Hoàn tác để trả lại.
+  - **Tab Khách hàng:** nhãn khách (khách không thấy); gợi ý tài khoản trùng để gộp (chỉ chủ, không tách lại được, đơn đang chạy hoặc tài khoản doanh nghiệp thì không gộp).
+  - **Gửi thông báo theo nhóm:** chỉ chủ, tối đa 5 lần mỗi ngày. Khách tắt tin khuyến mãi chỉ thấy trong hộp thư, không bị đẩy lên máy.
+  - **Tổng quan:** lịch chung 14 ngày (đơn hẹn, tài xế nghỉ, giấy tờ hết hạn, hạn công nợ, việc tự ghi); thẻ Việc cần làm có thêm khiếu nại, hoá đơn, đơn chờ lâu, khoản chờ xác nhận.
 - **Bản 2.43.0**: tiện ích cho tài xế.
   - **Tab Tôi:** nhắc bảo dưỡng theo km đơn NVC, khách quen (từ 2 đơn, không hiện số điện thoại), báo nghỉ, bài hướng dẫn kèm 5 câu hỏi (đạt từ 4 câu), thẻ tài xế có mã QR.
   - **Tab Tiền:** thu nhập theo giờ trong 28 ngày, bảng kê thuế cả năm và tệp CSV.

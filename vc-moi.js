@@ -1,6 +1,7 @@
 // NVC – "Có gì mới": thay đổi của từng bản, viết cho khách (k), tài xế (d), nhân viên quản lý (a). Mỗi bản mới thêm một dòng lên đầu L (kiểm thử mục 35 nhắc nếu quên).
 (function(){if(!window.VC||VC.moi)return;
 const L=[
+ {v:'2.44.0',t:'12/2026',k:['Tắt tin khuyến mãi thì máy không bị làm phiền'],d:['Nhận tin chung của NVC ngay trong app'],a:['Chọn nhiều đơn để in nhãn, gán tài xế, huỷ; hoàn tác trong 10 giây','Nhãn khách, gộp khách trùng, gửi thông báo theo nhóm','Lịch chung 14 ngày, thêm việc cần làm hôm nay, lưu bộ lọc đơn']},
  {v:'2.43.0',t:'12/2026',k:['Quét mã QR trên thẻ tài xế để biết đúng người của NVC'],d:['Nhắc bảo dưỡng xe theo km, xem giờ kiếm nhiều nhất, bảng kê thuế cả năm','Báo nghỉ trước, thẻ tài xế có mã QR, mã giới thiệu bạn bè','Bài hướng dẫn và 5 câu hỏi ngắn'],a:['Xem tài xế báo nghỉ và giới thiệu tài xế ở tab Tài xế']},
  {v:'2.42.0',t:'12/2026',k:['Lưu người nhận và mẫu hàng, nhắc lại ghi chú cũ của địa chỉ','Đổi điểm giao khi đang chạy, đổi người nhận ngay trong app','Chia tiền chuyến với bạn bè, gợi ý giờ rẻ hơn'],d:['Khách xin đổi điểm giao: xem trước số tiền rồi đồng ý hoặc từ chối'],a:[]},
  {v:'2.41.0',t:'12/2026',k:['Biết tài xế giao cho ai khi người nhận vắng mặt, kèm ảnh'],d:['Lọc đơn theo tiền, khoảng cách, loại đơn','Ghi chú địa chỉ khó tìm, báo đường ngập và cấm','Nút lớn khi đeo găng (tab Tôi)'],a:['Xem ghi chú địa chỉ và báo đường của tài xế ở tab Điều phối']},

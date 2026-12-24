@@ -39,6 +39,7 @@ function todo(){const P=$('pDash');if(!P)return;const L=[],D=VC.drivers(),go=(t,
   if(bad)L.push(['⚠️',`${bad} ảnh ca khác ảnh chân dung cần xem`,go('drv','fvCa'),1]);
   if(fl)L.push(['🙂',`${fl} tài xế chờ duyệt xác thực khuôn mặt`,go('drv','fvAdm'),1]);
   if(pend)L.push(['📝',`${pend} hồ sơ tài xế chờ duyệt`,go('drv'),0]);
+  VC.qk&&VC.qk.todo(L,go,D);
   if(SX){const x=SX.x,mm=SX.mm;
     if(x.chk&&!x.chk.ok)L.push(['❌','Bản sao lưu mới nhất bị hỏng',go('dash','storCard'),1]);
     if(x.offT&&!x.offT.ok)L.push(['☁️','Bản sao lưu ngoài VPS không khôi phục được',go('dash','storCard'),1]);
