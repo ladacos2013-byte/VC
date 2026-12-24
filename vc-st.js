@@ -11,6 +11,7 @@ async function stor(){const V=VC.srv,P=$('pDash');if(!V||!V.on||!V.has('a')||!V.
     const low=x.free!=null&&(x.free<2e9||x.free<x.total*0.1),u=x.total?Math.round((1-x.free/x.total)*100):0;
     sH=`<div class="card" id="storCard"${low?' style="border:2px solid #c92a2a"':''}><b>💾 Dung lượng máy chủ</b>${x.total?`<div style="height:8px;border-radius:4px;background:#e9ecef;margin:8px 0;overflow:hidden" role="img" aria-label="Đã dùng ${u}% ổ đĩa"><div style="height:100%;width:${u}%;background:${low?'#c92a2a':'#2b8a3e'}"></div></div>`:''}
      <div class="small">Dữ liệu ${GB(x.db)} · Ảnh ${GB(x.img)} (${x.imgN} ảnh) · Sao lưu ${GB(x.bak)} (${x.bakN} bản)${x.free!=null?` · Còn trống ${GB(x.free)}`:''}</div>
+     ${VC.xd?VC.xd.disk(x):''}
      ${x.up!=null?`<div class="small" id="srvSt" style="margin-top:4px">Máy chủ chạy liên tục ${dur(x.up)}${x.watch?` · tự khởi động lại gần nhất ${ago(x.watch)}`:''} · sao lưu mới nhất ${ago(x.bakT)} · tải về máy gần nhất <span${!x.dl||Date.now()-x.dl>7*864e5?' style="color:#c92a2a;font-weight:600"':''}>${ago(x.dl)}</span></div>`:''}
      ${x.chk?`<div class="small" style="margin-top:4px${x.chk.ok?'':';color:#c92a2a;font-weight:600'}">${x.chk.ok?'✅ Bản sao lưu mới nhất đọc được':'❌ Bản sao lưu mới nhất bị hỏng'} (${E(x.chk.name)}, kiểm tra ${ago(x.chk.t)})</div>`:''}
      ${x.off?`<div class="small" id="offSt" style="margin-top:4px${!x.off.ok||Date.now()-x.off.last>2*864e5?';color:#c92a2a;font-weight:600':''}">☁️ Sao lưu ra ngoài VPS (${E(x.off.to)}): ${x.off.ok?`gửi được ${ago(x.off.t)}`:`lỗi ${ago(x.off.t)}: ${E(x.off.err)}${x.off.last?` · gửi được gần nhất ${ago(x.off.last)}`:''}`}</div>`:''}
@@ -27,7 +28,7 @@ document.addEventListener('click',async e=>{const zb=e.target.closest('[data-zl]
     VC.toast(r&&r.code===200?(r.again?'Hôm nay đã nhắc tài xế này rồi':'Đã gửi thông báo nhắc tài xế mở app'):'Chưa gửi được, thử lại');nb.textContent='✓ Đã nhắc';return}
   if(!e.target.closest('#bakGo'))return;const b=e.target.closest('#bakGo'),pi=$('bakPw'),pw=pi?pi.value:'';if(pw&&pw.length<8){VC.toast('Mật khẩu file ít nhất 8 ký tự');pi.focus();return}
   if(!pw&&!confirm('Tải file không có mật khẩu? File chứa số điện thoại, địa chỉ của khách và tài xế.'))return;b.disabled=true;b.textContent='Đang tải…';
-  try{const r=await fetch(VC.srv.api+'bak',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({toks:{a:VC.srv.atok()},...(pw?{pw}:{})})});
+  try{const r=await VC.xd.bak(pw?{pw}:{});if(!r)return;
     if(r.status===403){VC.toast('Chỉ tài khoản chủ tải được bản sao lưu');return}if(r.status===400){VC.toast('Mật khẩu file ít nhất 8 ký tự');return}if(!r.ok){VC.toast('Chưa có bản sao lưu');return}
     const n=(/filename="([^"]+)"/.exec(r.headers.get('content-disposition')||'')||[])[1]||'nvc-sao-luu.db',a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download=n;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
   catch(x){VC.toast('Không tải được, thử lại')}finally{b.disabled=false;b.textContent='⬇️ Tải bản sao lưu mới nhất';if(pi)pi.value='';sT=0;setTimeout(stor,500)}});
