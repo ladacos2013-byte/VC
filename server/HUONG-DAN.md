@@ -135,6 +135,13 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.54.0** (đo đếm, gọn nhẹ):
+  - Nhân viên thấy số khách dạng `0909•••001`, bấm mới hiện đủ. Mỗi lần xem ghi vào Nhật ký; thẻ "Ai xem số khách" ở tab Bảo mật có bảng theo người. Một người xem quá 100 khách một ngày thì báo chủ. Chủ luôn thấy đủ số và tắt được việc che. Đây là che trên màn hình: dữ liệu vẫn nằm trong trình duyệt của nhân viên, người rành máy tính vẫn lấy ra được.
+  - Mở thử tính năng cho một nhóm khách: tab Bảo mật › Tắt nhanh từng tính năng › Mở thử cho một nhóm khách trước. Chọn 5% tới 50%, hoặc chỉ các số thử. Khách chưa đăng nhập thì chưa dùng được phần đang thử.
+  - Tab Báo cáo có "Tính năng nào ít ai dùng" và "Mở app mất bao lâu". Đếm ẩn danh, mỗi máy một lần mỗi ngày; cần đủ 28 ngày mới kết luận "Không ai dùng".
+  - Trang quản lý tách tab Bảng giá và Sao lưu, chỉ tải khi mở.
+  - Khách đăng nhập máy mới: máy chủ chỉ đọc bản ghi của khách đó, không quét hết đơn.
+  - Sinh dữ liệu mẫu lớn để thử (không chạy trên dữ liệu thật): `node tests/sinh-mau.js mau.db 50000 5000 300`, mở thử bằng `NVC_DB=mau.db node server/nvc-server.js`.
 - **Bản 2.53.0** (dễ dùng). Mở ở Tài khoản › Cài đặt:
   - "Chế độ đơn giản": form đặt chỉ còn mục cần thiết, chữ to, đọc to trạng thái. Mục nào đang có giá trị thì vẫn hiện; bấm "Hiện thêm tuỳ chọn" để xem đủ. Tắt thì trả lại cài đặt cũ.
   - "Đọc to trạng thái": app đọc bằng giọng nói khi đơn đổi trạng thái, chỉ khi app đang mở và ngoài giờ yên lặng. Máy phải có giọng đọc tiếng Việt. App không đọc mã lên xe, mã nhận hàng.

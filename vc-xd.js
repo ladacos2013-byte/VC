@@ -34,7 +34,7 @@ HTMLAnchorElement.prototype.click=function(){const n=this.download;if(!n||!SV()|
   send(this,n,B.get(this.href)).catch(()=>VC.toast('Chưa tải được, thử lại'))};
 // ---- Ô bật che số trong thẻ "Tự khoá và quyền tải dữ liệu" (chỉ chủ)
 const m0=VC.sec.more;VC.sec.more=(el,C,L)=>{if(m0)m0(el,C,L);const c=el.querySelector('#acfgCard');if(c&&!$('aMask'))c.insertAdjacentHTML('beforeend',`<label class="row" style="gap:8px;margin:10px 0 0"><input type="checkbox" id="aMask"${C.mask?' checked':''}> <span>Che số điện thoại trong tệp nhân viên tải</span></label>
-  <p class="hint">Chỉ còn 4 số đầu và 3 số cuối. Dãy 10 số bắt đầu bằng 0 khác (mã số thuế, số tài khoản) cũng bị che. Nhân viên vẫn thấy số trên màn hình. Tệp bạn tải giữ đủ số.</p>`)};
+  <p class="hint">Chỉ còn 4 số đầu và 3 số cuối. Dãy 10 số bắt đầu bằng 0 khác (mã số thuế, số tài khoản) cũng bị che. Tệp bạn tải giữ đủ số.</p>`)};
 document.addEventListener('change',async e=>{if(e.target.id!=='aMask')return;const on=e.target.checked,r=await VC.srv.adm('acfg',{set:{mask:on}});if(!r.ok)e.target.checked=!on;
   VC.toast(r.ok?(on?'Đã bật che số trong tệp nhân viên tải':'Đã tắt che số trong tệp nhân viên tải'):'Chưa lưu được, thử lại')});
 // ---- Ổ đĩa theo ngày: đường chỗ trống, đoán ngày đầy
