@@ -1,5 +1,5 @@
 // NVC – trang quản lý (khi chạy với máy chủ): vân tay / Face ID cho quản trị, thiết bị đang đăng nhập, chế độ bảo trì,
-// và ghi nhật ký mỗi lần tải file dữ liệu (máy chủ báo chủ khi nhân viên tải).
+// cài đặt tự khoá. Kiểm soát tải tệp dữ liệu nằm ở vc-xd.js.
 (()=>{const VC=window.VC;if(!VC)return;
 const $=id=>document.getElementById(id),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),SV=()=>!!(VC.srv&&VC.srv.on),KU='vc_apk_u';
 const b2u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -67,9 +67,5 @@ document.addEventListener('click',async e=>{const b=e.target.closest('#apkAdd,#a
   if(b.id==='mtOn'||b.id==='mtOff'){const on=b.id==='mtOn';if(on&&!confirm('Bật bảo trì? Khách sẽ tạm không đặt được đơn mới.')){b.disabled=false;return}
     const r=await VC.srv.adm('maint',{on,msg:on?($('mtMsg').value||''):''});VC.toast(r.code===403?'Chỉ tài khoản chủ bật, tắt bảo trì được':on?'Đã bật bảo trì':'Đã tắt bảo trì, khách đặt đơn lại được')}
   card()});
-// ---- Nhật ký tải dữ liệu: mọi file trang quản lý tải về (trừ bản sao lưu, máy chủ đã ghi riêng)
-const ck=HTMLAnchorElement.prototype.click;
-HTMLAnchorElement.prototype.click=function(){try{const n=this.download;if(n&&SV()&&VC.srv.has('a')&&!/^nvc-\d{4}-\d\d-\d\d\.db|^nvc-ma-du-phong\.txt$/.test(n)){VC.srv.adm('exlog',{what:n}).catch(()=>{});
-  if(CF&&CF.ex===false){VC.toast('Bạn chưa được chủ cho phép tải file dữ liệu. Nhờ tài khoản chủ bật ở tab Bảo mật.',5000);return}}}catch(e){}return ck.apply(this,arguments)};
-VC.sec={card,gateBtn,pkLogin,tick};
+VC.sec={cf:()=>CF,cfLoad:cfgLoad,card,gateBtn,pkLogin,tick};
 })();

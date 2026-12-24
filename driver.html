@@ -224,7 +224,7 @@ details.how summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;
 <script src="vc-hs.js"></script>
 <script src="vc-pk.js"></script>
 <script src="vc-home.js"></script>
-<script src="vc-dw.js"></script><script src="vc-tx.js"></script><script src="vc-moi.js"></script>
+<script src="vc-dw.js"></script><script src="vc-tx.js"></script><script src="vc-moi.js"></script><script src="vc-tb.js"></script>
 <script>
 {
 const {$,esc,fmt,load,save,K,FEE,stage,when,day,label,showPh,normPh,validPh,updOrder,drivers,saveDrivers,drvStats,earn,shrink,toast,otp6,applyTheme,settings,money,isCash,ledger,addSettle,qrPay,doneAt}=VC;
@@ -376,7 +376,7 @@ function app(){
      ${qCard(d,all)}
      ${docsCard(d)}
      ${reviews(d,mine)}
-     ${VC.pk?VC.pk.card(meD()):''}${VC.avCard(d)}${notiCard()}${VC.moi.card('d')}
+     ${VC.pk?VC.pk.card(meD()):''}${VC.avCard(d)}${notiCard()}${VC.moi.card('d')}${VC.tb.card('d')}
      <div class="card"><a class="btn2" href="tel:19000000" style="width:100%">Gọi tổng đài tài xế (số mẫu)</a><a class="btn2" href="index.html" style="width:100%;margin-top:8px">Mở app khách</a></div>
      ${VC.pwa&&VC.pwa.install.can()?'<div class="card"><button class="btn1" id="instB" style="width:100%">📲 Cài app tài xế lên màn hình chính</button><p class="mute" style="font-size:13px;margin:6px 0 0">Mở nhanh hơn, chạy cả khi mạng yếu.</p></div>':''}
      <div class="card"><h2>Dữ liệu của bạn</h2><p class="mute" style="font-size:13px;margin:0 0 8px">Tải hồ sơ và lịch sử chuyến ở dạng tệp JSON. Xoá tài khoản cần NVC xử lý vì còn đối soát và hồ sơ thuế.</p>

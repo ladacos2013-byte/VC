@@ -1746,8 +1746,8 @@ function pgSettings(){const S=settings(),u=me(),np=('Notification' in window)?No
    <select id="sVeh" data-set="defVeh"><option value="auto">Để NVC gợi ý theo hàng</option>${VEH.map(v=>`<option value="${v.id}"${S.defVeh===v.id?' selected':''}>${esc(v.n)}</option>`).join('')}</select>
    ${u?`<label>Thanh toán</label><button class="btn2" data-go="pay" style="width:100%">${esc(payLabel(u.pays.def||'Tiền mặt'))} · đổi ›</button>`:''}</div>
   ${u?`<div class="card"><h2>Bảo mật</h2><div class="opt"><span>Số điện thoại<small>${esc(showPh(u.ph))}</small></span><button class="btn2" data-p="chgph">Đổi số</button></div>
-   <h3>Thiết bị đang đăng nhập</h3>${(u.devices||[]).map(d=>`<div class="opt"><span>${esc(d.n)}${d.id===DEV?' <span class="pill ok">Máy này</span>':''}<small>Lần cuối ${when(d.t)}</small></span>${d.id!==DEV?`<button class="btn2" data-rmdev="${esc(d.id)}">Đăng xuất</button>`:''}</div>`).join('')}
-   ${(u.devices||[]).length>1?'<button class="btn2" data-p="rmdevs" style="width:100%;margin-top:8px">Đăng xuất khỏi mọi thiết bị khác</button>':''}</div>`:''}
+   <h3>Thiết bị đang đăng nhập</h3>${VC.tb&&VC.tb.html('c')||`${(u.devices||[]).map(d=>`<div class="opt"><span>${esc(d.n)}${d.id===DEV?' <span class="pill ok">Máy này</span>':''}<small>Lần cuối ${when(d.t)}</small></span>${d.id!==DEV?`<button class="btn2" data-rmdev="${esc(d.id)}">Đăng xuất</button>`:''}</div>`).join('')}
+   ${(u.devices||[]).length>1?'<button class="btn2" data-p="rmdevs" style="width:100%;margin-top:8px">Đăng xuất khỏi mọi thiết bị khác</button>':''}`}</div>`:''}
   ${u?`<div class="card"><h2>Dữ liệu của bạn</h2><p class="mute" style="font-size:13px;margin:0 0 8px">Tải về hồ sơ, đơn hàng và yêu cầu hỗ trợ ở dạng tệp JSON. Xoá tài khoản thì đơn cũ chỉ còn quận, thành phố và số tiền để đối soát.</p><button class="link" data-p="mydata" style="margin:0 0 8px">NVC lưu gì về bạn ›</button>
    <div class="g3"><button class="btn2" data-p="myexport">Tải dữ liệu của tôi</button><button class="btnx" data-p="delacc">Xoá tài khoản</button></div></div>`:''}
   <div class="card"><h2>Chạy thử</h2>${swr('sim','Tài xế mô phỏng','Đơn tự chuyển bước sau vài giây. Tắt để nhận đơn bằng app tài xế trên cùng trình duyệt.')}
@@ -2153,7 +2153,7 @@ addEventListener('vc-cfgnew',e=>getCfg().then(j=>{if(!(j&&j.xe))return;const d=e
   cfgT0=d.t;if(useCfg(j)&&!$('vBook').classList.contains('hide'))toast('Bảng giá vừa cập nhật, cước đã tính lại',3500)}));
 // Service worker, phiên bản mới, cài app, mất mạng: vc-pwa.js
 addEventListener('vc-install',()=>{if(curPg===pgSettings)rePg()});
-VC.need('vc-moi.js').then(()=>{if(view==='vMe')meRender()}).catch(()=>{});VC.need('vc-shop.js').then(()=>VC.shop.init({me,rePg})).catch(()=>{});
+VC.need('vc-moi.js').then(()=>{if(view==='vMe')meRender()}).catch(()=>{});VC.need('vc-tb.js').catch(()=>{});VC.need('vc-shop.js').then(()=>VC.shop.init({me,rePg})).catch(()=>{});
 VC.need('vc-kh.js').then(()=>VC.kh.init({st,$,render,setSvc,stopsRender,rcvRender,senderRender,place,ride,tow,drops,me,again,book,toast,confirmBox,list,myOrders,after:()=>{if(view==='vOrders')list()}})).catch(()=>{});
 }
 </script>

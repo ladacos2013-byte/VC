@@ -135,6 +135,11 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.39.0**: máy đang đăng nhập, kiểm soát tải dữ liệu, theo dõi tốc độ và ổ đĩa.
+  - **Khách, tài xế:** Cài đặt › Bảo mật (khách), tab Tôi (tài xế) có danh sách máy đang đăng nhập lấy từ máy chủ, đăng xuất từng máy hoặc mọi máy khác. Máy bị đăng xuất cũng thôi nhận thông báo. Tài khoản vào từ máy mới thì các máy cũ đã bật thông báo nhận tin báo.
+  - **Tải dữ liệu ở trang quản lý:** tệp trên 20 KB và mọi bản sao lưu phải nhập lại mật khẩu đăng nhập, đúng thì được tải trong 10 phút; sai 5 lần thì tạm khoá. Mất mạng thì không tải được. Tab Bảo mật › Tự khoá và quyền tải dữ liệu có ô "Che số điện thoại trong tệp nhân viên tải" (mặc định tắt).
+  - **Máy chủ:** chủ nhận thông báo khi trong 5 phút có từ 5 lần gọi quá 1 giây và chiếm trên 5% (tối đa 6 giờ một lần). Mỗi ngày ghi chỗ trống ổ đĩa, đủ 7 ngày thì đoán ngày đầy, còn dưới 30 ngày thì báo (tối đa mỗi tuần một lần).
+  - **Mật khẩu sao lưu ngoài VPS:** dùng quá 180 ngày thì nhắc đổi. Sửa `NVC_OFFSITE_PW` trong `/etc/nvc/nvc.env` rồi `systemctl restart nvc`. Cất cả mật khẩu cũ để mở các bản sao lưu cũ.
 - **Bản 2.38.0**: tổng quan cửa hàng, tự kiểm tra mỗi sáng.
   - **App khách:** Tài khoản › Tổng quan cửa hàng: đơn, cước, thu hộ, tỉ lệ giao thành công theo khu, người nhận từng không nhận (7, 30, 90 ngày). Nhập số từng không nhận từ 2 lần thì app nhắc. Chỉ tính trên đơn của chính khách đó. Khi tài xế đang tới, app nhắc xem đúng biển số.
   - **Có gì mới:** thẻ ở Tài khoản (khách), tab Tôi (tài xế), Tổng quan (quản lý). Nội dung ở `vc-moi.js`, mỗi bản thêm một dòng.

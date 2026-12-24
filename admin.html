@@ -241,9 +241,9 @@ details summary{cursor:pointer;color:light-dark(var(--brand),#4fa8f0);font-weigh
 <script src="vc-srv.js"></script>
 <script src="vc-ops.js"></script>
 <script src="vc-acc.js"></script>
-<script src="vc-reg.js"></script><script src="vc-hs.js"></script><script src="vc-fv.js"></script><script src="vc-st.js"></script><script src="vc-sec.js"></script><script src="vc-sec2.js"></script>
-<script src="vc-hl.js"></script><script src="vc-qt.js"></script><script src="vc-moi.js"></script>
-<script src="vc-cfgchk.js"></script><script src="vc-cfgtool.js"></script>
+<script src="vc-reg.js"></script><script src="vc-hs.js"></script><script src="vc-fv.js"></script><script src="vc-st.js"></script><script src="vc-sec.js"></script><script src="vc-sec2.js"></script><script src="vc-xd.js"></script>
+<script src="vc-hl.js"></script><script src="vc-qt.js"></script>
+<script src="vc-cfgchk.js"></script><script>addEventListener('load',()=>{VC.need('vc-cfgtool.js').catch(()=>{});VC.need('vc-moi.js').then(()=>{const m=document.getElementById('moiA');if(m)m.outerHTML=VC.moi.card('a')}).catch(()=>{})})</script>
 <script>
 // Sửa bảng giá cước (chạy khi mở tab Bảng giá)
 // Giá đi xe mặc định (khi gia-cuoc.json chưa có mục diXe)
@@ -1002,7 +1002,7 @@ function dash(){
    <div class="card"><h2>Phí giao theo ngày</h2><p class="hint">Tổng phí giao của các đơn đã giao thành công, 7 ngày gần nhất. Rê chuột hoặc chạm vào cột để xem chi tiết.</p>
     <div class="chart" id="chart"></div>
     <details><summary>Xem dạng bảng</summary><div class="scroll" tabindex="0"><table class="tbl"><thead><tr><th>Ngày</th><th class="r">Số đơn</th><th class="r">Phí giao</th></tr></thead><tbody>${days.map(d=>`<tr><td>${d.k}</td><td class="r">${d.n}</td><td class="r">${fmt(d.v)}</td></tr>`).join('')}</tbody></table></div></details></div>
-   <div class="card"><h2>Đơn mới nhất</h2><div class="scroll" tabindex="0"><table class="tbl"><tbody>${O.slice(0,6).map(o=>`<tr><td><b>${esc(o.id)}</b><div class="small">${when(o.t)}</div></td><td>${esc(o.from)} → ${esc(o.to)}</td><td class="r"><span class="amt">${fmt(o.total)}</span><div>${payTag(o)}</div></td><td>${stPill(o)}</td></tr>`).join('')||'<tr><td class="small">Chưa có đơn nào.</td></tr>'}</tbody></table></div></div>${VC.moi.card('a')}`;
+   <div class="card"><h2>Đơn mới nhất</h2><div class="scroll" tabindex="0"><table class="tbl"><tbody>${O.slice(0,6).map(o=>`<tr><td><b>${esc(o.id)}</b><div class="small">${when(o.t)}</div></td><td>${esc(o.from)} → ${esc(o.to)}</td><td class="r"><span class="amt">${fmt(o.total)}</span><div>${payTag(o)}</div></td><td>${stPill(o)}</td></tr>`).join('')||'<tr><td class="small">Chưa có đơn nào.</td></tr>'}</tbody></table></div></div>${(VC.moi?VC.moi.card('a'):'<div id="moiA"></div>')}`;
   chart(days);
 }
 // Biểu đồ cột 1 chuỗi: cột ≤24px, đầu bo 4px, lưới mảnh, nhãn giá trị chỉ ở cột cao nhất, tooltip khi rê/chạm
