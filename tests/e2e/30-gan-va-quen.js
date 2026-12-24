@@ -13,12 +13,8 @@ module.exports=async({nc,page,phone,ok,until,see,T,U})=>{
   await c.fill('#from','Chợ Bến Thành, Quận 1');await c.fill('#to','Thảo Điền, Thủ Đức');await c.locator('#to').blur();await c.waitForTimeout(400);
   ok(/tài xế gần nhất đến ~\d+ phút/.test(await c.locator('#veh .v[data-id="bike"]').innerText()),'app khách: xe máy ghi phút tới theo tài xế rảnh gần nhất',await c.locator('#veh .v[data-id="bike"]').innerText());
   ok(/tài xế đến ~\d+ phút/.test(await c.locator('#veh .v[data-id="t2"]').innerText())&&!/gần nhất/.test(await c.locator('#veh .v[data-id="t2"]').innerText()),'loại xe không có ai rảnh: ghi phút như bảng giá');
-  // Đặt 3 lần cùng địa chỉ: gợi ý lưu
-  ok(await see(c.locator('#svSug'),/Bạn đã đặt 3 lần ở (12 Lý Tự Trọng, Quận 1|Landmark 81, Bình Thạnh)\. Lưu lại để lần sau chọn 1 chạm\?/),'đặt 3 lần cùng một địa chỉ: gợi ý lưu thành Nhà / Công ty',await c.locator('#svSug').innerText());
-  {const a1=await c.getAttribute('#svSug','data-a');await c.click('#svSug [data-svs="Nhà"]');
-   ok(await c.evaluate(a=>VC.users()['0909123456'].saved.some(x=>x.n==='Nhà'&&x.a===a),a1),'bấm Lưu là Nhà: thêm vào địa chỉ hay dùng');
-   const a2=await c.getAttribute('#svSug','data-a');ok(a2&&a2!==a1,'địa chỉ đã lưu thôi gợi ý, còn địa chỉ kia thì gợi ý tiếp');await c.click('#svSug [data-svno]');
-   ok(await c.evaluate(()=>document.getElementById('svSug').classList.contains('hide')&&VC.users()['0909123456'].svNo.length===1),'bấm Không: thôi hỏi địa chỉ đó')}
+  // Đặt 3 lần cùng địa chỉ: không hỏi lưu (bỏ từ bản 2.61.1)
+  await c.waitForTimeout(300);ok(!/Lưu là|Lưu lại để lần sau/.test(await c.locator('#vBook').innerText()),'đặt 3 lần cùng một địa chỉ: không hỏi lưu thành Nhà / Công ty');
   await c.close();
   // App tài xế
   const d=await page(ctx,'driver.html');
