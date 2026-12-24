@@ -245,7 +245,7 @@ function makeServer(o={}){
       pushTo(d.id,{title:`🏠 Tới giờ về nhà (${h.auto})`,body:`Mở app để bật nhận cuốc về ${String(pt.n||'nhà').slice(0,40)}, đỡ chạy xe không.`,url:'driver.html?go=new',tag:'home',icon:'icon-192.png'});out.push(d.id)}
     return out}
   function holdSweep(){const t=now(),L=[];
-    if(t-shT>5*6e4){shT=t;for(const f of [shiftSweep,restSweep,weekSweep,updSweep,gkSweep,mornSweep,slowSweep,diskSweep,anSweep,rateSweep])try{f(t)}catch(e){say('[CA] '+(e&&e.message||e))}}
+    if(t-shT>5*6e4){shT=t;for(const f of [shiftSweep,restSweep,weekSweep,updSweep,gkSweep,mornSweep,slowSweep,diskSweep,anSweep,rateSweep,QH.nghi])try{f(t)}catch(e){say('[CA] '+(e&&e.message||e))}}
     for(const [k,x] of DESK){if(x.exp<=t||!S.otpGet.get(x.ph,x.role)){DESK.delete(k);continue}if(!x.re&&t-x.t>120000){x.re=1;try{pushAdm({title:`⏰ ${x.ph} chờ mã đăng nhập đã 2 phút`,body:`Mã ${x.code}. Nhắn Zalo hoặc gọi báo mã ngay, khách đang đợi.`,url:'admin.html?tab=dash',tag:'otp'+x.ph})}catch(e){}}}
     if(t-docT>36e5){docT=t;try{docSweep(t)}catch(e){say('[PUSH] '+(e&&e.message||e))}
       const mk=S.kvGet.get('mgc');if(!mk||t-+mk.v>DAY-6e4){S.kvPut.run('mgc',String(t));try{mediaSweep(t)}catch(e){say('[ẢNH] '+(e&&e.message||e))}}}
@@ -368,8 +368,9 @@ function makeServer(o={}){
     if(!v.c)return [401,{err:'login'}];const q=x.q&&x.q.on&&x.m[v.c]==null?x.q:null;
     if(b.op==='tl'){const i=+b.i;if(!q||b.id!==q.id||!Number.isInteger(i)||i<0||i>=q.c.length)return [400,{err:'bad'}];x.m[v.c]=i;put();return [200,{ok:true}]}
     return [200,{ok:true,q:q&&{id:q.id,q:q.q,c:q.c}}]}
-  // Nhãn khách, lịch chung, gửi tin theo nhóm, gộp khách trùng (kv qx). Khách và tài xế không đọc được
+  // Nhãn khách, lịch chung, gửi tin theo nhóm, gộp khách trùng (kv qx; bản lưu để tách lại trong 7 ngày: kv mg:<số>). Khách và tài xế không đọc được
   const qxAll=()=>({tags:{},ev:[],gui:[],...(P((S.kvGet.get('qx')||{}).v)||{})}),qxPut=x=>S.kvPut.run('qx',J(x));
+  const mgL=(x,t)=>(x.mg||[]).filter(z=>t-z.t<7*DAY);
   function qxAud(k,v,tags,t){if(k==='drv')return S.tbl.all('drivers').map(r=>P(r.rec)).filter(d=>d&&!d.pend&&!d.lock&&!d.del&&(!v||d.veh===v)).map(d=>d.id);const last={};if(k==='idle'||k==='none')for(const w of S.tbl.all('orders')){const x=P(w.rec);if(x&&!x.cancel&&x.uid)last[x.uid]=Math.max(last[x.uid]||0,+x.t||0)}
     return S.tbl.all('users').map(r=>P(r.rec)).filter(u=>u&&u.ph&&!u.lock&&(k==='all'||(k==='tag'&&(tags[u.ph]||[]).includes(v))||(k==='idle'&&last[u.ph]&&t-last[u.ph]>30*DAY)||(k==='new'&&t-(+u.t||0)<30*DAY)||(k==='none'&&!last[u.ph]))).map(u=>u.ph)}
   function qx(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];const x=qxAll(),t=now(),who='a:'+v.a.u,chu=v.a.role==='chu',id=crypto.randomBytes(4).toString('hex');let n;
@@ -381,11 +382,16 @@ function makeServer(o={}){
       x.gui=[{t,by:v.a.u,k,v:val,ti,n},...x.gui].slice(0,30);qxPut(x);audit(who,'Gửi thông báo nhóm',`${ti} · ${n} người`);
       if(o.push!==false){const G=new Set(L.filter(z=>!mute.has(z)).map(z=>k==='drv'?z:'c:'+z));for(const did of new Set(S.pAll.all().map(z=>z.did)))if(G.has(did))pushTo(did,{title:ti,body:s,url:k==='drv'?'driver.html':'index.html',tag:'tin'+t,icon:'icon-192.png'})}}
     else if(b.op==='gop'){if(!chu)return [403,{err:'chu'}];const a=normPh(b.a),z=normPh(b.b),wa=row('users',a),wz=row('users',z),A=recOf(wa),B=recOf(wz);if(!A||!B||a===z||B.mg||A.mg)return [400,{err:'none'}];if(B.biz&&B.biz.st==='ok')return [400,{err:'biz'}];const L=S.byOw.all(z).map(r=>({k:r.key,x:P(r.rec)})).filter(r=>r.x);if(L.some(({x:q})=>!q.cancel&&(q.s||0)<4))return [400,{err:'run'}];
-      db.exec('BEGIN');try{for(const {k,x:q} of L){const w=row('orders',k);q.uid0=z;q.uid=a;store('orders',k,q,who,w)}for(const r of S.tbl.all('tickets')){const q=P(r.rec);if(q&&q.uid===z){q.uid=a;store('tickets',r.key,q,who,row('tickets',r.key))}}
+      const B0=P(J(B)),T0g=x.tags[z]||null,TK=[];
+      db.exec('BEGIN');try{for(const {k,x:q} of L){const w=row('orders',k);q.uid0=z;q.uid=a;store('orders',k,q,who,w)}for(const r of S.tbl.all('tickets')){const q=P(r.rec);if(q&&q.uid===z){TK.push(r.key);q.uid=a;store('tickets',r.key,q,who,row('tickets',r.key))}}
         const w=(B.pays&&+B.pays.wallet)||0;A.pays={wallet:0,tx:[],...(A.pays||{})};A.pays.wallet=(+A.pays.wallet||0)+w;if(w)A.pays.tx=[{t,x:'Gộp ví từ tài khoản '+z,a:w},...(A.pays.tx||[])];for(const f of ['saved','ct','tpl','vouchers','recur','fav']){if((B[f]||[]).length)A[f]=[...(A[f]||[]),...B[f]];B[f]=[]}B.lock=true;B.mg=a;if(B.pays)B.pays.wallet=0;store('users',a,A,who,wa);store('users',z,B,who,wz);S.sDelC.run(z);
-        if(x.tags[z]){x.tags[a]=[...new Set([...(x.tags[a]||[]),...x.tags[z]])].slice(0,8);delete x.tags[z]}qxPut(x);db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}audit(who,'Gộp khách trùng',`${z} → ${a} · ${L.length} đơn`)}
+        if(x.tags[z]){x.tags[a]=[...new Set([...(x.tags[a]||[]),...x.tags[z]])].slice(0,8);delete x.tags[z]}x.mg=[{t,a,b:z,n:B0.n},...mgL(x,t)].slice(0,20);S.kvPut.run('mg:'+z,J({t,a,b:z,B:B0,O:L.map(q=>q.k),TK,tg:T0g}));qxPut(x);db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}audit(who,'Gộp khách trùng',`${z} → ${a} · ${L.length} đơn`)}
+    else if(b.op==='tach'){if(!chu)return [403,{err:'chu'}];const z=normPh(b.b),m=P((S.kvGet.get('mg:'+z)||{}).v);if(!m||t-m.t>7*DAY)return [400,{err:'old'}];const wa=row('users',m.a),wz=row('users',z),A=recOf(wa),B=m.B,w=(B.pays&&+B.pays.wallet)||0;if(!A||!wz||A.mg)return [400,{err:'none'}];if(((A.pays&&+A.pays.wallet)||0)<w)return [400,{err:'bal'}];
+      for(const f of ['saved','ct','tpl','vouchers','recur','fav'])if((B[f]||[]).length)B[f]=B[f].filter(q=>{const i=(A[f]||[]).findIndex(y=>J(y)===J(q));if(i<0)return false;A[f].splice(i,1);return true}); // phần đã dùng hoặc đã xoá từ lúc gộp thì không trả lại
+      if(w){A.pays.wallet-=w;A.pays.tx=[{t,x:'Tách ví trả tài khoản '+z,a:-w},...(A.pays.tx||[])]}
+      db.exec('BEGIN');try{for(const [tb,K] of [['orders',m.O],['tickets',m.TK]])for(const k of K){const r=row(tb,k),q=recOf(r);if(q&&q.uid===m.a){q.uid=z;delete q.uid0;store(tb,k,q,who,r)}}store('users',m.a,A,who,wa);store('users',z,B,who,wz);x.mg=mgL(x,t).filter(q=>q.b!==z);if(m.tg)x.tags[z]=m.tg;S.kvDel.run('mg:'+z);qxPut(x);db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}audit(who,'Tách khách đã gộp',`${z} tách khỏi ${m.a}`)}
     else if(b.op)return [400,{err:'bad'}];
-    return [200,{ok:true,...x,chu,...(n!=null?{n}:{})}]}
+    return [200,{ok:true,...x,mg:chu?mgL(x,t):[],chu,...(n!=null?{n}:{})}]}
   // Tài xế xem người mình giới thiệu: tên, đã duyệt chưa, số chuyến đã xong (không có số điện thoại)
   function gttx(b){const {v}=viewer(b&&b.toks);if(!v.d)return [401,{err:'login'}];const L=S.tbl.all('drivers').map(r=>P(r.rec)).filter(d=>d&&d.reg&&d.reg.ref===v.d);
     return [200,{ok:true,list:L.slice(0,100).map(d=>({n:d.n,st:d.pend?'cho':d.lock?'khoa':'ok',k:S.byDh.all('%,'+d.id+',%').filter(r=>{const o=P(r.rec);return o&&o.dId===d.id&&!o.cancel&&(o.s||0)>=4}).length}))}]}
@@ -628,11 +634,11 @@ function makeServer(o={}){
     if(t==='orders'){
       if(v.c&&(!cur||cur.uid===v.c)&&(!nr||nr.uid===v.c)){
         if(!rideOpen(cur)&&rideOpen(nr)&&S.byOw.all(v.c).some(r=>r.key!==k&&rideOpen(P(r.rec))))return null; // đã có 1 chuyến chưa xong
-        return {rec:GL.guard(nr,cur,v)}}
+        return {rec:QH.fix(GL.guard(nr,cur,v),cur,'c')}}
       if(v.d&&nr){const mayEdit=cur?(cur.dId===v.d||cur.want===v.d||isOpen(cur)):nr.dId===v.d;
         const takes=nr.dId===v.d&&(!cur||cur.dId!==v.d),t=now();
         if(takes&&S.byDh.all('%,'+v.d+',%').some(r=>{if(r.key===k)return false;const o=P(r.rec);return o&&o.dId===v.d&&rideBusy(o,t)}))return null; // đang chở khách
-        if(mayEdit&&(!nr.dId||nr.dId===v.d)&&(!cur||nr.uid===cur.uid))return {rec:GL.guardD(unhid(nr,cur),cur)}}
+        if(mayEdit&&(!nr.dId||nr.dId===v.d)&&(!cur||nr.uid===cur.uid))return {rec:QH.fix(GL.guardD(unhid(nr,cur),cur),cur,'d')}}
       return null}
     if(t==='drivers'){
       if(!v.d||v.d!==k||!cur||!nr)return null;
@@ -646,7 +652,7 @@ function makeServer(o={}){
   function store(t,k,rec,by,old){if(rec==null&&(t==='users'||t==='drivers'||t==='tickets'))nbDrop(t[0]+':'+k);const sv=++seq,ow=rec&&t!=='promos'&&t!=='drivers'?String(t==='users'?k:rec.uid||''):(old&&old.ow)||'';
     const wo=t==='orders'?((old&&old.wo)||(isOpen(rec)?1:0)):0;
     const dh=t==='orders'?[...new Set([...String((old&&old.dh)||'').split(','),rec&&rec.dId||''].filter(Boolean))].join(','):'';
-    S.put.run(t,k,rec==null?null:J(rec),sv,by,now(),ow,wo,dh);if(t==='orders'&&rec){const b=recOf(old);if(rec.biz)DN.changed(rec,b);AT.changed(rec,b);TI.changed(rec,b,by)}if(rec&&(t==='orders'||t==='users')){GL.changed(t,k,rec,recOf(old),by);if(t==='orders')DP.changed(rec,recOf(old),by)}if(t==='users')CHG.user(k,rec);return sv}
+    S.put.run(t,k,rec==null?null:J(rec),sv,by,now(),ow,wo,dh);if(t==='orders'&&rec){const b=recOf(old);if(rec.biz)DN.changed(rec,b);AT.changed(rec,b);TI.changed(rec,b,by)}if(rec&&(t==='orders'||t==='users')){GL.changed(t,k,rec,recOf(old),by);if(t==='orders'){DP.changed(rec,recOf(old),by);QH.changed(rec,recOf(old),by)}}if(t==='users')CHG.user(k,rec);return sv}
 
   // Thao tác hàng loạt: một tài khoản quản trị xoá hoặc sửa nhiều hồ sơ (tài xế, khách, ...) / xoá nhiều đơn trong 10 phút thì báo chủ
   const BULK=new Map(),BULK_N=+(process.env.NVC_BULK||o.bulk||20);
@@ -927,6 +933,7 @@ function makeServer(o={}){
   const TI=require('./nvc-tien.js')({S,P,J,row,recOf,now,limit,store,audit,viewer,exGet,pushAdm,staff:(...a)=>GL.staff(...a),locked:m=>!!soGet().lock[m],pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d)}});
   const GL=require('./nvc-gl.js')({S,P,J,row,recOf,now,store,audit,viewer,exGet,pushAdm,pushChu,hit:TI.hit,pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d)}});
   const CHG=require('./nvc-ch.js')({S,P,J,ntOk,pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
+  const QH=require('./nvc-qh.js')({S,P,J,row,now,store,audit,pushAdm:d=>{pushAdm(d)},pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
   const DP=require('./nvc-dp.js')({S,P,J,audit,viewer,pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
   const AT=require('./nvc-at.js')({nhay:GL.nhay,S,P,J,row,recOf,now,limit,audit,viewer,pushAdm,ntOk,pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
   const maintOn=()=>{const x=P((S.kvGet.get('maint')||{}).v);return x&&x.on?x:null};
@@ -1076,7 +1083,7 @@ function makeServer(o={}){
     const B=kiemTra(c||{cron:process.env.NVC_CRON_DIR}).filter(x=>x[0]==='bad').map(x=>x[1]);if(B.length){audit('máy chủ','Kiểm tra buổi sáng có lỗi',B.join('; '));pushChu({title:`⚠️ Máy chủ có ${B.length} việc cần xem`,body:B.join('. ').slice(0,300)+'. Xem chi tiết: nvc kiem-tra',url:'admin.html?tab=sec',tag:'ktra'})}
     return B}
   const dump=()=>{const o={};for(const t of TBL)o[t]={};for(const w of q('SELECT * FROM rec').all())if(w.rec!=null)o[w.tbl][w.key]={...P(w.rec),_sv:w.sv};return {seq,tables:o}};
-  return {anSweep,rateSweep,chSweep:()=>CHG.sweep(now()),spdAdd,slowSweep,diskSweep,logArch,kiemTra,updSweep,gkSweep,mornSweep,api,sync,hotp:(s,c)=>hotp(b32d(s),c),admSet,admOff,admList:()=>S.aAll.all(),staleCheck,invEff,drvEarnDelta,drvPriceMsg,custMsg,backup,bakOld,bakRun,runOn,cfgSweep,dnFlush:DN.flush,atSweep:AT.sweep,invSweep,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,homeSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck,certCheck,offCheck,cerrSum,offTestCheck,staleSweep,nightCheck,secWeek,secText}}
+  return {nghi:t=>QH.nghi(t),anSweep,rateSweep,chSweep:()=>CHG.sweep(now()),spdAdd,slowSweep,diskSweep,logArch,kiemTra,updSweep,gkSweep,mornSweep,api,sync,hotp:(s,c)=>hotp(b32d(s),c),admSet,admOff,admList:()=>S.aAll.all(),staleCheck,invEff,drvEarnDelta,drvPriceMsg,custMsg,backup,bakOld,bakRun,runOn,cfgSweep,dnFlush:DN.flush,atSweep:AT.sweep,invSweep,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,homeSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck,certCheck,offCheck,cerrSum,offTestCheck,staleSweep,nightCheck,secWeek,secText}}
 
 // ---- Phát trang tĩnh khi thử trên máy (NVC_STATIC)
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};

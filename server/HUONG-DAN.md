@@ -135,6 +135,15 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.55.0** (hotline, thuế, báo nghỉ, quên đồ, đổi giờ, tách khách gộp nhầm):
+  - Hotline: tab Bảng giá › thẻ Hotline. Để trống thì app ẩn nút gọi (trước đây hiện số mẫu 1900 0000).
+  - Bút toán: tab Báo cáo › Xuất cho phần mềm kế toán › Số tài khoản kế toán, nhập thuế suất GTGT để tách doanh thu và thuế (mặc định 0, không tách). Cài đặt lưu theo từng máy. Hỏi kế toán trước khi nhập.
+  - Tài xế báo nghỉ: tới ngày nghỉ, xong chuyến đang chạy thì máy chủ tắt nhận đơn. Tài xế làm việc theo ca phải chụp ảnh kết thúc ca thì máy chủ chỉ nhắc. Hết ngày nghỉ thì nhắc bật lại.
+  - Khách báo quên đồ trong 7 ngày sau chuyến; việc chưa xong nằm ở Tổng quan › Đồ khách để quên. NVC không thu phí trả đồ trong app.
+  - Đổi giờ hẹn: chưa có tài xế thì đổi ngay; có tài xế rồi thì tài xế phải đồng ý trong 10 phút. Giá tính lại theo phụ phí đêm, ngày lễ, giờ cao điểm, cuối tuần. Đơn trả bằng ví mà rẻ hơn thì phần chênh chờ kế toán duyệt hoàn.
+  - Gộp khách: chủ tách lại được trong 7 ngày (tab Khách hàng › Mới gộp trong 7 ngày). Chỉ áp dụng cho lần gộp từ bản này. Mã giảm giá, địa chỉ đã dùng hoặc xoá sau khi gộp thì không trả lại.
+  - Sửa lỗi cũ: khách trả bằng ví xin đổi điểm giao mà tài xế từ chối thì khoản giữ thêm nay được trả lại ví.
+  - App tài xế nhẹ hơn khoảng 21 KB: tab Tiền nằm ở tệp riêng `vc-tt.js`, tải sẵn sau khi app đã mở.
 - **Bản 2.54.0** (đo đếm, gọn nhẹ):
   - Nhân viên thấy số khách dạng `0909•••001`, bấm mới hiện đủ. Mỗi lần xem ghi vào Nhật ký; thẻ "Ai xem số khách" ở tab Bảo mật có bảng theo người. Một người xem quá 100 khách một ngày thì báo chủ. Chủ luôn thấy đủ số và tắt được việc che. Đây là che trên màn hình: dữ liệu vẫn nằm trong trình duyệt của nhân viên, người rành máy tính vẫn lấy ra được.
   - Mở thử tính năng cho một nhóm khách: tab Bảo mật › Tắt nhanh từng tính năng › Mở thử cho một nhóm khách trước. Chọn 5% tới 50%, hoặc chỉ các số thử. Khách chưa đăng nhập thì chưa dùng được phần đang thử.

@@ -280,6 +280,7 @@
     "tuyChon": {"khuHoiPhanTram": 70, "phutChoKhuHoi": 30, "gheTreEm": 30000, "thuCung": 20000, "hanhLyLon": 25000, "bienTen": 30000},
     "themDiemDung": {"xeMay": 5000, "xeKhac": 15000}
   },
+  "lienHe": {"hotline": "", "gio": "7:00–22:00 mỗi ngày"},
   "congTy": {
     "ten": "Công ty CP Ladacos Việt Nam",
     "mst": "0106359504",
