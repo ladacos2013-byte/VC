@@ -1,0 +1,27 @@
+// Mục 36. Báo cáo: mục tiêu tháng, tuổi nợ doanh nghiệp. Điều phối: âm báo đơn chờ lâu, sổ giao ca. App tài xế: so tuần, dự kiến tuần, hồ sơ còn thiếu.
+// Chạy qua tests/e2e.js (ONLY=36 để chạy riêng mục này). Khoá sổ tháng cần máy chủ: kiểm ở tests/server.js mục 25.
+module.exports=async({nc,page,phone,ok,until,see,T,SH})=>{
+  console.log('36. Mục tiêu tháng, tuổi nợ, âm báo, giao ca, so tuần');
+  const ctx=await nc({viewport:{width:1280,height:900}}),a=await page(ctx,'admin.html');a.on('dialog',x=>x.accept(x.defaultValue()));await a.waitForSelector('#pw');
+  await a.evaluate(()=>{const n=Date.now(),D=864e5,ph='0909123456',Z=VC.users(),u=(ph,name,x)=>({ph,n:name,t:n,ref:'VC1',saved:[],pays:{wallet:0,links:[],cards:[],def:'Tiền mặt',tx:[]},vouchers:[],inbox:[],chat:[],...x});
+    const mk=i=>{const d=new Date();d.setDate(5);d.setMonth(d.getMonth()-i);return d.getTime()};Z[ph]=u(ph,'Cty Hoa');Z[ph].biz={st:'ok',name:'Cty <b>Hoa</b>',mst:'0312345678',mem:[],paid:{}};localStorage.vc_users=JSON.stringify(Z);
+    const f=(id,t,x)=>({id,t,uid:ph,sn:'Hoa',sp:ph,vid:'bike',veh:'Xe máy',km:5,lines:[],pay:'Tiền mặt',manual:true,dId:'D1',drv:['Minh','59','0901000001','D1'],s:4,ts:[0,1,2,3,4].map(k=>t+k),what:'Hộp',from:'Chợ Bến Thành, Quận 1',to:'b',drops:['b'],rcv:[{n:'B',p:'0912000001'}],chat:[],total:100000,sub:100000,gp:[[10.7725,106.698],[10.78,106.7]],...x});
+    VC.saveOrders([f('A1',n-1000,{total:300000}),f('N1',mk(5),{pay:'Công nợ doanh nghiệp',total:700000}),f('N2',mk(2),{pay:'Công nợ doanh nghiệp',total:200000}),f('W1',n-7e5,{s:0,dId:'',drv:null,ts:[n-7e5]})])});
+  await a.fill('#pw','matkhau1');await a.fill('#pw2','matkhau1');await a.fill('#ra','abc');await a.fill('#rpin','123456');await a.fill('#rph','0912345678');await a.fill('#rem','a@b.vn');await a.click('#pgo');await a.waitForSelector('#tabs:not(.hide)');await until(a,()=>!!VC.so);
+  await a.click('[data-tab="rep"]');ok(await see(a.locator('#soMt'),/300\.000 đ từ đầu tháng.*Chưa đặt mục tiêu/s,4000),'mục tiêu tháng: chưa đặt thì hiện doanh thu tới giờ');
+  await a.fill('#soMv','600.000');await a.click('[data-so="mt"]');ok(await see(a.locator('#soMt'),/300\.000 đ \/ 600\.000 đ \(50%\).*cần thêm khoảng/s,3000),'đặt mục tiêu: 50%, cần thêm mỗi ngày');
+  const L=T(await a.locator('#soNo').innerText());ok(/Cty <b>Hoa<\/b>/.test(L)&&/900\.000/.test(L),'tuổi nợ: tổng còn phải thu, tên có thẻ HTML hiện nguyên',L);
+  ok(await a.evaluate(()=>{const now=new Date(2026,11,24,12).getTime(),b=(y,m)=>({t:new Date(y,m,5).getTime(),pay:'Công nợ doanh nghiệp',uid:'0909123456',total:1000,s:4,manual:true}),r=VC.so.aging(now,[b(2026,10),b(2026,9),b(2026,8),b(2026,7)])[0];return JSON.stringify(r.b)}).then(x=>x==='[0,1000,1000,1000,1000]'||x),'chia nhóm nợ theo số ngày quá hạn');
+  ok(await a.locator('#soKs').count()===0,'chạy thử không có máy chủ: không hiện khoá sổ');if(SH)await a.locator('#soRep').screenshot({path:SH+'/36-bao-cao.png'});
+  await a.click('[data-tab="disp"]');await a.waitForSelector('#soSd');await a.click('#soSd');ok(await until(a,()=>VC.so.beeps===1&&/^\(1\)/.test(document.title)),'bật âm báo: có đơn chờ lâu thì kêu, tiêu đề đếm số đơn');
+  ok(await a.evaluate(()=>{VC.so.tick();const x=VC.so.beeps;VC.so.tick(Date.now()+181e3);return x===1&&VC.so.beeps===2}),'cùng đơn: 3 phút mới nhắc lại');
+  await a.fill('#soCx','Gọi lại <i>khách</i> 14 giờ');await a.click('[data-so="ca"]');ok(await see(a.locator('#soCa'),/1 đơn chờ tài xế.*Gọi lại <i>khách<\/i> 14 giờ/s,3000)&&await a.locator('#soCx').inputValue()==='','giao ca: ghi lời nhắn kèm số đơn, ô nhập trống lại');
+  await a.click('[data-so="nhan"]');ok(await see(a.locator('#soCa'),/đã nhận ca lúc/,3000),'nhận ca');if(SH)await a.locator('#soCa').screenshot({path:SH+'/36-giao-ca.png'});
+  await a.evaluate(()=>{const A=VC.orders();A.find(o=>o.id==='W1').cancel={t:Date.now(),by:'Khách',why:'x'};VC.saveOrders(A);VC.so.tick()});ok(!/^\(/.test(await a.title()),'hết đơn chờ: tiêu đề trở lại như cũ');await ctx.close();
+  // App tài xế
+  const c2=await nc(phone),d=await page(c2,'driver.html');await d.evaluate(()=>{const n=Date.now(),w=VC.weekOf(n),W=7*864e5,f=(id,t,x)=>({id,t,uid:'0909123456',sn:'Hoa',sp:'0909123456',vid:'bike',veh:'Xe máy',km:5,lines:[],pay:'Tiền mặt',manual:true,dId:'D1',drv:['Minh','59','0901000001','D1'],s:4,ts:[0,1,2,3,4].map(k=>t+k),what:'Hộp',from:'a',to:'b',drops:['b'],rcv:[{n:'B',p:'0912000001'}],chat:[],total:100000,...x});
+    VC.saveOrders([f('T1',Math.max(w,n-2000)),f('T2',Math.max(w,n-1000)),f('P1',w-W+1),f('P2',w-1000),f('Q1',w-W-1000)]);localStorage.setItem(VC.K.dsess,JSON.stringify('D1'))});await d.reload();await d.waitForSelector('#nav:not(.hide)');
+  await d.click('[data-t="earn"]');const k=T(await d.locator('#wkCmp').innerText());ok(/Thu nhập 160\.000 đ ▲ 80\.000 đ/.test(k)&&/Số chuyến 2 ▲ 1/.test(k),'so với cùng lúc tuần trước',k);ok(/240\.000 đ/.test(await d.locator('#wkEst').innerText()),'dự kiến cả tuần: đã chạy cộng trung bình phần còn lại',await d.locator('#wkEst').innerText());
+  if(SH)await d.locator('#wkCmp').screenshot({path:SH+'/36-tuan.png'});
+  await d.click('[data-t="me"]');const m=T(await d.locator('#missC').innerText());ok(/Hồ sơ xong \d+%/.test(m)&&/Mã số thuế cá nhân Bổ sung/.test(m),'hồ sơ còn thiếu gì',m);if(SH)await d.locator('#missC').screenshot({path:SH+'/36-ho-so.png'});
+  await d.locator('#missC .row',{hasText:'Mã số thuế'}).locator('button').click();ok(await d.locator('#mstIn').count()===1,'bấm Bổ sung: tới đúng tab');await c2.close()};
