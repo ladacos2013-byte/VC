@@ -19,6 +19,7 @@ const xp=id=>RX.includes(id)?'diXe.xe.'+id:'xe.'+id;
 const X=(c,id)=>RX.includes(id)?c.diXe?.xe?.[id]:c.xe[id];
 // Các nhóm ô: [đường dẫn trong bảng giá, nhãn, loại]
 const groups=()=>[
+  {t:'Hotline',h:'Số khách và tài xế bấm gọi trong app. Để trống thì app ẩn nút gọi và chỉ còn nút chat với NVC.',f:[['lienHe.hotline','Số hotline','t'],['lienHe.gio','Giờ trực','t']]},
   {sec:'📦 Giao hàng'},
   ...XE.filter(id=>X(cfg,id)).map(vg),
   {t:'Phụ phí ban đêm và ngày lễ',h:'Cộng thêm % cước chính. Ban đêm tính theo giờ đặt hoặc giờ hẹn (không áp dụng ghép đơn). Ngày lễ ghi MM-DD (hằng năm) hoặc YYYY-MM-DD (một lần, như Tết âm lịch), cách nhau dấu phẩy.',f:[['phuPhi.demPhanTram','Ban đêm: tăng thêm (%)'],['phuPhi.demTu','Ban đêm từ (giờ)'],['phuPhi.demDen','Ban đêm đến (giờ)'],['phuPhi.lePhanTram','Ngày lễ, Tết: tăng thêm (%)'],['phuPhi.ngayLe','Danh sách ngày lễ, Tết','t']]},

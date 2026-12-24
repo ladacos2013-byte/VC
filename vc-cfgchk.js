@@ -11,5 +11,6 @@ function cfgCheck(c){const E=[],add=(p,m)=>{if(E.length<50&&!E.some(e=>e.p===p))
   const xe=(X,p)=>{for(const [id,v] of Object.entries(X||{})){if(!v||typeof v!=='object')continue;for(const f of ['giaMoCua','giaMoiKm'])if(num(v[f])&&!(v[f]>0))add(`${p}.${id}.${f}`,'phải lớn hơn 0');bac(v.bacKm,`${p}.${id}.bacKm`)}};
   xe(c.xe,'xe');xe(c.diXe&&c.diXe.xe,'diXe.xe');if(c.cuuHo)bac(c.cuuHo.bacKm,'cuuHo.bacKm');
   (Array.isArray(c.beVac)?c.beVac:[]).forEach((b,i)=>{if(+b.denKg>0&&+b.denKg<=+b.tuKg)add(`beVac.${i}.denKg`,'"đến kg" phải lớn hơn "từ kg"')});
+  {const h=c.lienHe&&c.lienHe.hotline;if(h&&!/^\+?[\d .]{8,16}$/.test(String(h)))add('lienHe.hotline','chỉ gồm chữ số, từ 8 số')}
   return E}
 if(typeof module!=='undefined')module.exports={cfgCheck};if(typeof window!=='undefined'&&window.VC)window.VC.cfgCheck=cfgCheck})();
