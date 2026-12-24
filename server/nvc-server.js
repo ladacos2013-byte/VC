@@ -424,10 +424,11 @@ function makeServer(o={}){
     if(v.a)return r;
     if(t==='promos')return r;
     if(t==='drivers')return v.d===k?r:pub(r);
-    if(t==='users')return v.c&&v.c===k?r:undefined;
+    if(t==='users')return !v.c?undefined:v.c===k?r:DN.stub(r,v.c); // nhân viên doanh nghiệp thấy tên công ty và hạn mức của mình
     if(t==='tickets'){if(v.c&&(r?r.uid===v.c:w&&w.ow===v.c))return r;return undefined}
     if(t==='orders'){
       if(r&&((v.c&&r.uid===v.c)||(v.d&&(r.dId===v.d||r.want===v.d||isOpen(r)))))return v.c&&r.uid===v.c?r:hidO(r);
+      if(r&&v.c&&r.biz===v.c)return DN.bossO(r); // chủ doanh nghiệp thấy đơn công nợ nhân viên đặt, không có mã nhận hàng
       if(!r&&v.c&&w&&w.ow===v.c)return null;
       if(v.d&&w&&(w.wo||String(w.dh||'').split(',').includes(v.d)))return null; // đơn đã có người khác nhận hoặc bị chuyển đi
       return undefined}
@@ -620,7 +621,7 @@ function makeServer(o={}){
   function canWrite(v,t,k,nr,cur){
     if(v.a)return {rec:nr};
     if(t==='promos')return null;
-    if(t==='users')return v.c&&v.c===k&&(!nr||nr.ph===k)?{rec:nr}:null;
+    if(t==='users')return v.c&&v.c===k&&(!nr||nr.ph===k)?{rec:DN.fixUser(nr,cur)}:null;
     if(t==='tickets'){if(!v.c)return null;if(cur&&cur.uid!==v.c)return null;if(nr&&nr.uid!==v.c)return null;return {rec:nr}}
     if(t==='orders'){
       if(v.c&&(!cur||cur.uid===v.c)&&(!nr||nr.uid===v.c)){
@@ -643,7 +644,7 @@ function makeServer(o={}){
   function store(t,k,rec,by,old){if(rec==null&&(t==='users'||t==='drivers'||t==='tickets'))nbDrop(t[0]+':'+k);const sv=++seq,ow=rec&&t!=='promos'&&t!=='drivers'?String(t==='users'?k:rec.uid||''):(old&&old.ow)||'';
     const wo=t==='orders'?((old&&old.wo)||(isOpen(rec)?1:0)):0;
     const dh=t==='orders'?[...new Set([...String((old&&old.dh)||'').split(','),rec&&rec.dId||''].filter(Boolean))].join(','):'';
-    S.put.run(t,k,rec==null?null:J(rec),sv,by,now(),ow,wo,dh);return sv}
+    S.put.run(t,k,rec==null?null:J(rec),sv,by,now(),ow,wo,dh);if(t==='orders'&&rec&&rec.biz)DN.changed(rec,recOf(old));return sv}
 
   // Thao tác hàng loạt: một tài khoản quản trị xoá hoặc sửa nhiều hồ sơ (tài xế, khách, ...) / xoá nhiều đơn trong 10 phút thì báo chủ
   const BULK=new Map(),BULK_N=+(process.env.NVC_BULK||o.bulk||20);
@@ -701,7 +702,7 @@ function makeServer(o={}){
   function sync(b){
     if(!b||!Array.isArray(b.changes))return [400,{error:'bad request'}];
     const {v,bad}=viewer(b.toks),who=v.a?'a:'+v.a.u:v.d?'d:'+v.d:v.c?'c:'+v.c:'khách vãng lai';if(b.v&&(v.a||v.d||v.c))appV(b.v);
-    const ok=[],conflicts=[],rejected=[],mine=new Set(),fresh=[],rel=[],cev=[],reinv=[];let mt=false,tt=false,lk=false,bulkN=0;const TT=tatAll(),no=v.c&&!v.a?b.changes.slice(0,3000).filter(c=>c&&c.tbl==='orders'&&c.rec&&!c.base&&c.key!=null&&(maintOn()||tatHit(c.rec,TT))&&!row('orders',String(c.key))).map(c=>String(c.key)):[];
+    const ok=[],conflicts=[],rejected=[],mine=new Set(),fresh=[],rel=[],cev=[],reinv=[];let mt=false,tt=false,lk=false,bz='',bulkN=0;const TT=tatAll(),no=v.c&&!v.a?b.changes.slice(0,3000).filter(c=>c&&c.tbl==='orders'&&c.rec&&!c.base&&c.key!=null&&(maintOn()||tatHit(c.rec,TT))&&!row('orders',String(c.key))).map(c=>String(c.key)):[];
     const mok=b.media&&(v.a||v.d||v.c)?mediaIn(b.media,who):[],mfull=!!mok.full;
     db.exec('BEGIN');
     try{for(const c of b.changes.slice(0,3000)){
@@ -715,6 +716,7 @@ function makeServer(o={}){
       if(!nr&&!w){ok.push({tbl:t,key:k,sv:0});continue}
       if(t==='orders'&&!w&&nr&&v.c&&!v.a){if(maintOn()){back();mt=true;continue}if(tatHit(nr,TT)){back();tt=true;continue}}
       if(t==='users'&&no.length&&v.c&&!v.a&&nr&&!no.every(id=>!J(nr).includes(id)||J(cur).includes(id))){back();continue} // đơn vừa bị từ chối: không trừ ví, không dùng mã của đơn đó
+      if(t==='orders'&&nr&&v.c&&!v.a&&nr.uid===v.c){const e=!w?DN.check(nr,v.c):cur&&((nr.biz||'')!==(cur.biz||'')||(nr.pay!==cur.pay&&nr.pay==='Công nợ doanh nghiệp'))?'no':'';if(e){back();bz=e;audit(who,'Không cho ghi công nợ',k+' · '+e);continue}}
       const g=canWrite(v,t,k,nr,cur);
       if(!g){back();audit(who,'Không cho sửa',t+' '+k);continue}
       if(t==='orders'&&lockHit(cur,g.rec,!!v.a)){back();lk=true;audit(who,'Không cho sửa đơn trong tháng đã khoá sổ',k);continue}
@@ -742,7 +744,7 @@ function makeServer(o={}){
       more=L.length===LIM;cursor=more?L[L.length-1].sv:seq;cur=cursor;if(!more||changes.length>=LIM)break}
     if(v.d)LAST.set(v.d,now());
     return [200,{ok,conflicts,rejected,changes,cursor,more,bad,mok,cfgT:(cfgGet()||{}).t||0, // app thấy mốc này đổi thì tải bảng giá mới
-      ...(mfull?{mfull}:{}),...(mt?{maint:true}:{}),...(tt?{tat:TT}:{}),...(lk?{lk:true}:{})}]}
+      ...(mfull?{mfull}:{}),...(mt?{maint:true}:{}),...(tt?{tat:TT}:{}),...(lk?{lk:true}:{}),...(bz?{bz}:{})}]}
 
   // ---- Đăng nhập bằng mã OTP (khách, tài xế) hoặc tên + mật khẩu (quản trị)
   function otpSend(b,ip){
@@ -917,6 +919,7 @@ function makeServer(o={}){
   function gkSweep(t){const x=nbAll(),L=[];let ch=false;for(const [k,g] of Object.entries(x.g)){if(g.w||g.due>t)continue;const r=S.get.get('tickets',k.slice(2)),d=r&&P(r.rec);if(!d||d.st==='Đã giải quyết'){delete x.g[k];ch=true;continue}
       g.w=1;ch=true;L.push(k.slice(2));const m={title:'⏰ Khiếu nại quá hạn xử lý',body:`${k.slice(2)} giao cho ${g.u} chưa giải quyết xong.`,url:'admin.html?tab=tk',tag:'gk'+k};if(o.push!==false)pushTo('a:'+g.u,{icon:'icon-192.png',...m});pushChu(m)}
     if(ch)nbPut(x);return L}
+  const DN=require('./nvc-dn.js')({S,P,J,row,recOf,now,limit,store,audit,viewer,normPh,exGet,isOpen,pushNew,say:m=>say(m),hook:o.hook,closed:q=>!!maintOn()||!!tatHit(q,tatAll())});
   const maintOn=()=>{const x=P((S.kvGet.get('maint')||{}).v);return x&&x.on?x:null};
   function maintSet(on,msg,by){const x={on:!!on,msg:String(msg||'').replace(/[<>]/g,'').slice(0,200),t:now(),by};S.kvPut.run('maint',J(x));
     audit(by.includes(':')?by:'dòng lệnh',x.on?'Bật chế độ bảo trì':'Tắt chế độ bảo trì',x.msg);return x}
@@ -1009,7 +1012,7 @@ function makeServer(o={}){
     try{
       if(method==='GET'&&p==='/api/health'){const m=maintOn(),T=tatAll();return [200,{...(Object.keys(T).length?{tat:T}:{}),ok:true,v:1,otp:OTP,t:now(),pk:VK.pub,...(m?{maint:{msg:m.msg,t:m.t}}:{})}]}
       if(method!=='POST')return [404,{err:'not found'}];
-      switch(p){case '/api/sync':return sync(b);case '/api/m':return mediaGet(b);case '/api/stor':return stor(b);case '/api/tat':return tat(b);case '/api/noibo':return noibo(b);case '/api/mmiss':return mediaMiss(b);case '/api/nudge':return nudge(b);case '/api/asess':return asess(b);case '/api/msess':return msess(b);case '/api/so':return soA(b);case '/api/dem':return dem(b,ip);case '/api/sv':return sv(b);case '/api/qx':return qx(b);case '/api/gttx':return gttx(b);case '/api/dcghi':return dcghi(b);case '/api/duong':return duong(b);case '/api/repw':return repw(b,ip);case '/api/dout':return dout(b);case '/api/maint':return maint(b);case '/api/exlog':return exlog(b);case '/api/acfg':return acfg(b);case '/api/atotp':return atotp(b);case '/api/alog':return alog(b);case '/api/cerr':return cerr(b,ip);case '/api/cfix':return cfix(b);case '/api/old':return old(b);case '/api/autoinv':return autoInv(b);case '/api/logz':return logz(b);case '/api/cfg':return cfgPub(b);case '/api/cfgset':return cfgSet(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
+      switch(p){case '/api/sync':return sync(b);case '/api/m':return mediaGet(b);case '/api/stor':return stor(b);case '/api/tat':return tat(b);case '/api/noibo':return noibo(b);case '/api/mmiss':return mediaMiss(b);case '/api/nudge':return nudge(b);case '/api/asess':return asess(b);case '/api/msess':return msess(b);case '/api/so':return soA(b);case '/api/dem':return dem(b,ip);case '/api/sv':return sv(b);case '/api/dn':return DN.api(b);case '/api/v1/don':case '/api/v1/gia':case '/api/v1/xem':case '/api/v1/huy':return DN.v1(p.slice(8),b,ip);case '/api/qx':return qx(b);case '/api/gttx':return gttx(b);case '/api/dcghi':return dcghi(b);case '/api/duong':return duong(b);case '/api/repw':return repw(b,ip);case '/api/dout':return dout(b);case '/api/maint':return maint(b);case '/api/exlog':return exlog(b);case '/api/acfg':return acfg(b);case '/api/atotp':return atotp(b);case '/api/alog':return alog(b);case '/api/cerr':return cerr(b,ip);case '/api/cfix':return cfix(b);case '/api/old':return old(b);case '/api/autoinv':return autoInv(b);case '/api/logz':return logz(b);case '/api/cfg':return cfgPub(b);case '/api/cfgset':return cfgSet(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
         case '/api/logout':return logout(b);case '/api/me':return me(b);case '/api/push':return pushSub(b);case '/api/apply':return apply(b,ip);case '/api/otpdesk':return otpDesk(b);case '/api/regst':return regSt(b,ip);case '/api/apkregopt':case '/api/apkreg':case '/api/apklist':case '/api/apkdel':case '/api/apkopt':case '/api/apklogin':case '/api/pkregopt':case '/api/pkreg':case '/api/pklist':case '/api/pkdel':case '/api/pkopt':case '/api/pklogin':return pk(p.slice(5),b,ip)}
       return [404,{err:'not found'}]}
     catch(e){say('[LỖI] '+(e&&e.stack||e));return [500,{err:'server'}]}}
@@ -1063,7 +1066,7 @@ function makeServer(o={}){
     const B=kiemTra(c||{cron:process.env.NVC_CRON_DIR}).filter(x=>x[0]==='bad').map(x=>x[1]);if(B.length){audit('máy chủ','Kiểm tra buổi sáng có lỗi',B.join('; '));pushChu({title:`⚠️ Máy chủ có ${B.length} việc cần xem`,body:B.join('. ').slice(0,300)+'. Xem chi tiết: nvc kiem-tra',url:'admin.html?tab=sec',tag:'ktra'})}
     return B}
   const dump=()=>{const o={};for(const t of TBL)o[t]={};for(const w of q('SELECT * FROM rec').all())if(w.rec!=null)o[w.tbl][w.key]={...P(w.rec),_sv:w.sv};return {seq,tables:o}};
-  return {anSweep,rateSweep,spdAdd,slowSweep,diskSweep,logArch,kiemTra,updSweep,gkSweep,mornSweep,api,sync,hotp:(s,c)=>hotp(b32d(s),c),admSet,admOff,admList:()=>S.aAll.all(),staleCheck,invEff,drvEarnDelta,drvPriceMsg,custMsg,backup,bakOld,bakRun,runOn,cfgSweep,invSweep,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,homeSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck,certCheck,offCheck,cerrSum,offTestCheck,staleSweep,nightCheck,secWeek,secText}}
+  return {anSweep,rateSweep,spdAdd,slowSweep,diskSweep,logArch,kiemTra,updSweep,gkSweep,mornSweep,api,sync,hotp:(s,c)=>hotp(b32d(s),c),admSet,admOff,admList:()=>S.aAll.all(),staleCheck,invEff,drvEarnDelta,drvPriceMsg,custMsg,backup,bakOld,bakRun,runOn,cfgSweep,dnFlush:DN.flush,invSweep,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,homeSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck,certCheck,offCheck,cerrSum,offTestCheck,staleSweep,nightCheck,secWeek,secText}}
 
 // ---- Phát trang tĩnh khi thử trên máy (NVC_STATIC)
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};
@@ -1092,7 +1095,7 @@ function listen(o={}){
         res.writeHead(200,H);fs.createReadStream(j.file).pipe(require('./nvc-giai-ma.js').encStream(j.pw)).pipe(res)})});return}
     let n=0;const B=[];
     req.on('data',d=>{n+=d.length;if(n>8e6){out([413,{err:'too big'}]);req.destroy();return}B.push(d)});
-    req.on('end',()=>{if(res.headersSent)return;let b;try{b=JSON.parse(Buffer.concat(B).toString('utf8')||'{}')}catch(e){return out([400,{err:'bad json'}])}out(S.api(req.method,u,b,ip))})});
+    req.on('end',()=>{if(res.headersSent)return;let b;try{b=JSON.parse(Buffer.concat(B).toString('utf8')||'{}')}catch(e){return out([400,{err:'bad json'}])}if(u.startsWith('/api/v1/')){if(!b||typeof b!=='object'||Array.isArray(b))return out([400,{error:'Thân gửi lên phải là một đối tượng JSON'}]);b.key=(/^Bearer (\S+)$/i.exec(req.headers.authorization||'')||[])[1]||''}out(S.api(req.method,u,b,ip))})});
   return new Promise(r=>srv.listen(port,host,()=>r({srv,S,port:srv.address().port,close:()=>new Promise(z=>srv.close(z))})))}
 
 module.exports={makeServer,listen,openDb,normPh};
@@ -1151,7 +1154,7 @@ if(require.main===module){
       try{S.offTestCheck()}catch(e){}try{S.staleCheck()}catch(e){}try{S.invEff()}catch(e){}
       try{const f=S.offCheck();if(f&&f.bad)console.log('Sao lưu ra ngoài VPS: '+(f.ok?'quá 2 ngày chưa gửi':'lỗi '+f.err))}catch(e){}
       S.certCheck().then(c=>{if(c)console.log('Chứng chỉ HTTPS: '+(c.err?'chưa đọc được ('+c.err+')':'còn '+c.days+' ngày'))}).catch(()=>{})};
-    setTimeout(daily,60e3);setInterval(daily,DAY);setInterval(()=>{try{S.holdSweep();S.homeSweep();S.cfgSweep();S.invSweep()}catch(e){console.log('[PUSH] '+e.message)}},30e3);
+    setTimeout(daily,60e3);setInterval(daily,DAY);setInterval(()=>{try{S.holdSweep();S.homeSweep();S.cfgSweep();S.invSweep();S.dnFlush().catch(e=>console.log('[WEBHOOK] '+e.message))}catch(e){console.log('[PUSH] '+e.message)}},30e3);
     const stop=()=>{L.close().then(()=>{try{S.db.close()}catch(e){}process.exit(0)})};process.on('SIGTERM',stop);process.on('SIGINT',stop);
   })();
 }
