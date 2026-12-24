@@ -221,6 +221,11 @@ console.log('8. Đồng bộ với máy chủ (hàng đợi, gộp khi hai nơi 
  const st=a.store.raw('vc_sync_q');ok(st==='{}','đồng bộ xong: hàng đợi trống',st);
  // Gộp ba chiều (hàm thuần)
  const m=a.sync.merge('users',{n:'A',e:1},{n:'A',e:2,x:1},{n:'B',e:1});ok(eq(m.rec,{n:'B',e:2,x:1})&&m.local,'gộp theo trường: lấy trường mỗi bên đã đổi',m);
+ // Hai người cùng sửa một đơn lúc mất mạng: khách và tài xế cùng nhắn, khách đổi ghi chú, tài xế giao xong
+ a.updOrder('S2',o=>{o.chat=[{f:'c',x:'Chào',t:now}]});await a.sync.now();await b.sync.now();
+ a.updOrder('S2',o=>{o.chat.push({f:'c',x:'Tôi ở cổng sau',t:now+1});o.sos=[{t:now+3,by:'Khách',x:'Giúp',st:'Mới'}];o.note2='Cổng sau'});b.updOrder('S2',o=>{o.chat.push({f:'d',x:'Tôi tới rồi',t:now+2});o.s=4});b.updOrder('S2',o=>{o.sos=[{t:now+4,by:'Tài xế',x:'Xe hỏng',st:'Mới'}]});
+ for(let i=0;i<2;i++){await a.sync.now();await b.sync.now()}await a.sync.now();{const z=S.dump().tables.orders.S2,g=V=>V.orders().find(o=>o.id==='S2');ok(z.chat.map(m=>m.x).join()==='Chào,Tôi ở cổng sau,Tôi tới rồi'&&z.sos.length===2&&z.s===4&&z.note2==='Cổng sau'&&[g(a),g(b)].every(o=>o.chat.length===3&&o.sos.length===2&&o.s===4),'hai người cùng nhắn, cùng bấm SOS lúc mất mạng: không mất tin nào',[z.chat,z.sos,z.s,z.note2,g(a).chat.length,g(b).chat.length])}
+ {const m=a.sync.merge('orders',{sos:[{t:1,by:'K',x:'a',st:'Mới'}]},{sos:[{t:1,by:'K',x:'a',st:'Mới'},{t:2,by:'K',x:'b',st:'Mới'}]},{sos:[{t:1,by:'K',x:'a',st:'Đã xử lý'}]}).rec;ok(m.sos.length===2&&m.sos[0].st==='Đã xử lý','SOS đã xử lý không quay lại thành mới khi gộp',m.sos)}
  // Cất đơn cũ: chọn đơn đã xong quá 6 tháng, không còn việc đang mở
  const M=30.44*864e5,old=t=>({s:4,ts:[0,1,2,3,4].map(k=>t+k*6e4)}),O=[mkO('C1',now-8*M,old(now-8*M)),mkO('C2',now-2*M,old(now-2*M)),mkO('C3',now-8*M,{...old(now-8*M),claim:{st:'Chờ duyệt'}}),
    mkO('C4',now-8*M,{cancel:{t:now-8*M,by:'Khách'}}),mkO('C5',now-8*M,{s:1}),mkO('C6',now-8*M,{...old(now-8*M),vat:{done:0}}),mkO('C7',now-8*M,{...old(now-8*M),pay:'Công nợ doanh nghiệp',biz:'0904444444'})];

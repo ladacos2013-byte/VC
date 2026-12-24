@@ -1,10 +1,7 @@
 // NVC – chuẩn bị lên máy chủ thật. Nạp ngay sau vc-core.js ở mọi trang.
-// 1) Đồng bộ (VC.sync): bật ở trang quản trị › Sao lưu. Mỗi lần trang ghi đơn, khách, tài xế, khiếu nại, khuyến mãi,
-//    lớp này so với bản cũ và ghi từng bản ghi đổi vào hàng đợi chờ gửi (vc_sync_q). Có mạng thì gửi lên máy chủ
-//    (giao thức ở tests/mock-server.js), nhận về thay đổi của máy khác. Mất mạng thì giữ hàng đợi, có mạng lại gửi tiếp.
-//    Hai nơi cùng sửa một bản ghi: gộp theo từng trường (bên nào đổi trường nào thì giữ trường đó); cùng đổi một trường
-//    thì đơn lấy bản có số phiên bản (o.v) lớn hơn, dữ liệu khác lấy bản máy chủ. Mỗi lần gộp ghi vào nhật ký đồng bộ.
-//    Ảnh (IndexedDB) chưa gửi lên máy chủ: bản ghi chỉ mang mã ảnh.
+// 1) Đồng bộ (VC.sync): bản ghi đổi thì vào hàng đợi (vc_sync_q) rồi gửi máy chủ (giao thức: tests/mock-server.js).
+//    Mất mạng thì giữ hàng đợi. Hai nơi cùng sửa: gộp theo từng trường; cùng một trường thì đơn lấy bản có
+//    số phiên bản (o.v) lớn hơn, dữ liệu khác lấy bản máy chủ.
 // 2) Cất đơn cũ (VC.kho): đơn đã xong hoặc huỷ quá luuTru.catThang tháng được chuyển sang IndexedDB cho bộ nhớ
 //    chính nhẹ. Thu nhập, thuế, đối soát, đánh giá, xuất dữ liệu vẫn tính cả đơn đã cất (VC.ordersAll).
 (()=>{const VC=window.VC;if(!VC)return;
@@ -39,6 +36,9 @@ function apply(t,k,rec){const [sk,kf]=T[t],cur=rd(sk,t==='users'?{}:[]);
   else{const i=cur.findIndex(r=>r&&String(r[kf])===k);if(rec==null){if(i>=0)cur.splice(i,1)}else if(i>=0)cur[i]=rec;else cur.unshift(rec)}
   if(t==='orders'&&rec)AR.drop(k);
   quietly(()=>put(sk,cur));try{dispatchEvent(new StorageEvent('storage',{key:sk}))}catch(e){}}
+// Tin nhắn, SOS: hai bên cùng thêm khi mất mạng thì giữ đủ, xếp theo giờ
+const LIST=['chat','sos'];
+function mList(p,l,s){const k=x=>[x&&x.t,x&&(x.f||x.by)||'',x&&x.x||''].join('|'),M=a=>new Map((a||[]).map(x=>[k(x),x])),A=M(p),L=M(l),S=M(s),R=new Map(S);for(const [i,x] of L){if(!S.has(i)){if(!A.has(i))R.set(i,x)}else if(J(x)!==J(S.get(i))&&J(S.get(i))===J(A.get(i)))R.set(i,x)}return [...R.values()].sort((a,b)=>(a&&a.t||0)-(b&&b.t||0))}
 // Gộp ba chiều theo trường: prev = bản chung trước khi hai bên sửa (có thể không có)
 function merge(t,prev,loc,srv){const out={},why={l:[],s:[],x:[]},pv=prev||{},F=new Set([...Object.keys(loc),...Object.keys(srv)]);
   const lw=t==='orders'&&((loc.v||0)>(srv.v||0)||((loc.v||0)===(srv.v||0)&&(loc.mt||0)>(srv.mt||0)));
@@ -46,6 +46,7 @@ function merge(t,prev,loc,srv){const out={},why={l:[],s:[],x:[]},pv=prev||{},F=n
     if(l===s){if(loc[f]!==undefined)out[f]=loc[f]}
     else if(l===p){if(srv[f]!==undefined)out[f]=srv[f];why.s.push(f)}
     else if(s===p){if(loc[f]!==undefined)out[f]=loc[f];why.l.push(f)}
+    else if(t==='orders'&&LIST.includes(f)&&Array.isArray(loc[f])&&Array.isArray(srv[f])){out[f]=mList(pv[f],loc[f],srv[f]);(J(out[f])===s?why.s:why.l).push(f)}
     else{why.x.push(f);const w=lw?loc:srv;if(w[f]!==undefined)out[f]=w[f]}}
   if(t==='orders'){const same=!why.l.length&&!(why.x.length&&lw);out.v=same?srv.v:Math.max(loc.v||0,srv.v||0)+1;out.mt=same?srv.mt:Date.now()}
   return {rec:out,local:why.l.length>0||(why.x.length>0&&lw),why,lw}}

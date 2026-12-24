@@ -135,6 +135,14 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.48.0** (an toàn chuyến đi, không cần làm gì trên VPS):
+  - Link theo dõi tự cập nhật trên máy người nhận. Trước đây link chỉ mang thông tin lúc chia sẻ. Link hết hạn 7 ngày sau khi đơn xong.
+  - App tài xế xin quyền vị trí khi đang chạy đơn và gửi 30 giây một lần, chỉ khi app đang mở trên màn hình. Vị trí tự xoá sau 7 ngày, chuyến có sự cố giữ 90 ngày.
+  - Chuyến chở khách đi lệch đường (3 lần đo liền) hoặc đứng yên hơn 10 phút: app hỏi khách. Khách không trả lời trong 3 phút thì quản trị nhận thông báo. Tài xế chưa bật vị trí thì không có cảnh báo này.
+  - Khách bật "Tự gửi chuyến đêm" ở mục An toàn: chuyến lên xe từ 22:00 tới 5:00 được gửi cho người thân có tài khoản NVC và đã bật thông báo.
+  - Hồ sơ sự cố: nút trên thẻ SOS ở Tổng quan, có diễn biến theo giờ, đường xe đi, ghi chú, in được.
+  - Hai bên cùng nhắn tin hoặc cùng bấm SOS lúc mất mạng thì không còn mất tin. Đơn bị huỷ nhưng vẫn giao xong hiện ở Tổng quan để xử lý tiền.
+  - Sổ tay xử lý sự cố: `server/SU-CO.md`. Nên in một bản.
 - **Bản 2.47.0**: khách doanh nghiệp.
   - Hạn mức chi mỗi tháng cho từng nhân viên. Máy chủ từ chối đơn vượt mức.
   - API tạo đơn, xem cước, xem trạng thái, huỷ đơn (`/api/v1/…`), tài liệu ở `api.html`. Chủ doanh nghiệp tự tạo khoá trong app; máy chủ chỉ giữ bản băm nên mất khoá thì tạo khoá mới.

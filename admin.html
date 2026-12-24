@@ -962,7 +962,7 @@ function safeCard(O){const S=[];O.forEach(o=>(o.sos||[]).forEach((x,i)=>{if(x.st
   return `<div class="card sosc"><h2>🚨 An toàn chuyến đi</h2><p class="hint">Gọi ngay cho khách và tài xế. Nguy hiểm thật thì báo 113 / 115 và giữ liên lạc tới khi khách an toàn.</p>
    ${S.map(({o,x,i})=>`<div class="tk"><b>SOS ${esc(o.id)} · ${esc(x.by)} báo lúc ${esc(when(x.t))}</b>${x.x?` <span class="pill bad">${esc(x.x)}</span>`:''}
      <div class="small">Khách ${esc(o.sn||'')} ${esc(showPh(o.sp||o.uid||''))} · Tài xế ${esc(o.drv?.[0]||'')} · ${esc(o.drv?.[1]||'')} · ${esc(o.from)} → ${esc(to(o))} · ${esc(label(o))}</div>
-     <div class="chips" style="margin-top:6px">${Array.isArray(x.p)?`<a class="btn b2 sm" data-sosp target="_blank" rel="noopener" href="https://www.google.com/maps?q=${+x.p[0]},${+x.p[1]}">📍 Vị trí khách lúc báo</a>`:''}${calls(o)}<button class="btn b1 sm" data-sosok="${esc(o.id)}" data-i="${i}">Đã xử lý</button></div></div>`).join('')}
+     <div class="chips" style="margin-top:6px">${Array.isArray(x.p)?`<a class="btn b2 sm" data-sosp target="_blank" rel="noopener" href="https://www.google.com/maps?q=${+x.p[0]},${+x.p[1]}">📍 Vị trí khách lúc báo</a>`:''}${calls(o)}<button class="btn b2 sm" data-su="hs" data-id="${esc(o.id)}">Hồ sơ sự cố</button><button class="btn b1 sm" data-sosok="${esc(o.id)}" data-i="${i}">Đã xử lý</button></div></div>`).join('')}
    ${L.map(o=>{const l=VC.rideLate(o);return `<div class="tk"><b>⏱ ${esc(o.id)} đi lâu hơn dự kiến ${l.m-l.need} phút</b>
      <div class="small">Đón khách lúc ${esc(when(o.ts[2]).slice(0,5))}, đã đi ${l.m} phút, dự kiến ${l.need} phút (${String(o.km||0).replace('.',',')} km) · tài xế ${esc(o.drv?.[0]||'')} ${esc(o.drv?.[1]||'')}</div>
      <div class="chips" style="margin-top:6px">${calls(o)}<button class="btn b1 sm" data-sosok="${esc(o.id)}" data-i="-1">Đã gọi, khách ổn</button></div></div>`}).join('')}</div>`}
@@ -1004,7 +1004,7 @@ function dash(){
     <div class="chart" id="chart"></div>
     <details><summary>Xem dạng bảng</summary><div class="scroll" tabindex="0"><table class="tbl"><thead><tr><th>Ngày</th><th class="r">Số đơn</th><th class="r">Phí giao</th></tr></thead><tbody>${days.map(d=>`<tr><td>${d.k}</td><td class="r">${d.n}</td><td class="r">${fmt(d.v)}</td></tr>`).join('')}</tbody></table></div></details></div>
    <div class="card"><h2>Đơn mới nhất</h2><div class="scroll" tabindex="0"><table class="tbl"><tbody>${O.slice(0,6).map(o=>`<tr><td><b>${esc(o.id)}</b><div class="small">${when(o.t)}</div></td><td>${esc(o.from)} → ${esc(o.to)}</td><td class="r"><span class="amt">${fmt(o.total)}</span><div>${payTag(o)}</div></td><td>${stPill(o)}</td></tr>`).join('')||'<tr><td class="small">Chưa có đơn nào.</td></tr>'}</tbody></table></div></div>${(VC.moi?VC.moi.card('a'):'<div id="moiA"></div>')}`;
-  chart(days);VC.qk&&VC.qk.dash($('pDash'));
+  chart(days);VC.qk&&VC.qk.dash($('pDash'));VC.su&&VC.su.dash($('pDash'));
 }
 // Biểu đồ cột 1 chuỗi: cột ≤24px, đầu bo 4px, lưới mảnh, nhãn giá trị chỉ ở cột cao nhất, tooltip khi rê/chạm
 function chart(days){
@@ -1345,7 +1345,7 @@ $('qs').addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==
 $('qsL').addEventListener('mousedown',e=>{const li=e.target.closest('[data-j]');if(!li)return;e.preventDefault();qsGo(qsR[+li.dataset.j])});
 document.addEventListener('keydown',e=>{if(e.key!=='/'||e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;
   if($('qsW').classList.contains('hide'))return;e.preventDefault();$('qs').focus()});
-addEventListener('load',()=>VC.need('vc-qk.js').then(()=>VC.qk.init({draw,tab:()=>tab,flt:()=>[of,oq],setFlt:(k,q)=>{of=k;oq=q;ordN=50;ord()}})).catch(()=>{}));
+addEventListener('load',()=>{VC.need('vc-su.js').then(()=>{if(tab==='dash')VC.su.dash($('pDash'))}).catch(()=>{});return VC.need('vc-qk.js').then(()=>VC.qk.init({draw,tab:()=>tab,flt:()=>[of,oq],setFlt:(k,q)=>{of=k;oq=q;ordN=50;ord()}})).catch(()=>{})});
 function awatch(){if(!sessionStorage.getItem('vc_adm_ok'))return;
   const first=!localStorage.getItem('vc_adm_ev'),ev=load('vc_adm_ev',{});let ch=false;
   const once=(k,v,f)=>{if(ev[k]===v)return;ev[k]=v;ch=true;if(!first)f()};
