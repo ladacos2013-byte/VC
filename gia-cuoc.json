@@ -138,6 +138,10 @@
   "hoanHang": {
     "phanTramCuocChinh": 100
   },
+  "giaoLai": {
+    "phanTram": 50,
+    "toiThieu": 10000
+  },
   "phuPhi": {
     "demPhanTram": 20,
     "demTu": 22,

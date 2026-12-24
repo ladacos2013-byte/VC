@@ -430,7 +430,8 @@ function docNote(d){const S=VC.docState(d),bad=S.filter(x=>x.st==='exp'),soon=S.
   if(bad.length)return `<div class="card" style="text-align:center"><h2>⛔ Tạm khoá nhận đơn</h2><p class="mute">${bad.map(x=>`${esc(x.n)} đã hết hạn ${-x.days} ngày`).join(', ')}. Gửi giấy tờ mới ở tab Tôi, NVC duyệt xong là bạn nhận đơn lại được.</p><button class="btn1" data-t2="me">Cập nhật giấy tờ</button></div>`;
   return soon.length?`<div class="note" style="margin:0 0 12px">🪪 ${soon.map(x=>`${esc(x.n)} còn ${x.days} ngày`).join(', ')}. <button class="btn2" data-t2="me">Cập nhật</button></div>`:''}
 // Hoàn hàng về người gửi: người gửi trả cước chiều về (+ cước chiều đi nếu Người nhận trả) và trả lại tiền thu hộ đã ứng
-function retDue(o){return o.ret.fee+(o.pay==='Người nhận trả'?o.total:0)}
+const lan2M=o=>o.lan2&&o.lan2.st==='ok'&&o.lan2.how==='mat'?o.lan2.fee:0; // phí giao lại tài xế thu của người nhận
+function retDue(o){return o.ret.fee+(o.pay==='Người nhận trả'?o.total:lan2M(o))}
 // Lý do hoàn: đơn nhiều điểm thì liệt kê từng điểm không nhận
 const retWhy=o=>o.ret.drops?`<div class="mute">${o.ret.drops.map(k=>`Điểm ${k+1} · ${esc(o.rcv?.[k]?.n||o.drops[k])}: ${esc(o.nok?.[k]?.why||'')}`).join('<br>')}</div>`:`<div class="mute">Lý do: ${esc(o.ret.why)}</div>`;
 function retAct(o){const due=retDue(o);
@@ -439,6 +440,7 @@ function retAct(o){const due=retDue(o);
    <div class="box"><h3>Thu của người gửi khi trả hàng</h3>
     <div class="row"><span>Cước chiều về</span><span>${fmt(o.ret.fee)}</span></div>
     ${o.pay==='Người nhận trả'?`<div class="row"><span>Cước chiều đi (người nhận chưa trả)</span><span>${fmt(o.total)}</span></div>`:''}
+    ${lan2M(o)?`<div class="row"><span>Phí giao lại</span><span>${fmt(lan2M(o))}</span></div>`:''}
     <div class="row tot"><span>Tổng tiền cước</span><span class="c-hold">${fmt(due)}</span></div>
     ${VC.codBack(o)?`<div class="row"><span>Người gửi trả lại tiền thu hộ bạn đã ứng</span><span>${fmt(o.cod)}</span></div><div class="row tot"><span>Tổng thu</span><span class="c-hold">${fmt(due+o.cod)}</span></div>`:''}</div>
    <button class="btn1" data-retok="${esc(o.id)}" style="margin-top:10px">Đã trả hàng và thu tiền</button>`}
@@ -484,7 +486,7 @@ function pickupCash(o){
 function fareNote(o,s){
   if(!isCash(o))return cashBox('none','✅','Khách đã trả qua app','Không thu tiền cước',esc(o.pay));
   if(o.pay==='Người nhận trả')return cashBox('in','💵','Thu của người nhận khi giao',o.total+(o.cod&&!(o.drops&&o.drops.length>1)?o.cod:0),o.cod&&!(o.drops&&o.drops.length>1)?`= cước ${fmt(o.total)} + tiền hàng thu hộ ${fmt(o.cod)}`:'Tiền mặt, tiền cước chuyến');
-  if(s>=2)return cashBox('none','✅',`Đã thu cước ${fmt(o.total)} lúc lấy hàng`,'Không thu cước người nhận','');
+  if(s>=2)return cashBox('none','✅',`Đã thu cước ${fmt(o.total-(o.lan2&&o.lan2.fee||0))} lúc lấy hàng`,'Không thu cước người nhận','');
   return o.cod?'':cashBox('in','💵','Thu của người gửi khi lấy hàng',o.total,'Tiền mặt, tiền cước chuyến')}
 // Ghép đơn: hạn giao (vàng khi còn ≤ 3 giờ, đỏ khi quá hạn) và gợi ý các đơn ghép cùng hướng để nhận một lượt
 const SOON=180;
@@ -631,7 +633,7 @@ const bt=$('fvGo');if(bt){bt.disabled=true;bt.textContent='Đang kiểm tra ản
       toast(R.off?'✅ Đã kết thúc ca, tắt nhận đơn':R.ok?'✅ Đã xác thực khuôn mặt':R.lock?'Ảnh chưa đạt '+VC.EX.xacThuc.thuLai+' lần. Tạm dừng nhận đơn, chờ NVC kiểm tra.':`${fvErr}. Còn ${R.left} lần thử.`,4000);if(R.lock)delete sessionStorage.vc_fv_lo;app();if(R.off&&sessionStorage.vc_fv_lo)logOut()},()=>{toast('Không đọc được ảnh, chụp lại');app()})}}
 // ===== "Đã nhận đủ tiền?" sau chuyến có thu tiền mặt =====
 function cashCard(o){const x=VC.money(o),W=o.wait&&o.wait.cash&&o.wait.fee||0,rf=x.rf||0,bt=o.bot||0,base=x.cash-W-rf-(VC.isCash(o)?0:bt);
-  const L=[[VC.isCash(o)?(VC.isRide(o)?'Tiền chuyến':'Tiền cước'):'',VC.isCash(o)?base:0],[W?'Phí chờ':'',W],[bt&&!VC.isCash(o)?'Phí BOT':'',bt&&!VC.isCash(o)?bt:0],[rf?'Cước chiều về hoàn hàng':'',rf]].filter(l=>l[0]&&l[1]>0);
+  const L=[[VC.isCash(o)?(VC.isRide(o)?'Tiền chuyến':'Tiền cước'):'',VC.isCash(o)?base:0],[W?'Phí chờ':'',W],[bt&&!VC.isCash(o)?'Phí BOT':'',bt&&!VC.isCash(o)?bt:0],[!VC.isCash(o)&&lan2M(o)?'Phí giao lại':'',lan2M(o)],[rf?'Cước chiều về hoàn hàng':'',rf]].filter(l=>l[0]&&l[1]>0);
   return `<div class="card cashq" id="cq_${esc(o.id)}" style="border:2px solid var(--ok)"><h2 style="text-align:center;margin:0 0 4px">💵 Đã nhận đủ tiền?</h2>
    <p class="mute" style="text-align:center;margin:0">${VC.isTow(o)?'Đơn cứu hộ':VC.isRide(o)?'Chuyến':'Đơn'} ${esc(o.id)} · ${esc(o.rn||o.sn||'')}</p>
    <div style="text-align:center;font-size:34px;font-weight:800;margin:8px 0" class="ok">${fmt(x.cash)}</div>
@@ -882,7 +884,7 @@ function dwatch(){const d=meD();if(!d)return;const all=VC.orders(),first=!localS
     dnotify(d,x.st==='Đã xác nhận'?(x.a>0?`Công ty đã xác nhận bạn nộp ${fmt(x.a)}`:x.a<0?`Công ty đã trả bạn ${fmt(-x.a)}`:'NVC đã chốt bảng kê tuần'):`Khoản ${fmt(Math.abs(x.a))} bị từ chối`,x.note||x.how||'','earn')});
   if(ch||first)save(evK(d.id),ev);
 }
-VC.ch.init({sheet,closeSheet,app,meD});addEventListener('load',()=>Promise.all(['vc-gi.js','vc-qh.js','vc-do.js','vc-moi.js','vc-tb.js','vc-tn.js','vc-gps.js','vc-thu.js'].map(f=>VC.need(f))).then(()=>{VC.gps.init({meD});VC.gi.init({on:()=>tab==='new'&&!!meD()});VC.qh.init({app});VC.thu.init({sheet,closeSheet,app});VC.tn.init({sheet,closeSheet,app,meD,tab:()=>tab});if(['me','earn'].includes(tab)&&!$('main').contains(document.activeElement))app()},()=>{}));setInterval(dwatch,1500);
+VC.ch.init({sheet,closeSheet,app,meD});addEventListener('load',()=>Promise.all(['vc-gi.js','vc-qh.js','vc-do.js','vc-moi.js','vc-tb.js','vc-tn.js','vc-gps.js','vc-thu.js','vc-gh.js'].map(f=>VC.need(f))).then(()=>{VC.gps.init({meD});VC.gi.init({on:()=>tab==='new'&&!!meD()});VC.qh.init({app});VC.gh.init({sheet,closeSheet,app});VC.thu.init({sheet,closeSheet,app});VC.tn.init({sheet,closeSheet,app,meD,tab:()=>tab});if(['me','earn'].includes(tab)&&!$('main').contains(document.activeElement))app()},()=>{}));setInterval(dwatch,1500);
 setInterval(()=>{const k=localStorage.getItem(K.orders)+localStorage.getItem(K.drivers);if(k!==last){last=k;if(!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)&&!$('main').querySelector('.regv')&&(meD()||!$('nav').classList.contains('hide')||!$('main').querySelector('input')))app();if(chatId){const id=chatId;const box=$('shBody').querySelector('.chat');const o=VC.orders().find(z=>z.id===id);if(box&&o){box.innerHTML=(o.chat||[]).map(m=>`<div class="msg${m.f==='d'?' me':''}">${esc(m.x)}</div>`).join('');box.scrollTop=box.scrollHeight}}}},1500);
 last=localStorage.getItem(K.orders)+localStorage.getItem(K.drivers);
 {const q=new URLSearchParams(location.search),g=q.get('go'),a=q.get('act'),id=q.get('oid');if(g&&meD())goTo(g);else app()

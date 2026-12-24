@@ -116,7 +116,7 @@ function makeServer(o={}){
   const pushOpt={jwk:VK.jwk,pub:VK.pub,site:o.site,fetch:o.pushFetch,now};
   const sent=o.pushLog||null; // kiểm thử: giữ lại lời hứa gửi để chờ xong
   function pushTo(did,data){if(String(did).startsWith('a:')&&acfgGet().xso&&(S.aGet.get(String(did).slice(2))||{}).role!=='chu')data={...data,title:XS.chu(data.title),body:XS.chu(data.body)};for(const r of S.pAll.all()){if(r.did!==did)continue;const sub=P(r.sub);if(!sub)continue;
-    const p=PUSH.send(sub,sub.en&&!String(did).startsWith('a:')?EN.en(data):data,pushOpt).then(c=>{if(c===404||c===410)S.pDel.run(r.ep);else if(c>=400)say(`[PUSH] ${did}: lỗi ${c}`)},e=>say(`[PUSH] ${did}: ${e&&e.message||e}`));
+    const p=PUSH.send(sub,sub.en&&!String(did).startsWith('a:')?EN.en(data):data,pushOpt).then(c=>{DV.day(sub.endpoint,c);if(c===404||c===410)S.pDel.run(r.ep);else if(c>=400)say(`[PUSH] ${did}: lỗi ${c}`)},e=>{DV.day(sub.endpoint,String(e&&e.message||e));say(`[PUSH] ${did}: ${e&&e.message||e}`)});
     if(sent)sent.push(p)}}
   // Đơn khách chọn tài xế: chỉ giữ riêng cho tài xế đó tới hết giờ giữ (giống VC.wantLeft) hoặc tới khi tài xế bấm không nhận
   const holdEnd=x=>(x.wantT||x.t||0)+(+x.wantMin||15)*60000;
@@ -637,11 +637,11 @@ function makeServer(o={}){
     if(t==='orders'){
       if(v.c&&(!cur||cur.uid===v.c)&&(!nr||nr.uid===v.c)){
         if(!rideOpen(cur)&&rideOpen(nr)&&S.byOw.all(v.c).some(r=>r.key!==k&&rideOpen(P(r.rec))))return null; // đã có 1 chuyến chưa xong
-        return {rec:GI.gan(QH.fix(GL.guard(nr,cur,v),cur,'c'),cur)}}
+        return {rec:GI.gan(GHF.fix(QH.fix(GL.guard(nr,cur,v),cur,'c'),cur,'c'),cur)}}
       if(v.d&&nr){const mayEdit=cur?(cur.dId===v.d||cur.want===v.d||isOpen(cur)):nr.dId===v.d;
         const takes=nr.dId===v.d&&(!cur||cur.dId!==v.d),t=now();
         if(takes&&S.byDh.all('%,'+v.d+',%').some(r=>{if(r.key===k)return false;const o=P(r.rec);return o&&o.dId===v.d&&rideBusy(o,t)}))return null; // đang chở khách
-        if(mayEdit&&(!nr.dId||nr.dId===v.d)&&(!cur||nr.uid===cur.uid))return {rec:QH.fix(GL.guardD(unhid(nr,cur),cur),cur,'d')}}
+        if(mayEdit&&(!nr.dId||nr.dId===v.d)&&(!cur||nr.uid===cur.uid))return {rec:GHF.fix(QH.fix(GL.guardD(unhid(nr,cur),cur),cur,'d'),cur,'d')}}
       return null}
     if(t==='drivers'){
       if(!v.d||v.d!==k||!cur||!nr)return null;
@@ -655,7 +655,7 @@ function makeServer(o={}){
   function store(t,k,rec,by,old){if(rec==null&&(t==='users'||t==='drivers'||t==='tickets'))nbDrop(t[0]+':'+k);const sv=++seq,ow=rec&&t!=='promos'&&t!=='drivers'?String(t==='users'?k:rec.uid||''):(old&&old.ow)||'';
     const wo=t==='orders'?((old&&old.wo)||(isOpen(rec)?1:0)):0;
     const dh=t==='orders'?[...new Set([...String((old&&old.dh)||'').split(','),rec&&rec.dId||''].filter(Boolean))].join(','):'';
-    S.put.run(t,k,rec==null?null:J(rec),sv,by,now(),ow,wo,dh);if(t==='orders'&&rec){const b=recOf(old);if(rec.biz)DN.changed(rec,b);AT.changed(rec,b);TI.changed(rec,b,by)}if(rec&&(t==='orders'||t==='users')){GL.changed(t,k,rec,recOf(old),by);if(t==='orders'){DP.changed(rec,recOf(old),by);QH.changed(rec,recOf(old),by);SMS.changed(rec,recOf(old))}}if(t==='users'){CHG.user(k,rec);GI.user(k,rec)}return sv}
+    S.put.run(t,k,rec==null?null:J(rec),sv,by,now(),ow,wo,dh);if(t==='orders'&&rec){const b=recOf(old);if(rec.biz)DN.changed(rec,b);AT.changed(rec,b);TI.changed(rec,b,by)}if(rec&&(t==='orders'||t==='users')){GL.changed(t,k,rec,recOf(old),by);if(t==='orders'){DP.changed(rec,recOf(old),by);QH.changed(rec,recOf(old),by);GHF.changed(rec,recOf(old));SMS.changed(rec,recOf(old))}}if(t==='users'){CHG.user(k,rec);GI.user(k,rec)}return sv}
 
   // Thao tác hàng loạt: một tài khoản quản trị xoá hoặc sửa nhiều hồ sơ (tài xế, khách, ...) / xoá nhiều đơn trong 10 phút thì báo chủ
   const BULK=new Map(),BULK_N=+(process.env.NVC_BULK||o.bulk||20);
@@ -914,7 +914,8 @@ function makeServer(o={}){
     if(b.k!=null){if(v.a.role!=='chu')return [403,{err:'chu'}];if(!TAT[b.k])return [400,{err:'bad'}];const was=!!T[b.k];if(b.off)T[b.k]=T[b.k]||now();else delete T[b.k];S.kvPut.run('tat',J(T));
       if(was!==!!b.off)audit('a:'+v.a.u,b.off?'Tắt tính năng':'Bật lại tính năng',TAT[b.k])}
     return [200,{ok:true,off:T,names:TAT,nh:v.a.role==='chu'?NH.get():null}]}
-  const NH=require('./nvc-nh.js')({xs:()=>XS,S,P,J,now,audit,viewer,normPh,TAT,tatAll,pushChu:d=>{pushChu(d);if(o.onPush)o.onPush('chu',d)}});
+  const chuP=d=>{pushChu(d);if(o.onPush)o.onPush('chu',d)},toP=(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)},DV=require('./nvc-dv.js')({S,P,J,now,viewer,chu:chuP,bat:()=>{const c=k=>P((S.kvGet.get(k)||{}).v)||{};return {sms:!!c('smsc').on,ck:!!c('ckc').on,tt:!!c('tt').on}}});
+  const NH=require('./nvc-nh.js')({xs:()=>XS,S,P,J,now,audit,viewer,normPh,TAT,tatAll,pushChu:chuP});
   // Ghi chú nội bộ, giao khiếu nại, câu trả lời mẫu: kv 'noibo', chỉ tài khoản quản trị đọc được, không đi qua đồng bộ
   const nbAll=()=>({n:{},g:{},m:[],...(P((S.kvGet.get('noibo')||{}).v)||{})}),nbPut=x=>S.kvPut.run('noibo',J(x)),nbStaff=()=>S.aAll.all().filter(a=>!a.off).map(a=>a.u);
   function nbDrop(k){const x=nbAll();if(!x.n[k]&&!x.g[k])return;delete x.n[k];delete x.g[k];nbPut(x)}
@@ -940,12 +941,14 @@ function makeServer(o={}){
   const GI=require('./nvc-gi.js')({S,P,J,now,row,store,audit,viewer,ntOk,pushNew,isOpen,pushAdm:d=>{pushAdm(d);if(o.onPush)o.onPush('adm',d)},pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
   const CHG=require('./nvc-ch.js')({S,P,J,ntOk,pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
   const QH=require('./nvc-qh.js')({S,P,J,row,now,store,audit,pushAdm:d=>{pushAdm(d)},pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
+  const GHF=require('./nvc-gh.js')({row,recOf,now,exGet,credit:TI.credit,pushTo:toP});
   const DP=require('./nvc-dp.js')({S,P,J,audit,viewer,pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
   const AT=require('./nvc-at.js')({nhay:GL.nhay,S,P,J,row,recOf,now,limit,audit,viewer,pushAdm,ntOk,pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
-  const SMS=require('./nvc-sms.js')({S,P,J,now,audit,viewer,pushChu,say:m=>say(m),sig:id=>AT.sig(id),site:String(o.site||'https://nvc68.com').replace(/\/$/,''),normPh,fetch:o.smsFetch});
-  const CK=require('./nvc-ck.js')({S,P,J,db,row,recOf,now,limit,store,audit,viewer,pushAdm:d=>{pushAdm(d);if(o.onPush)o.onPush('adm',d)},pushNew,isOpen,TI,locked:m=>!!soGet().lock[m],pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
-  let dpT=0,dpS=new Set();const XS=require('./nvc-xs.js')({S,J,viewer,on:()=>acfgGet().xso,ghi:(u,p,w)=>NH.ghi(u,p,w),go:(u,p)=>NH.go(u,p),drvPh:()=>{if(now()-dpT>3e4||now()<dpT){dpS=new Set(S.tbl.all('drivers').map(r=>(P(r.rec)||{}).ph).filter(Boolean));dpT=now()}return dpS}});
-  const TT=require('./nvc-tt.js')({S,P,J,now,audit,viewer,fetch:o.ttFetch});
+  const SMS=require('./nvc-sms.js')({S,P,J,now,audit,viewer,pushChu,say:m=>say(m),sig:id=>AT.sig(id),site:String(o.site||'https://nvc68.com').replace(/\/$/,''),normPh,fetch:o.smsFetch,bao:DV.bao});
+  const CK=require('./nvc-ck.js')({bao:DV.bao,S,P,J,db,row,recOf,now,limit,store,audit,viewer,pushAdm:d=>{pushAdm(d);if(o.onPush)o.onPush('adm',d)},pushNew,isOpen,TI,locked:m=>!!soGet().lock[m],pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
+  let dpT=0,dpS=new Set();const drvPhs=()=>{if(now()-dpT>3e4||now()<dpT){dpS=new Set(S.tbl.all('drivers').map(r=>(P(r.rec)||{}).ph).filter(Boolean));dpT=now()}return dpS},XS=require('./nvc-xs.js')({S,J,now,viewer,on:()=>acfgGet().xso,ghi:(u,p,w)=>NH.ghi(u,p,w),go:(u,p)=>NH.go(u,p),drvPh:drvPhs});
+  const TT=require('./nvc-tt.js')({S,P,J,now,audit,viewer,fetch:o.ttFetch,bao:DV.bao});
+  const TEP=require('./nvc-tep.js')({S,P,J,now,audit,viewer,xs:()=>XS,exOk:a=>exOk(a),drvPh:drvPhs,chu:chuP,pushTo:toP});
   const maintOn=()=>{const x=P((S.kvGet.get('maint')||{}).v);return x&&x.on?x:null};
   function maintSet(on,msg,by){const x={on:!!on,msg:String(msg||'').replace(/[<>]/g,'').slice(0,200),t:now(),by};S.kvPut.run('maint',J(x));
     audit(by.includes(':')?by:'dòng lệnh',x.on?'Bật chế độ bảo trì':'Tắt chế độ bảo trì',x.msg);return x}
@@ -1039,7 +1042,7 @@ function makeServer(o={}){
     try{
       if(method==='GET'&&p==='/api/health'){const m=maintOn(),T=tatAll();return [200,{...(Object.keys(T).length?{tat:T}:{}),...NH.mo(),ok:true,v:1,otp:OTP,t:now(),pk:VK.pub,...(m?{maint:{msg:m.msg,t:m.t}}:{})}]}
       if(method!=='POST')return [404,{err:'not found'}];
-      switch(p){case '/api/ck':return CK.hook(b,ip);case '/api/tt':return TT.api(b);case '/api/gi':return GI.api(b);case '/api/cka':return CK.api(b);case '/api/smsc':return SMS.api(b);case '/api/sync':return sync(b);case '/api/m':return mediaGet(b);case '/api/stor':return stor(b);case '/api/tat':return tat(b);case '/api/xso':return NH.xso(b);case '/api/noibo':return noibo(b);case '/api/mmiss':return mediaMiss(b);case '/api/nudge':return nudge(b);case '/api/asess':return asess(b);case '/api/msess':return msess(b);case '/api/so':return soA(b);case '/api/dem':return dem(b,ip);case '/api/sv':return sv(b);case '/api/dn':return DN.api(b);case '/api/khu':return DP.khu(b);case '/api/gl':return GL.api(b);case '/api/vi':return TI.vi(b);case '/api/phieu':return TI.phieu(b);case '/api/theo':return AT.theo(b,ip);case '/api/gps':return AT.gps(b);case '/api/at':return AT.at(b);case '/api/v1/don':case '/api/v1/gia':case '/api/v1/xem':case '/api/v1/huy':return DN.v1(p.slice(8),b,ip);case '/api/qx':return qx(b);case '/api/gttx':return gttx(b);case '/api/dcghi':return dcghi(b);case '/api/duong':return duong(b);case '/api/repw':return repw(b,ip);case '/api/dout':return dout(b);case '/api/maint':return maint(b);case '/api/exlog':return exlog(b);case '/api/acfg':return acfg(b);case '/api/atotp':return atotp(b);case '/api/alog':return alog(b);case '/api/cerr':return cerr(b,ip);case '/api/cfix':return cfix(b);case '/api/old':return old(b);case '/api/autoinv':return autoInv(b);case '/api/logz':return logz(b);case '/api/cfg':return cfgPub(b);case '/api/cfgset':return cfgSet(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
+      switch(p){case '/api/ck':return CK.hook(b,ip);case '/api/tt':return TT.api(b);case '/api/gi':return GI.api(b);case '/api/cka':return CK.api(b);case '/api/smsc':return SMS.api(b);case '/api/sync':return sync(b);case '/api/m':return mediaGet(b);case '/api/stor':return stor(b);case '/api/tat':return tat(b);case '/api/xso':return NH.xso(b);case '/api/tep':return TEP.api(b);case '/api/dv':return DV.api(b);case '/api/noibo':return noibo(b);case '/api/mmiss':return mediaMiss(b);case '/api/nudge':return nudge(b);case '/api/asess':return asess(b);case '/api/msess':return msess(b);case '/api/so':return soA(b);case '/api/dem':return dem(b,ip);case '/api/sv':return sv(b);case '/api/dn':return DN.api(b);case '/api/khu':return DP.khu(b);case '/api/gl':return GL.api(b);case '/api/vi':return TI.vi(b);case '/api/phieu':return TI.phieu(b);case '/api/theo':return AT.theo(b,ip);case '/api/gps':return AT.gps(b);case '/api/at':return AT.at(b);case '/api/v1/don':case '/api/v1/gia':case '/api/v1/xem':case '/api/v1/huy':return DN.v1(p.slice(8),b,ip);case '/api/qx':return qx(b);case '/api/gttx':return gttx(b);case '/api/dcghi':return dcghi(b);case '/api/duong':return duong(b);case '/api/repw':return repw(b,ip);case '/api/dout':return dout(b);case '/api/maint':return maint(b);case '/api/exlog':return exlog(b);case '/api/acfg':return acfg(b);case '/api/atotp':return atotp(b);case '/api/alog':return alog(b);case '/api/cerr':return cerr(b,ip);case '/api/cfix':return cfix(b);case '/api/old':return old(b);case '/api/autoinv':return autoInv(b);case '/api/logz':return logz(b);case '/api/cfg':return cfgPub(b);case '/api/cfgset':return cfgSet(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
         case '/api/logout':return logout(b);case '/api/me':return me(b);case '/api/push':return pushSub(b);case '/api/apply':return apply(b,ip);case '/api/otpdesk':return otpDesk(b);case '/api/regst':return regSt(b,ip);case '/api/apkregopt':case '/api/apkreg':case '/api/apklist':case '/api/apkdel':case '/api/apkopt':case '/api/apklogin':case '/api/pkregopt':case '/api/pkreg':case '/api/pklist':case '/api/pkdel':case '/api/pkopt':case '/api/pklogin':return pk(p.slice(5),b,ip)}
       return [404,{err:'not found'}]}
     catch(e){say('[LỖI] '+(e&&e.stack||e));return [500,{err:'server'}]}}
@@ -1093,7 +1096,7 @@ function makeServer(o={}){
     const B=kiemTra(c||{cron:process.env.NVC_CRON_DIR}).filter(x=>x[0]==='bad').map(x=>x[1]);if(B.length){audit('máy chủ','Kiểm tra buổi sáng có lỗi',B.join('; '));pushChu({title:`⚠️ Máy chủ có ${B.length} việc cần xem`,body:B.join('. ').slice(0,300)+'. Xem chi tiết: nvc kiem-tra',url:'admin.html?tab=sec',tag:'ktra'})}
     return B}
   const dump=()=>{const o={};for(const t of TBL)o[t]={};for(const w of q('SELECT * FROM rec').all())if(w.rec!=null)o[w.tbl][w.key]={...P(w.rec),_sv:w.sv};return {seq,tables:o}};
-  return {xs:XS,nghi:t=>QH.nghi(t),anSweep,rateSweep,chSweep:()=>CHG.sweep(now())+GI.sweep(now()),spdAdd,slowSweep,diskSweep,logArch,kiemTra,updSweep,gkSweep,mornSweep,api,sync,hotp:(s,c)=>hotp(b32d(s),c),admSet,admOff,admList:()=>S.aAll.all(),staleCheck,invEff,drvEarnDelta,drvPriceMsg,custMsg,backup,bakOld,bakRun,runOn,cfgSweep,dnFlush:DN.flush,atSweep:AT.sweep,invSweep,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,homeSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck,certCheck,offCheck,cerrSum,offTestCheck,staleSweep,nightCheck,secWeek,secText}}
+  return {xs:XS,nghi:t=>QH.nghi(t),anSweep,rateSweep,chSweep:()=>CHG.sweep(now())+GI.sweep(now())+DV.sweep()+TEP.sweep(),spdAdd,slowSweep,diskSweep,logArch,kiemTra,updSweep,gkSweep,mornSweep,api,sync,hotp:(s,c)=>hotp(b32d(s),c),admSet,admOff,admList:()=>S.aAll.all(),staleCheck,invEff,drvEarnDelta,drvPriceMsg,custMsg,backup,bakOld,bakRun,runOn,cfgSweep,dnFlush:DN.flush,atSweep:AT.sweep,invSweep,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,homeSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck,certCheck,offCheck,cerrSum,offTestCheck,staleSweep,nightCheck,secWeek,secText}}
 
 // ---- Phát trang tĩnh khi thử trên máy (NVC_STATIC)
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};

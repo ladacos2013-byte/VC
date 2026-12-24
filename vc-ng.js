@@ -27,7 +27,8 @@ moc();
 // Hộp hỏi, tệp tải về, trang in: số tạm hiện thành số đã che
 const sach=s=>typeof s==='string'?s.replace(RA,p=>MO.has(p)?VC.showPh(MO.get(p)):che(p)):s,mk=()=>SV()&&!!VC.srv.mk;
 for(const k of ['confirm','prompt','alert']){const f=window[k].bind(window);window[k]=(m,...a)=>f(sach(m),...a)}
-const B0=window.Blob;window.Blob=class extends B0{constructor(L,o){super(mk()&&Array.isArray(L)?L.map(sach):L,o)}};
+// goc: bản có số tạm, chỉ dùng khi xin tệp đủ số (vc-xt.js)
+const B0=window.Blob;window.Blob=class extends B0{constructor(L,o){const c=mk()&&Array.isArray(L),M=c?L.map(sach):L;super(M,o);if(c&&L.every(s=>typeof s==='string')&&M.some((s,i)=>s!==L[i]))this.goc=L.join('')}};
 // Gõ đủ 10 số để tìm: hỏi máy chủ số tạm tương ứng rồi tìm lại
 const q=s=>TM.get(String(s).replace(/[ .]/g,''))||s;
 document.addEventListener('input',async e=>{const t=e.target,p=/^(oq|qs|lgQ)$/.test(t.id)&&mk()&&t.value.replace(/[ .]/g,'');if(!p||!VC.validPh(p)||TM.has(p))return;const r=await VC.srv.adm('xso',{op:'tim',p}).catch(()=>null);if(r&&r.a){TM.set(p,r.a);const x=$(t.id);if(x&&x.value.replace(/[ .]/g,'')===p)x.dispatchEvent(new Event('input',{bubbles:true}))}});
