@@ -10,6 +10,7 @@ module.exports=async({nc,page,desk,ok,until,see,T,SH,ADM})=>{
   // Hoàn tác rồi huỷ thật
   await a.click('[data-ocx="VC1001"]');ok(!(await od('VC1001')).cancel&&await a.locator('#qkUn').isVisible(),'bấm huỷ: chờ 10 giây, chưa huỷ');await a.click('#qkUb');ok(!(await od('VC1001')).cancel&&!await a.locator('#qkUn').count(),'hoàn tác: đơn còn nguyên');
   await a.check('[data-qks="VC1001"]');await a.check('[data-qks="VC1002"]');ok(/Đã chọn 2 đơn/.test(await a.locator('#qkB').innerText()),'chọn 2 đơn');if(SH)await a.screenshot({path:SH+'/40-chon-don.png'});
+  {const [w]=await Promise.all([a.waitForEvent('popup'),a.click('[data-qk="in"]')]);await w.waitForSelector('section.lb');ok(await w.locator('section.lb').count()===2,'in nhãn: mở trang in 2 nhãn');await w.close()}
   await a.selectOption('#qkD','D1');ok((await od('VC1001')).dId==='D1'&&(await od('VC1002')).dId==='D1','gán 2 đơn cho một tài xế');
   await a.check('[data-qks="VC1001"]');await a.check('[data-qks="VC1003"]');await a.click('[data-qk="cx"]');await a.evaluate(()=>VC.updOrder('VC1001',o=>{o.s=2}));await a.evaluate(()=>VC.qk.flush());ok((await od('VC1003')).cancel&&!(await od('VC1001')).cancel&&(await us('0909000003')).pays.wallet===50000,'huỷ hàng loạt: đơn vừa lấy hàng thì bỏ qua, đơn huỷ được hoàn ví');
   // Bộ lọc

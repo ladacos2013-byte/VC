@@ -525,7 +525,7 @@ function srvGate(){
     if(r.err){if(/^totp/.test(r.err)&&VC.sec)VC.sec.askTotp();$('pe').textContent=r.msg;return}if(r.ts&&VC.sec)return VC.sec.setupTotp(()=>fin(r));if(r.bk!=null)setTimeout(()=>toast(`Đã dùng 1 mã dự phòng, còn ${r.bk} mã${r.bk<=2?'. Tạo bộ mã mới ở tab Bảo mật':''}`),600);fin(r)};
   const fin=r=>{const role=SRVR[r.ar]||'owner';if(!load('vc_admin',null))save('vc_admin',{srv:1,staff:[]});
     setWho(role==='owner'?{id:'owner',n:'Chủ tài khoản',role:'owner',rn:'Chủ',u:r.id}:{id:'srv:'+r.id,n:r.id,role,rn:ROLES[role].n,srv:1});
-    sessionStorage.setItem('vc_adm_ok','1');open()};
+    sessionStorage.setItem('vc_adm_ok','1');vaoTrang()};
   $('pgo').onclick=go;if(VC.sec)VC.sec.gateBtn(fin);$('gate').onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')go()};
 }
 function gate(){
@@ -553,10 +553,10 @@ function gate(){
         if(!x||!await ok(p,x.salt,x.h)){$('pe').textContent=fail()?'Nhập sai quá nhiều lần. Thử lại sau 5 phút.':'Tên đăng nhập hoặc mật khẩu chưa đúng.';return}
         if(x.off){$('pe').textContent='Tài khoản này đang bị khoá. Liên hệ chủ tài khoản quản trị.';return}
         if(old(x.h)){const h=await hash(p,x.salt);const B=load('vc_admin',A),z=(B.staff||[]).find(q=>q.id===x.id);if(z){z.h=h;save('vc_admin',B)}}
-        passOk();setWho({id:x.id,n:x.n,role:x.role,rn:ROLES[x.role].n});VC.audit('Nhân viên đăng nhập',`${x.n} (${x.u})`,'',ROLES[x.role].n);sessionStorage.setItem('vc_adm_ok','1');open();return}
+        passOk();setWho({id:x.id,n:x.n,role:x.role,rn:ROLES[x.role].n});VC.audit('Nhân viên đăng nhập',`${x.n} (${x.u})`,'',ROLES[x.role].n);sessionStorage.setItem('vc_adm_ok','1');vaoTrang();return}
       if(!await ok(p,A.salt,A.h)){$('pe').textContent=fail()?'Nhập sai quá nhiều lần. Thử lại sau 5 phút.':'Mật khẩu chưa đúng.';return}
       if(old(A.h))save('vc_admin',{...load('vc_admin',A),h:await hash(p,A.salt)});passOk()}
-    setWho({id:'owner',n:'Chủ tài khoản',role:'owner',rn:'Chủ'});sessionStorage.setItem('vc_adm_ok','1');open()};
+    setWho({id:'owner',n:'Chủ tài khoản',role:'owner',rn:'Chủ'});sessionStorage.setItem('vc_adm_ok','1');vaoTrang()};
   $('pgo').onclick=go;$('gate').onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')go()};
 }
 // ===== Quên mật khẩu: phải qua đủ 4 bước theo thứ tự; sai 1 bước là làm lại từ bước 1 =====
@@ -604,7 +604,7 @@ function newPw(){
   $('gate').innerHTML=`<div class="card"><h2>Lấy lại mật khẩu</h2><p class="small" style="margin:0">Đã qua đủ 4 bước xác minh.</p>${fstHtml(4)}<h3 style="margin:14px 0 0">Bước cuối: Đặt mật khẩu mới</h3>${pwf('np','Mật khẩu mới','new-password')}${pwf('np2','Nhập lại mật khẩu mới','new-password')}
    <div class="err" id="ne"></div><button class="btn b1" id="ngo" style="width:100%;margin-top:12px">Lưu và vào trang quản lý</button></div>`;
   const go=async()=>{const p=$('np').value,e=pwBad(p,$('np2').value);if(e){$('ne').textContent=e;return}
-    const A=load('vc_admin',null),S=salt0();save('vc_admin',{...A,salt:S,h:await hash(p,S)});VC.audit('Đặt lại mật khẩu (quên mật khẩu)','Tài khoản quản trị','','Đã đặt lại');sessionStorage.setItem('vc_adm_ok','1');toast('Đã đổi mật khẩu');open()};
+    const A=load('vc_admin',null),S=salt0();save('vc_admin',{...A,salt:S,h:await hash(p,S)});VC.audit('Đặt lại mật khẩu (quên mật khẩu)','Tài khoản quản trị','','Đã đặt lại');sessionStorage.setItem('vc_adm_ok','1');toast('Đã đổi mật khẩu');vaoTrang()};
   $('ngo').onclick=go;$('gate').onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')go()};
 }
 // ===== Tab Bảo mật: đổi mật khẩu, cài thông tin lấy lại =====
@@ -651,7 +651,8 @@ function staffWire(){const P=$('pSec'),re=()=>{P.dataset.on='';secPage()},upd=fn
     if(b.dataset.stdel){if(!confirm(`Xoá tài khoản nhân viên ${x.n}? Nhật ký cũ vẫn giữ tên người này.`))return;upd(A=>{A.staff=A.staff.filter(q=>q.id!==id)});VC.audit('Xoá nhân viên',`${x.n} (${x.u})`,ROLES[x.role].n,'Đã xoá');re();return}
     const pw=prompt(`Mật khẩu mới cho ${x.n} (ít nhất 6 ký tự):`,'');if(pw==null)return;if(pw.length<6){toast('Mật khẩu ít nhất 6 ký tự');return}
     const S=salt0(),h=await hash(pw,S);upd(A=>{const z=A.staff.find(q=>q.id===id);z.salt=S;z.h=h});VC.audit('Đặt lại mật khẩu nhân viên',`${x.n} (${x.u})`,'','Đã đặt lại');toast('Đã đặt mật khẩu mới cho '+x.n)})}
-function open(){
+// Không đặt tên open(): hàm toàn cục trùng tên sẽ đè window.open, trang in không mở được
+function vaoTrang(){
   if(!whoA())setWho({id:'owner',n:'Chủ tài khoản',role:'owner',rn:'Chủ'});
   if(!myRole()){sessionStorage.removeItem('vc_adm_ok');sessionStorage.removeItem('vc_adm_who');gate();$('pe').textContent='Tài khoản nhân viên đã bị khoá hoặc xoá.';return}
   document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.classList.toggle('hide',!can(b.dataset.tab)));
@@ -1413,7 +1414,7 @@ setInterval(awatch,2000);awatch();
 addEventListener('storage',()=>{if(sessionStorage.getItem('vc_adm_ok')&&tab!=='price'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))draw()});
 setInterval(()=>{if(sessionStorage.getItem('vc_adm_ok')&&(tab==='dash'||tab==='ord'||tab==='disp')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))draw()},4000);
 
-sessionStorage.getItem('vc_adm_ok')&&load('vc_admin',null)&&(!VC.srv||!VC.srv.on||VC.srv.has('a'))?open():gate();
+sessionStorage.getItem('vc_adm_ok')&&load('vc_admin',null)&&(!VC.srv||!VC.srv.on||VC.srv.has('a'))?vaoTrang():gate();
 {const en=VC.settings().lang==='en',b=$('langB');b.textContent=en?'VI':'EN';b.lang=en?'vi':'en';b.setAttribute('aria-label',en?'VI: Tiếng Việt':'EN: English');b.setAttribute('data-raw','');b.onclick=()=>{VC.setSetting('lang',en?'vi':'en');location.reload()}}
 VC.loadEn(['en-a.js','en-a2.js','en-a3.js']);
 }
