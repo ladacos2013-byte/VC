@@ -5,7 +5,7 @@ const A=/driver/.test(location.pathname)?'d':/admin/.test(location.pathname)?'a'
 function dem(k){const d=VC.dKey(Date.now()),x=VC.load('vc_demk',{});if(x.d!==d){x.d=d;x.k={}}if(x.k[k])return;x.k[k]=1;VC.save('vc_demk',x);
   if(srv())VC.srv.cu('dem',{k}).catch(()=>{});else{const L=VC.load('vc_dem',{});L[d]=L[d]||{};L[d][k]=(L[d][k]||0)+1;for(const o of Object.keys(L).sort().slice(0,-60))delete L[o];VC.save('vc_dem',L)}}
 // Tính năng → nút bấm của nó. Tên hiện trong báo cáo nằm ở vc-dt.js
-const F={c:{bando:'#mapPickB',vitri:'#myLoc',dan:'[data-paste]',mau:'[data-tk="ts"],[data-tk="tu"]',nguoi:'[data-tk="ct"],[data-tk="cs"]',chia:'#shareBtn,#shCp,#shOther',chat:'#chGo',sos:'#sosBtn',lo:'#bulkGo',kho:'#kY,[data-kho="use"]',
+const F={c:{bando:'#mapPickB',vitri:'#myLoc',nguoi:'[data-tk="ct"],[data-tk="cs"]',chia:'#shareBtn,#shCp,#shOther',chat:'#chGo',sos:'#sosBtn',lo:'#bulkGo',kho:'#kY,[data-kho="use"]',
     doc:'[data-de="doc"],[data-set="docTo"]',tukho:'.tuq',gian:'[data-set="gian"]',tkdl:'[data-set="lite"]',moi:'[data-p="share"]',diem:'[data-p="redeem"]',quen:'[data-act="fav"]',hoadon:'#ivP,#ivV',cachtinh:'#howB',hotro:'[data-p="support"]'},
   d:{laixe:'#driveB',quet:'#scanBtn',ghichu:'[data-ch="an"]',duong:'[data-ch="ra"]',venha:'#homeSave',nghi:'[data-tn="ng"]',the:'[data-tn="qr"]',hoc:'[data-tn="qz"]',baotri:'[data-tn="mt"]',muctieu:'[data-goal]',nghingoi:'[data-rest]',rut:'[data-wd]',bangke:'#myCsv,#myCsvM,[data-tn="yc"],#mPrint',gioithieu:'[data-tn="gt"]',tkdl:'[data-dset="lite"]'}}[A];
 if(F){const L=Object.entries(F),f=e=>{const t=e.target;if(t&&t.closest)for(const [k,q] of L)if(t.closest(q))dem(A+'.'+k)};document.addEventListener('click',f,true)}

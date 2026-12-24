@@ -135,6 +135,10 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.59.0** (màn đặt đơn gọn hơn):
+  - Mục "Đặt xe đi lại" chuyển từ thẻ Giao hàng sang thẻ Đi xe.
+  - Giao hàng: bỏ nút dán tin nhắn, Tôi nhận, ghi chú nhanh, nói địa chỉ, gợi ý loại hàng, mẫu hàng đã lưu và mục Thời gian lấy hàng. Ô "Bạn gửi gì?" có sẵn chữ Tài liệu, khách sửa được. Nút hai mũi tên giữa điểm lấy và điểm giao dùng để đổi chiều.
+  - Đơn giao hàng chỉ có giờ hẹn khi khách chọn kho có giờ lấy cố định hoặc bấm nút chờ giờ rẻ hơn. Khi đó màn đặt ghi rõ giờ hẹn, kèm nút Lấy ngay để bỏ hẹn. Đi xe và cứu hộ vẫn chọn giờ như cũ.
 - **Bản 2.58.0** (máy nhân viên không nhận số khách, vị trí giả đi chậm, dự báo có lễ và mưa):
   - Khi bật "Che số khách" (tab Bảo mật, mặc định bật), máy chủ gửi cho nhân viên số tạm thay cho số thật. Số thật chỉ về máy khi bấm xem, và mỗi lần bấm được ghi lại. Tài khoản chủ vẫn nhận đủ số. Lần đầu mở bản này, máy nhân viên tự xoá dữ liệu cũ rồi tải lại.
   - Tìm theo số khách: gõ đủ 10 số, hoặc 4 số đầu, hoặc 3 số cuối. Tệp nhân viên tải và trang in có số đã che, trừ số nhân viên vừa bấm xem. Cần tệp đủ số thì tải bằng tài khoản chủ.
@@ -242,7 +246,7 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
   - **Giới thiệu tài xế:** mã dạng TX12 (12 là số của tài xế), tự điền khi mở link đăng ký. Xem ở tab Tài xế; NVC tự quyết mức thưởng và trả ngoài app.
   - **Báo nghỉ** chỉ để NVC xếp ca, không tự tắt nhận đơn của tài xế.
 - **Bản 2.42.0**: tiện ích cho khách.
-  - **Đặt nhanh:** danh bạ người nhận, mẫu hàng hay gửi, ghi chú lần trước của cùng địa chỉ, chọn xe theo kích thước kiện, gợi ý giờ rẻ hơn trong 12 giờ tới.
+  - **Đặt nhanh:** danh bạ người nhận, ghi chú lần trước của cùng địa chỉ, chọn xe theo kích thước kiện, gợi ý giờ rẻ hơn trong 12 giờ tới.
   - **Đổi điểm giao / điểm đến khi đang chạy:** đơn một điểm. App báo tiền chênh trước; tài xế có 10 phút để đồng ý. Trả bằng Ví NVC thì giữ phần chênh, tài xế từ chối thì trả lại. Đã lấy hàng thì giá không giảm. Đơn đã trả bằng cách khác thì khách gọi tổng đài.
   - **Đổi người nhận:** tới khi điểm đó giao xong, mã nhận hàng giữ nguyên, tài xế được báo qua tin nhắn.
   - **Chia tiền:** đơn đã xong, kèm mã QR chuyển khoản của khách. Số tài khoản chỉ lưu trên máy khách.
@@ -276,7 +280,7 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
   - **App tài xế:** Sổ chi phí ở tab Tiền, trừ vào thu nhập để ra tiền còn lại. Khách không thấy sổ này.
   - **Gửi link qua Zalo, Facebook:** hiện ảnh `og.png` và mô tả. Zalo có thể giữ ảnh cũ một thời gian.
 - **Bản 2.36.0**: đặt đơn nhanh hơn, tài xế đỡ thao tác.
-  - **App khách:** đơn nhập dở được giữ 24 giờ trên máy (không giữ ảnh; đặt xong hoặc đăng xuất thì xoá). Nút Đổi chiều đổi cả người gửi, người nhận. Đọc địa chỉ bằng giọng nói (trình duyệt xử lý, máy không hỗ trợ thì không hiện nút). Nhắc khi hai điểm trùng hoặc cách dưới 100 m. Mô tả có chữ giống hàng cấm thì hỏi lại trước khi đặt; khách vẫn đặt thì đơn ghi `banOk`.
+  - **App khách:** đơn nhập dở được giữ 24 giờ trên máy (không giữ ảnh; đặt xong hoặc đăng xuất thì xoá). Nút Đổi chiều đổi cả người gửi, người nhận. Nhắc khi hai điểm trùng hoặc cách dưới 100 m. Mô tả có chữ giống hàng cấm thì hỏi lại trước khi đặt; khách vẫn đặt thì đơn ghi `banOk`.
   - **Lịch sử đơn:** lọc theo tháng, loại, tìm người nhận; tổng chi tháng này; tải CSV. Màn đơn có Đặt chiều ngược lại, Thêm vào lịch (đơn hẹn giờ).
   - **App tài xế:** chọn Google Maps, Waze hoặc Apple Maps ở tab Tôi; tạm nghỉ 15, 30, 60 phút; nhắc và hỏi lại khi nhận đơn thu hộ từ 1.000.000 đ.
 - **Bản 2.35.0**: an toàn, tiền và cập nhật.

@@ -3,15 +3,14 @@
 module.exports=async({nc,page,phone,ok,until,see,T,U})=>{
   console.log('33. Đặt đơn nhanh, lịch sử đơn, tiện ích tài xế');
   const ctx=await nc({...phone,acceptDownloads:true}),ph='0909123456',V=(p,i)=>p.locator('#'+i).inputValue();
-  await ctx.addInitScript(()=>{window.webkitSpeechRecognition=window.SpeechRecognition=class{start(){setTimeout(()=>this.onresult({results:[[{transcript:'12 lý tự trọng quận 1.'}]]}),50)}}});
   const c=await page(ctx,'index.html'),read=async d=>{const f=[];for await(const x of await d.createReadStream())f.push(x);return Buffer.concat(f).toString('utf8')};
   await c.evaluate(ph=>{const Z=JSON.parse(localStorage.vc_users||'{}');Z[ph]={ph,n:'Khách',t:Date.now(),ref:'VC1',saved:[],pays:{wallet:0,links:[],cards:[],def:'Tiền mặt',tx:[]},vouchers:[],inbox:[],chat:[]};localStorage.vc_users=JSON.stringify(Z);localStorage.setItem(VC.K.sess,JSON.stringify(ph));
     const L=VC.orders(),n=Date.now(),b={uid:ph,sn:'Khách',sp:ph,vid:'bike',veh:'Xe máy',km:5,lines:[],pay:'Tiền mặt',manual:true,dId:'D1',drv:['Minh','59','0901000001','D1'],s:4,ts:[n,n,n,n,n],what:'Tài liệu',from:'Chợ Bến Thành, Quận 1'};
     L.unshift({...b,id:'KH1',t:n,to:'Thảo Điền, Thủ Đức',drops:['Thảo Điền, Thủ Đức'],rcv:[{n:'=Trần Bình',p:'0912000001'}],total:50000,sub:50000},{...b,id:'KH2',t:n-1000,to:'Landmark 81, Bình Thạnh',drops:['Landmark 81, Bình Thạnh'],rcv:[{n:'Lê Hoa',p:'0912000002'}],total:30000,sub:30000},
       {...b,id:'KH3',t:n-70*864e5,to:'x',drops:['x'],rcv:[{n:'Cũ',p:'0912000003'}],total:20000,sub:20000},{...b,id:'KH4',t:n,s:0,ts:[n],dId:'',drv:null,at:n+5*36e5,to:'Quận 7',drops:['Quận 7'],rcv:[{n:'D',p:'0912000004'}],total:70000});VC.saveOrders(L)},ph);
-  await c.reload();await c.waitForSelector('#khTools');
+  await c.reload();await c.waitForSelector('#khNear',{state:'attached'});
   ok(await c.locator('#khDraft').count()===0,'chưa nhập gì: không hỏi đơn dở');
-  await c.click('[data-hear="from"]');ok(await until(c,()=>document.getElementById('from').value==='12 lý tự trọng quận 1'),'nói địa chỉ: điền vào ô lấy hàng');
+  await c.fill('#from','12 lý tự trọng quận 1');
   await c.fill('#to','Thảo Điền, Thủ Đức');await c.fill('#rn0','Trần Bình');await c.fill('#rp0','0912000001');await c.fill('#what','Hoa');await c.waitForTimeout(600);
   await c.reload();await c.waitForSelector('#khDraft');ok(/lý tự trọng.*Thảo Điền/.test(await c.locator('#khDraft').innerText()),'mở lại app: hỏi nhập tiếp đơn dở');
   await c.click('#khYes');ok(await V(c,'to')==='Thảo Điền, Thủ Đức'&&await V(c,'rn0')==='Trần Bình'&&await V(c,'what')==='Hoa'&&await c.locator('#khDraft').count()===0,'nhập tiếp: đủ địa chỉ, người nhận, loại hàng');

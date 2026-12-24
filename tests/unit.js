@@ -95,17 +95,6 @@ console.log('5. Báo cáo vận hành');
  ok(R.weeks.length===12&&R.weeks[11].done>=2,'12 tuần, tuần này có đơn xong',R.weeks.slice(-1));
  const csv=VC.opsCsv(R);ok(csv.startsWith('\ufeff')&&/Tài xế,Mã,Lượt mời/.test(csv)&&/Minh,D1,7,4,2,1/.test(csv)&&/57,1%/.test(csv),'file CSV báo cáo vận hành có bảng tài xế');}
 
-console.log('6. Dán thông tin người nhận từ tin nhắn');
-{const {VC}=env(),P=t=>VC.parseRcv(t);
- const cases=[
-  ['Chị Lan 0912 345 678 25 Nguyễn Trãi Q5',{n:'Chị Lan',p:'0912345678',a:'25 Nguyễn Trãi, Quận 5'}],
-  ['Người nhận: Trần Thị B\nSĐT: 0987.654.321\nĐịa chỉ: 12/3 Lê Văn Sỹ, P.13, Q.3, TP.HCM',{n:'Trần Thị B',p:'0987654321',a:'12/3 Lê Văn Sỹ, Phường 13, Quận 3, TP.HCM'}],
-  ['anh Hùng - 0903123456 - Landmark 81, Bình Thạnh',{n:'anh Hùng',p:'0903123456',a:'Landmark 81, Bình Thạnh'}],
-  ['0909111222\nNguyễn Văn Nam\nSố 5 ngõ 12 Láng Hạ, Đống Đa, Hà Nội',{n:'Nguyễn Văn Nam',p:'0909111222',a:'Số 5 ngõ 12 Láng Hạ, Đống Đa, Hà Nội'}],
-  ['Giao cho Mai, sđt +84 938 111 222, đc: 45 Hai Bà Trưng P. Bến Nghé Q1',{n:'Mai',p:'0938111222',a:'45 Hai Bà Trưng, Phường Bến Nghé, Quận 1'}],
-  ['xin chào',{n:'xin chào',p:'',a:''}]];
- for(const [t,want] of cases){const r=P(t);ok(eq(r,want),'tách: '+t.replace(/\n/g,' / '),r)}}
-
 console.log('7. Cảnh báo bất thường và tóm tắt ngày');
 {const {VC}=env(),now=new Date(2026,5,20,12).getTime(),h=36e5,mn=6e4;
  const done=(id,t,del)=>mkO(id,t,{s:4,dId:'D1',drv:D1,ts:[t,t+2*mn,t+5*mn,t+6*mn,t+del*mn]});

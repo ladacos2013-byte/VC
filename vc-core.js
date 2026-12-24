@@ -74,7 +74,7 @@ const MEDIA_K=['vc_orders','vc_users','vc_tickets'];
 const save=(k,v)=>store.set(k,MEDIA_K.includes(k)?mPack(v):v);
 const K={orders:'vc_orders',users:'vc_users',sess:'vc_session',promos:'vc_promos',drivers:'vc_drivers',tickets:'vc_tickets',set:'vc_settings',seen:'vc_seen',dev:'vc_dev',dsess:'vc_driver_session'};
 const FEE=0.2; // VC giữ 20% phí giao, tài xế nhận 80% và 100% tiền bo (số MẪU)
-const VERSION='2.58.0';
+const VERSION='2.59.0';
 
 // Trạng thái đơn
 const STEPS=['Đang tìm tài xế','Tài xế đang đến lấy hàng','Đã lấy hàng','Đang giao','Giao thành công'];
@@ -728,23 +728,6 @@ function sayStages(list){const ch=[];for(const o of list){const l=label(o),p=SAY
 function normPh(s){let d=String(s||'').replace(/\D/g,'');if(d.startsWith('84')&&d.length===11)d='0'+d.slice(2);return d}
 const validPh=s=>/^0[35789]\d{8}$/.test(normPh(s));
 const showPh=s=>normPh(s).replace(/^(\d{4})(\d{3})(\d{3})$/,'$1 $2 $3');
-// Tách tên, số điện thoại, địa chỉ người nhận từ một đoạn tin nhắn dán vào (Zalo, Messenger, SMS).
-// Ví dụ "Chị Lan 0912 345 678 25 Nguyễn Trãi Q5" → {n:'Chị Lan', p:'0912345678', a:'25 Nguyễn Trãi, Quận 5'}. Thiếu phần nào thì để trống.
-const ADDR_W=/\b(đường|phường|quận|huyện|thị xã|xã|tỉnh|thành phố|tp\.?|hẻm|ngõ|ngách|kiệt|tổ|khu phố|kp\.?|ấp|thôn|chung cư|tòa|toà|lô|block|hcm|hà nội|đà nẵng|cần thơ|hải phòng|q\.?\s?\d{1,2}|p\.?\s?\d{1,2})\b/i;
-function parseRcv(t){t=String(t||'').replace(/\r/g,'').replace(/[“”"]/g,'').trim();
-  let p='';const pm=t.match(/(?:\+?84|\b0)(?:[\s.\-]?\d){9}\b/);if(pm&&validPh(pm[0])){p=normPh(pm[0]);t=t.replace(pm[0],'\n')}
-  t=t.replace(/(?:^|\s)(?:sđt|sdt|số điện thoại|điện thoại|đt|dt|tel|phone)\s*[:：.\-]?/gi,'\n')
-    .replace(/(?:^|\s)(?:họ và tên|họ tên|tên người nhận|người nhận|giao cho|gửi cho|tên|nhận)\s*[:：\-]/gi,'\n').replace(/(?:^|\s)(?:địa chỉ|đ\/c|đc|dc|add)\s*[:：\-]/gi,'\n#');
-  const segs=t.split(/\n| - | – |\||;/).map(x=>x.trim().replace(/^[,.:\-\s]+|[,.:\-\s]+$/g,'')).filter(Boolean);
-  const isA=x=>x.startsWith('#')||/^(số\s*)?\d+[\w\/\-]*\s+\S/i.test(x)||ADDR_W.test(x);
-  let n='',a='';
-  if(segs.length===1){const s=segs[0],m=s.match(/(?:^|\s)((?:số\s*)?\d+[\w\/\-]*\s+\S.*)$/i);if(m&&m.index>0){n=s.slice(0,m.index).trim();a=m[1]}else if(isA(s))a=s;else n=s}
-  else{const ai=segs.findIndex(isA);a=ai>=0?segs[ai]:'';const ni=segs.findIndex((x,i)=>i!==ai&&!/\d/.test(x)&&x.split(/\s+/).length<=6);n=ni>=0?segs[ni]:'';
-    if(!a){const rest=segs.filter((x,i)=>i!==ni).sort((x,y)=>y.length-x.length);a=rest[0]||''}}
-  a=a.replace(/^#\s*/,'').replace(/\bQ\.?\s?(\d{1,2})\b/gi,'Quận $1').replace(/\bP\.?\s?(\d{1,2})\b/g,'Phường $1').replace(/\bP\.\s?(?=\p{Lu})/gu,'Phường ')
-    .replace(/\s*,?\s+(Phường|Quận|Huyện|Thị xã|TP\.?|Thành phố|Tỉnh)\b/g,', $1').replace(/\s*,\s*/g,', ').replace(/\s{2,}/g,' ').replace(/^,\s*|,\s*$/g,'').trim();
-  n=n.replace(/^(gửi|giao|nhận)(\s+cho)?\s+/i,'').replace(/\s{2,}/g,' ').trim().slice(0,60);
-  return {n,p,a}}
 
 // Thu nhỏ ảnh trước khi lưu
 function shrink(file,max=480){const lt=lite();if(lt)max=Math.min(max,360);return new Promise(res=>{const img=new Image(),u=URL.createObjectURL(file);
@@ -773,6 +756,6 @@ function devName(){const u=navigator.userAgent;
   const br=/Edg\//.test(u)?'Edge':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'Trình duyệt';
   return os+' · '+br}
 
-return {lite,store,media,parseRcv,surge,csvQ,ordersAll:hist,say,sayStages,SH_DAYS,shBlocks,shPeak,dKey,shT,shTrips,shState,shBonus,shReg,doneT,round1,CR_TAGS,custScore,custRate,custRateOpen,AUD,audit,auditLog,tour,trap,RET_CODES,retainSweep,retainStats,hav,geoOk,seqOf,stopDone,routeKm,routeOpt,setSeq,stopEta,routeLink,enOn,loadEn,pathKm,newId,bizDueAt,bizDue,bizLock,bizRemind,LOT_ST,lotSt,lotStats,lotCsv,RECUR_F,DOW_VI,recurTxt,recurNext,recurTpl,recurSweep,recurUpcoming,qrOrderId,need,printDoc,workDays,claimAge,claimLate,claimSweep,mapSvg,along,livePos,orderMap,claimAsk,claimAdd,claimExplain,claimCanAppeal,claimAppeal,claimStats,CLAIM_OPEN,quietNow,sysNotify,openHtml,drvLog,qLocked,qScore,blkOf,repCust,repN,claimCap,claimOpen,claimDone,memOn,memDisc,memBuy,memSweep,offRanges,offOf,offDisc,refSweep,DOCS,DOC_WARN,docState,docBlocked,docTxt,docReq,docOk,sosAdd,sosDone,rideNeed,rideLate,bizOf,mKey,bizOrders,bizMonths,bizSpent,setPos,realPos,bizCsv,STORE_MAX,ARCH,storeUse,archive,archiveOld,EX,setEx,exCfg,holidays,surOf,waitFee,waitClose,waitRate,bonusFor,bonusNext,pickCancel,pkKeepShare,areasOf,areaHit,weekOf,pickRfd,tripsWith,pickDiscFor,pickHoldMin,drvReviews,pickRefund,pickClash,setPick,pickCfg,pickRv,pickHiTxt,pickCut,pickPaid,pickShare,repeatN,PICK_WHY,pickAgain,PICK_FEE0,PICK_LINE,pickMiss,pickSweep,get PICK_KM(){return PK.tuKm},get PICK_MIN(){return PK.giuPhut},PICK_SORT,drvProfile,pickList,wantLeft,canSee,RSTEPS,TSTEPS,isTow,addBot,isRide,rideOpen,custRide,drvBusy,noDrop,RIDE_VEH,VEHN,canTake,LATE_MIN,LATE_GIFT,doneAt,etaNote,etaBig,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,srvOn,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
+return {lite,store,media,surge,csvQ,ordersAll:hist,say,sayStages,SH_DAYS,shBlocks,shPeak,dKey,shT,shTrips,shState,shBonus,shReg,doneT,round1,CR_TAGS,custScore,custRate,custRateOpen,AUD,audit,auditLog,tour,trap,RET_CODES,retainSweep,retainStats,hav,geoOk,seqOf,stopDone,routeKm,routeOpt,setSeq,stopEta,routeLink,enOn,loadEn,pathKm,newId,bizDueAt,bizDue,bizLock,bizRemind,LOT_ST,lotSt,lotStats,lotCsv,RECUR_F,DOW_VI,recurTxt,recurNext,recurTpl,recurSweep,recurUpcoming,qrOrderId,need,printDoc,workDays,claimAge,claimLate,claimSweep,mapSvg,along,livePos,orderMap,claimAsk,claimAdd,claimExplain,claimCanAppeal,claimAppeal,claimStats,CLAIM_OPEN,quietNow,sysNotify,openHtml,drvLog,qLocked,qScore,blkOf,repCust,repN,claimCap,claimOpen,claimDone,memOn,memDisc,memBuy,memSweep,offRanges,offOf,offDisc,refSweep,DOCS,DOC_WARN,docState,docBlocked,docTxt,docReq,docOk,sosAdd,sosDone,rideNeed,rideLate,bizOf,mKey,bizOrders,bizMonths,bizSpent,setPos,realPos,bizCsv,STORE_MAX,ARCH,storeUse,archive,archiveOld,EX,setEx,exCfg,holidays,surOf,waitFee,waitClose,waitRate,bonusFor,bonusNext,pickCancel,pkKeepShare,areasOf,areaHit,weekOf,pickRfd,tripsWith,pickDiscFor,pickHoldMin,drvReviews,pickRefund,pickClash,setPick,pickCfg,pickRv,pickHiTxt,pickCut,pickPaid,pickShare,repeatN,PICK_WHY,pickAgain,PICK_FEE0,PICK_LINE,pickMiss,pickSweep,get PICK_KM(){return PK.tuKm},get PICK_MIN(){return PK.giuPhut},PICK_SORT,drvProfile,pickList,wantLeft,canSee,RSTEPS,TSTEPS,isTow,addBot,isRide,rideOpen,custRide,drvBusy,noDrop,RIDE_VEH,VEHN,canTake,LATE_MIN,LATE_GIFT,doneAt,etaNote,etaBig,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,srvOn,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
   drivers,saveDrivers,drvStats,earn,retFeeOf,delivered,codBack,CASH_PAY,isCash,money,drvDone,ledger,addSettle,setSettle,CTY0,qrPay,promos,savePromos,findPromo,promoDisc,promoWin,DOWN,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
 })();

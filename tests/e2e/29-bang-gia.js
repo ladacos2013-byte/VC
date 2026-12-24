@@ -42,6 +42,8 @@ module.exports=async({nc,page,phone,ok,until,see,T,U})=>{
    ok(/Thứ 7 \+10%\s+\+[\d.]+ đ/.test(r.t)&&Math.abs(r.p/r.q-1.1)<1e-9,'đặt hẹn vào thứ 7: cước +10%, cách tính có dòng Thứ 7',r)}
   // Sắp tăng cước: nút Đặt chuyến hẹn giờ ngay
   await c.evaluate(()=>{document.querySelector('#when [data-w="now"]').click();VC.srv=VC.srv||{};VC.srv.cfgNext=()=>({at:Date.now()+3*36e5,pct:8});VC.custSoon()});
+  ok(await see(c.locator('#cfgSoon'),/cước tăng khoảng 8%/)&&!(await c.locator('#soonGo').count()),'giao hàng không có mục chọn giờ: chỉ báo sắp tăng cước');
+  await c.evaluate(()=>{setSvc('ride');VC.custSoon()});
   ok(await see(c.locator('#cfgSoon'),/cước tăng khoảng 8%\. Đặt trước giờ đó vẫn tính giá hiện tại\. Đặt chuyến hẹn giờ ngay/),'sắp tăng cước: có nút Đặt chuyến hẹn giờ ngay');
   await c.click('#soonGo');ok(await until(c,()=>VC.custWhen()==='later'&&document.activeElement&&document.activeElement.id==='at'),'bấm: chuyển sang hẹn giờ, con trỏ ở ô chọn giờ');
   ok(!(await c.locator('#soonGo').count()),'đang hẹn giờ: không hiện nút nữa');
