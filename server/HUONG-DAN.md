@@ -135,6 +135,12 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.47.0**: khách doanh nghiệp.
+  - Hạn mức chi mỗi tháng cho từng nhân viên. Máy chủ từ chối đơn vượt mức.
+  - API tạo đơn, xem cước, xem trạng thái, huỷ đơn (`/api/v1/…`), tài liệu ở `api.html`. Chủ doanh nghiệp tự tạo khoá trong app; máy chủ chỉ giữ bản băm nên mất khoá thì tạo khoá mới.
+  - Webhook báo trạng thái đơn, có chữ ký. VPS phải gọi ra ngoài được cổng 443. Không gửi vào địa chỉ mạng nội bộ.
+  - Sửa lỗi: khi chạy với máy chủ, nhân viên không thấy "Công nợ doanh nghiệp" và chủ không thấy đơn của nhân viên. Nhân viên được thêm từ trước bản này: chủ mở trang doanh nghiệp, bấm "Lưu hạn mức" một lần là nhân viên thấy ngay.
+  - Bảo mật: khách không tự duyệt tài khoản doanh nghiệp, không tự ghi "đã trả nợ", không tự mở khoá tài khoản được nữa. Ai không thuộc công ty thì không ghi nợ vào công ty đó được.
 - **Bản 2.46.0**: trang giới thiệu cho website.
   - Trang mới: `bao-gia.html` (báo giá nhanh), `giao-hang.html`, `xe-tai.html`, `di-xe.html`, `cuu-ho.html`, `tai-xe.html` (tuyển tài xế), `hoi-dap.html` (có ô tìm), `tinh-trang.html` (tình trạng dịch vụ), `zh.html` (tiếng Trung), `ko.html` (tiếng Hàn).
   - Giá trên các trang lấy từ bảng giá đang dùng, sửa ở tab Bảng giá là đổi theo.

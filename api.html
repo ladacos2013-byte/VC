@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API tạo đơn cho phần mềm bán hàng – NVC68</title>
+<meta name="description" content="Tạo đơn giao hàng NVC từ phần mềm của bạn, xem cước, nhận trạng thái qua webhook.">
+<link rel="canonical" href="https://nvc68.com/api.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="NVC68"><meta property="og:title" content="API tạo đơn cho phần mềm bán hàng – NVC68"><meta property="og:description" content="Tạo đơn giao hàng NVC từ phần mềm của bạn, xem cước, nhận trạng thái qua webhook."><meta property="og:image" content="https://nvc68.com/og.png"><meta property="og:url" content="https://nvc68.com/api.html"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0067b8"><link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="trang.css">
+</head>
+<body>
+<a class="skip" href="#c">Bỏ qua tới nội dung chính</a>
+<header class="t"><div class="w"><a class="logo" href="./"><b>NVC68</b><span>Người vận chuyển</span></a><nav aria-label="Menu"><a href="bao-gia.html">Báo giá</a><a href="giao-hang.html">Giao hàng</a><a href="xe-tai.html">Xe tải</a><a href="di-xe.html">Đi xe</a><a href="cuu-ho.html">Cứu hộ</a><a href="tai-xe.html">Đăng ký tài xế</a><a href="hoi-dap.html">Hỏi đáp</a></nav></div></header>
+<main class="w" id="c">
+<h1>API tạo đơn NVC</h1><p class="lead">Phần mềm bán hàng của bạn tạo đơn thẳng vào NVC và nhận trạng thái đơn. Dành cho tài khoản doanh nghiệp đã duyệt.</p><h2>Lấy khoá</h2><p>Mở app, vào Tài khoản › Tài khoản doanh nghiệp › Nối phần mềm bán hàng, bấm Tạo khoá. Khoá chỉ hiện một lần. Giữ khoá trên máy chủ của bạn, đừng đặt trong trang web hay app của khách.</p><h2>Tạo đơn</h2><pre class="sc" tabindex="0">curl https://nvc68.com/api/v1/don \
+  -H "Authorization: Bearer nvc_KHOA_CUA_BAN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "ref": "DH1001",
+    "vehicle": "bike",
+    "from": {"address": "12 Hàng Bài, Hà Nội", "lat": 21.0245, "lng": 105.8530},
+    "to":   {"address": "5 Kim Mã, Hà Nội", "lat": 21.0310, "lng": 105.8240},
+    "receiver": {"name": "Lan", "phone": "0912345678"},
+    "goods": "Bánh kem",
+    "cod": 0,
+    "note": "Gọi trước 5 phút"
+  }'</pre><div class="box sc" tabindex="0"><table><thead><tr><th>Trường</th><th>Ý nghĩa</th></tr></thead><tbody><tr><td>ref</td><td>Mã đơn của bạn. Gửi lại cùng mã thì nhận lại đơn cũ, không tạo đơn thứ hai.</td></tr><tr><td>vehicle</td><td>bike, van, t1 (1 tấn), t2 (2 tấn). Bỏ trống là bike.</td></tr><tr><td>from, to</td><td>Địa chỉ và toạ độ, bắt buộc.</td></tr><tr><td>receiver</td><td>Tên và số điện thoại người nhận, bắt buộc.</td></tr><tr><td>sender</td><td>Tên và số điện thoại nơi lấy hàng. Bỏ trống thì dùng của tài khoản.</td></tr><tr><td>goods, note</td><td>Tên hàng, ghi chú cho tài xế.</td></tr><tr><td>cod</td><td>Tiền thu hộ, đơn vị đồng. Cùng điều kiện như trong app.</td></tr></tbody></table></div><p>Trả lời có <b>id</b>, <b>total</b> (cước), <b>status</b> và <b>receiver_code</b> là mã 4 số người nhận đọc cho tài xế. Hãy gửi mã này cho người nhận.</p><h2>Các lệnh khác</h2><div class="box sc" tabindex="0"><table><thead><tr><th>Địa chỉ</th><th>Gửi lên</th><th>Việc</th></tr></thead><tbody><tr><td>/api/v1/gia</td><td>vehicle, from, to, cod</td><td>Xem cước, không tạo đơn</td></tr><tr><td>/api/v1/xem</td><td>id hoặc ref</td><td>Xem trạng thái</td></tr><tr><td>/api/v1/huy</td><td>id hoặc ref</td><td>Huỷ khi chưa có tài xế nhận</td></tr></tbody></table></div><p>Mọi lệnh đều dùng POST. Tối đa 60 lần mỗi phút và 500 đơn mỗi ngày. Cước qua API không có mã giảm giá và giảm giờ vắng.</p><h2>Nhận trạng thái đơn (webhook)</h2><p>Lưu một địa chỉ https trong app. Mỗi khi đơn đổi trạng thái, NVC gửi POST tới đó:</p><pre class="sc" tabindex="0">{"event": "order.status", "event_id": "9f2c51d0a7e4", "time": "2026-12-24T03:00:00.000Z",
+ "order": {"id": "VC123456", "ref": "DH1001", "status": "delivered",
+           "status_text": "Giao thành công", "total": 35000, "km": 5.2,
+           "driver": {"name": "Minh", "plate": "29-A1 123.45"}}}</pre><div class="box sc" tabindex="0"><table><thead><tr><th>status</th><th>Nghĩa</th></tr></thead><tbody><tr><td>searching</td><td>Đang tìm tài xế</td></tr><tr><td>to_pickup</td><td>Tài xế đang đến lấy hàng</td></tr><tr><td>picked_up</td><td>Đã lấy hàng</td></tr><tr><td>delivering</td><td>Đang giao</td></tr><tr><td>delivered</td><td>Giao thành công</td></tr><tr><td>returned</td><td>Đã hoàn hàng</td></tr><tr><td>cancelled</td><td>Đã huỷ</td></tr></tbody></table></div><p>Trả về mã 2xx trong 8 giây. Nếu không, NVC gửi lại sau 1, 5, 30 và 120 phút. Tin có thể tới hai lần, hãy dùng <b>event_id</b> để bỏ tin trùng.</p><h3>Kiểm chữ ký</h3><p>Tiêu đề <b>X-NVC-Signature</b> là HMAC-SHA256 của nguyên thân tin, khoá là mã bí mật trong app. Chỉ tin nội dung khi chữ ký khớp.</p><pre class="sc" tabindex="0">const {createHmac, timingSafeEqual} = require('crypto');
+const dung = 'sha256=' + createHmac('sha256', MA_BI_MAT).update(rawBody).digest('hex');
+const ok = dung.length === chuKy.length &amp;&amp; timingSafeEqual(Buffer.from(dung), Buffer.from(chuKy));</pre><h2>Mã lỗi</h2><div class="box sc" tabindex="0"><table><thead><tr><th>Mã</th><th>Nghĩa</th></tr></thead><tbody><tr><td>400</td><td>Thiếu hoặc sai trường, xem <b>error</b></td></tr><tr><td>401</td><td>Khoá thiếu, sai hoặc đã xoá</td></tr><tr><td>402</td><td>Công nợ quá hạn thanh toán</td></tr><tr><td>403</td><td>Chưa đủ điều kiện dùng thu hộ</td></tr><tr><td>404</td><td>Không có đơn này</td></tr><tr><td>409</td><td>Đơn đã có tài xế nhận, không huỷ được</td></tr><tr><td>429</td><td>Gọi quá nhanh</td></tr><tr><td>503</td><td>NVC tạm ngưng nhận đơn</td></tr></tbody></table></div>
+</main>
+<footer><div class="w"><a href="./">Mở app đặt xe</a><a href="tinh-trang.html">Tình trạng dịch vụ</a><a href="giao-hang.html" lang="vi" hreflang="vi">Tiếng Việt</a><a href="zh.html" lang="zh" hreflang="zh">中文</a><a href="ko.html" lang="ko" hreflang="ko">한국어</a><p>Công ty CP Ladacos Việt Nam · nvc68.com</p></div></footer>
+<script src="trang.js" defer></script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 // NVC – "Có gì mới": thay đổi của từng bản, viết cho khách (k), tài xế (d), nhân viên quản lý (a). Mỗi bản mới thêm một dòng lên đầu L (kiểm thử mục 35 nhắc nếu quên).
 (function(){if(!window.VC||VC.moi)return;
 const L=[
+ {v:'2.47.0',t:'12/2026',k:['Doanh nghiệp: đặt hạn mức chi mỗi tháng cho từng nhân viên','Doanh nghiệp: nối phần mềm bán hàng để tạo đơn và nhận trạng thái','Doanh nghiệp: nút Giao bằng NVC cho website'],d:[],a:['Máy chủ kiểm tra ai được ghi công nợ vào công ty nào']},
  {v:'2.46.0',t:'12/2026',k:['Trang báo giá nhanh, không cần đăng nhập','Trang hỏi đáp có ô tìm, trang tình trạng dịch vụ','Cứu hộ ban đêm chỉ tính phụ phí một lần'],d:[],a:['Trang giới thiệu từng dịch vụ, tuyển tài xế, tiếng Trung và tiếng Hàn']},
  {v:'2.45.0',t:'12/2026',k:['Một câu hỏi ngắn sau khi đánh giá, có thể bỏ qua'],d:[],a:['So sánh hai khoảng thời gian, dự báo đơn 7 ngày tới','Khu thiếu tài xế, khách sắp bỏ kèm nút gửi mã','Khảo sát ngắn, tỉ lệ xem giá rồi đặt, báo cáo tháng một trang','Mã khuyến mãi tự bật, tự tắt theo ngày và thứ']},
  {v:'2.44.0',t:'12/2026',k:['Tắt tin khuyến mãi thì máy không bị làm phiền'],d:['Nhận tin chung của NVC ngay trong app'],a:['Chọn nhiều đơn để in nhãn, gán tài xế, huỷ; hoàn tác trong 10 giây','Nhãn khách, gộp khách trùng, gửi thông báo theo nhóm','Lịch chung 14 ngày, thêm việc cần làm hôm nay, lưu bộ lọc đơn']},

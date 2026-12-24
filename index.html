@@ -1068,12 +1068,14 @@ function book(){
   if(st.sOv&&(!st.sOv.n.trim()||!validPh(st.sOv.p))){toast('Nhập đủ tên và số điện thoại người gửi');$('sn')?.focus();return}
   auth(u=>confirmBook(u),'Đăng nhập để đặt xe. Thông tin bạn đã nhập vẫn được giữ nguyên.');
 }
+// Nhân viên doanh nghiệp: còn được chi bao nhiêu công nợ tháng này (không đặt hạn mức = không giới hạn)
+function bizLeft(u){const b=u&&VC.bizOf(u.ph),L=b&&b.ph!==u.ph&&(b.biz.lim||{})[u.ph];return L?Math.max(0,L-VC.bizSpent(b.ph,u.ph)):Infinity}
 function confirmBook(u){{const k=tatOf();if(k){tatMsg(k);return}}
   if(u.lock){toast('Tài khoản đang bị tạm khoá. Liên hệ hỗ trợ NVC.');return}
   // Chở người: mỗi khách 1 chuyến chưa xong (kể cả chuyến hẹn giờ). Xong hoặc huỷ chuyến đó mới đặt chuyến mới
   if(ride()){const x=VC.custRide(u.ph);if(x){oneRide(x);return}}
   orders=VC.orders();const c=calc();if(!c)return;
-  if($('pay').value==='Công nợ doanh nghiệp'){const b=me()&&VC.bizOf(me().ph);if(!b||VC.bizLock(b.ph)){toast('Công nợ doanh nghiệp đang quá hạn thanh toán, đặt trả sau tạm dừng. Chọn cách trả khác.',4000);return}}
+  if($('pay').value==='Công nợ doanh nghiệp'){const b=me()&&VC.bizOf(me().ph);if(!b||VC.bizLock(b.ph)){toast('Công nợ doanh nghiệp đang quá hạn thanh toán, đặt trả sau tạm dừng. Chọn cách trả khác.',4000);return}if(c.total>bizLeft(u)){toast(`Hạn mức công nợ tháng này của bạn còn ${fmt(bizLeft(u))}. Chọn cách trả khác.`,4000);return}}
   if(st.promo&&c.perr){toast(`Mã ${st.promo}: ${c.perr}`);$('promo').focus();return}
   if(c.cod){const q=codOk();if(!q.ok){toast(`Thu hộ chỉ dành cho tài khoản đã giao thành công ${q.need} đơn (bạn có ${q.n}).`,3500);return}
     if(c.cod>TH().toiDa){toast(`Thu hộ tối đa ${fmt(TH().toiDa)} mỗi đơn.`);$('cod').focus();return}}
@@ -1591,11 +1593,11 @@ function pgBiz(){const u=me(),b=u.biz,boss=!b||b.st!=='ok'?VC.bizOf(u.ph):null;
    <label for="bA">Địa chỉ trên hoá đơn</label><input id="bA" value="${esc(v.addr||'')}"><label for="bE">Email nhận hoá đơn</label><input id="bE" type="email" value="${esc(v.email||u.email||'')}">
    <label for="bC">Người liên hệ</label><input id="bC" value="${esc(v.contact||u.n)}"><div class="err" id="bErr"></div><button class="btn1" data-p="bizsend" style="margin-top:12px">Gửi đăng ký</button>`;
   const now=Date.now(),mk=VC.mKey(now),mine=VC.orders().filter(o=>o.uid===u.ph&&o.pay==='Công nợ doanh nghiệp'&&!o.cancel&&VC.mKey(o.t)===mk);
-  if(boss)return ['Tài khoản doanh nghiệp',`<div class="card"><h2>🏢 ${esc(boss.biz.name)}</h2><p class="mute" style="margin:0">Bạn là nhân viên được ${esc(boss.n)} thêm vào tài khoản doanh nghiệp. Chọn "Công nợ doanh nghiệp" khi thanh toán, phí giao cộng vào công nợ cuối tháng của công ty.</p>
+  if(boss)return ['Tài khoản doanh nghiệp',`<div class="card"><h2>🏢 ${esc(boss.biz.name)}</h2><p class="mute" style="margin:0">Bạn là nhân viên được ${esc(boss.n)} thêm vào tài khoản doanh nghiệp. Chọn "Công nợ doanh nghiệp" khi thanh toán, phí giao cộng vào công nợ cuối tháng của công ty.</p>${bizLeft(u)<Infinity?`<div class="row" style="margin-top:8px"><span class="mute">Hạn mức còn lại tháng này</span><b>${fmt(bizLeft(u))}</b></div>`:''}
     <div class="row" style="margin-top:10px"><span class="mute">Đơn của bạn tháng này</span><b>${mine.length} đơn · ${fmt(mine.reduce((s,o)=>s+o.total,0))}</b></div></div>${bulkCard()}${lotsCard()}`];
   if(!b)return ['Tài khoản doanh nghiệp',`<div class="card"><h2>Dành cho shop và công ty</h2><ul class="mute" style="padding-left:20px;margin:0">
     <li>Hoá đơn VAT điện tử tự gửi sau mỗi đơn</li><li>Trả sau: gom phí giao cả tháng, thanh toán trước ngày 10 tháng sau</li><li>Nhiều nhân viên cùng đặt, chung một công nợ</li><li>Bảng kê chi tiết theo tháng</li></ul></div><div class="card">${form()}</div>`];
-  const M=b.st==='ok'?VC.bizMonths(u.ph):[],cur=M.find(m=>m.k===mk),nx=new Date();nx.setMonth(nx.getMonth()+1);
+  if(b.st==='ok')setTimeout(()=>VC.need('vc-dn.js').then(()=>VC.dn.draw()).catch(()=>{}));const M=b.st==='ok'?VC.bizMonths(u.ph):[],cur=M.find(m=>m.k===mk),nx=new Date();nx.setMonth(nx.getMonth()+1);
   return ['Tài khoản doanh nghiệp',`<div class="card"><h2>${esc(b.name)} <span class="pill ${BIZST[b.st][1]}">${BIZST[b.st][0]}</span></h2>
    <div class="row"><span class="mute">Mã số thuế</span><span>${esc(b.mst)}</span></div><div class="row"><span class="mute">Địa chỉ</span><span>${esc(b.addr)}</span></div>
    <div class="row"><span class="mute">Email hoá đơn</span><span>${esc(b.email)}</span></div><div class="row"><span class="mute">Liên hệ</span><span>${esc(b.contact)}</span></div>
@@ -1605,7 +1607,7 @@ function pgBiz(){const u=me(),b=u.biz,boss=!b||b.st!=='ok'?VC.bizOf(u.ph):null;
    ${bulkCard()}${lotsCard()}<div class="card"><h2>Nhân viên dùng chung (${(b.mem||[]).length})</h2><p class="mute" style="margin:0 0 8px">Nhân viên đăng nhập app NVC bằng số điện thoại dưới đây sẽ thấy "Công nợ doanh nghiệp" khi thanh toán.</p>
     ${(b.mem||[]).map(ph=>{const x=users()[ph],n=VC.orders().filter(o=>o.biz===u.ph&&o.uid===ph&&!o.cancel&&VC.mKey(o.t)===mk).length;return `<div class="opt"><span>${esc(x?x.n:'Chưa đăng ký app')}<small>${esc(showPh(ph))} · ${n} đơn tháng này</small></span><button class="btn2" data-bizrm="${esc(ph)}">Xoá</button></div>`}).join('')}
     <label for="bMem">Thêm số điện thoại nhân viên</label><div class="g2"><input id="bMem" inputmode="tel" placeholder="09xx xxx xxx"><button class="btn1" data-p="bizadd">Thêm</button></div><div class="err" id="bMErr"></div></div>
-   <div class="card"><h2>Bảng kê theo tháng</h2>${M.map(m=>`<div class="opt"><span>Tháng ${esc(m.k.slice(5))}/${esc(m.k.slice(0,4))}<small>${m.n} đơn · ${fmt(m.v)} · ${m.paid?'<b class="ok">Đã thanh toán</b>':m.due?'<b style="color:var(--bad)">Chưa thanh toán</b>':'Đang cộng dồn'}</small></span><span style="display:flex;gap:6px;flex-shrink:0"><button class="btn2" data-bizprint="${esc(m.k)}" aria-label="In bảng kê tháng ${esc(m.k.slice(5))}/${esc(m.k.slice(0,4))}">🖨️ In</button><button class="btn2" data-bizcsv="${esc(m.k)}">⬇️ CSV</button></span></div>`).join('')||'<p class="mute" style="margin:0">Chưa có đơn trả sau.</p>'}</div>`:''}
+   <div id="dnBox"></div><div class="card"><h2>Bảng kê theo tháng</h2>${M.map(m=>`<div class="opt"><span>Tháng ${esc(m.k.slice(5))}/${esc(m.k.slice(0,4))}<small>${m.n} đơn · ${fmt(m.v)} · ${m.paid?'<b class="ok">Đã thanh toán</b>':m.due?'<b style="color:var(--bad)">Chưa thanh toán</b>':'Đang cộng dồn'}</small></span><span style="display:flex;gap:6px;flex-shrink:0"><button class="btn2" data-bizprint="${esc(m.k)}" aria-label="In bảng kê tháng ${esc(m.k.slice(5))}/${esc(m.k.slice(0,4))}">🖨️ In</button><button class="btn2" data-bizcsv="${esc(m.k)}">⬇️ CSV</button></span></div>`).join('')||'<p class="mute" style="margin:0">Chưa có đơn trả sau.</p>'}</div>`:''}
    ${b.st!=='ok'?`<div class="card"><h2>Sửa thông tin</h2>${form(b)}</div>`:''}
    <button class="btnx" data-p="bizdel">Huỷ tài khoản doanh nghiệp</button>`]}
 // --- Đặt đơn hàng loạt (doanh nghiệp đã duyệt): tải file CSV (Excel lưu thành CSV), kiểm tra từng dòng, đặt tất cả một lần, tính vào công nợ
@@ -1637,7 +1639,7 @@ function bulkPv(){const B=BULK;if(B.err)return `<div class="err" style="margin-t
    <div style="max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px">${B.rows.map(r=>`<div class="opt" style="padding:8px 10px;${r.E.length?'background:light-dark(#fdecea,#3a1414)':''}"><span style="flex:1;min-width:0">Dòng ${r.n}: ${esc(r.from||'?')} → ${esc(r.to||'?')}<small>${esc(r.rn||'')}${r.v?' · '+esc(r.v.n):''}${r.km?' · '+String(r.km).replace('.',',')+' km':''}${r.cod?' · thu hộ '+fmt(r.cod):''}${r.E.length?` · <b style="color:var(--bad)">${esc(r.E.join('; '))}</b>`:''}</small></span><b style="white-space:nowrap;flex-shrink:0">${r.E.length?'✗':fmt(r.total)}</b></div>`).join('')}</div>
    ${okR.length?`<button class="btn1" id="bulkGo" style="width:100%;margin-top:10px">Đặt ${okR.length} đơn · ${fmt(sum)} vào công nợ</button>`:''}`}
 function bulkPlace(){for(const k of ['goods','bulk'])if(tatOn()[k]){tatMsg(k);return 0}const u=me();if(!u||!BULK||!BULK.rows)return 0;if(u.lock){toast('Tài khoản đang bị tạm khoá. Liên hệ hỗ trợ NVC.');return 0}const own=VC.bizOf(u.ph);if(!own){toast('Chỉ tài khoản doanh nghiệp đã duyệt mới đặt hàng loạt');return 0}
-  if(VC.bizLock(own.ph)){toast('Công nợ doanh nghiệp đang quá hạn thanh toán, chưa đặt hàng loạt được.',4000);return 0}const lot='LO'+Date.now().toString(36).toUpperCase().slice(-6);
+  if(VC.bizLock(own.ph)){toast('Công nợ doanh nghiệp đang quá hạn thanh toán, chưa đặt hàng loạt được.',4000);return 0}const sum=BULK.rows.filter(r=>!r.E.length).reduce((s,r)=>s+r.total,0);if(sum>bizLeft(u)){toast(`Hạn mức công nợ tháng này của bạn còn ${fmt(bizLeft(u))}.`,4000);return 0}const lot='LO'+Date.now().toString(36).toUpperCase().slice(-6);
   const S=settings(),manual=!S.sim,dv=drivers().filter(d=>!d.lock),A=VC.orders(),ids=new Set(A.map(o=>o.id)),now=Date.now(),made=[];let n=0;
   for(const r of BULK.rows.filter(r=>!r.E.length)){let id;do{id='VC'+String(now+n++).slice(-6)}while(ids.has(id));ids.add(id);
     const pick=dv.find(d=>VC.canTake(d,{vid:r.vid}))||dv[0]||{n:'Minh',plate:'59-X1 234.56',ph:'0901000001',id:'D1'},a=place(r.from),b=place(r.to),cf=(r.lines.find(l=>/^Phí thu hộ/.test(l[0]))||[0,0])[1];
