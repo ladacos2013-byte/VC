@@ -1054,7 +1054,7 @@ function awatch(){if(!sessionStorage.getItem('vc_adm_ok'))return;
   const once=(k,v,f)=>{if(ev[k]===v)return;ev[k]=v;ch=true;if(!first)f()};
   const now=Date.now();let O=VC.orders(); // chạy 2 giây một lần: đọc kho một lần rồi dùng chung, không đọc lại cho từng mục
   for(const o of O){const s=stage(o),r=`${o.from} → ${(o.drops||[o.to]).slice(-1)[0]}`;
-    once('o'+o.id,1,()=>anotify(VC.isRide(o)?`Chuyến đi mới ${o.id} · ${fmt(o.total)}`:`Đơn mới ${o.id} · ${fmt(o.total)}`,`${r} · ${o.veh}${VC.isRide(o)?' · '+(o.pax||1)+' người':''}${o.at?(VC.isRide(o)?' · hẹn đón ':' · hẹn lấy ')+when(o.at):''}`,'ord'));
+    once('o'+o.id,1,()=>anotify(VC.isRide(o)?`Chuyến đi mới ${o.id} · ${fmt(o.total)}`:`Đơn mới ${o.id} · ${fmt(o.total)}`,`${r} · ${o.veh}${VC.isRide(o)?(o.pax?' · '+o.pax+' người':''):''}${o.at?(VC.isRide(o)?' · hẹn đón ':' · hẹn lấy ')+when(o.at):''}`,'ord'));
     if(o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0&&now-(o.at||o.t)>WAIT_MIN*60000)once('w'+o.id,1,()=>anotify(`Đơn ${o.id} chờ tài xế quá ${WAIT_MIN} phút`,`${r}. Gán tài xế ở tab Đơn hàng.`,'ord'));
     if(o.cancel)once('x'+o.id,1,()=>anotify(`Đơn ${o.id} đã huỷ`,`${o.cancel.by?o.cancel.by+' huỷ':''}${o.cancel.why?': '+o.cancel.why:''}`,'ord'));
     if(o.lateGift)once('l'+o.id,1,()=>anotify(`Đơn ${o.id} giao trễ`,`Đã tự tặng khách mã ${o.lateGift}.`,'ord'));
