@@ -135,6 +135,14 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.49.0** (ví và sổ quỹ). **Việc cần làm một lần:** mở Trang quản lý › Báo cáo › "Ví có tiền không thật". Bản cũ cho khách tự bấm cộng tiền vào ví mà không chuyển khoản; bấm "Bỏ khoản này" cho những khách không thật sự chuyển tiền. Phần đó không rút được. Không thấy thẻ này nghĩa là không có khách nào như vậy.
+  - Số dư ví do máy chủ giữ. Khách nạp bằng chuyển khoản, kế toán hoặc chủ thấy tiền rồi bấm "Đã nhận tiền" thì ví mới được cộng. Rút thì chuyển tiền xong mới bấm.
+  - Tiền giảm cuốc thuận đường và phí chọn tài xế của đơn đã trả trước không tự vào ví nữa mà nằm trong "Ví: việc chờ duyệt". Xem đơn, khách đã trả đủ thì bấm "Duyệt hoàn".
+  - Khi chạy thật, trang Thanh toán không còn phần liên kết MoMo, ZaloPay, ShopeePay và thẻ, vì app chưa nối với các bên này.
+  - Thưởng giới thiệu bạn bè do máy chủ trả khi đơn đầu tiên xong. Các bản trước không trả được khoản này. Người được giới thiệu đã có đơn xong từ trước mà chưa được trả thì máy chủ trả ở đơn hoàn thành kế tiếp.
+  - Sổ quỹ: phiếu thu, phiếu chi đánh số theo năm. Huỷ phiếu thì số vẫn giữ. Chỉ chủ và kế toán dùng được.
+  - Tài xế báo thu thiếu hoặc thừa ở tab Tiền, trong 24 giờ sau khi giao. Số này chưa tự trừ vào đối soát.
+  - Xuất bút toán CSV cho phần mềm kế toán. Nhờ kế toán xem lại số tài khoản trước lần dùng đầu.
 - **Bản 2.48.0** (an toàn chuyến đi, không cần làm gì trên VPS):
   - Link theo dõi tự cập nhật trên máy người nhận. Trước đây link chỉ mang thông tin lúc chia sẻ. Link hết hạn 7 ngày sau khi đơn xong.
   - App tài xế xin quyền vị trí khi đang chạy đơn và gửi 30 giây một lần, chỉ khi app đang mở trên màn hình. Vị trí tự xoá sau 7 ngày, chuyến có sự cố giữ 90 ngày.

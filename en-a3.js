@@ -109,3 +109,4 @@ VCEN&&VCEN.P.unshift([/^([▲▼] [\d.,]+) điểm %$/,'$1 pts'],[/^👋 Khách 
 VCEN&&Object.assign(VCEN.D,{"Trang giới thiệu từng dịch vụ, tuyển tài xế, tiếng Trung và tiếng Hàn":"Pages for each service, driver sign-up, Chinese and Korean"});
 VCEN&&Object.assign(VCEN.D,{"Máy chủ kiểm tra ai được ghi công nợ vào công ty nào":"The server checks who may bill which company"});
 VCEN&&Object.assign(VCEN.D,{"Hồ sơ sự cố":"Incident file","Cảnh báo xe có dấu hiệu lạ, hồ sơ sự cố in được một trang":"Alerts for unusual vehicle behaviour and a printable incident file"});
+VCEN&&Object.assign(VCEN.D,{"Sổ quỹ có phiếu thu, phiếu chi đánh số":"Cash book with numbered receipt and payment vouchers","Danh sách đơn thu khác số phải thu":"List of orders collected at a different amount","Xuất bút toán cho phần mềm kế toán":"Export journal entries for accounting software"});
