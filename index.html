@@ -354,7 +354,7 @@ details p{margin:0 0 8px;color:var(--mute)}
 <section id="vBook">
   <div class="svc" id="svc" role="tablist" aria-label="Chọn dịch vụ">
     <button class="on" data-svc="goods" role="tab" aria-selected="true"><span class="si" aria-hidden="true">📦</span><span><b>Giao hàng</b><small>Xe máy, van, tải</small></span></button>
-    <button data-svc="ride" role="tab" aria-selected="false"><span class="si" aria-hidden="true">🚗</span><span><b>Đặt xe đi lại</b><small>Xe máy, 4–29 chỗ</small></span></button>
+    <button data-svc="ride" role="tab" aria-selected="false"><span class="si" aria-hidden="true">🚗</span><span><b>Đặt xe đi lại</b><small>Xe máy, 4–7 chỗ</small></span></button>
     <button data-svc="lich" role="tab" aria-selected="false"><span class="new">MỚI</span><span class="si" aria-hidden="true">📅</span><span><b>Đặt xe dài ngày</b><small>Hẹn giờ, xe chờ</small></span></button>
     <button data-svc="tow" role="tab" aria-selected="false"><span class="si" aria-hidden="true">🚨</span><span><b>Cứu hộ ô tô</b><small>Xe sàn trượt 24/7</small></span></button>
   </div>
@@ -535,7 +535,9 @@ const DX=()=>CFG.diXe||DIXE0;
 // Cứu hộ ô tô: giá mặc định khi gia-cuoc.json chưa có mục cuuHo (phí mở cửa gồm kmMoCua km đầu, phụ phí ban đêm)
 const CH0={"ten":"Xe cứu hộ sàn trượt","moTa":"Chở ô tô hỏng về gara","giaMoCua":900000,"kmMoCua":10,"giaMoiKm":20000,"bacKm":[],"phutDen":30,"demPhanTram":20,"demTu":22,"demDen":6};
 const CH=()=>({...CH0,...(CFG.cuuHo||{})});
-let VEH=[],VEHG=[],VEHR=[],VEHT=[];
+// Loại xe ẩn ở Đặt xe đi lại, vẫn có ở Đặt xe dài ngày (trang.js có danh sách tương tự). Để trống [] là hiện lại hết.
+const AN_XE=['c16','c29'];
+let VEH=[],VEHG=[],VEHR=[],VEHL=[],VEHT=[];
 const ride=()=>st.svc!=='goods',tow=()=>st.svc==='tow',lich=()=>st.svc==='lich';
 // Đặt xe dài ngày: đi một chiều, hoặc đi về có xe chờ nhiều ngày = cước đi + cước về (bảng giá km, không phụ phí giờ) + tiền chờ mỗi ngày của loại xe
 const CHO_MAX=30,LICH_MAX=30,choOn=()=>lich()&&st.lk===2,choGia=id=>+((DX().choNgay||DIXE0.choNgay)[id])||0;
@@ -547,7 +549,7 @@ const towNight=t=>{const h=new Date(t||Date.now()).getHours(),C=CH();return C.de
 const LUG=['','Vali xách tay','Vali lớn, nhiều đồ'];
 function applyCfg(){
   const mk=([id,x])=>({id,n:x.ten,d:x.moTa,max:x.toiDaKg,cap:x.khach,base:x.giaMoCua,bkm:x.kmMoCua,km:x.giaMoiKm,tiers:x.bacKm||[],eta:x.phutDen});
-  VEHG=Object.entries(CFG.xe).map(mk);VEHR=Object.entries(DX().xe).map(mk);VEHT=[mk(['tow',CH()])];VEH=tow()?VEHT:ride()?VEHR:VEHG;
+  VEHG=Object.entries(CFG.xe).map(mk);VEHL=Object.entries(DX().xe).map(mk);VEHR=VEHL.filter(v=>!AN_XE.includes(v.id));VEHT=[mk(['tow',CH()])];VEH=tow()?VEHT:lich()?VEHL:ride()?VEHR:VEHG;
   $('bv').innerHTML='<option value="0">Không cần bê vác</option>'+CFG.beVac.map((b,i)=>`<option value="${i+1}">${esc(b.ten)} · ${b.gia?'Hỗ trợ tài xế':'Miễn phí'}</option>`).join('');
   const b=CFG.baoHiem;$('insNote').textContent=`Phí ${String(b.phanTram).replace('.',',')}% giá trị (tối thiểu ${fmt(b.toiThieu)}). Hư hỏng, mất hàng được đền theo giá trị khai báo, tối đa ${fmt(b.denToiDa)}.`;
   $('mode').children[1].textContent=`Ghép đơn · rẻ hơn ${CFG.ghepDon.giamPhanTram}%`;
@@ -633,7 +635,7 @@ function poolDay(){const t=new Date(atTime()||Date.now());return `${t.getHours()
 
 function suggest(){
   if(tow()){st.veh='tow';return 'tow'}
-  if(ride()){if(st.auto||!VEHR.some(v=>v.id===st.veh))st.veh=VEHR[0].id;return ''}
+  if(ride()){if(st.auto||!VEH.some(v=>v.id===st.veh))st.veh=VEH[0].id;return ''}
   const w=$('what').value,kg=parseFloat($('kg').value)||0;let id=null,msg='';
   for(const [re,v] of KEY) if(re.test(w)){id=v;break}
   if(kg){const fit=VEH.find(v=>v.max>=kg)||VEH[VEH.length-1];
@@ -1379,7 +1381,7 @@ function vatSheet(o){
       orders=updOrder(o.id,x=>{x.vat=v});closeSheet(true);toast('Đã gửi yêu cầu hoá đơn VAT')}});
 }
 function again(o){
-  if(VC.isRide(o)){const ds=o.drops||[o.to];setSvc(o.tow?'tow':o.at?'lich':'ride');if(!o.tow&&o.at){st.lk=o.cho?2:1;st.ng=o.cho?o.cho.n:1}if(o.tow&&o.car){$('carT').value=o.car.t;$('carP').value=o.car.p;$('carS').value=o.car.s}$('from').value=o.from;$('to').value=ds[0];st.stops=ds.slice(1);
+  if(VC.isRide(o)){const ds=o.drops||[o.to];const L=!o.tow&&(o.at||AN_XE.includes(o.vid));setSvc(o.tow?'tow':L?'lich':'ride');if(L){st.lk=o.cho?2:1;st.ng=o.cho?o.cho.n:1}if(o.tow&&o.car){$('carT').value=o.car.t;$('carP').value=o.car.p;$('carS').value=o.car.s}$('from').value=o.from;$('to').value=ds[0];st.stops=ds.slice(1);
     if(o.vid){st.veh=o.vid;st.auto=false}st.want=o.dId||'';stopsRender();show('vBook');render();toast(o.dId&&!st.want?'Đã điền lại chuyến cũ. Chuyến dưới '+PKM()+' km nên NVC tự chọn tài xế.':o.dId?'Đã điền lại chuyến cũ, chọn sẵn tài xế '+o.drv[0]+'.':'Đã điền lại chuyến cũ');return}
   setSvc('goods');
   const ds=o.drops||[o.to];$('from').value=o.from;$('to').value=ds[0];st.stops=ds.slice(1);st.rcv=(o.rcv||[]).map(r=>({...r}));if(!st.rcv.length)st.rcv=[{}];
@@ -1793,12 +1795,12 @@ addEventListener('storage',e=>{
 // ====== Chọn dịch vụ: Giao hàng / Đặt xe đi lại / Đặt xe dài ngày / Cứu hộ ======
 function setMode(m){st.mode=m;document.querySelectorAll('#mode .chip').forEach(c=>c.classList.toggle('on',c.dataset.m===m))}
 // Dải xe chở khách ở trang chủ (chế độ giao hàng): bấm là chuyển sang Đặt xe đi lại với xe đó
-const RQI={xm:'🛵',c4:'🚗',c5:'🚙',c7:'🚐',c16:'🚌',c29:'🚍'},RQN={xm:'Xe máy',c4:'4 chỗ',c5:'5 chỗ',c7:'7 chỗ',c16:'16 chỗ',c29:'29 chỗ'};
-function rqRender(){$('rqv').innerHTML=Object.entries(DX().xe).map(([id,x])=>`<button data-rv="${id}"><i aria-hidden="true">${RQI[id]||'🚗'}</i><b>${RQN[id]||esc(x.ten)}</b><small>từ ${fmt(x.giaMoCua)}</small></button>`).join('')}
+const RQI={xm:'🛵',c4:'🚗',c5:'🚙',c7:'🚐'},RQN={xm:'Xe máy',c4:'4 chỗ',c5:'5 chỗ',c7:'7 chỗ'};
+function rqRender(){$('rqv').innerHTML=Object.entries(DX().xe).filter(([id])=>!AN_XE.includes(id)).map(([id,x])=>`<button data-rv="${id}"><i aria-hidden="true">${RQI[id]||'🚗'}</i><b>${RQN[id]||esc(x.ten)}</b><small>từ ${fmt(x.giaMoCua)}</small></button>`).join('')}
 function setSvc(s){
   if(st.svc!==s){st.vk[st.svc]=st.veh;st.svc=s;st.opt={};st.veh=s==='tow'?'tow':st.vk[s]||(s==='ride'||s==='lich'?'c4':st.veh);st.auto=s==='ride'?!st.vk.ride:s==='goods'&&st.auto;if(s==='tow')st.stops=[];if(s!=='lich')setWhen('now')}
   if(s==='lich'&&st.when!=='later')setWhen('later',henMacDinh());
-  save('vc_svc',s);$('vBook').classList.toggle('ride',s!=='goods');$('vBook').classList.toggle('tow',s==='tow');$('vBook').classList.toggle('lich',s==='lich');VEH=s==='tow'?VEHT:s==='goods'?VEHG:VEHR;
+  save('vc_svc',s);$('vBook').classList.toggle('ride',s!=='goods');$('vBook').classList.toggle('tow',s==='tow');$('vBook').classList.toggle('lich',s==='lich');VEH=s==='tow'?VEHT:s==='goods'?VEHG:s==='lich'?VEHL:VEHR;
   document.querySelectorAll('#svc [data-svc]').forEach(b=>{b.classList.toggle('on',b.dataset.svc===s);b.setAttribute('aria-selected',b.dataset.svc===s)});
   if(s!=='goods'&&st.mode==='pool')setMode('now');const T=s==='tow',R=s==='ride'||s==='lich';
   $('from').placeholder=T?'Nhập vị trí xe đang hỏng':R?'Nhập điểm đón':'Nhập địa chỉ lấy hàng';$('to').placeholder=T?'Nhập tên, địa chỉ gara':R?'Nhập điểm đến':'Nhập địa chỉ giao';
