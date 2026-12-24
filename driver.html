@@ -389,6 +389,7 @@ ${d.delNo&&!d.delReq?`<div class="note" style="margin-bottom:8px">NVC chưa xoá
      <button class="btnx" id="out" style="width:100%">Đăng xuất</button>`;
     $('out').onclick=()=>{if(VC.faceOut(d.id)){sessionStorage.vc_fv_lo=1;tab='new';app();scrollTo(0,0);toast('Chụp ảnh kết thúc ca để đăng xuất',4000);return}logOut()};
     m.querySelectorAll('[data-dset]').forEach(el=>el.onchange=()=>{const k=el.dataset.dset;VC.setSetting(k,el.type==='checkbox'?el.checked:el.value);if(k==='lang'){location.reload();return}if(k==='big'||k==='still')applyTheme();toast('Đã lưu')});
+    $('tuB')&&($('tuB').onclick=()=>VC.need('vc-de.js').then(()=>{VC.de.init({sheet});VC.de.tu('*')},()=>toast('Không tải được. Kiểm tra mạng rồi thử lại.')));
     $('dPerm')&&($('dPerm').onclick=askPerm);
     $('dTest')&&($('dTest').onclick=()=>{VC.sysNotify('NVC Tài xế: thử thông báo','Thông báo trên máy đã hoạt động.','driver.html',true);toast('Đã gửi thông báo thử')});
     const setD=fn=>{const A=drivers(),x=A.find(y=>y.id===d.id);if(x){fn(x);saveDrivers(A)}};
@@ -785,13 +786,13 @@ function trip(o){
    ${VC.ch.way(o)}${VC.ch.addr(o)}${mapBtn(o)}${rb}${ret||act}${repRow(o,s)}${s===1?`<button class="btnx" data-drop="${esc(o.id)}" style="width:100%;margin-top:10px">Trả đơn</button>`:''}</div>`;
 }
 // Cài đặt thông báo trên máy này: loại tin, giờ yên lặng, quyền hiện thông báo; ngôn ngữ
-function notiCard(){const S=settings(),np=('Notification' in window)?Notification.permission:'unsupported',sw=(k,t,sub)=>`<label class="row" style="align-items:center;gap:10px;cursor:pointer"><span>${t}${sub?`<br><small class="mute">${sub}</small>`:''}</span><input type="checkbox" data-dset="${k}"${S[k]!==false?' checked':''} style="width:22px;height:22px"></label>`;
+function notiCard(){const S={...settings(),lite:VC.lite()},np=('Notification' in window)?Notification.permission:'unsupported',sw=(k,t,sub)=>`<label class="row" style="align-items:center;gap:10px;cursor:pointer"><span>${t}${sub?`<br><small class="mute">${sub}</small>`:''}</span><input type="checkbox" data-dset="${k}"${S[k]!==false?' checked':''} style="width:22px;height:22px"></label>`;
   return `<div class="card" id="dNoti"><h2 style="margin:0 0 6px">🔔 Thông báo</h2>${sw('dNotiNew','Đơn mới','Khi có đơn hợp loại xe của bạn')}${sw('dNotiMsg','Tin nhắn của khách')}${sw('sound','Âm thanh và rung')}${sw('ring','Chuông báo đơn mới','Kêu to, lặp lại tới khi bạn bấm Nhận hoặc Bỏ qua (tối đa 30 giây)')}<button class="btn2" id="dRing" style="width:100%;margin:6px 0">🔔 Nghe thử chuông</button>
    <div class="row" style="align-items:center"><span>Thông báo trên máy<br><small class="mute">${{granted:'Đã cho phép',denied:'Đã chặn, mở lại trong cài đặt trình duyệt',default:'Chưa cho phép',unsupported:'Trình duyệt này không hỗ trợ'}[np]}</small></span>${np==='default'?'<button class="btn2" id="dPerm">Cho phép</button>':''}</div>
    <label for="dQuiet">Giờ yên lặng</label><select id="dQuiet" data-dset="quiet" style="width:100%">${[['','Tắt'],['22-6','22:00 – 6:00'],['23-6','23:00 – 6:00'],['0-6','0:00 – 6:00']].map(([v,t])=>`<option value="${v}"${(S.quiet||'')===v?' selected':''}>${t}</option>`).join('')}</select>
    <p class="mute" style="font-size:13px;margin:4px 0 0">Trong giờ yên lặng app không kêu, không rung, không hiện thông báo trên máy. Tin vẫn vào chuông 🔔.</p>
    ${np==='granted'?'<button class="btn2" id="dTest" style="width:100%;margin-top:8px">Gửi thử thông báo</button>':''}
-   ${sw('big','Chữ to','Phóng to chữ và nút cả app 125%')}${sw('still','Giảm chuyển động','Tắt hiệu ứng trượt, nhấp nháy')}
+   ${sw('lite','Tiết kiệm dữ liệu','Không tải ảnh nền bản đồ, gửi ảnh nhỏ hơn')}<button class="btn2" style="width:100%;margin:8px 0" id="tuB">Giải thích từ khó</button>${sw('big','Chữ to','Phóng to chữ và nút cả app 125%')}${sw('still','Giảm chuyển động','Tắt hiệu ứng trượt, nhấp nháy')}
    <label for="dLang">Ngôn ngữ</label><select id="dLang" data-dset="lang" style="width:100%"><option value="vi"${S.lang!=='en'?' selected':''}>Tiếng Việt</option><option value="en"${S.lang==='en'?' selected':''}>English</option></select></div>`}
 // Quét mã QR trên nhãn gói hàng (máy hỗ trợ thì dùng camera, không thì gõ mã đơn)
 // Chuyến vừa quét mã: tô viền 4 giây (giữ qua các lần vẽ lại màn hình)
@@ -799,7 +800,7 @@ let scanStream=null,scanHit=null;const scanAttr=o=>scanHit&&scanHit.id===o.id&&D
 function scanStop(){if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}}
 const scId=s=>(/NVC-(KHO|LOT)-[A-Z0-9]{4,12}/.exec(String(s||'').toUpperCase())||[])[0]||VC.qrOrderId(s);
 function scanOpen(d,id){const o=VC.orders().find(z=>z.id===id);scanStop();if(/^NVC-/.test(id)){VC.need('vc-bg.js').then(()=>VC.bg.sheet(d,id,{sheet,closeSheet,step:i=>stepOrder(i,null,1),done:()=>{tab='run';app()}}),()=>toast('Không tải được. Kiểm tra mạng rồi thử lại.'));return true}
-  if(!o){toast('Không tìm thấy đơn '+id);return false}
+  if(!o){toast(`Không tìm thấy đơn ${id}. Kiểm tra mã trên nhãn hoặc gọi NVC.`,4000);return false}
   if(o.dId===d.id&&stage(o)>=1&&stage(o)<4){scanHit={id:o.id,t:Date.now()};document.activeElement?.blur?.();closeSheet();tab='run';app();setTimeout(()=>{document.getElementById('tr_'+o.id)?.scrollIntoView({block:'start'});setTimeout(app,4100)},0);toast('Đơn '+o.id+' của bạn');return true}
   if(!o.dId&&o.manual&&(o.s||0)===0&&!o.cancel&&VC.canSee(d,o)){sheet(`<h2>Đơn ${esc(o.id)} đang chờ tài xế</h2><div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">Lấy hàng</small>${esc(o.from)}</span><i style="background:#d9480f"></i><span><small class="cap">Giao đến</small>${esc(o.drops.join(' · '))}</span></div><p><b class="ok">+${fmt(earn(o))}</b></p><button class="btn1" id="scTake" style="width:100%">Nhận đơn này</button>`,r=>{r.querySelector('#scTake').onclick=()=>{closeSheet();tab='new';app();setTimeout(()=>document.querySelector(`[data-take="${o.id}"]`)?.click(),0)}});return true}
   toast(o.dId&&o.dId!==d.id?'Đơn '+o.id+' do tài xế khác phụ trách':'Đơn '+o.id+' không nhận được lúc này',3500);return false}
@@ -1084,7 +1085,7 @@ function dwatch(){const d=meD();if(!d)return;const all=VC.orders(),first=!localS
   if(ch||first)save(evK(d.id),ev);
 }
 VC.ch.init({sheet,closeSheet,app,meD});addEventListener('load',()=>Promise.all(['vc-moi.js','vc-tb.js','vc-tn.js','vc-gps.js','vc-thu.js'].map(f=>VC.need(f))).then(()=>{VC.gps.init({meD});VC.thu.init({sheet,closeSheet,app});VC.tn.init({sheet,closeSheet,app,meD,tab:()=>tab});if(['me','earn'].includes(tab)&&!$('main').contains(document.activeElement))app()},()=>{}));setInterval(dwatch,1500);
-setInterval(()=>{const k=localStorage.getItem(K.orders)+localStorage.getItem(K.drivers);if(k!==last){last=k;if(!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)&&!$('main').querySelector('.regv'))app();if(chatId){const id=chatId;const box=$('shBody').querySelector('.chat');const o=VC.orders().find(z=>z.id===id);if(box&&o){box.innerHTML=(o.chat||[]).map(m=>`<div class="msg${m.f==='d'?' me':''}">${esc(m.x)}</div>`).join('');box.scrollTop=box.scrollHeight}}}},1500);
+setInterval(()=>{const k=localStorage.getItem(K.orders)+localStorage.getItem(K.drivers);if(k!==last){last=k;if(!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)&&!$('main').querySelector('.regv')&&(meD()||!$('nav').classList.contains('hide')||!$('main').querySelector('input')))app();if(chatId){const id=chatId;const box=$('shBody').querySelector('.chat');const o=VC.orders().find(z=>z.id===id);if(box&&o){box.innerHTML=(o.chat||[]).map(m=>`<div class="msg${m.f==='d'?' me':''}">${esc(m.x)}</div>`).join('');box.scrollTop=box.scrollHeight}}}},1500);
 last=localStorage.getItem(K.orders)+localStorage.getItem(K.drivers);
 {const q=new URLSearchParams(location.search),g=q.get('go'),a=q.get('act'),id=q.get('oid');if(g&&meD())goTo(g);else app()
   if(a&&id&&meD()){history.replaceState(null,'','driver.html');cfgP.then(()=>{const A=ordAct(id);if(!A)toast('Đơn này đã có tài xế khác nhận hoặc đã huỷ');else if(A.busy)toast('Bạn đang chạy chuyến chở khách. Kết thúc chuyến rồi mới nhận được cuốc tiếp theo.',4000);else if(a==='take'||a===A.no)doAct(a,id)})}}
