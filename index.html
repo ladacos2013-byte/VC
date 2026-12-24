@@ -598,7 +598,7 @@ function km(){
 }
 const AT_MIN=15; // giờ hẹn lấy sớm nhất: sau lúc đặt 15 phút
 const atBad=()=>{const t=atTime();return st.when==='later'&&t!=null&&t<Date.now()+(AT_MIN-1)*60000};
-function atTime(){if(st.when!=='later'||!$('at').value)return null;const t=new Date($('at').value).getTime();return isNaN(t)?null:t}
+let AT0=0;function atTime(){if(AT0)return AT0;if(st.when!=='later'||!$('at').value)return null;const t=new Date($('at').value).getTime();return isNaN(t)?null:t}
 const hr=()=>new Date(atTime()||Date.now()).getHours();
 const peak=()=>{const h=hr(),g=CFG.gioCaoDiem;return (h>=g.sangTu&&h<g.sangDen)||(h>=g.chieuTu&&h<g.chieuDen)};
 const PK=()=>1+CFG.gioCaoDiem.tangPhanTram/100;
@@ -635,6 +635,7 @@ function suggest(){
   for(const [re,v,m] of KEY) if(re.test(w)){id=v;msg=m;break}
   if(kg){const fit=VEH.find(v=>v.max>=kg)||VEH[VEH.length-1];
     if(!id||VEH.findIndex(v=>v.id===id)<VEH.indexOf(fit)){id=fit.id;msg=`${kg} kg: xe nhỏ nhất chở được là ${fit.n.toLowerCase()}.`}}
+  {const z=VC.tk&&VC.tk.fit(VEH);if(z&&(!id||VEH.findIndex(v=>v.id===id)<z.i)){id=VEH[z.i].id;msg=z.msg}}
   const tip=$('tip');
   if(id){tip.classList.remove('hide');tip.innerHTML=`<svg width="18" height="18" viewBox="0 0 24 24" fill="#0078d4" stroke="#0078d4" stroke-width="1.5"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.8-6.2 3.8 1.6-7L2 9.2l7.1-.6z"/></svg><span><b>NVC gợi ý:</b> ${esc(msg)}</span>`;
     if(st.auto) st.veh=id;}
@@ -668,7 +669,7 @@ function render(){if(VC.kh)VC.kh.rn();
   pickRender(d);
   if(st.mode==='pool')pn.innerHTML=`<span><b>Ghép đơn:</b> tài xế gom nhiều đơn cùng hướng nên rẻ hơn. Hàng đến <b>${poolDay()}</b>. Đặt trước ${CFG.ghepDon.gioChot} giờ để nhận trong ngày. Không tính phụ phí giờ cao điểm. Không dùng được giao hoả tốc. Giao trễ từ ${VC.LATE_MIN} phút, NVC tự tặng bạn mã giảm giá 20.000 đ.</span>`;
   $('howB').classList.toggle('hide',!k);if(k&&$('howB').getAttribute('aria-expanded')==='true')howP(d);else $('howP').classList.add('hide');
-  bill();
+  bill();if(VC.tk)VC.tk.rn();
 }
 // Tài xế rảnh gần điểm lấy nhất: vị trí lúc rảnh (app tài xế gửi, 15 phút gần đây) hoặc điểm giao chuyến vừa xong (3 giờ): ước tính phút tới (~24 km/giờ)
 function nearEta(vid,D){const f=place($('from').value);if(!f)return null;const n=Date.now();let best=null;
@@ -883,7 +884,7 @@ function rcvHtml(i){
    <div class="rcv"><div><label for="rn${i}">Họ tên</label><input id="rn${i}" data-r="${i}" data-k="n" placeholder="Ví dụ: Trần Thị B" autocomplete="off" value="${esc(r.n||'')}" required aria-required="true"></div>
     <div><label for="rp${i}">Số điện thoại</label><input id="rp${i}" data-r="${i}" data-k="p" type="tel" inputmode="tel" placeholder="09xx xxx xxx" value="${esc(r.p||'')}" required aria-required="true" aria-describedby="re${i}"></div></div>
    <div class="err" id="re${i}" role="alert"></div>
-   <div class="chips"><button class="chip" data-paste="${i}">📋 Dán từ tin nhắn</button>${u?`<button class="chip" data-me="${i}">Tôi nhận</button>`:''}${recents().map(x=>`<button class="chip" data-rec="${i}" data-n="${esc(x.n)}" data-p="${esc(x.p)}">${esc(x.n)}</button>`).join('')}${HAS_CONTACTS?`<button class="chip" data-ct="${i}">Danh bạ</button>`:''}</div>
+   <div class="chips"><button class="chip" data-paste="${i}">📋 Dán từ tin nhắn</button>${u?`<button class="chip" data-me="${i}">Tôi nhận</button>`:''}${recents().map(x=>`<button class="chip" data-rec="${i}" data-n="${esc(x.n)}" data-p="${esc(x.p)}">${esc(x.n)}</button>`).join('')}${HAS_CONTACTS?`<button class="chip" data-ct="${i}">Danh bạ</button>`:''}</div><div class="chips" id="tkC${i}"></div>
    <p class="mute" style="font-size:12px;margin:6px 0 0">Tài xế gọi số này khi tới nơi. Người nhận cũng nhận link theo dõi và mã nhận hàng.</p>
    <label for="rnote${i}">Ghi chú cho tài xế (không bắt buộc)</label><input id="rnote${i}" data-r="${i}" data-k="note" maxlength="120" placeholder="Ví dụ: gọi trước 10 phút" value="${esc(r.note||'')}">
    <div class="chips">${QNOTE.map(t=>`<button class="chip${(r.note||'').includes(t)?' on':''}" data-qn="${i}" data-t="${esc(t)}" aria-pressed="${(r.note||'').includes(t)}">${esc(t)}</button>`).join('')}</div></div>`;
@@ -1160,7 +1161,7 @@ function paint(){
    <circle cx="20" cy="95" r="8" fill="#0078d4"/><circle cx="280" cy="25" r="8" fill="#d9480f"/>
    ${s===-2?'':`<g transform="translate(${20+vp*260} ${95-vp*70})"><circle r="11" fill="#fff" stroke="#0078d4" stroke-width="2.5"/><text y="2.5" font-size="6" font-weight="800" text-anchor="middle" fill="#0078d4" textLength="17" lengthAdjust="spacingAndGlyphs">NVC68</text></g>`}`;
   const dmsg=(o.chat||[]).filter(m=>m.f==='d').length,seen=load(K.seen,{})['c'+o.id]||0;
-  const key=[o.id,s,o.ret?(o.ret.done?2:1):0,o.hs||0,o.cancel?1:0,o.rate?1:0,dmsg-seen,o.drv&&o.drv[0],(o.ts||[]).length,o.lateGift||'',o.wantNo?1:0,o.pickRef?1:0,o.arr||0,o.wait?1:0,o.claim?o.claim.st+(o.claim.ap?'a':'')+((o.claim.add||[]).length):'',(me()?.blk||[]).length,(o.sos||[]).map(x=>x.st).join(),o.shared||0,Math.floor(Date.now()/60000)].join('|');
+  const key=[o.id,s,o.ret?(o.ret.done?2:1):0,o.hs||0,o.cancel?1:0,o.rate?1:0,dmsg-seen,o.drv&&o.drv[0],(o.ts||[]).length,o.lateGift||'',o.wantNo?1:0,o.pickRef?1:0,o.arr||0,o.wait?1:0,o.claim?o.claim.st+(o.claim.ap?'a':'')+((o.claim.add||[]).length):'',(me()?.blk||[]).length,(o.sos||[]).map(x=>x.st).join(),o.shared||0,o.chg?o.chg.st:'',Math.floor(Date.now()/60000)].join('|');
   if(key===paintKey)return;paintKey=key;
   {const rm=$('rmap'),real=VC.geoOk(o)&&s!==-2;rm.classList.toggle('hide',!real);document.querySelector('#vTrack .track').classList.toggle('hide',real);
    if(real)rm.innerHTML=VC.orderMap(o)+(s>=1&&s<4?`<p class="mute" style="font-size:12px;margin:4px 0 0">Vị trí tài xế là ước tính, cập nhật mỗi phút.</p>`:'')}
@@ -1189,7 +1190,8 @@ function paint(){
   if(s===4||s===-2)A.push(['again',o.drv&&s===4?'Đặt lại với '+esc(o.drv[0]):'Đặt lại','<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>']);
   if((s===4||s===-2)&&!VC.isTow(o))A.push(['back','Đặt chiều ngược lại','<path d="M7 4v16M7 20l-4-4M7 20l4-4M17 20V4M17 4l-4 4M17 4l4 4"/>']);
   if(o.at&&o.at>Date.now()&&s>-2&&s<2)A.push(['cal','Thêm vào lịch','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>']);
-  $('acts').innerHTML=`<div class="acts">${A.map(a=>`<button data-act="${a[0]}" class="${a[3]||''}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${a[2]}</svg>${a[1]}</button>`).join('')}</div>
+  if(VC.tk)A.push(...VC.tk.acts(o,s));
+  $('acts').innerHTML=`${VC.tk?VC.tk.chgNote(o):''}<div class="acts">${A.map(a=>`<button data-act="${a[0]}" class="${a[3]||''}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${a[2]}</svg>${a[1]}</button>`).join('')}</div>
    ${s>=-1&&s<2?`<p class="mute" style="margin:10px 0 0">Huỷ miễn phí trước khi tài xế ${R?'đón':'lấy hàng'}.</p>`:''}${o.manual&&s===0?`<p class="mute" style="margin:10px 0 0">Đang chờ tài xế nhận đơn trên app tài xế (driver.html).</p>`:''}`;
   if(R){$('tInfo').innerHTML=`<h2>Chi tiết chuyến đi</h2><div class="row"><span class="mute">Người đi</span><span>${esc(o.rn||o.sn||'')}${o.rp?' · '+esc(showPh(o.rp)):''}</span></div>
    ${o.rp&&o.rp!==o.sp?`<div class="row"><span class="mute">Người đặt</span><span>${esc(o.sn||'')}</span></div>`:''}
@@ -1404,7 +1406,7 @@ function again(o){
   rcvRender();stopsRender();$('what').value=o.what;if(o.vid){st.veh=o.vid;st.auto=false}st.want=o.dId||'';show('vBook');render();toast(o.dId&&!st.want?'Đã điền lại đơn cũ. Đơn dưới '+PKM()+' km nên NVC tự chọn tài xế.':o.dId?'Đã điền lại đơn cũ, chọn sẵn tài xế '+o.drv[0]+'.':'Đã điền lại đơn cũ');
 }
 $('vTrack').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!cur)return;const o=cur,a=b.dataset.act;
-  if((a==='back'||a==='cal')&&VC.kh){VC.kh[a](o);return}if(a==='claim'){claimSheet(o);return}if(a==='blk'){blkToggle(o);return}
+  if(VC.tk&&VC.tk.act(a,o))return;if((a==='back'||a==='cal')&&VC.kh){VC.kh[a](o);return}if(a==='claim'){claimSheet(o);return}if(a==='blk'){blkToggle(o);return}
   if(a==='label'){VC.printDoc('labelHtml',[o]);return}if(a==='clAdd'){clAddSheet(o);return}if(a==='clAp'){clApSheet(o);return}
   if(a==='recur'){RC={tpl:VC.recurTpl(o),src:o.id};show('vMe');pg(pgRecur);scrollTo(0,0);return}
   if(a==='chat')chatSheet(o.id);else if(a==='cancel')cancelSheet(o);else if(a==='share')shareTrip(o);else if(a==='issue')issueSheet(o);else if(a==='invoice')invoiceSheet(o);else if(a==='again')again(o);else if(a==='fav')favToggle(o.drv[3],o.drv[0]);else if(a==='repick')repickSheet(o)});
@@ -1571,7 +1573,7 @@ function pgAddr(){const u=me();return ['Địa chỉ hay dùng',`<div class="car
    <div class="chips">${['Nhà','Công ty','Cửa hàng','Kho'].map(n=>`<button class="chip" data-sn="${n}">${n}</button>`).join('')}</div>
    <label for="sAddr">Địa chỉ</label><input id="sAddr" list="places" placeholder="Nhập địa chỉ">
    <button class="btn1" data-p="addaddr" style="margin-top:12px">Lưu địa chỉ</button></div>
-  <div class="card">${(u.saved||[]).map((s,i)=>`<div class="opt"><span>${esc(s.n)}<small>${esc(s.a)}</small></span><span style="display:flex;gap:6px"><button class="btn2" data-use="${i}">Gửi từ đây</button><button class="btn2" data-del="${i}" aria-label="Xoá ${esc(s.n)}">Xoá</button></span></div>`).join('')||'<p class="mute" style="margin:0">Chưa có địa chỉ nào.</p>'}</div>`]}
+  <div class="card">${(u.saved||[]).map((s,i)=>`<div class="opt"><span>${esc(s.n)}<small>${esc(s.a)}</small></span><span style="display:flex;gap:6px"><button class="btn2" data-use="${i}">Gửi từ đây</button><button class="btn2" data-del="${i}" aria-label="Xoá ${esc(s.n)}">Xoá</button></span></div>`).join('')||'<p class="mute" style="margin:0">Chưa có địa chỉ nào.</p>'}</div>${VC.tk?VC.tk.book(u):''}`]}
 // --- Ưu đãi
 function pgOffers(){const u=me(),p=pts(u),pub=promos().filter(x=>x.on!==false&&!(x.to&&Date.now()>new Date(x.to+'T23:59:59')));
   const vc=(v,own)=>`<div class="vch${v.used?' used':''}"><span style="flex:1"><b>${esc(v.code)}</b><span class="mute" style="display:block">${esc(v.d||'')}${v.to?` · hạn ${esc(v.to.split('-').reverse().join('/'))}`:''}</span></span>${v.used?'<span class="pill">Đã dùng</span>':`<button class="btn2" data-usep="${esc(v.code)}">Dùng</button>`}</div>`;
@@ -1730,7 +1732,7 @@ function pgRef(){const u=me();return ['Giới thiệu bạn bè',`<div class="ca
 function pgSettings(){const S=settings(),u=me(),np=('Notification' in window)?Notification.permission:'unsupported';
   const swr=(k,t,s)=>`<label class="opt" style="margin:0;color:inherit"><span>${t}${s?`<small>${s}</small>`:''}</span><input type="checkbox" class="sw" data-set="${k}"${S[k]?' checked':''}></label>`;
   return ['Cài đặt',`<div class="card"><h2>Thông báo</h2>
-   ${swr('notiOrder','Trạng thái đơn hàng','Tài xế nhận đơn, lấy hàng, giao xong, tin nhắn')}${swr('notiPromo','Khuyến mãi','Mã giảm giá và chương trình mới')}${swr('sound','Âm thanh')}
+   ${swr('notiOrder','Trạng thái đơn hàng','Tài xế nhận đơn, lấy hàng, giao xong, tin nhắn')}${swr('notiPromo','Khuyến mãi','Mã giảm giá và chương trình mới')}${VC.tk?VC.tk.noti(u):''}${swr('sound','Âm thanh')}
    <div class="opt"><span>Thông báo trên máy<small>${{granted:'Đã cho phép',denied:'Đã chặn, mở lại trong cài đặt trình duyệt',default:'Chưa cho phép',unsupported:'Trình duyệt này không hỗ trợ'}[np]}</small></span>${np==='default'?'<button class="btn2" data-p="notiperm">Cho phép</button>':''}</div>
    <label for="sQuiet">Giờ yên lặng</label><select id="sQuiet" data-set="quiet">${[['','Tắt'],['22-6','22:00 – 6:00'],['22-7','22:00 – 7:00'],['23-6','23:00 – 6:00'],['21-7','21:00 – 7:00']].map(([v,t])=>`<option value="${v}"${(S.quiet||'')===v?' selected':''}>${t}</option>`).join('')}</select>
    <p class="mute" style="font-size:13px;margin:4px 0 0">Trong giờ yên lặng app không kêu và không hiện thông báo trên máy. Tin vẫn vào hộp thư.</p>
@@ -1967,7 +1969,7 @@ function banner(ti,b){
 function ringBell(){const e=$('bell');e.classList.remove('ring');void e.offsetWidth;e.classList.add('ring')}
 function notify(u,ti,b,kind){
   updUser(u.ph,x=>{x.inbox=[{t:Date.now(),ti,b,rd:false},...(x.inbox||[])].slice(0,50)});
-  const S=settings();if(kind==='order'&&!S.notiOrder)return;if(kind==='promo'&&!S.notiPromo)return;
+  const S=settings();if((kind==='order'||kind==='rate')&&!S.notiOrder||VC.tk&&VC.tk.mute(u,ti,kind))return;if(kind==='promo'&&!S.notiPromo)return;
   if(!VC.quietNow())beep();if(document.visibilityState==='visible')banner(ti,b);ringBell();
   const oid=(String(ti).match(/\b(VC\d{4,})\b/)||[])[1];VC.sysNotify(ti,b,oid?'index.html?o='+oid:'index.html',false,null,oid&&kind==='order'?'c'+oid:'') // cùng nhãn với thông báo đẩy của máy chủ: không hiện trùng
 }
@@ -2004,6 +2006,7 @@ function watch(){
     if((sn[kc]??dm)<dm&&chatOpen!==o.id){const last=o.chat.filter(m=>m.f==='d').pop();notify(u,`Tin nhắn từ tài xế ${o.drv?o.drv[0]:''}`,last.x,'order')}
     if(sn[kc]!==dm){sn[kc]=dm;ch=true}
   }
+  if(VC.tk)VC.tk.watch(u,notify,ev);
   // Trễ quá hạn: tự tặng mã xin lỗi, khách không cần khiếu nại
   for(const o of orders.filter(o=>o.uid===u.ph&&o.eta&&!o.lateGift&&VC.delivered(o))){const d=VC.doneAt(o);
     if(d&&d>=o.eta+VC.LATE_MIN*60000){const late=Math.round((d-o.eta)/60000),G=VC.LATE_GIFT;
@@ -2153,7 +2156,7 @@ addEventListener('vc-cfgnew',e=>getCfg().then(j=>{if(!(j&&j.xe))return;const d=e
   cfgT0=d.t;if(useCfg(j)&&!$('vBook').classList.contains('hide'))toast('Bảng giá vừa cập nhật, cước đã tính lại',3500)}));
 // Service worker, phiên bản mới, cài app, mất mạng: vc-pwa.js
 addEventListener('vc-install',()=>{if(curPg===pgSettings)rePg()});
-VC.need('vc-moi.js').then(()=>{if(view==='vMe')meRender()}).catch(()=>{});VC.need('vc-tb.js').catch(()=>{});VC.need('vc-shop.js').then(()=>VC.shop.init({me,rePg})).catch(()=>{});
+VC.need('vc-moi.js').then(()=>{if(view==='vMe')meRender()}).catch(()=>{});VC.need('vc-tb.js').catch(()=>{});VC.need('vc-tk.js').then(()=>VC.tk.init({st,me,myOrders,rcvFill,rcvRender,stopsRender,render,ride,tow,calc,place,leg,kmCost,toast,sheet,closeSheet,rePg,watch,vehs:()=>[...VEHG,...VEHR],paint:()=>{paintKey='';if(cur)cur=orders.find(o=>o.id===cur.id)||cur;paint()},priceAt:t=>{AT0=t;try{const c=calc();return c&&c.total}finally{AT0=0}},later:t=>{st.when='later';document.querySelectorAll('#when .chip').forEach(c=>c.classList.toggle('on',c.dataset.w==='later'));const e=$('at');e.classList.remove('hide');e.min=local(Date.now()+15*6e4);e.value=local(t);render();toast('Đã hẹn lúc '+when(t));e.scrollIntoView({block:'center'})}})).catch(()=>{});VC.need('vc-shop.js').then(()=>VC.shop.init({me,rePg})).catch(()=>{});
 VC.need('vc-kh.js').then(()=>VC.kh.init({st,$,render,setSvc,stopsRender,rcvRender,senderRender,place,ride,tow,drops,me,again,book,toast,confirmBox,list,myOrders,after:()=>{if(view==='vOrders')list()}})).catch(()=>{});
 }
 </script>

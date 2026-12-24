@@ -53,6 +53,8 @@ module.exports=async({nc,page,phone,ok,until,T})=>{
    if(!await d.locator(`[data-step="${id}"]`).count()){await d.evaluate(()=>document.activeElement.blur());if(await tabTo(d,'nav [data-t="run"]'))await d.keyboard.press('Enter')}
    await go(1,2,'tài xế: Tab tới "Đã lấy hàng", Enter');await go(2,3,'tài xế: Tab tới "Bắt đầu giao", Enter');
    const code=await d.evaluate(id=>{const o=VC.orders().find(x=>x.id===id);return String((o.otp||[])[0]||'')},id);
+   ok(await type(d,`#c_${id}_0`,'12')&&await tabTo(d,`[data-chk="${id}"]`)&&await d.evaluate(id=>{app();const e=document.getElementById(`c_${id}_0`),v=e.value,a=document.activeElement;e.value='';return v==='12'&&a.dataset.chk===id},id),'tài xế: trang vẽ lại giữa chừng không mất mã đang gõ, không mất nút đang chọn');
+   await d.evaluate(()=>document.activeElement.blur());
    ok(code.length===4&&await type(d,`#c_${id}_0`,code)&&await tabTo(d,`[data-chk="${id}"]`)&&(await d.keyboard.press('Enter'),await until(d,id=>(VC.orders().find(x=>x.id===id).okd||[])[0],id)),'tài xế: gõ mã 4 số của người nhận, Tab tới Kiểm tra, Enter: mã đúng',code);
    await go(3,4,'tài xế: Tab tới "Hoàn tất đơn", Enter: đơn xong, không cần chuột')}
    await top(d);await esc(d,'#help','tài xế (nút Hướng dẫn)');

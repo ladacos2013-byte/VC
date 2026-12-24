@@ -135,6 +135,12 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.42.0**: tiện ích cho khách.
+  - **Đặt nhanh:** danh bạ người nhận, mẫu hàng hay gửi, ghi chú lần trước của cùng địa chỉ, chọn xe theo kích thước kiện, gợi ý giờ rẻ hơn trong 12 giờ tới.
+  - **Đổi điểm giao / điểm đến khi đang chạy:** đơn một điểm. App báo tiền chênh trước; tài xế có 10 phút để đồng ý. Trả bằng Ví NVC thì giữ phần chênh, tài xế từ chối thì trả lại. Đã lấy hàng thì giá không giảm. Đơn đã trả bằng cách khác thì khách gọi tổng đài.
+  - **Đổi người nhận:** tới khi điểm đó giao xong, mã nhận hàng giữ nguyên, tài xế được báo qua tin nhắn.
+  - **Chia tiền:** đơn đã xong, kèm mã QR chuyển khoản của khách. Số tài khoản chỉ lưu trên máy khách.
+  - **Thông báo:** khách tắt được tin giữa chừng, tin nhắn, nhắc chấm điểm; máy chủ theo đúng lựa chọn này. Nhắc chấm điểm gửi một lần sau khi xong 1 giờ, từ 8 giờ tới 21 giờ.
 - **Bản 2.41.0**: tài xế chạy đơn.
   - **Lọc đơn:** theo tiền nhận, khoảng cách tới điểm lấy, loại đơn. Đơn khách chọn đích danh luôn hiện. Lọc theo từng máy; thông báo đẩy từ máy chủ khi app đóng chưa theo bộ lọc.
   - **Kiểm tra trước khi lấy hàng:** đơn thu hộ lớn hoặc có bảo hiểm phải đánh dấu đủ 4 mục mới lấy hàng được.
