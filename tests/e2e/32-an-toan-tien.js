@@ -14,7 +14,7 @@ module.exports=async({nc,page,phone,ok,until,see,T,U})=>{
   await c.click('#sosX');await c.waitForTimeout(400);
   // Tính năng chủ đang tắt
   await c.evaluate(()=>{show('vBook');window.TT={ride:1,later:1};VC.srv=new Proxy(VC.srv||{},{get:(o,k)=>k==='tat'?window.TT:o[k]});dispatchEvent(new Event('vc-maint'))});
-  await c.click('#svc [data-svc="ride"]');ok(await until(c,()=>/Đi xe đang tạm ngưng/.test(document.body.innerText))&&!await c.evaluate(()=>document.querySelector('#svc [data-svc="ride"]').classList.contains('on')),'tính năng đang tắt: nút mờ, bấm thì báo tạm ngưng');
+  await c.click('#svc [data-svc="ride"]');ok(await until(c,()=>/Đặt xe đi lại, dài ngày đang tạm ngưng/.test(document.body.innerText))&&!await c.evaluate(()=>document.querySelector('#svc [data-svc="ride"]').classList.contains('on')),'tính năng đang tắt: nút mờ, bấm thì báo tạm ngưng');
   await c.evaluate(()=>{window.TT={};dispatchEvent(new Event('vc-maint'))});await c.click('#svc [data-svc="ride"]');ok(await c.evaluate(()=>document.querySelector('#svc [data-svc="ride"]').classList.contains('on')&&!document.querySelector('[data-tat]')),'bật lại thì dùng được ngay');
   await c.close();
   // Tài xế: nhắc nợ sắp chạm hạn mức; bấm đã giao thì lưu khoảng cách
