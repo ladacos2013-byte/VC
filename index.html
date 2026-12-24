@@ -223,10 +223,10 @@ label.addBtn{display:grid;place-items:center;cursor:pointer}
 .etab .day{font-size:16px;font-weight:700;color:var(--ink);margin-left:4px}
 .etab .sub{display:block;font-size:14px;font-weight:600;margin-top:2px;color:var(--ink)}
 .etab.sm{padding:10px 12px;gap:10px;margin:6px 0 0;grid-column:1/-1}.etab.sm .ei{width:36px;height:36px}.etab.sm .ei svg{width:20px;height:20px}.etab.sm .big{font-size:24px}.etab.sm .day{font-size:14px}.etab.sm .lb,.etab.sm .sub{font-size:13px}
-.svc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
-.svc button{display:flex;gap:10px;align-items:center;text-align:left;background:var(--card);border:2.5px solid transparent;border-radius:18px;padding:12px 10px;min-height:78px;box-shadow:0 6px 24px rgb(11 16 36/.12);color:var(--ink)}
-.svc .si{flex:none;width:46px;height:46px;border-radius:14px;background:var(--brand2);display:grid;place-items:center;font-size:25px}
-.svc b{display:block;font-size:18px;font-weight:800;line-height:1.2}.svc small{display:block;font-size:12px;color:var(--mute);line-height:1.3;margin-top:2px}
+.svc{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:16px}
+.svc button{display:flex;gap:6px;align-items:center;text-align:left;background:var(--card);border:2.5px solid transparent;border-radius:14px;padding:4px 6px;min-height:50px;box-shadow:0 6px 24px rgb(11 16 36/.12);color:var(--ink)}
+.svc .si{flex:none;width:24px;height:24px;border-radius:8px;background:var(--brand2);display:grid;place-items:center;font-size:14px}
+.svc b{display:block;font-size:clamp(13px,3.7vw,17px);font-weight:800;letter-spacing:-.2px;line-height:1.2}.svc small{display:block;font-size:12px;color:var(--mute);line-height:1.25;margin-top:1px}
 .svc button.on{border-color:var(--brand);background:var(--brand2)}.svc button.on .si{background:var(--brand)}
 .svc button{position:relative}
 .svc button[data-svc=ride]{background:linear-gradient(135deg,#6d28d9,#9b6bff);color:#fff;border-color:transparent}
@@ -241,7 +241,7 @@ label.addBtn{display:grid;place-items:center;cursor:pointer}
 .svc button[data-svc=tow].on{border-color:#fff;box-shadow:0 0 0 3px #c62828,0 8px 26px rgb(198 40 40/.4)}
 #vBook.lich .nolich,#vBook:not(.lich) .lichonly,#vBook.tow .notow,#vBook:not(.tow) .towonly{display:none!important}
 .ngay{display:flex;align-items:center;gap:12px;margin-top:8px}.ngay button{width:48px;min-height:48px;font-size:24px;font-weight:700}.ngay b{min-width:86px;text-align:center;font-size:18px}
-.svc .new{position:absolute;top:-9px;right:12px;background:#ffb300;color:#2b1a00;font-size:11px;font-weight:800;letter-spacing:.3px;padding:2px 9px;border-radius:99px;box-shadow:0 2px 6px rgb(0 0 0/.2)}
+.svc .new{position:absolute;top:-11px;right:8px;background:#ffb300;color:#2b1a00;font-size:10px;line-height:1.2;font-weight:800;letter-spacing:.3px;padding:1px 7px;border-radius:99px;box-shadow:0 2px 6px rgb(0 0 0/.2)}
 .rq{background:light-dark(#f4efff,#221a40);border:1.5px solid light-dark(#d9c9ff,#45337a);border-radius:18px;padding:14px 14px 12px;margin-bottom:16px}
 .rqh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}.rqh b{font-size:18px;font-weight:800;color:light-dark(#5b21b6,#c4b5fd)}
 .rqh span{font-size:13px;color:var(--mute)}
@@ -347,10 +347,10 @@ details p{margin:0 0 8px;color:var(--mute)}
 <!-- ĐẶT ĐƠN -->
 <section id="vBook">
   <div class="svc" id="svc" role="tablist" aria-label="Chọn dịch vụ">
-    <button class="on" data-svc="goods" role="tab" aria-selected="true"><span class="si" aria-hidden="true">📦</span><span><b>Giao hàng</b><small>Xe máy, van, xe tải</small></span></button>
-    <button data-svc="ride" role="tab" aria-selected="false"><span class="si" aria-hidden="true">🚗</span><span><b>Đi xe</b><small>Xe máy, ô tô 4 – 29 chỗ</small></span></button>
-    <button data-svc="lich" role="tab" aria-selected="false"><span class="new">MỚI</span><span class="si" aria-hidden="true">📅</span><span><b>Đặt lịch xe</b><small>Hẹn giờ, xe chờ nhiều ngày</small></span></button>
-    <button data-svc="tow" role="tab" aria-selected="false"><span class="si" aria-hidden="true">🚨</span><span><b>Cứu hộ ô tô</b><small>Xe sàn trượt · 24/7</small></span></button>
+    <button class="on" data-svc="goods" role="tab" aria-selected="true"><span class="si" aria-hidden="true">📦</span><span><b>Giao hàng</b><small>Xe máy, van, tải</small></span></button>
+    <button data-svc="ride" role="tab" aria-selected="false"><span class="si" aria-hidden="true">🚗</span><span><b>Đi xe</b><small>Xe máy, 4–29 chỗ</small></span></button>
+    <button data-svc="lich" role="tab" aria-selected="false"><span class="new">MỚI</span><span class="si" aria-hidden="true">📅</span><span><b>Đặt xe dài ngày</b><small>Hẹn giờ, xe chờ</small></span></button>
+    <button data-svc="tow" role="tab" aria-selected="false"><span class="si" aria-hidden="true">🚨</span><span><b>Cứu hộ ô tô</b><small>Xe sàn trượt 24/7</small></span></button>
   </div>
   <div class="rq rideonly notow nolich" id="rideQ"><div class="rqh"><b>🚗 Đặt xe đi lại</b><span>Giá chốt trước · có mã lên xe</span></div><div class="rqv" id="rqv"></div></div>
   <div class="card" id="addrCard">
@@ -532,7 +532,7 @@ const CH0={"ten":"Xe cứu hộ sàn trượt","moTa":"Chở ô tô hỏng về 
 const CH=()=>({...CH0,...(CFG.cuuHo||{})});
 let VEH=[],VEHG=[],VEHR=[],VEHT=[];
 const ride=()=>st.svc!=='goods',tow=()=>st.svc==='tow',lich=()=>st.svc==='lich';
-// Đặt lịch xe: đi một chiều, hoặc đi về có xe chờ nhiều ngày = cước đi + cước về (bảng giá km, không phụ phí giờ) + tiền chờ mỗi ngày của loại xe
+// Đặt xe dài ngày: đi một chiều, hoặc đi về có xe chờ nhiều ngày = cước đi + cước về (bảng giá km, không phụ phí giờ) + tiền chờ mỗi ngày của loại xe
 const CHO_MAX=30,LICH_MAX=30,choOn=()=>lich()&&st.lk===2,choGia=id=>+((DX().choNgay||DIXE0.choNgay)[id])||0;
 const veKm=()=>{const D=drops(),a=place(D[D.length-1]||''),b=place($('from').value);return a&&b?Math.max(1,Math.round(leg(a,b)*10)/10):0};
 const choTien=v=>{const k=veKm();return {k,ve:k?v.base+kmCost(v,k):0,cho:choGia(v.id)*st.ng}},giaXe=(v,d)=>{const p=price(v,d);if(!choOn())return p;const c=choTien(v);return vnd(p)+vnd(c.ve)+vnd(c.cho)};
@@ -896,7 +896,7 @@ function show(v,title,bk,keep){
   view=v;for(const s of ['vBook','vTrack','vOrders','vMe','vSub']) $(s).classList.toggle('hide',s!==v);
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(v==='vTrack'&&b.dataset.v==='vOrders')||(v==='vSub'&&b.dataset.v==='vMe')));
   $('bar').classList.toggle('hide',v!=='vBook');
-  $('hTitle').textContent=title||(v==='vBook'&&lich()?'Đặt lịch xe':v==='vBook'&&ride()?'Bạn muốn đi đâu?':TITLES[v]);
+  $('hTitle').textContent=title||(v==='vBook'&&lich()?'Đặt xe dài ngày':v==='vBook'&&ride()?'Bạn muốn đi đâu?':TITLES[v]);
   backFn=bk||null;$('hBack').classList.toggle('hide',!bk);
   if(v==='vOrders') list();
   rideBar();
@@ -1800,7 +1800,7 @@ function setSvc(s){
   if(s!=='goods'&&st.mode==='pool')setMode('now');const T=s==='tow',R=s==='ride'||s==='lich';
   $('from').placeholder=T?'Nhập vị trí xe đang hỏng':R?'Nhập điểm đón':'Nhập địa chỉ lấy hàng';$('to').placeholder=T?'Nhập tên, địa chỉ gara':R?'Nhập điểm đến':'Nhập địa chỉ giao';
   $('note').placeholder=T?'Ví dụ: xe đỗ sát lề phải, bật đèn khẩn cấp':R?'Ví dụ: đón ở cổng số 2, mặc áo xanh':'Ví dụ: gọi trước khi đến';$('at').setAttribute('aria-label',T?'Giờ hẹn xe cứu hộ đến':'Giờ hẹn đón');
-  if(view==='vBook')$('hTitle').textContent=T?'Cứu hộ ô tô':s==='lich'?'Đặt lịch xe':R?'Bạn muốn đi đâu?':TITLES.vBook;
+  if(view==='vBook')$('hTitle').textContent=T?'Cứu hộ ô tô':s==='lich'?'Đặt xe dài ngày':R?'Bạn muốn đi đâu?':TITLES.vBook;
   stopsRender();payOpts();render()}
 $('svc').addEventListener('click',e=>{const b=e.target.closest('[data-svc]');if(b&&b.dataset.svc!==st.svc){setSvc(b.dataset.svc);$('addrCard').scrollIntoView({block:'nearest',behavior:'smooth'})}});
 $('rider').addEventListener('click',e=>{if(e.target.id==='rEdit'){st.rOv={n:'',p:''};riderRender();$('rdn').focus()}if(e.target.id==='rMe'){st.rOv=null;riderRender()}});
