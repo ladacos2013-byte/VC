@@ -813,8 +813,8 @@ function promoChips(){
   const all=[...new Set([...mine,...pub])].slice(0,6);
   $('promoChips').innerHTML=all.map(c=>`<button class="chip${st.promo===c?' on':''}" data-pc="${esc(c)}">${esc(c)}</button>`).join('');
 }
-function chips(){
-  $('saved').innerHTML=saved().map((s,i)=>`<button class="chip" data-s="${i}">${esc(s.n)}</button>`).join('');
+function chips(){if((me()?.kho||[]).length)setTimeout(()=>khoLd().catch(()=>{}));
+  $('saved').innerHTML=(me()?.kho||[]).map(k=>`<button class="chip" data-kho="chip" data-id="${esc(k.id)}">🏬 <span data-raw>${esc(k.n)}</span></button>`).join('')+saved().map((s,i)=>`<button class="chip" data-s="${i}">${esc(s.n)}</button>`).join('');
   $('quick').innerHTML=QUICK.map(q=>`<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('');
 }
 // Đi xe: người đi mặc định là chủ tài khoản, có thể đặt hộ người khác
@@ -1084,7 +1084,7 @@ function confirmBook(u){{const k=tatOf();if(k){tatMsg(k);return}}
   if(pay==='Người nhận trả'&&multiDrop()){toast('Đơn nhiều điểm giao không dùng "Người nhận trả". Chọn người gửi trả.',3500);payOpts();return}
   if(pay==='Ví NVC'&&(u.pays.wallet||0)<c.total){toast(`Ví NVC còn ${fmt(u.pays.wallet||0)}, chưa đủ. Nạp thêm ở Tài khoản › Thanh toán.`,3500);return}
   const S=settings(),dl=dropList(),manual=!S.sim,dv=drivers().filter(d=>!d.lock),want=pickOn(c.k.d)&&st.want&&dv.find(d=>d.id===st.want&&VC.canTake(d,{vid:c.v.id})),pick=want||dv.find(d=>VC.canTake(d,{vid:c.v.id}))||dv[0]||{n:'Minh',plate:'59-X1 234.56',ph:'0901000001',id:'D1'};
-  const o={id:'VC'+String(Date.now()).slice(-6),t:Date.now(),at:atTime(),uid:u.ph,sn:st.sOv?st.sOv.n.trim():u.n,sp:st.sOv?normPh(st.sOv.p):u.ph,
+  const KH=(u.kho||[]).find(k=>k.a===$('from').value.trim()),o={id:'VC'+String(Date.now()).slice(-6),t:Date.now(),at:atTime(),uid:u.ph,...(KH&&!ride()?{kid:KH.id}:{}),sn:st.sOv?st.sOv.n.trim():u.n,sp:st.sOv?normPh(st.sOv.p):u.ph,
     from:$('from').value.trim(),to:dl.map(d=>d.a).join(' → '),drops:dl.map(d=>d.a),rcv:dl.map(d=>({n:d.n,p:normPh(d.p),...(d.note?{note:d.note}:{})})),
     otp:dl.map(()=>String(1000+Math.floor(Math.random()*9000))),pics:st.pics.slice(),val:+$('val').value||0,ins:$('ins').checked,what:$('what').value.trim()||'Hàng hoá',
     vid:c.v.id,veh:c.v.n,km:c.k.d,sg:SG()||0,lines:c.lines.map(l=>[l[0],vnd(l[1])]),sub:c.sub,disc:c.disc,promo:c.disc?st.promo:'',off:c.off||0,memD:c.memD||0,biz:pay==='Công nợ doanh nghiệp'?((me()&&VC.bizOf(me().ph))||{}).ph||'':'',total:c.total,retFee:retCalc(c).fee,cod:c.cf?c.cod:0,codFee:c.cf,codDrv:vnd(c.cf*TH().taiXeHuongPhanTram/100),note:$('note').value.trim(),pay,
@@ -1542,10 +1542,14 @@ function pg(fn,keep){
 }
 const rePg=()=>{if(view==='vSub'&&curPg)pg(null,true)};
 const needLogin=fn=>()=>auth(()=>pg(fn));
+// Cửa hàng: kho, mã bàn giao, báo cáo tuần (vc-kho.js), chỉ tải khi mở hoặc khi khách đã có kho
+const khoNo=()=>toast('Không tải được. Kiểm tra mạng rồi thử lại.');let khoP=null;
+function khoLd(){return khoP||(khoP=Promise.all([VC.need('vc-shop.js'),VC.need('vc-kho.js')]).then(()=>VC.cuh.init({st,$,me,sheet,closeSheet,render,senderRender,chips,rePg,dl:dlFile,tat:tatOn,book:()=>{show('vBook');setSvc('goods')},tuan:()=>ACT.tuan(),
+  later:t=>{st.when='later';document.querySelectorAll('#when .chip').forEach(c=>c.classList.toggle('on',c.dataset.w==='later'));const a=$('at');a.classList.remove('hide');a.min=local(Date.now()+15*60000);a.value=local(t)}})).catch(e=>{khoP=null;throw e}))}
 const ACT={
   login:()=>auth(()=>meRender()),
   profile:needLogin(pgProfile),pay:needLogin(pgPay),addr:needLogin(pgAddr),offers:needLogin(pgOffers),biz:needLogin(pgBiz),recur:needLogin(pgRecur),mem:needLogin(pgMem),cscore:needLogin(pgCScore),safe:needLogin(pgSafe),ref:needLogin(pgRef),
-  shop:()=>VC.need('vc-shop.js').then(()=>auth(()=>pg(VC.shop.page)),()=>toast('Không tải được. Kiểm tra mạng rồi thử lại.')),settings:()=>pg(pgSettings),help:()=>pg(pgHelp),docs:()=>docs('terms'),company:()=>docs('company'),privacy:()=>pg(pgMyData),
+  shop:()=>khoLd().then(()=>auth(()=>pg(VC.shop.page)),khoNo),tuan:()=>khoLd().then(()=>auth(()=>pg(VC.cuh.page)),khoNo),settings:()=>pg(pgSettings),help:()=>pg(pgHelp),docs:()=>docs('terms'),company:()=>docs('company'),privacy:()=>pg(pgMyData),
   tier:needLogin(pgTier),safety:()=>pg(pgSafety),history:()=>show('vOrders'),
   logout:()=>confirmBox('Đăng xuất?','Bạn có thể đăng nhập lại bất cứ lúc nào bằng số điện thoại.','Đăng xuất',logout),
   delacc:()=>VC.need('vc-ops.js').then(delAccount,()=>toast('Không tải được. Kiểm tra mạng rồi thử lại.'))};
@@ -1624,8 +1628,8 @@ const VEH_ALIAS={bike:'bike','xe máy':'bike','xe may':'bike',van:'van','xe van'
 function bulkParse(txt){const rows=csvRows(txt);if(!rows.length)return {err:'File trống.'};const h=rows[0].map(x=>x.trim().toLowerCase());
   if(!h[0]||!/điểm lấy|diem lay|from/.test(h[0]))return {err:'Dòng đầu phải là tiêu đề cột như file mẫu (Điểm lấy hàng, Điểm giao, …).'};
   const L=rows.slice(1);if(L.length>BULK_MAX)return {err:`Tối đa ${BULK_MAX} đơn một lần, file có ${L.length} dòng.`};
-  const q=codOk(),T=TH(),sr=VC.surOf(Date.now());
-  return {rows:L.map((r,i)=>{const [from,to,rn,rp,vs,what,cods,note]=BULK_COLS.map((_,k)=>String(r[k]||'').trim()),E=[];
+  const q=codOk(),T=TH();
+  return {rows:L.map((r,i)=>{let [from,to,rn,rp,vs,what,cods,note]=BULK_COLS.map((_,k)=>String(r[k]||'').trim());const E=[],K=VC.cuh&&VC.cuh.by(from),at=K&&VC.cuh.slot(K)||null,sr=VC.surOf(at||Date.now());if(K)from=K.a;
     if(!from)E.push('thiếu điểm lấy');if(!to)E.push('thiếu điểm giao');if(!rn)E.push('thiếu người nhận');
     const ph=normPh(rp);if(!validPh(ph))E.push('SĐT người nhận chưa đúng');
     const vid=VEH_ALIAS[vs.toLowerCase()]||(vs?'':'bike'),v=VEH.find(x=>x.id===vid);if(!v)E.push('loại xe chưa đúng (xe máy, xe van, xe tải 1 tấn, xe tải 2 tấn)');
@@ -1633,19 +1637,19 @@ function bulkParse(txt){const rows=csvRows(txt);if(!rows.length)return {err:'Fil
     let k=null,lines=[],total=0;if(from&&to&&v){const a=place(from),b=place(to);k=Math.max(1,Math.round(leg(a,b)*10)/10);const ship=vnd(v.base+kmCost(v,k));
       lines=[[`Cước ${v.n.toLowerCase()} (${String(k).replace('.',',')} km)`,ship]];const cf=cod&&!E.length?codFee(cod):0;if(cf)lines.push([`Phí thu hộ (${fmt(cod)})`,cf]);
       if(sr.pn)lines.push([`Phụ phí ban đêm (+${sr.pn}%)`,vnd(ship*sr.pn/100)]);if(sr.ph)lines.push([`Phụ phí ngày lễ, Tết (+${sr.ph}%)`,vnd(ship*sr.ph/100)]);total=lines.reduce((s,l)=>s+l[1],0)}
-    return {n:i+2,from,to,rn,rp:ph,vid,v,what:what||'Hàng hoá',cod,note,km:k,lines,total,E}})}}
+    return {n:i+2,from,to,rn,rp:ph,vid,v,what:what||'Hàng hoá',cod,note,km:k,lines,total,E,K,at}})}}
 function bulkPv(){const B=BULK;if(B.err)return `<div class="err" style="margin-top:8px">${esc(B.err)}</div>`;const okR=B.rows.filter(r=>!r.E.length),bad=B.rows.length-okR.length,sum=okR.reduce((s,r)=>s+r.total,0);
   return `<p style="margin:10px 0 6px" role="status"><b>${okR.length}/${B.rows.length} dòng hợp lệ</b>${bad?` · <span style="color:var(--bad)">${bad} dòng lỗi (sửa trong file rồi chọn lại, hoặc đặt trước các dòng hợp lệ)</span>`:''} · Tổng cước <b>${fmt(sum)}</b></p>
-   <div style="max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px">${B.rows.map(r=>`<div class="opt" style="padding:8px 10px;${r.E.length?'background:light-dark(#fdecea,#3a1414)':''}"><span style="flex:1;min-width:0">Dòng ${r.n}: ${esc(r.from||'?')} → ${esc(r.to||'?')}<small>${esc(r.rn||'')}${r.v?' · '+esc(r.v.n):''}${r.km?' · '+String(r.km).replace('.',',')+' km':''}${r.cod?' · thu hộ '+fmt(r.cod):''}${r.E.length?` · <b style="color:var(--bad)">${esc(r.E.join('; '))}</b>`:''}</small></span><b style="white-space:nowrap;flex-shrink:0">${r.E.length?'✗':fmt(r.total)}</b></div>`).join('')}</div>
+   <div style="max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px">${B.rows.map(r=>`<div class="opt" style="padding:8px 10px;${r.E.length?'background:light-dark(#fdecea,#3a1414)':''}"><span style="flex:1;min-width:0">Dòng ${r.n}: ${esc(r.from||'?')} → ${esc(r.to||'?')}<small>${esc(r.rn||'')}${r.v?' · '+esc(r.v.n):''}${r.km?' · '+String(r.km).replace('.',',')+' km':''}${r.cod?' · thu hộ '+fmt(r.cod):''}${r.at?` · <span>Lấy lúc ${esc(when(r.at))}</span>`:''}${r.E.length?` · <b style="color:var(--bad)">${esc(r.E.join('; '))}</b>`:''}</small></span><b style="white-space:nowrap;flex-shrink:0">${r.E.length?'✗':fmt(r.total)}</b></div>`).join('')}</div>
    ${okR.length?`<button class="btn1" id="bulkGo" style="width:100%;margin-top:10px">Đặt ${okR.length} đơn · ${fmt(sum)} vào công nợ</button>`:''}`}
 function bulkPlace(){for(const k of ['goods','bulk'])if(tatOn()[k]){tatMsg(k);return 0}const u=me();if(!u||!BULK||!BULK.rows)return 0;if(u.lock){toast('Tài khoản đang bị tạm khoá. Liên hệ hỗ trợ NVC.');return 0}const own=VC.bizOf(u.ph);if(!own){toast('Chỉ tài khoản doanh nghiệp đã duyệt mới đặt hàng loạt');return 0}
   if(VC.bizLock(own.ph)){toast('Công nợ doanh nghiệp đang quá hạn thanh toán, chưa đặt hàng loạt được.',4000);return 0}const sum=BULK.rows.filter(r=>!r.E.length).reduce((s,r)=>s+r.total,0);if(sum>bizLeft(u)){toast(`Hạn mức công nợ tháng này của bạn còn ${fmt(bizLeft(u))}.`,4000);return 0}const lot='LO'+Date.now().toString(36).toUpperCase().slice(-6);
   const S=settings(),manual=!S.sim,dv=drivers().filter(d=>!d.lock),A=VC.orders(),ids=new Set(A.map(o=>o.id)),now=Date.now(),made=[];let n=0;
   for(const r of BULK.rows.filter(r=>!r.E.length)){let id;do{id='VC'+String(now+n++).slice(-6)}while(ids.has(id));ids.add(id);
     const pick=dv.find(d=>VC.canTake(d,{vid:r.vid}))||dv[0]||{n:'Minh',plate:'59-X1 234.56',ph:'0901000001',id:'D1'},a=place(r.from),b=place(r.to),cf=(r.lines.find(l=>/^Phí thu hộ/.test(l[0]))||[0,0])[1];
-    const o={id,t:now,at:null,uid:u.ph,sn:u.n,sp:u.ph,from:r.from,to:r.to,drops:[r.to],rcv:[{n:r.rn,p:r.rp}],otp:[String(1000+Math.floor(Math.random()*9000))],pics:[],val:0,ins:false,what:r.what,
+    const o={id,t:now,at:r.at,uid:u.ph,sn:r.K&&r.K.cn||u.n,sp:r.K&&r.K.cp||u.ph,...(r.K?{kid:r.K.id}:{}),from:r.from,to:r.to,drops:[r.to],rcv:[{n:r.rn,p:r.rp}],otp:[String(1000+Math.floor(Math.random()*9000))],pics:[],val:0,ins:false,what:r.what,
       vid:r.vid,veh:r.v.n,km:r.km,lines:r.lines,sub:r.total,disc:0,promo:'',off:0,memD:0,biz:own.ph,total:r.total,retFee:vnd(r.lines[0][1]*RETP()/100),cod:cf?r.cod:0,codFee:cf,codDrv:vnd(cf*TH().taiXeHuongPhanTram/100),note:r.note,pay:'Công nợ doanh nghiệp',
-      pool:'',bv:'',geo:{a:[a.lat,a.lng],b:[b.lat,b.lng]},gp:[[a.lat,a.lng],[b.lat,b.lng]],eta:now+Math.ceil(((r.v.eta||10)+r.km/25*60+10)*1.2/5)*5*60000,manual,want:'',wantN:'',pickFee:0,s:0,ts:[now],drv:manual?null:[pick.n,pick.plate,pick.ph,pick.id],chat:[],bulk:now,lot};
+      pool:'',bv:'',geo:{a:[a.lat,a.lng],b:[b.lat,b.lng]},gp:[[a.lat,a.lng],[b.lat,b.lng]],eta:(r.at||now)+Math.ceil(((r.v.eta||10)+r.km/25*60+10)*1.2/5)*5*60000,manual,want:'',wantN:'',pickFee:0,s:0,ts:[now],drv:manual?null:[pick.n,pick.plate,pick.ph,pick.id],chat:[],bulk:now,lot};
     made.push(o)}
   saveOrders([...made.reverse(),...A]);updUser(u.ph,x=>{x.lots=[{id:lot,t:now,n:made.length,f:BULK.f||''},...(x.lots||[])].slice(0,50)});orders=VC.orders();BULK=null;return made.length}
 // Nhắc hạn công nợ trên trang doanh nghiệp: sắp đến hạn hoặc đã quá hạn (quá hạn thì tạm dừng đặt trả sau)
@@ -1659,8 +1663,8 @@ function lotsCard(){const u=me(),L=(u&&u.lots)||[];if(!L.length)return '';
      <div class="mute" style="font-size:13px">${S.n} đơn${l.f?' · '+esc(l.f):''}</div>
      <div role="progressbar" aria-label="Tiến độ lô ${esc(l.id)}" aria-valuenow="${pc}" aria-valuemin="0" aria-valuemax="100" style="height:8px;border-radius:4px;background:var(--line);margin:6px 0;overflow:hidden"><i style="display:block;height:100%;width:${pc}%;background:var(--ok)"></i></div>
      <div style="font-size:13px">✅ Đã giao ${S.done} · 🚚 Đang giao ${S.run} · ⏳ Chờ tài xế ${S.wait}${S.fail?` · <b style="color:var(--bad)">✗ Không nhận ${S.fail}</b>`:''}${S.cx?` · Đã huỷ ${S.cx}`:''}</div>
-     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button class="btn2" style="margin:0" data-lotcsv="${esc(l.id)}">⬇️ File kết quả</button><button class="btn2" style="margin:0" data-lotshare="${esc(l.id)}">🔗 Link người nhận</button></div><button class="btn2" style="margin:8px 0 0;width:100%" data-lotlbl="${esc(l.id)}">🏷️ In nhãn cả lô</button></div>`}).join('')}</div>`}
-$('vSub').addEventListener('click',e=>{const t=e.target.closest('[data-lotcsv],[data-lotshare],[data-lotlbl]');if(!t)return;const id=t.dataset.lotcsv||t.dataset.lotshare||t.dataset.lotlbl;
+     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button class="btn2" style="margin:0" data-lotcsv="${esc(l.id)}">⬇️ File kết quả</button><button class="btn2" style="margin:0" data-lotshare="${esc(l.id)}">🔗 Link người nhận</button></div><button class="btn2" style="margin:8px 0 0;width:100%" data-lotlbl="${esc(l.id)}">🏷️ In nhãn cả lô</button><button class="btn2" style="margin:8px 0 0;width:100%" data-lotqr="${esc(l.id)}">Mã bàn giao cho tài xế</button></div>`}).join('')}</div>`}
+$('vSub').addEventListener('click',e=>{const t=e.target.closest('[data-lotcsv],[data-lotshare],[data-lotlbl],[data-lotqr]');if(!t)return;if(t.dataset.lotqr){khoLd().then(()=>VC.cuh.qr('LOT',t.dataset.lotqr),khoNo);return}const id=t.dataset.lotcsv||t.dataset.lotshare||t.dataset.lotlbl;
   if(t.dataset.lotlbl){const L=VC.lotStats(id,VC.orders()).O.filter(o=>!o.cancel&&VC.stage(o)<4);if(!L.length){toast('Lô không còn đơn nào cần in nhãn');return}VC.printDoc('labelHtml',L);return}
   if(t.dataset.lotcsv){dlFile(`lo-${id}.csv`,VC.lotCsv(id,VC.orders()),'text/csv;charset=utf-8');toast('Đã tải file kết quả lô '+id);return}
   const S=VC.lotStats(id,VC.orders()),txt=S.O.filter(o=>!o.cancel).map(o=>`${o.rcv?.[0]?.n||''} (${showPh(o.rcv?.[0]?.p||'')}): ${VC.trackLink(o,0)} · mã nhận hàng ${o.otp?.[0]||''}`).join('\n');
@@ -1891,7 +1895,7 @@ $('vSub').addEventListener('click',async e=>{
   else if(p==='backlogin')auth(authCb,null);
   else if(p==='loginib')auth(()=>pg(pgInbox));
 });
-$('vSub').addEventListener('change',async e=>{if(e.target.id!=='bulkF'||!e.target.files[0])return;const f=e.target.files[0];
+$('vSub').addEventListener('change',async e=>{if(e.target.id!=='bulkF'||!e.target.files[0])return;const f=e.target.files[0];if((me()?.kho||[]).length)try{await khoLd()}catch(x){return khoNo()}
   BULK=f.size>2e6?{err:'File quá lớn (tối đa 2 MB).'}:bulkParse(await f.text());BULK.f=f.name;$('bulkPv').innerHTML=bulkPv()});
 $('vSub').addEventListener('click',e=>{const t=e.target.closest('#bulkTpl,#bulkGo');if(!t)return;
   if(t.id==='bulkTpl'){dlFile('nvc-dat-don-hang-loat.csv','\ufeff'+[BULK_COLS,['Chợ Bến Thành, Quận 1','Landmark 81, Bình Thạnh','Nguyễn Văn B','0912345678','Xe máy','Tài liệu','0','Giao giờ hành chính'],['Chợ Bến Thành, Quận 1','Thảo Điền, Thủ Đức','Trần Thị C','0987654321','Xe van','Thùng hàng 50 kg','','']].map(r=>r.map(x=>/[",;\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x).join(',')).join('\n'),'text/csv;charset=utf-8');toast('Đã tải file mẫu');return}
@@ -2164,7 +2168,7 @@ addEventListener('vc-cfgnew',e=>getCfg().then(j=>{if(!(j&&j.xe))return;const d=e
   cfgT0=d.t;if(useCfg(j)&&!$('vBook').classList.contains('hide'))toast('Bảng giá vừa cập nhật, cước đã tính lại',3500)}));
 // Service worker, phiên bản mới, cài app, mất mạng: vc-pwa.js
 addEventListener('vc-install',()=>{if(curPg===pgSettings)rePg()});
-VC.need('vc-moi.js').then(()=>{if(view==='vMe')meRender()}).catch(()=>{});VC.need('vc-tb.js').catch(()=>{});VC.need('vc-at.js').then(()=>VC.at.init({cur:()=>view==='vTrack'?cur:null,redraw:()=>{paintKey='';paint()}})).catch(()=>{});VC.need('vc-gl.js').then(()=>{VC.gl.init({bill:()=>{payOpts();bill()}});payOpts()}).catch(()=>{});VC.need('vc-ks.js').then(()=>{if(cur&&cur.rate&&!$('rate').classList.contains('hide'))VC.ks.rn($('rate'))}).catch(()=>{});VC.need('vc-tk.js').then(()=>VC.tk.init({st,me,myOrders,rcvFill,rcvRender,stopsRender,render,ride,tow,calc,place,leg,kmCost,toast,sheet,closeSheet,rePg,watch,vehs:()=>[...VEHG,...VEHR],paint:()=>{paintKey='';if(cur)cur=orders.find(o=>o.id===cur.id)||cur;paint()},priceAt:t=>{AT0=t;try{const c=calc();return c&&c.total}finally{AT0=0}},later:t=>{st.when='later';document.querySelectorAll('#when .chip').forEach(c=>c.classList.toggle('on',c.dataset.w==='later'));const e=$('at');e.classList.remove('hide');e.min=local(Date.now()+15*6e4);e.value=local(t);render();toast('Đã hẹn lúc '+when(t));e.scrollIntoView({block:'center'})}})).catch(()=>{});VC.need('vc-shop.js').then(()=>VC.shop.init({me,rePg})).catch(()=>{});
+if(/[?&]go=tuan/.test(location.search))khoLd().catch(()=>{});VC.need('vc-moi.js').then(()=>{if(view==='vMe')meRender()}).catch(()=>{});VC.need('vc-tb.js').catch(()=>{});VC.need('vc-at.js').then(()=>VC.at.init({cur:()=>view==='vTrack'?cur:null,redraw:()=>{paintKey='';paint()}})).catch(()=>{});VC.need('vc-gl.js').then(()=>{VC.gl.init({bill:()=>{payOpts();bill()}});payOpts()}).catch(()=>{});VC.need('vc-ks.js').then(()=>{if(cur&&cur.rate&&!$('rate').classList.contains('hide'))VC.ks.rn($('rate'))}).catch(()=>{});VC.need('vc-tk.js').then(()=>VC.tk.init({st,me,myOrders,rcvFill,rcvRender,stopsRender,render,ride,tow,calc,place,leg,kmCost,toast,sheet,closeSheet,rePg,watch,vehs:()=>[...VEHG,...VEHR],paint:()=>{paintKey='';if(cur)cur=orders.find(o=>o.id===cur.id)||cur;paint()},priceAt:t=>{AT0=t;try{const c=calc();return c&&c.total}finally{AT0=0}},later:t=>{st.when='later';document.querySelectorAll('#when .chip').forEach(c=>c.classList.toggle('on',c.dataset.w==='later'));const e=$('at');e.classList.remove('hide');e.min=local(Date.now()+15*6e4);e.value=local(t);render();toast('Đã hẹn lúc '+when(t));e.scrollIntoView({block:'center'})}})).catch(()=>{});VC.need('vc-shop.js').then(()=>VC.shop.init({me,rePg})).catch(()=>{});
 VC.need('vc-kh.js').then(()=>VC.kh.init({st,$,render,setSvc,stopsRender,rcvRender,senderRender,place,ride,tow,drops,me,again,book,toast,confirmBox,list,myOrders,after:()=>{if(view==='vOrders')list()}})).catch(()=>{});
 }
 </script>

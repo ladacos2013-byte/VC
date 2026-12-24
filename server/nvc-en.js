@@ -69,7 +69,10 @@ const P=[
   [/^Mã lên xe của bạn: (\S+)$/,'Your boarding code: $1'],
   [/^Đơn (\S+) đã giao thành công$/,'Order $1 was delivered'],
   [/^Tài xế đã lấy hàng (\S+)$/,'The driver picked up order $1'],
-  [/^Đơn (\S+) đang được giao$/,'Order $1 is being delivered']];
+  [/^Đơn (\S+) đang được giao$/,'Order $1 is being delivered'],
+  [/^(\d\d:\d\d) tài xế tới lấy hàng ở (.+)$/,'Pickup at $1 from $2'],[/^Đã có (\d+) đơn\. Còn đơn nào thì đặt trước giờ lấy 30 phút\.$/,'$1 orders so far. Book any others 30 minutes before pickup.'],
+  [/^Tuần trước bạn gửi (\d+) đơn$/,'You sent $1 orders last week'],[/^Giao thành công (\d+)%\. Bấm để xem báo cáo tuần\.$/,'$1% delivered. Tap for the weekly report.'],[/^Tài xế đã nhận (\d+) đơn của bạn$/,'The driver picked up $1 of your orders']];
+Object.assign(D,{'Chưa có đơn nào. Đặt trước giờ lấy 30 phút để kịp chuyến.':'No orders yet. Book 30 minutes before pickup to catch this run.','Bấm để xem báo cáo tuần.':'Tap for the weekly report.','Các đơn đang trên đường giao.':'The orders are on their way.'});
 function tr(s){s=String(s||'');if(!s)return s;if(Object.hasOwn(D,s))return D[s];for(const [r,x] of P)if(r.test(s))return s.replace(r,x);return null}
 const en=d=>({...d,title:tr(d.title)??d.title,body:tr(d.body)??d.body,...(d.acts?{acts:d.acts.map(a=>({...a,title:tr(a.title)??a.title}))}:{})});
 module.exports={tr,en};

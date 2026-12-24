@@ -135,6 +135,14 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.52.0** (cửa hàng). Khách mở Tài khoản › Tổng quan cửa hàng:
+  - "Kho hàng": lưu tối đa 20 kho, mỗi kho có người giao hàng, số điện thoại và giờ lấy cố định. Khi đặt đơn, bấm tên kho là app điền sẵn và hẹn đúng giờ lấy. File đặt hàng loạt ghi tên kho ở cột "Điểm lấy hàng" cũng được.
+  - Trước giờ lấy cố định 1 tiếng, máy chủ nhắc cửa hàng và báo đã có bao nhiêu đơn. NVC vẫn phải có tài xế nhận đơn; app không tự giữ tài xế cho giờ đó.
+  - "Mã bàn giao": một mã QR cho cả kho hoặc cả lô, in dán tại kho được. Tài xế bấm Quét mã, bỏ chọn gói chưa có, rồi xác nhận một lần. App cộng sẵn số tiền phải đưa hoặc thu. Chỉ áp dụng cho đơn tài xế đó đã nhận.
+  - "In phiếu bàn giao": danh sách đơn có chỗ hai bên ký.
+  - Logo và tên cửa hàng in trên nhãn gói hàng và phiếu bàn giao.
+  - "Báo cáo tuần": số đơn, tỉ lệ giao thành công, cước, thu hộ, so với tuần trước đó. Khách gửi từ 3 đơn trong tuần được báo vào sáng thứ 2. Khách tắt được ở Cài đặt › Tin cho cửa hàng.
+  - Đơn đặt trước bản này không gắn kho nên không có trong mã của kho.
 - **Bản 2.51.0** (điều phối). Tab Điều phối có thêm:
   - Kéo đơn thả lên tên tài xế. Trên điện thoại thì bấm đơn rồi bấm tài xế.
   - "Tài xế gặp sự cố": chuyển hết đơn đang chạy sang một tài xế khác. Đơn đã lấy hàng thì phải ghi chỗ hai tài xế gặp nhau; app tính số tiền hai bên trả nhau (tiền thu hộ đã ứng trừ cước tiền mặt đã thu). Tiền công của cả đơn tính cho tài xế mới; muốn trả thêm cho tài xế cũ thì quản lý tự bù.
