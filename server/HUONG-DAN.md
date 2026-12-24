@@ -135,6 +135,10 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.57.0** (giữ tài xế cho giờ lấy cố định, app nhẹ hơn):
+  - Cửa hàng bật "Giữ sẵn tài xế cho giờ này" trong mục Sửa kho và chọn loại xe. Tài xế nhận lịch ở tab Đơn mới, hoặc điều phối xếp ở tab Điều phối. Đơn hẹn đúng giờ, đúng loại xe được giữ cho tài xế đó tới 30 phút trước giờ lấy, không thêm phí.
+  - Trước giờ lấy 60 phút máy chủ nhắc tài xế. Còn 30 phút mà chưa có người, hoặc tài xế chưa bật nhận đơn, thì báo điều phối. Tài xế vẫn phải bấm nhận từng đơn.
+  - Trang khách từ 296 KB xuống 259 KB, trang tài xế từ 148 KB xuống 133 KB. Các trang ít mở tải riêng sau khi app đã mở.
 - **Bản 2.56.0** (tự nhận chuyển khoản, SMS / Zalo, đổi điểm trong đơn nhiều điểm). Hai phần đầu tắt sẵn, chưa thử với tài khoản SePay, Casso, eSMS, Zalo thật:
   - Tự nhận chuyển khoản: tab Báo cáo › Tự nhận tiền chuyển khoản › Cài đặt. Bấm Tạo khoá, dán khoá và địa chỉ `https://nvc68.com/api/ck` vào SePay (Webhook, chứng thực API Key, JSON) hoặc Casso (webhook có secure token). Đúng mã và đúng số tiền thì tự ghi nhận: đơn chuyển khoản, nạp ví (mã NV…), tài xế trả nợ (TX…). Lệch thì báo kế toán vào mục Cần xem, máy chủ không đoán. Nối xong hãy tự chuyển thử 10.000 đ cho một yêu cầu nạp ví.
   - SMS / Zalo: tab Báo cáo › Gửi mã qua SMS, Zalo. eSMS cần tên thương hiệu và mẫu tin đã đăng ký; Zalo cần OA và mẫu ZNS đã duyệt, đúng tên tham số ghi trong ô. Có nút Gửi thử. Gửi lỗi, hết mức trong ngày hoặc khách xin lại mã thì nhân viên đọc mã như trước. Khoá nằm trong tệp dữ liệu và bản sao lưu.
@@ -166,7 +170,7 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
   - Câu báo lỗi ở app khách và app tài xế đều nói phải làm gì tiếp; kiểm thử tự động nhắc nếu câu mới quên.
 - **Bản 2.52.0** (cửa hàng). Khách mở Tài khoản › Tổng quan cửa hàng:
   - "Kho hàng": lưu tối đa 20 kho, mỗi kho có người giao hàng, số điện thoại và giờ lấy cố định. Khi đặt đơn, bấm tên kho là app điền sẵn và hẹn đúng giờ lấy. File đặt hàng loạt ghi tên kho ở cột "Điểm lấy hàng" cũng được.
-  - Trước giờ lấy cố định 1 tiếng, máy chủ nhắc cửa hàng và báo đã có bao nhiêu đơn. NVC vẫn phải có tài xế nhận đơn; app không tự giữ tài xế cho giờ đó.
+  - Trước giờ lấy cố định 1 tiếng, máy chủ nhắc cửa hàng và báo đã có bao nhiêu đơn. NVC vẫn phải có tài xế nhận đơn; muốn giữ sẵn tài xế thì bật ở mục Sửa kho (từ bản 2.57.0).
   - "Mã bàn giao": một mã QR cho cả kho hoặc cả lô, in dán tại kho được. Tài xế bấm Quét mã, bỏ chọn gói chưa có, rồi xác nhận một lần. App cộng sẵn số tiền phải đưa hoặc thu. Chỉ áp dụng cho đơn tài xế đó đã nhận.
   - "In phiếu bàn giao": danh sách đơn có chỗ hai bên ký.
   - Logo và tên cửa hàng in trên nhãn gói hàng và phiếu bàn giao.
