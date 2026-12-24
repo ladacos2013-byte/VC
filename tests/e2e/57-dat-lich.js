@@ -43,7 +43,7 @@ module.exports=async T=>{const {nc,page,ok,phone,until,see,SH}=T;
   await c.click('[data-svc="tow"]');ok(await vis('#when')&&!await vis('#lk'),'cứu hộ: phần chọn giờ giữ nguyên');
   // Link mở thẳng, chủ tạm tắt Đi xe hoặc đặt hẹn thì mục này cũng mờ
   await c.goto(c.url().split('?')[0]+'?svc=lich');await until(c,()=>!!(window.VC&&VC.kh&&VC.tk));ok(await vis('#lk')&&await vis('#at'),'link ?svc=lich mở thẳng mục Đặt xe dài ngày');
-  ok(await c.evaluate(()=>{const b=document.querySelector('[data-svc="lich"]'),r=[],tat=v=>Object.defineProperty(VC.srv,'tat',{value:v,configurable:true});for(const k of ['ride','later']){tat({[k]:1});tatUI();r.push(b.dataset.tat===k)}tat({ride:1});book();r.push(/Đi xe đang tạm ngưng/.test(document.querySelector('.toast')?.textContent||''));tat({});tatUI();r.push(!b.dataset.tat);return r.every(Boolean)}),'chủ tắt Đi xe hoặc Đặt hẹn giờ: mục Đặt xe dài ngày cũng tạm ngưng');
+  ok(await c.evaluate(()=>{const b=document.querySelector('[data-svc="lich"]'),r=[],tat=v=>Object.defineProperty(VC.srv,'tat',{value:v,configurable:true});for(const k of ['ride','later']){tat({[k]:1});tatUI();r.push(b.dataset.tat===k)}tat({ride:1});book();r.push(/Đặt xe đi lại, dài ngày đang tạm ngưng/.test(document.querySelector('.toast')?.textContent||''));tat({});tatUI();r.push(!b.dataset.tat);return r.every(Boolean)}),'chủ tắt Đi xe hoặc Đặt hẹn giờ: mục Đặt xe dài ngày cũng tạm ngưng');
   const a=await page(ctx,'admin.html');await a.evaluate(()=>document.querySelector('[data-tab="price"]').click());ok(await until(a,()=>document.querySelector('[data-p="diXe.choNgay.c7"]')?.value==='700000')&&await until(a,()=>/số mẫu/.test(document.body.textContent)),'Bảng giá: sửa được tiền chờ mỗi ngày từng loại xe, ghi rõ là số mẫu');
   await ctx.close();
 };

@@ -348,7 +348,7 @@ details p{margin:0 0 8px;color:var(--mute)}
 <section id="vBook">
   <div class="svc" id="svc" role="tablist" aria-label="Chọn dịch vụ">
     <button class="on" data-svc="goods" role="tab" aria-selected="true"><span class="si" aria-hidden="true">📦</span><span><b>Giao hàng</b><small>Xe máy, van, tải</small></span></button>
-    <button data-svc="ride" role="tab" aria-selected="false"><span class="si" aria-hidden="true">🚗</span><span><b>Đi xe</b><small>Xe máy, 4–29 chỗ</small></span></button>
+    <button data-svc="ride" role="tab" aria-selected="false"><span class="si" aria-hidden="true">🚗</span><span><b>Đặt xe đi lại</b><small>Xe máy, 4–29 chỗ</small></span></button>
     <button data-svc="lich" role="tab" aria-selected="false"><span class="new">MỚI</span><span class="si" aria-hidden="true">📅</span><span><b>Đặt xe dài ngày</b><small>Hẹn giờ, xe chờ</small></span></button>
     <button data-svc="tow" role="tab" aria-selected="false"><span class="si" aria-hidden="true">🚨</span><span><b>Cứu hộ ô tô</b><small>Xe sàn trượt 24/7</small></span></button>
   </div>
@@ -1014,7 +1014,7 @@ function oneRide(x){sheet(`<h2 id="shT">Bạn đang có 1 chuyến chưa xong</h
 function mBar(){const m=VC.srv&&VC.srv.maint,el=$('mtBar');if(!m){if(el)el.remove();return}if(el)return;
   document.body.insertAdjacentHTML('afterbegin',`<div id="mtBar" role="status" style="background:#fff3bf;color:#5c3c00;padding:10px 14px;text-align:center;font-weight:600">🛠️ NVC đang bảo trì, tạm chưa nhận đơn mới${m.msg?': '+esc(m.msg):''}. Chuyến đang chạy vẫn tiếp tục.</div>`)}
 // Tính năng chủ đang tạm tắt (công tắc nhanh ở trang quản lý): làm mờ nút, chặn lúc đặt
-const tatOn=()=>(VC.srv&&VC.srv.tat)||{},TATN={goods:'Giao hàng',ride:'Đi xe',tow:'Cứu hộ ô tô',later:'Đặt hẹn giờ',pick:'Chọn tài xế',promo:'Mã giảm giá',bulk:'Đặt đơn hàng loạt'},
+const tatOn=()=>(VC.srv&&VC.srv.tat)||{},TATN={goods:'Giao hàng',ride:'Đặt xe đi lại, dài ngày',tow:'Cứu hộ ô tô',later:'Đặt hẹn giờ',pick:'Chọn tài xế',promo:'Mã giảm giá',bulk:'Đặt đơn hàng loạt'},
   tatMsg=k=>toast(tatOn()[k]===-1?`${TATN[k]} đang mở thử cho một số khách. NVC sẽ sớm mở cho mọi người.`:`${TATN[k]} đang tạm ngưng. Bạn thử lại sau.`,4000);
 function tatUI(){const T=tatOn(),f=(el,k)=>{if(!el||!!el.dataset.tat===!!T[k])return;if(T[k])el.dataset.tat=k;else delete el.dataset.tat};
   document.querySelectorAll('#svc [data-svc]').forEach(b=>{if(b.dataset.svc==='lich'){delete b.dataset.tat;f(b,T.ride?'ride':'later')}else f(b,b.dataset.svc)});f(document.querySelector('#when [data-w="later"]'),'later');f($('promo').closest('.inrow'),'promo')}
