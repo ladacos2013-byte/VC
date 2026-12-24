@@ -206,3 +206,5 @@ VCEN&&VCEN.P.unshift([/^Không tìm thấy đơn (\S+)\. Kiểm tra mã trên nh
 VCEN&&Object.assign(VCEN.D,{"Tiết kiệm dữ liệu":"Data saver","Không tải ảnh nền bản đồ, gửi ảnh nhỏ hơn":"No map background, smaller photos","Giải thích từ khó":"Words explained","Xem giải thích các từ trong app khi bấm nút trong Cài đặt":"Look up words used in the app from Settings","Bật Tiết kiệm dữ liệu để đỡ tốn 4G":"Turn on Data saver to use less mobile data"});
 VCEN&&VCEN.P.unshift([/^Bạn đang báo nghỉ tới (.+)\. Kết thúc nghỉ và nhận đơn\?$/,'You are on leave until $1. End your leave and go online?']);
 VCEN&&Object.assign(VCEN.D,{"Tới ngày báo nghỉ, app tự tắt nhận đơn":"The app takes you offline on your days off","Trả lời khách báo quên đồ, khách xin đổi giờ ngay trong app":"Answer lost item reports and time change requests in the app"});
+VCEN&&VCEN.P.unshift([/^Điểm (\d+) đang là:$/,'Stop $1 is now:']);
+VCEN&&Object.assign(VCEN.D,{"Có đơn mới lúc app đang đóng: chỉ báo đơn đúng bộ lọc của bạn":"New order alerts follow your filter even when the app is closed","Khách đổi được một điểm trong đơn nhiều điểm giao":"Customers can change one stop of a multi-stop order"});

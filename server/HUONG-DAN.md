@@ -135,6 +135,11 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.56.0** (tự nhận chuyển khoản, SMS / Zalo, đổi điểm trong đơn nhiều điểm). Hai phần đầu tắt sẵn, chưa thử với tài khoản SePay, Casso, eSMS, Zalo thật:
+  - Tự nhận chuyển khoản: tab Báo cáo › Tự nhận tiền chuyển khoản › Cài đặt. Bấm Tạo khoá, dán khoá và địa chỉ `https://nvc68.com/api/ck` vào SePay (Webhook, chứng thực API Key, JSON) hoặc Casso (webhook có secure token). Đúng mã và đúng số tiền thì tự ghi nhận: đơn chuyển khoản, nạp ví (mã NV…), tài xế trả nợ (TX…). Lệch thì báo kế toán vào mục Cần xem, máy chủ không đoán. Nối xong hãy tự chuyển thử 10.000 đ cho một yêu cầu nạp ví.
+  - SMS / Zalo: tab Báo cáo › Gửi mã qua SMS, Zalo. eSMS cần tên thương hiệu và mẫu tin đã đăng ký; Zalo cần OA và mẫu ZNS đã duyệt, đúng tên tham số ghi trong ô. Có nút Gửi thử. Gửi lỗi, hết mức trong ngày hoặc khách xin lại mã thì nhân viên đọc mã như trước. Khoá nằm trong tệp dữ liệu và bản sao lưu.
+  - Bộ lọc đơn của tài xế áp dụng cả với thông báo khi app đang đóng. Tài xế mở app bản mới một lần thì bộ lọc mới lên máy chủ. Lọc theo khoảng cách chỉ có tác dụng khi biết vị trí trong 15 phút gần nhất.
+  - Khách đổi được từng điểm chưa giao trong đơn nhiều điểm. Tiền tính theo phần đường dài thêm.
 - **Bản 2.55.0** (hotline, thuế, báo nghỉ, quên đồ, đổi giờ, tách khách gộp nhầm):
   - Hotline: tab Bảng giá › thẻ Hotline. Để trống thì app ẩn nút gọi (trước đây hiện số mẫu 1900 0000).
   - Bút toán: tab Báo cáo › Xuất cho phần mềm kế toán › Số tài khoản kế toán, nhập thuế suất GTGT để tách doanh thu và thuế (mặc định 0, không tách). Cài đặt lưu theo từng máy. Hỏi kế toán trước khi nhập.

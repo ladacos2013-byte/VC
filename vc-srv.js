@@ -42,7 +42,7 @@ const ERR={totp:'Nhập mã 6 số trong app xác thực (Google Authenticator�
   code:'Mã chưa đúng.',pw:'Tên đăng nhập hoặc mật khẩu chưa đúng.',off:'Tài khoản quản trị này đã bị khoá.',net:'Chưa kết nối được máy chủ NVC. Kiểm tra mạng rồi thử lại.',server:'Máy chủ NVC đang lỗi. Thử lại sau ít phút.'};
 const msg=r=>r.err==='wait'&&r.wait?`Chờ ${r.wait} giây rồi gửi lại mã.`:r.err==='code'&&r.left!=null?`Mã chưa đúng, còn ${r.left} lần thử.`:r.err==='locked'&&r.min?`Nhập sai quá nhiều lần. Thử lại sau ${r.min} phút.`:ERR[r.err]||ERR.server;
 // Gửi mã OTP: trả về {ok, demo (mã hiện trên màn hình khi máy chủ chưa gửi SMS)} hoặc {err, msg}
-async function otp(ph,role){const r=await call('otp',{ph,role});return r.ok?{ok:true,demo:r.demo||''}:{err:r.err||'server',msg:msg(r)}}
+let SM='';async function otp(ph,role){const r=await call('otp',{ph,role});SM=r.sms||'';return r.ok?{ok:true,demo:r.demo||''}:{err:r.err||'server',msg:msg(r)}}
 // Đăng nhập: lưu thẻ, nhận ngay hồ sơ của mình, lấy lại dữ liệu mình được thấy
 async function login(b,p){const r=await call(p||'login',{dev:VC.devName(),did:VC.dev(),...b});if(!r.tok)return {err:r.err||'server',msg:msg(r)};
   set({toks:{...toks(),[r.role]:r.tok}});VC.sync.take(r.own);VC.sync.restart();VC.sync.now();pushSub();if(r.role==='c'&&cfg().tat)detect();return {ok:true,id:r.id,ar:r.ar,ts:r.totpSetup,bk:r.bk}}
@@ -59,7 +59,7 @@ async function pushSub(){try{const T=toks(),pk=cfg().pk,R=['d','c','a'].filter(r
   set({push:null,pushR:P,pk0:pk});return ok}catch(e){return false}}
 const verify=(ph,code,role)=>login({ph,code,role});
 // Chưa có SMS: máy chủ không trả mã về app, nhân viên NVC xem mã ở trang quản lý rồi nhắn Zalo / gọi đọc mã
-const waitTxt=ph=>`Nhân viên NVC sẽ <b>nhắn Zalo hoặc gọi</b> báo mã cho ${String(VC.showPh(ph)).replace(/[<>&"]/g,"")}. Mã dùng 15 phút, đừng đưa ai.`;
+const waitTxt=ph=>SM?`Đã gửi mã tới <b>${String(VC.showPh(ph)).replace(/[<>&"]/g,"")}</b> qua ${SM==='zns'?'Zalo':'tin nhắn SMS'}. Chưa thấy sau 1 phút thì bấm gửi lại mã.`:`Nhân viên NVC sẽ <b>nhắn Zalo hoặc gọi</b> báo mã cho ${String(VC.showPh(ph)).replace(/[<>&"]/g,"")}. Mã dùng 15 phút, đừng đưa ai.`;
 // Quản trị đồng bộ không tải đơn 60 ngày không ai sửa (recent:60). Cần thì tìm (q) hoặc tải hết (all) về máy này
 async function old(q,all){let n=0,bf=0,r;do{r=await call('old',{toks:{a:toks().a},q,before:bf,days:60,lim:500},30000);if(!r.list)return {err:r.err||'server'};VC.sync.take(r.list);n+=r.list.length;bf=r.next}while(all&&r.more);return {n,total:r.total,more:r.more}}
 const desk=async()=>{const r=await call('otpdesk',{toks:{a:toks().a}},8000);return r.list||null};
