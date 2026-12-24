@@ -53,8 +53,8 @@ const validPh=p=>/^0(3|5|7|8|9)\d{8}$/.test(p);
 const DAY=864e5,TTL={c:180*DAY,d:180*DAY,a:7*DAY};
 const ROLES=['chu','kt','cs','dp'];
 // Trường hồ sơ tài xế chỉ quản trị được đổi; trường khách không được thấy
-const D_ADMIN=['avS','id','ph','lock','veh','plate','own','qLock','qLockN','docs','docNote','pend','fvHist','fvAdm','fvMiss','fvMode']; // docs: số và hạn giấy tờ NVC đã duyệt (tài xế gửi cập nhật vào docReq)
-const D_PRIVATE=['home','reg','regPic','settle','fvLog','fvHist','fvLock','fv','fvMiss','fvAdm','bank','docs','docReq','mst','mstSt','mstOkT','own','delReq','delNo','onLog','goal','goalW','miss','blkU','qLock','qLockN','cfg','base','wd','pay','debt','note','cost'];
+const D_ADMIN=['avS','id','ph','lock','veh','plate','own','qLock','qLockN','docs','docNote','pend','fvHist','fvAdm','fvMiss','fvMode','reg']; // docs: số và hạn giấy tờ NVC đã duyệt (tài xế gửi cập nhật vào docReq)
+const D_PRIVATE=['home','reg','regPic','settle','fvLog','fvHist','fvLock','fv','fvMiss','fvAdm','bank','docs','docReq','mst','mstSt','mstOkT','own','delReq','delNo','onLog','goal','goalW','miss','blkU','qLock','qLockN','cfg','base','wd','pay','debt','note','cost','leave','mnt','quiz'];
 const SETTLE_NEW=['Chờ xác nhận','Chờ duyệt rút'];
 const isOpen=o=>!!o&&!o.cancel&&!o.dId&&(o.s||0)===0;
 // Chuyến chở người (giống VC.rideOpen, VC.drvBusy trong app): khách 1 chuyến chưa xong; tài xế đang chạy chuyến thì không nhận thêm
@@ -356,6 +356,9 @@ function makeServer(o={}){
   // ---- Ghi chú địa chỉ khó tìm của tài xế (bảng dcn). Tài xế chỉ đọc ghi chú của địa chỉ trong đơn mình đang chạy.
   const nrmA=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,' ').trim().slice(0,120),txN=(s,n)=>String(s==null?'':s).replace(/[<>]/g,'').trim().slice(0,n),
     ptOf=(x,i)=>{const a=i<0?x.from:(x.drops||[])[i],p=(x.gp||[])[i+1];return a?{a:nrmA(a),p:Array.isArray(p)&&isFinite(p[0])&&isFinite(p[1])?p:null}:null},phRe=/\d(?:[ .-]?\d){8,}/;
+  // Tài xế xem người mình giới thiệu: tên, đã duyệt chưa, số chuyến đã xong (không có số điện thoại)
+  function gttx(b){const {v}=viewer(b&&b.toks);if(!v.d)return [401,{err:'login'}];const L=S.tbl.all('drivers').map(r=>P(r.rec)).filter(d=>d&&d.reg&&d.reg.ref===v.d);
+    return [200,{ok:true,list:L.slice(0,100).map(d=>({n:d.n,st:d.pend?'cho':d.lock?'khoa':'ok',k:S.byDh.all('%,'+d.id+',%').filter(r=>{const o=P(r.rec);return o&&o.dId===d.id&&!o.cancel&&(o.s||0)>=4}).length}))}]}
   function dcghi(b){const {v}=viewer(b&&b.toks);if(v.a){if(b.op==='del'){const n=S.dcDel.run(+b.nid||0).changes;if(n)audit('a:'+v.a.u,'Xoá ghi chú địa chỉ',String(+b.nid));return [200,{ok:true,n}]}return [200,{list:S.dcAll.all().map(r=>({id:r.id,a:r.k,x:r.x,by:r.by,t:r.t}))}]}
     if(!v.d)return [401,{err:'login'}];
     if(b.op==='del'){const n=S.dcDelBy.run(+b.nid||0,v.d).changes;return [200,{ok:true,n}]}
@@ -783,8 +786,9 @@ function makeServer(o={}){
     S.otpDel.run(ph,'r');
     const D=S.tbl.all('drivers').map(r=>P(r.rec)).filter(Boolean);
     if(D.some(d=>d.ph===ph))return [409,{err:'exists'}];
+    const gm=/^TX(\d{1,6})$/.exec(String(b.gt||'').toUpperCase()),gt=gm&&D.some(d=>d.id==='D'+gm[1]&&!d.pend)?'D'+gm[1]:'';
     const id='D'+(Math.max(0,...D.map(d=>+String(d.id).slice(1)||0))+1);
-    store('drivers',id,{id,n,ph,plate,veh,on:false,lock:true,pend:true,reg:{t:now(),...(area?{area}:{})},regPic:pics,own:{loai:'canhan'},...(yr?{yr}:{})},'r:'+ph,null);
+    store('drivers',id,{id,n,ph,plate,veh,on:false,lock:true,pend:true,reg:{t:now(),...(area?{area}:{}),...(gt?{ref:gt}:{})},regPic:pics,own:{loai:'canhan'},...(yr?{yr}:{})},'r:'+ph,null);
     audit('r:'+ph,'Đăng ký làm tài xế',`${n} · ${veh} · ${plate} · ${ip}`);say(`[ĐĂNG KÝ] tài xế mới ${n} ${ph} (${id}) chờ duyệt`);
     try{pushAdm({title:'🆕 Tài xế mới đăng ký',body:`${n} · ${VEHN[veh]||veh} · ${plate}. Xem ảnh giấy tờ và duyệt hồ sơ.`,url:'admin.html?tab=drv',tag:'reg'+id})}catch(e){say('[PUSH] '+(e&&e.message||e))}
     return [200,{ok:true,id}]}
@@ -976,7 +980,7 @@ function makeServer(o={}){
     try{
       if(method==='GET'&&p==='/api/health'){const m=maintOn(),T=tatAll();return [200,{...(Object.keys(T).length?{tat:T}:{}),ok:true,v:1,otp:OTP,t:now(),pk:VK.pub,...(m?{maint:{msg:m.msg,t:m.t}}:{})}]}
       if(method!=='POST')return [404,{err:'not found'}];
-      switch(p){case '/api/sync':return sync(b);case '/api/m':return mediaGet(b);case '/api/stor':return stor(b);case '/api/tat':return tat(b);case '/api/noibo':return noibo(b);case '/api/mmiss':return mediaMiss(b);case '/api/nudge':return nudge(b);case '/api/asess':return asess(b);case '/api/msess':return msess(b);case '/api/so':return soA(b);case '/api/dcghi':return dcghi(b);case '/api/duong':return duong(b);case '/api/repw':return repw(b,ip);case '/api/dout':return dout(b);case '/api/maint':return maint(b);case '/api/exlog':return exlog(b);case '/api/acfg':return acfg(b);case '/api/atotp':return atotp(b);case '/api/alog':return alog(b);case '/api/cerr':return cerr(b,ip);case '/api/cfix':return cfix(b);case '/api/old':return old(b);case '/api/autoinv':return autoInv(b);case '/api/logz':return logz(b);case '/api/cfg':return cfgPub(b);case '/api/cfgset':return cfgSet(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
+      switch(p){case '/api/sync':return sync(b);case '/api/m':return mediaGet(b);case '/api/stor':return stor(b);case '/api/tat':return tat(b);case '/api/noibo':return noibo(b);case '/api/mmiss':return mediaMiss(b);case '/api/nudge':return nudge(b);case '/api/asess':return asess(b);case '/api/msess':return msess(b);case '/api/so':return soA(b);case '/api/gttx':return gttx(b);case '/api/dcghi':return dcghi(b);case '/api/duong':return duong(b);case '/api/repw':return repw(b,ip);case '/api/dout':return dout(b);case '/api/maint':return maint(b);case '/api/exlog':return exlog(b);case '/api/acfg':return acfg(b);case '/api/atotp':return atotp(b);case '/api/alog':return alog(b);case '/api/cerr':return cerr(b,ip);case '/api/cfix':return cfix(b);case '/api/old':return old(b);case '/api/autoinv':return autoInv(b);case '/api/logz':return logz(b);case '/api/cfg':return cfgPub(b);case '/api/cfgset':return cfgSet(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
         case '/api/logout':return logout(b);case '/api/me':return me(b);case '/api/push':return pushSub(b);case '/api/apply':return apply(b,ip);case '/api/otpdesk':return otpDesk(b);case '/api/regst':return regSt(b,ip);case '/api/apkregopt':case '/api/apkreg':case '/api/apklist':case '/api/apkdel':case '/api/apkopt':case '/api/apklogin':case '/api/pkregopt':case '/api/pkreg':case '/api/pklist':case '/api/pkdel':case '/api/pkopt':case '/api/pklogin':return pk(p.slice(5),b,ip)}
       return [404,{err:'not found'}]}
     catch(e){say('[LỖI] '+(e&&e.stack||e));return [500,{err:'server'}]}}

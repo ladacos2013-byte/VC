@@ -1,0 +1,24 @@
+// Mục 39. App tài xế: bảo dưỡng, thu nhập theo giờ, bảng kê năm, khách quen, giới thiệu, bài hướng dẫn, báo nghỉ, thẻ QR.
+// Chạy qua tests/e2e.js (ONLY=39 để chạy riêng mục này).
+module.exports=async({nc,page,phone,ok,until,see,T,SH})=>{
+  console.log('39. Bảo dưỡng, thu nhập theo giờ, báo nghỉ, thẻ QR');
+  const c=await nc(phone),d=await page(c,'driver.html'),me=()=>d.evaluate(()=>VC.drivers().find(x=>x.id==='D1'));d.on('dialog',x=>x.accept());
+  await d.evaluate(()=>{const n=Date.now(),D=864e5,f=(id,k,x)=>{const t=new Date(n-k*D);t.setHours(9,10,0,0);return {id,t:+t,uid:'0909123456',sn:'Hoa <b>A</b>',sp:'0909123456',vid:'bike',veh:'Xe máy',km:300,lines:[],pay:'Tiền mặt',manual:true,s:4,dId:'D1',drv:['Minh','59-X1 234.56','0901000001','D1'],ts:[+t,+t,+t,+t,+t+6e5],what:'Hộp',from:'12 Lê Lợi, Quận 1',to:'A',drops:['A'],rcv:[{n:'Lan',p:'0912000001'}],total:50000,sub:50000,...x}};
+    VC.saveOrders([1,2,3,4,5,6,7].map(k=>f('K'+k,k)).concat(f('K9',2,{uid:'0909999999',sn:'Một Lần'})));const A=VC.drivers();const x=A.find(x=>x.id==='D1');x.on=true;x.mnt={nhot:{t:n-10*D}};A.push({...x,id:'D77',n:'Bạn <i>B</i>',ph:'0901000077',pend:true,on:false,reg:{t:n,ref:'D1'}});VC.saveDrivers(A);localStorage.setItem(VC.K.dsess,JSON.stringify('D1'))});
+  await d.reload();await until(d,()=>!!(window.VC&&VC.tn));await d.click('[data-t="me"]');
+  ok(await see(d.locator('#tnDue'),/thay nhớt/),'chạy quá 2.000 km: nhắc thay nhớt');await d.click('#tnMt summary');ok(await see(d.locator('#tnMt'),/2\.400 \/ 2\.000 km/),'đếm km từ lần làm gần nhất');await d.click('[data-tn="mt"][data-k="nhot"]');ok(!await d.locator('#tnDue').count()&&/0 \/ 2\.000 km/.test(T(await d.locator('#tnMt').innerText())),'vừa làm xong: đếm lại từ đầu');
+  await d.fill('#mt_nhot','1500');await d.locator('#mt_nhot').blur();ok(await until(d,()=>VC.drivers().find(x=>x.id==='D1').mnt.nhot.ev===1500),'đổi số km nhắc');
+  await d.click('#tnKq summary');await see(d.locator('#tnKq'),/đơn/);let t=T(await d.locator('#tnKq').innerText());ok(/Hoa <b>A<\/b>/.test(t)&&/7 đơn/.test(t)&&!/Một Lần|0909/.test(t),'khách quen từ 2 đơn, không có số điện thoại',t);
+  await d.click('#tnGt summary');ok(await see(d.locator('#tnGt'),/TX1\b.*Bạn <i>B<\/i>.*Chờ duyệt/s),'mã giới thiệu và người đã đăng ký');
+  await d.click('#tnNg summary');await d.click('[data-tn="ng"]');ok(await until(d,()=>(VC.drivers().find(x=>x.id==='D1').leave||[]).length===1),'báo nghỉ hôm nay');await d.click('[data-tn="ng"]');ok((await me()).leave.length===1,'trùng ngày: không ghi hai lần');if(SH)await d.screenshot({path:SH+'/39-toi.png',fullPage:true});
+  await d.click('[data-t="new"]');ok(await see(d.locator('#tnLv'),/đã báo nghỉ/),'tab Đơn mới nhắc đang nghỉ');await d.click('#tnLv [data-tn="nx"]');ok(!(await me()).leave.length,'kết thúc nghỉ sớm');
+  await d.click('[data-t="me"]');await d.click('#tnBh summary');await d.click('[data-tn="qz"]');await d.click('#qzY');ok(/Trả lời đủ/.test(await d.locator('#qzR').innerText()),'chưa trả lời đủ: nhắc');const A=await d.evaluate(()=>VC.tn.QZ.map(q=>q[2]));for(let i=0;i<5;i++)await d.check(`[name=qz${i}][value="${i<2?(A[i]+1)%3:A[i]}"]`);await d.click('#qzY');ok(/Đúng 3\/5.*câu 1, câu 2/.test(await d.locator('#qzR').innerText())&&!(await me()).quiz,'sai 2 câu: chưa đạt, chỉ câu sai');
+  for(let i=0;i<2;i++)await d.check(`[name=qz${i}][value="${A[i]}"]`);await d.click('#qzY');ok((await me()).quiz.s===5,'đúng 5 câu: ghi vào hồ sơ');
+  await d.click('[data-tn="qr"]');ok(await until(d,()=>!!document.querySelector('#tnQr svg')),'thẻ tài xế có mã QR');if(SH)await d.screenshot({path:SH+'/39-the.png'});await d.keyboard.press('Escape');
+  await d.click('[data-t="earn"]');ok(await see(d.locator('#tnHr'),/Cao nhất: 9h/),'thu nhập theo giờ');if(SH)await d.locator('#tnHr').screenshot({path:SH+'/39-gio.png'});await d.click('#tnYr summary');ok(await see(d.locator('#tnYr'),/Cả năm\s+8\s+320\.000/),'bảng kê năm: 8 chuyến');
+  const [dl]=await Promise.all([d.waitForEvent('download'),d.click('[data-tn="yc"]')]);ok(/nvc-bang-ke-\d{4}\.csv/.test(dl.suggestedFilename()),'tải CSV cả năm');ok(await d.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'không tràn ngang');
+  // Khách quét thẻ
+  const k=await page(c,'index.html?tx=D1');ok(await see(k.locator('#shBody, .sheet').first(),/Đúng là tài xế NVC.*Minh/s),'khách quét: đúng tài xế NVC');const k2=await page(c,'index.html?tx=D77');ok(await see(k2.locator('#shBody, .sheet').first(),/Không thấy tài xế này/,9000),'tài xế chưa duyệt: cảnh báo');
+  // Link giới thiệu, quản lý
+  const c2=await nc(phone),r=await page(c2,'driver.html?reg=1&gt=TX1');ok(await until(r,()=>document.getElementById('rgt')&&document.getElementById('rgt').value==='TX1'),'link giới thiệu: tự điền mã');await c2.close();
+  await d.evaluate(()=>{const A=VC.drivers();A.find(x=>x.id==='D1').leave=[{id:'z',f:'2026-01-01',t:'2099-01-01',w:'Về quê'}];VC.saveDrivers(A)});await c.close()};

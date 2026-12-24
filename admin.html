@@ -243,7 +243,7 @@ details summary{cursor:pointer;color:light-dark(var(--brand),#4fa8f0);font-weigh
 <script src="vc-acc.js"></script>
 <script src="vc-reg.js"></script><script src="vc-hs.js"></script><script src="vc-fv.js"></script><script src="vc-st.js"></script><script src="vc-sec.js"></script><script src="vc-sec2.js"></script><script src="vc-xd.js"></script>
 <script src="vc-hl.js"></script><script src="vc-qt.js"></script>
-<script src="vc-cfgchk.js"></script><script>addEventListener('load',()=>{VC.need('vc-cfgtool.js').catch(()=>{});VC.need('vc-so.js').then(()=>VC.so.init()).catch(()=>{});VC.need('vc-moi.js').then(()=>{const m=document.getElementById('moiA');if(m)m.outerHTML=VC.moi.card('a')}).catch(()=>{})})</script>
+<script src="vc-cfgchk.js"></script><script>addEventListener('load',()=>{VC.need('vc-cfgtool.js').catch(()=>{});VC.need('vc-so.js').then(()=>VC.so.init()).catch(()=>{});VC.need('vc-qx.js').then(()=>VC.qx.init()).catch(()=>{});VC.need('vc-moi.js').then(()=>{const m=document.getElementById('moiA');if(m)m.outerHTML=VC.moi.card('a')}).catch(()=>{})})</script>
 <script>
 // Sửa bảng giá cước (chạy khi mở tab Bảng giá)
 // Giá đi xe mặc định (khi gia-cuoc.json chưa có mục diXe)
@@ -1167,6 +1167,7 @@ function drv(){
      <td class="r">${d.yr?`${new Date().getFullYear()-d.yr} năm<div class="small">từ ${d.yr}</div>`:'<span class="small">Chưa nhập</span>'}<div><button class="btn b2 sm" data-yr="${d.id}" style="margin-top:4px">Sửa</button></div></td>
      <td class="r">${(L=>{const g=L.filter(o=>o.dId===d.id&&!o.pickRef).length,m=L.filter(o=>o.pickRef).length;const f=L.filter(o=>o.dId===d.id&&!o.pickRef&&stage(o)===4).reduce((s,o)=>s+VC.pickShare(o),0);return L.length?`${L.length} lần<div class="small">${g} nhận${m?` · <b style="color:#c42b1c">${m} không nhận</b>`:''}</div>${f?`<div class="small">hưởng ${fmt(f)}</div>`:''}`:'<span class="small">–</span>'})(wO(d.id).filter(o=>!o.cancel))}${(()=>{const U={};dO(d.id).filter(o=>stage(o)===4&&o.uid).forEach(o=>U[o.uid]=(U[o.uid]||0)+1);const q=Object.values(U).filter(n=>n>=2).length,fv=UU.filter(u=>(u.fav||[]).includes(d.id)).length;return q||fv?`<div class="small">${q?`🔁 ${q} khách quen`:''}${q&&fv?' · ':''}${fv?`❤️ ${fv} yêu thích`:''}</div>`:''})()}</td><td class="r">${fmt(s.earn)}</td>
      <td><button class="btn ${d.lock?'b2':'b3'} sm" data-lock="${d.id}">${d.lock?'Mở khoá':'Khoá'}</button> <button class="btn b2 sm" data-rgpdf="${d.id}" title="In hồ sơ (PDF)">🖨️</button>${VC.srv&&VC.srv.on?` <button class="btn b2 sm" data-dout="${d.id}" title="Đăng xuất mọi máy của tài xế này">🚪 Đăng xuất</button>`:''} ${VC.qt.btn('d:'+d.id)}</td></tr>`}).join('')})()}</tbody></table></div>${D.length>drvN?`<button class="btn b2 sm" data-drvmore="1" style="margin-top:8px">Xem thêm (còn ${D.length-drvN} tài xế)</button>`:''}</div>`;
+  VC.qx&&VC.qx.drv($('pDrv'));
 }
 $('pDrv').addEventListener('click',e=>{if(e.target.classList.contains('rgpic')){e.target.classList.toggle('big');return}if(e.target.closest('[data-drvmore]')){drvN+=50;drv();return}const b=e.target.closest('button');if(!b)return;
   if(b.dataset.cashadm){const note=prompt('Ghi chú (lưu trong nhật ký):','Đã gọi khách và tài xế, tiền đã đủ');if(note===null)return;VC.cashOkSet(b.dataset.cashadm,'NVC',note);toast('Đã xác nhận thay tài xế');drv();return}

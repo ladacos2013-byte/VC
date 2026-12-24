@@ -5,7 +5,9 @@ const PICS=[['av','Ảnh chân dung'],['cf','CCCD mặt trước'],['cb','CCCD m
 let pics={};
 const picBox=([k,n])=>`<label class="rpic${pics[k]?' on':''}" for="rp_${k}">${pics[k]?`<img src="${esc(pics[k])}" alt="${esc(n)}">`:'<span class="rpi" aria-hidden="true">📷</span>'}<b>${esc(n)}</b><small>${pics[k]?'Bấm để chụp lại':'Bấm để chụp'}</small><input type="file" accept="image/*"${k==='av'?' capture="user"':''} id="rp_${k}" data-rp="${k}" class="hide"></label>`;
 // ---- Đăng ký làm tài xế: điền hồ sơ, xác nhận số bằng mã OTP, chờ NVC duyệt (gọi hẹn xem giấy tờ) rồi mới đăng nhập được
+let gtC='';
 function reg(){
+  const gm=(new URLSearchParams(location.search).get('gt')||'').toUpperCase();if(/^TX\d{1,6}$/.test(gm))gtC=gm;
   if(location.search)history.replaceState(null,'','driver.html');
   $('nav').classList.add('hide');$('onWrap').classList.add('hide');$('who').textContent='Đăng ký làm tài xế đối tác NVC';
   const Y=new Date().getFullYear();
@@ -16,6 +18,7 @@ function reg(){
    <label for="rpl">Biển số xe</label><input id="rpl" maxlength="20" placeholder="59-X1 123.45" autocapitalize="characters">
    <label for="ryr">Lái xe từ năm <span class="mute">(không bắt buộc)</span></label><input id="ryr" type="number" inputmode="numeric" min="1970" max="${Y}" placeholder="2015">
    <label for="rar">Khu vực muốn chạy <span class="mute">(không bắt buộc)</span></label><input id="rar" maxlength="80" placeholder="Quận 1, Bình Thạnh…">
+   <label for="rgt">Mã người giới thiệu <span class="mute">(không bắt buộc)</span></label><input id="rgt" maxlength="8" placeholder="TX12" autocapitalize="characters" value="${esc(gtC)}">
    <label style="margin-top:14px">Ảnh giấy tờ</label><p class="mute" style="margin:0 0 8px;font-size:14px"><b>Ảnh chân dung</b> chụp như ảnh thẻ: nhìn thẳng, rõ mặt, không đeo kính râm, khẩu trang, mũ; đứng trước nền sáng. Giấy tờ chụp rõ, đủ 4 góc, không loá. Chỉ NVC thấy các ảnh này.</p>
    <div class="rpics" id="rpics">${PICS.map(picBox).join('')}</div><p class="hint" id="avNote">Ảnh chân dung (thu nhỏ) hiện cho khách khi bạn nhận chuyến, để khách nhận đúng tài xế. Ảnh giấy tờ chỉ NVC xem.</p>
    <label class="chk" style="display:flex;gap:8px;align-items:flex-start;margin-top:12px"><input type="checkbox" id="rok" style="margin-top:2px"><span>Tôi cam kết thông tin đúng sự thật và đồng ý cho NVC kiểm tra giấy tờ, lý lịch lái xe.</span></label>
@@ -25,7 +28,7 @@ function reg(){
   $('toLogin').onclick=login;$('toSt').onclick=()=>VC.regStatus(login,reg);
   $('rpics').onchange=async e=>{const t=e.target,k=t.dataset.rp;if(!k||!t.files[0])return;const u=await shrink(t.files[0],k==='av'?480:1280);if(!u){toast('Không đọc được ảnh, chụp lại giúp NVC');return}
     if(u.length>1.4e6){toast('Ảnh quá lớn, chụp lại gần hơn');return}pics[k]=u;const L=t.closest('label');L.outerHTML=picBox(PICS.find(x=>x[0]===k));$('er').textContent=''};
-  $('rgo').onclick=async()=>{const er=$('er'),f={n:$('rn').value.trim(),ph:normPh($('rph').value),veh:$('rveh').value,plate:$('rpl').value.trim().toUpperCase(),yr:+$('ryr').value||0,area:$('rar').value.trim()};
+  $('rgo').onclick=async()=>{const er=$('er'),f={n:$('rn').value.trim(),ph:normPh($('rph').value),veh:$('rveh').value,plate:$('rpl').value.trim().toUpperCase(),yr:+$('ryr').value||0,area:$('rar').value.trim(),gt:$('rgt').value.trim().toUpperCase()};if(f.gt&&!/^TX\d{1,6}$/.test(f.gt)){$('er').textContent='Mã giới thiệu có dạng TX12. Không có mã thì để trống.';return}
     if(f.n.length<2){er.textContent='Nhập họ và tên.';return}
     if(!validPh(f.ph)){er.textContent='Số điện thoại chưa đúng.';return}
     if(!f.plate){er.textContent='Nhập biển số xe.';return}
@@ -45,7 +48,7 @@ function regOtp(f,demo){
    ${SV?(demo?`<div class="note">Máy chủ chạy thử chưa gửi SMS thật. Mã của bạn là <b id="demoOtp">${esc(demo)}</b></div>`:`<div class="note">${VC.srv.waitTxt(f.ph)}</div>`):`<div class="note">Bản chạy thử chưa gửi SMS thật. Mã của bạn là <b id="demoOtp">${o.code}</b></div>`}
    <label for="otp">Mã 6 số</label><input id="otp" class="otpin" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="······"><div class="err" id="er"></div>
    <button class="btn1" id="ok" style="margin-top:12px">Gửi hồ sơ đăng ký</button></div>`;
-  $('back').onclick=()=>{reg();$('rn').value=f.n;$('rph').value=showPh(f.ph);$('rveh').value=f.veh;$('rpl').value=f.plate;$('ryr').value=f.yr||'';$('rar').value=f.area};
+  $('back').onclick=()=>{reg();$('rn').value=f.n;$('rph').value=showPh(f.ph);$('rveh').value=f.veh;$('rpl').value=f.plate;$('ryr').value=f.yr||'';$('rar').value=f.area;$('rgt').value=f.gt||''};
   const er=$('er'),inp=$('otp');let wait=false;
   const ok=async()=>{const v=inp.value.replace(/\D/g,'');if(v.length!==6){er.textContent='Nhập đủ 6 số.';return}
     if(SV){if(wait)return;wait=true;const x=await VC.srv.apply({...f,code:v});wait=false;if(x.err){er.textContent=x.msg;return}}
@@ -53,7 +56,7 @@ function regOtp(f,demo){
       if(o.tries>=5){er.textContent='Nhập sai quá 5 lần. Bấm Sửa thông tin rồi gửi lại.';return}
       if(v!==o.code){o.tries++;er.textContent=`Mã chưa đúng, còn ${5-o.tries} lần thử.`;return}
       const D=drivers();if(D.some(d=>d.ph===f.ph)){er.textContent='Số này đã đăng ký làm tài xế.';return}
-      D.push({id:'D'+(Math.max(0,...D.map(d=>+d.id.slice(1)||0))+1),n:f.n,ph:f.ph,plate:f.plate,veh:f.veh,on:false,lock:true,pend:true,reg:{t:Date.now(),...(f.area?{area:f.area}:{})},regPic:f.pics,own:{loai:'canhan'},...(f.yr?{yr:f.yr}:{})});saveDrivers(D)}
+      D.push({id:'D'+(Math.max(0,...D.map(d=>+d.id.slice(1)||0))+1),n:f.n,ph:f.ph,plate:f.plate,veh:f.veh,on:false,lock:true,pend:true,reg:{t:Date.now(),...(f.area?{area:f.area}:{}),...(f.gt&&D.some(d=>d.id==='D'+f.gt.slice(2)&&!d.pend)?{ref:'D'+f.gt.slice(2)}:{})},regPic:f.pics,own:{loai:'canhan'},...(f.yr?{yr:f.yr}:{})});saveDrivers(D)}
     pics={};regDone(f)};
   $('ok').onclick=ok;inp.oninput=()=>{er.textContent='';if(inp.value.replace(/\D/g,'').length===6)ok()};
 }
