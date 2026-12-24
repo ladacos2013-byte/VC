@@ -8,6 +8,7 @@
 <meta name="description" content="Đặt xe giao hàng và đi xe: báo giá trước, theo dõi tài xế, trả tiền mặt hoặc chuyển khoản.">
 <meta property="og:type" content="website"><meta property="og:site_name" content="NVC68"><meta property="og:title" content="NVC giao hàng"><meta property="og:description" content="Đặt xe giao hàng và đi xe: báo giá trước, theo dõi tài xế, trả tiền mặt hoặc chuyển khoản."><meta property="og:image" content="https://nvc68.com/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://nvc68.com/"><meta name="twitter:card" content="summary_large_image">
 <meta name="claude:search" content="App đặt xe giao hàng NVC chạy trên điện thoại. Khách nhập điểm lấy, điểm giao, người nhận, mô tả hàng, app gợi ý xe, báo giá, áp mã khuyến mãi, đăng nhập bằng số điện thoại và mã OTP khi đặt xe, theo dõi đơn, nhắn và gọi tài xế, huỷ đơn, báo sự cố, xem hoá đơn. Tab Tài khoản có hồ sơ, thanh toán, địa chỉ, ưu đãi, tài khoản doanh nghiệp, giới thiệu bạn bè, cài đặt, trung tâm hỗ trợ, điều khoản, đăng xuất, xoá tài khoản. Giao diện xanh dương, thanh điều hướng dưới cùng.">
+<link rel="canonical" href="https://nvc68.com/"><script type="application/ld+json">{"@context":"https://schema.org","@type":"MovingCompany","name":"NVC68","legalName":"Công ty CP Ladacos Việt Nam","url":"https://nvc68.com/","logo":"https://nvc68.com/icon-512.png","image":"https://nvc68.com/og.png","areaServed":"VN","address":{"@type":"PostalAddress","streetAddress":"14-15A, Tầng 7, Tòa nhà Charmvit, 117 Trần Duy Hưng, Phường Yên Hòa","addressLocality":"Hà Nội","addressCountry":"VN"}}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0078d4">
 <link rel="icon" href="icon-192.png">
@@ -748,7 +749,7 @@ function calc(){
   if(k.n>1) lines.push([`Thêm ${k.n-1} điểm giao`,(k.n-1)*(v.id==='bike'?CFG.themDiemGiao.xeMay:CFG.themDiemGiao.xeKhac)]);
   const val=+$('val').value||0,B=CFG.baoHiem,cv=Math.min(val,B.denToiDa);if($('ins').checked&&val) lines.push([`Bảo hiểm hàng (giá trị ${fmt(cv)})`,Math.max(B.toiThieu,cv*B.phanTram/100)]);
   cod=codVal();cf=cod&&codOk().ok&&cod<=TH().toiDa?codFee(cod):0;if(cf)lines.push([`Phí thu hộ (${fmt(cod)})`,cf]);}
-  {const sr=VC.surOf(atTime()||Date.now());if(sr.pn&&st.mode!=='pool')lines.push([`Phụ phí ban đêm (+${sr.pn}%)`,ship*sr.pn/100]);if(sr.ph)lines.push([`Phụ phí ngày lễ, Tết (+${sr.ph}%)`,ship*sr.ph/100])}
+  {const sr=VC.surOf(atTime()||Date.now());if(sr.pn&&st.mode!=='pool'&&!tow())lines.push([`Phụ phí ban đêm (+${sr.pn}%)`,ship*sr.pn/100]);if(sr.ph)lines.push([`Phụ phí ngày lễ, Tết (+${sr.ph}%)`,ship*sr.ph/100])}
   let off=0;if(st.mode!=='pool'){off=VC.offDisc(ship,atTime()||Date.now());if(off)lines.push([`Giảm giờ vắng (−${VC.offOf(atTime()||Date.now()).pct}%)`,-off])}
   const memD=VC.memDisc(ship,me(),atTime()||Date.now());if(memD)lines.push([`Hội viên NVC (−${VC.EX.hoiVien.giamPhanTram}%)`,-memD]);
   const sub0=lines.reduce((s,l)=>s+vnd(l[1]),0),pf=pickFee(k);
@@ -1527,7 +1528,7 @@ function pgTier(){const u=me(),T=tier(u);return ['Hạng thành viên',`<div cla
 function pgSafety(){return ['Trung tâm an toàn',`<div class="card"><a class="btnx" href="tel:113" style="display:grid;place-items:center;text-decoration:none">Gọi khẩn cấp 113</a>
    <p class="mute" style="margin:8px 0 0">Gặp sự cố nguy hiểm trên đường, hãy gọi cơ quan chức năng trước, sau đó báo NVC.</p></div>
   <div class="card"><h2>NVC bảo vệ đơn hàng của bạn</h2><ul class="menu">
-   ${['Mã nhận hàng 4 số: tài xế chỉ hoàn tất khi người nhận đọc đúng mã','Ảnh lúc lấy và lúc giao: bằng chứng tình trạng hàng','Chia sẻ hành trình: gửi vị trí đơn cho người nhận theo dõi','Số điện thoại được ẩn qua tổng đài khi gọi tài xế','Bảo hiểm hàng hoá: đền theo giá trị khai báo'].map(x=>`<li><div class="opt"><span>${x}</span></div></li>`).join('')}</ul></div>
+   ${['Mã nhận hàng 4 số: tài xế chỉ hoàn tất khi người nhận đọc đúng mã','Ảnh lúc lấy và lúc giao: bằng chứng tình trạng hàng','Chia sẻ hành trình: gửi vị trí đơn cho người nhận theo dõi','Nhắn tài xế ngay trong app; nút Gọi dùng số điện thoại thật của hai bên','Bảo hiểm hàng hoá: đền theo giá trị khai báo'].map(x=>`<li><div class="opt"><span>${x}</span></div></li>`).join('')}</ul></div>
   <div class="card"><button class="btn1" data-go="help">Báo sự cố cho NVC</button></div>`]}
 // Mở một trang con
 let curPg=null;
@@ -1783,12 +1784,13 @@ const FAQ=[
  ['Thu hộ (COD) hoạt động thế nào?','Tài xế ứng trước tiền hàng (tiền mặt) cho bạn ngay khi lấy hàng, rồi thu lại của người nhận. Phí thu hộ: đến 1.000.000 đ là 30.000 đ, trên 1.000.000 đ đến 2.000.000 đ là 50.000 đ. Tối đa 2.000.000 đ mỗi đơn. Dịch vụ dành cho tài khoản đã giao thành công từ 20 đơn.',/cod|thu hộ/i],
  ['Người nhận không nhận hàng thì sao?','Tài xế mang hàng về trả lại người gửi. Người gửi trả cước chiều về (bằng cước chính của đơn) bằng tiền mặt cho tài xế. Đơn nhiều điểm: tài xế giao tiếp các điểm còn lại rồi mang gói không giao được về, cước chiều về tính theo km từ điểm giao cuối về điểm lấy, một lần cho cả đơn. Nếu đơn chọn Người nhận trả thì người gửi trả luôn cước chiều đi. Đơn có thu hộ: người gửi trả lại tài xế số tiền đã ứng.',/không nhận|hoàn hàng|trả hàng|boom/i],
  ['Những hàng nào không nhận chở?','Hàng cấm theo pháp luật, chất cháy nổ, vũ khí, động vật sống nguy hiểm, tiền mặt và vàng bạc giá trị lớn. Xem Quy định hàng cấm trong Điều khoản.',/cấm|cháy|nổ/i],
- ['Liên lạc với tài xế thế nào?','Trong màn hình theo dõi đơn có nút Gọi và Nhắn. Số điện thoại hai bên được ẩn qua tổng đài.',/tài xế|tai xe|liên lạc|gọi/i]];
+ ['Liên lạc với tài xế thế nào?','Trong màn hình theo dõi đơn có nút Gọi và Nhắn. Nút Gọi dùng số điện thoại thật của hai bên.',/tài xế|tai xe|liên lạc|gọi/i]];
 function pgHelp(){const u=me(),my=u?tickets().filter(t=>t.uid===u.ph):[];
   return ['Trung tâm hỗ trợ',`<div class="card"><div class="g3"><a class="btn1" href="tel:19000000" style="display:grid;place-items:center;text-decoration:none">Gọi hotline</a><button class="btn2" data-p="support">Chat với NVC</button></div>
    <p class="mute" style="margin:8px 0 0;font-size:13px">Hotline 1900 0000 (số mẫu) · 7:00–22:00 mỗi ngày</p></div>
   ${u?`<div class="card"><h2>Yêu cầu của tôi</h2>${my.map(t=>`<div class="inbox"><b>${esc(t.type)}</b> <span class="pill ${t.st==='Đã giải quyết'?'ok':t.st==='Mới'?'wait':''}">${esc(t.st)}</span>
      <div class="mute">${esc(t.id)} · đơn ${esc(t.oid)} · ${when(t.t)}</div><div>${esc(t.text)}</div>${t.reply?`<div class="note"><b>NVC trả lời:</b> ${esc(t.reply)}</div>`:''}</div>`).join('')||'<p class="mute" style="margin:0">Chưa có yêu cầu nào. Gửi khiếu nại từ màn hình đơn hàng.</p>'}</div>`:''}
+  <div class="card"><h2>Xem thêm</h2><div class="chips"><a class="chip" href="bao-gia.html" style="text-decoration:none">Báo giá nhanh</a><a class="chip" href="hoi-dap.html" style="text-decoration:none">Hỏi đáp</a><a class="chip" href="tinh-trang.html" style="text-decoration:none">Tình trạng dịch vụ</a><a class="chip" href="tai-xe.html" style="text-decoration:none">Đăng ký tài xế</a></div></div>
   <div class="card"><h2>Câu hỏi thường gặp</h2>${FAQ.map(f=>`<details><summary>${esc(f[0])}</summary><p>${esc(f[1])}</p></details>`).join('')}</div>`]}
 function supportSheet(){
   auth(u=>{
@@ -1811,7 +1813,7 @@ const DOCS={
   <h3>6. Khiếu nại</h3><p>Gửi khiếu nại trong 7 ngày kể từ khi giao. NVC phản hồi trong 24 giờ và giải quyết trong 7 ngày làm việc.</p>`],
  privacy:['Chính sách bảo mật',`<h3>Dữ liệu NVC thu thập</h3><p>Số điện thoại, tên, email, địa chỉ lấy và giao, thông tin người nhận, ảnh hàng, vị trí khi bạn cho phép, lịch sử đơn và thanh toán.</p>
   <h3>Mục đích</h3><p>Thực hiện đơn hàng, liên lạc giữa bạn và tài xế, xuất hoá đơn, chăm sóc khách hàng, phòng chống gian lận. NVC không bán dữ liệu cá nhân.</p>
-  <h3>Chia sẻ</h3><p>Tài xế chỉ thấy thông tin cần cho đơn. Số điện thoại được ẩn qua tổng đài. Đối tác thanh toán chỉ nhận dữ liệu cần để xử lý giao dịch.</p>
+  <h3>Chia sẻ</h3><p>Tài xế chỉ thấy thông tin cần cho đơn. Bạn và tài xế thấy số điện thoại của nhau để gọi khi giao nhận. Đối tác thanh toán chỉ nhận dữ liệu cần để xử lý giao dịch.</p>
   <h3>Quyền của bạn</h3><p>Xem, sửa, tải về hoặc xoá dữ liệu bất cứ lúc nào. Xoá tài khoản ở cuối tab Tài khoản.</p>
   <h3>Lưu trữ</h3><p>Hoá đơn được lưu theo quy định về kế toán. Dữ liệu khác bị xoá sau khi bạn xoá tài khoản.</p>`],
  comp:['Chính sách bồi thường',`<h3>Có mua bảo hiểm</h3><p>Đền theo giá trị khai báo khi hàng hư hỏng hoặc mất do lỗi vận chuyển, tối đa theo mức bảo hiểm.</p>
@@ -2132,6 +2134,8 @@ VC.loadEn('en-c.js');
 // ====== Khởi động ======
 $('from').value='Chợ Bến Thành, Quận 1';$('to').value='Landmark 81, Bình Thạnh';$('what').value='Tài liệu';
 applyCfg();rqRender();setSvc(st.svc);refreshAll();watch();
+// Link đặt sẵn: ?svc=&veh= (trang báo giá) hoặc #dat&from=&to=&n=&p=&what= (nút Giao bằng NVC; phần sau # không gửi lên máy chủ nên không lưu số điện thoại vào nhật ký)
+{const H=location.hash.startsWith('#dat'),q=new URLSearchParams(H?location.hash.slice(5):location.search),g=(k,n)=>(q.get(k)||'').replace(/[<>]/g,'').trim().slice(0,n),v=VEH.find(v=>v.id===g('veh',5));if(H){setSvc('goods');for(const [k,id,n] of [['from','from',160],['to','to',160],['what','what',80]])if(g(k,n))$(id).value=g(k,n);if(g('p',15)||g('n',60))rcvFill(0,g('n',60),VC.normPh(g('p',15)))}if(v){st.veh=v.id;st.auto=false}if(H||v){render();history.replaceState(null,'',location.pathname)}}
 {const q=new URLSearchParams(location.search).get('o');if(q&&VC.orders().some(x=>x.id===q&&x.uid===me()?.ph))track(q)}
 // Lối vào kín cho quản trị viên: chạm 5 lần liên tiếp vào chữ NVC ở đầu trang (mỗi lần cách nhau dưới 1,5 giây)
 {let n=0,t=0;document.querySelector('header .logo b')?.addEventListener('click',()=>{const now=Date.now();n=now-t<1500?n+1:1;t=now;if(n>=5){n=0;location.href='admin.html'}})}

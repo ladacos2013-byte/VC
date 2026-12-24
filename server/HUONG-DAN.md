@@ -135,6 +135,12 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.46.0**: trang giới thiệu cho website.
+  - Trang mới: `bao-gia.html` (báo giá nhanh), `giao-hang.html`, `xe-tai.html`, `di-xe.html`, `cuu-ho.html`, `tai-xe.html` (tuyển tài xế), `hoi-dap.html` (có ô tìm), `tinh-trang.html` (tình trạng dịch vụ), `zh.html` (tiếng Trung), `ko.html` (tiếng Hàn).
+  - Giá trên các trang lấy từ bảng giá đang dùng, sửa ở tab Bảng giá là đổi theo.
+  - `sitemap.xml`, `robots.txt` và dữ liệu cho Google. Cần làm một lần: vào Google Search Console, thêm nvc68.com rồi gửi `https://nvc68.com/sitemap.xml`.
+  - Sửa lỗi: cứu hộ từ 22h đến 5h bị cộng phụ phí ban đêm hai lần (một của cứu hộ, một của bảng phụ phí chung). Nay chỉ tính mức riêng của cứu hộ.
+  - Sửa câu sai: app từng ghi số điện thoại được ẩn qua tổng đài. NVC chưa có tổng đài ẩn số, nút Gọi dùng số thật, nên câu hỏi đáp, trang an toàn và chính sách quyền riêng tư nay ghi đúng như vậy.
 - **Bản 2.45.0**: báo cáo và khuyến mãi.
   - **Tab Báo cáo** có thêm: so sánh hai khoảng thời gian; dự báo đơn 7 ngày tới (cùng thứ của 4 tuần gần nhất, chưa tính lễ, thời tiết, khuyến mãi); khu nhiều đơn thiếu tài xế; khách sắp bỏ kèm nút gửi mã QUAYLAI; báo cáo tháng một trang để in hoặc lưu PDF.
   - **Xem giá rồi đặt:** máy chủ đếm số máy xem giá và số máy đặt đơn mỗi ngày. Không ghi IP, tên hay số điện thoại. Chỉ có số từ bản này trở đi.
