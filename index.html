@@ -1169,7 +1169,7 @@ function paint(){
     SS.map((x,i)=>`<li class="${i<s||s===STEPS.length-1?'done':i===s?'now':''}">${stepName(o,i)}${o.ts&&o.ts[i]&&i<=s?` <span class="mute">· ${when(o.ts[i]).slice(0,5)}</span>`:''}</li>`).join('');
   const d=$('drv');
   if(s>0&&o.drv){const ds=drvStats(o.drv[3],orders);d.classList.remove('hide');
-    d.innerHTML=`<div class="av">${(dv=>dv&&dv.avS&&!dv.avOff?`<img src="${esc(dv.avS)}" alt="Ảnh tài xế ${esc(o.drv[0])}" style="width:100%;height:100%;object-fit:cover">`:esc(o.drv[0][0]))(VC.drivers().find(z=>z.id===o.drv[3]))}</div><div style="flex:1"><b>Tài xế ${esc(o.drv[0])}</b>${o.want&&o.drv[3]===o.want&&!o.pickRef&&s<4?'':` · ★ ${String(ds.rate).replace('.',',')}`}${o.want&&o.drv[3]===o.want&&!o.pickRef?` <span class="pill" style="background:#f5a623;color:#1b1300">⭐ Tài xế bạn chọn</span>${s<4?pickProf(o.want):''}`:''}<div class="mute">${esc(o.veh)} · ${esc(o.drv[1])}</div>${o.at&&o.at>Date.now()&&s<2&&o.want===o.drv[3]?`<div class="pkpro" style="color:var(--ok);font-weight:700">✅ ${esc(o.drv[0])} đã xác nhận lịch đón ${esc(when(o.at))}</div>`:''}${(n=>n?`<div class="mute pkpro">🔁 Tài xế quen: bạn đã đi ${n} chuyến cùng ${esc(o.drv[0])}</div>`:'')(VC.repeatN(o,o.drv[3],orders))}<button class="chip${favs().includes(o.drv[3])?' on':''}" data-act="fav" style="margin-top:6px">${favs().includes(o.drv[3])?'❤️ Tài xế yêu thích':'🤍 Lưu tài xế yêu thích'}</button>${o.want&&o.pickRef&&o.drv[3]!==o.want?`<div class="pkchg">Tài xế ${esc(o.wantN)} bạn chọn bận. NVC đã sắp xếp tài xế ${esc(o.drv[0])} và ${isCashO(o)?'không tính':'hoàn vào Ví NVC'} ${fmt(o.pickFee||0)} phí chọn tài xế.</div>`:''}</div>
+    d.innerHTML=`<div class="av">${(dv=>dv&&dv.avS&&!dv.avOff?`<img src="${esc(dv.avS)}" alt="Ảnh tài xế ${esc(o.drv[0])}" style="width:100%;height:100%;object-fit:cover">`:esc(o.drv[0][0]))(VC.drivers().find(z=>z.id===o.drv[3]))}</div><div style="flex:1"><b>Tài xế ${esc(o.drv[0])}</b>${o.want&&o.drv[3]===o.want&&!o.pickRef&&s<4?'':` · ★ ${String(ds.rate).replace('.',',')}`}${o.want&&o.drv[3]===o.want&&!o.pickRef?` <span class="pill" style="background:#f5a623;color:#1b1300">⭐ Tài xế bạn chọn</span>${s<4?pickProf(o.want):''}`:''}<div class="mute">${esc(o.veh)} · ${esc(o.drv[1])}</div>${s===1?`<div class="pkpro" id="plChk">🔎 <span>Xem đúng biển số</span> <b data-raw>${esc(o.drv[1])}</b> <span>${R?'rồi mới lên xe.':'rồi mới đưa hàng.'} Không đúng thì gọi NVC.</span></div>`:''}${o.at&&o.at>Date.now()&&s<2&&o.want===o.drv[3]?`<div class="pkpro" style="color:var(--ok);font-weight:700">✅ ${esc(o.drv[0])} đã xác nhận lịch đón ${esc(when(o.at))}</div>`:''}${(n=>n?`<div class="mute pkpro">🔁 Tài xế quen: bạn đã đi ${n} chuyến cùng ${esc(o.drv[0])}</div>`:'')(VC.repeatN(o,o.drv[3],orders))}<button class="chip${favs().includes(o.drv[3])?' on':''}" data-act="fav" style="margin-top:6px">${favs().includes(o.drv[3])?'❤️ Tài xế yêu thích':'🤍 Lưu tài xế yêu thích'}</button>${o.want&&o.pickRef&&o.drv[3]!==o.want?`<div class="pkchg">Tài xế ${esc(o.wantN)} bạn chọn bận. NVC đã sắp xếp tài xế ${esc(o.drv[0])} và ${isCashO(o)?'không tính':'hoàn vào Ví NVC'} ${fmt(o.pickFee||0)} phí chọn tài xế.</div>`:''}</div>
      ${s<4?`<a class="ibtn" href="tel:${esc(o.drv[2]||'')}" aria-label="Gọi tài xế"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg></a>
      <button class="ibtn" data-act="chat" aria-label="Nhắn tài xế"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>${dmsg>seen?`<span class="badge">${dmsg-seen}</span>`:''}</button>`:''}`}
   else if(s<=0&&s!==-2&&o.want&&o.manual&&!o.dId){const m=VC.wantLeft(o);d.classList.remove('hide');
@@ -1505,6 +1505,7 @@ function meRender(){
    <button class="promo" data-act="ref"><span class="ti">${ic('gift',26)}</span><span style="flex:1"><b>Mời bạn bè, nhận ${fmt(VC.EX.gioiThieu.thuong)} vào ví</b><small>Bạn bè nhận mã giảm 20.000 đ cho đơn đầu tiên</small></span><span class="chev">›</span></button>
    <h3 class="sec">Hợp tác & Thông tin</h3><div class="card" style="padding:4px 16px"><ul class="menu">
      ${li('','truck','Trở thành tài xế NVC','Đăng ký làm tài xế hoặc đăng nhập app tài xế','driver.html?reg=1')}
+     ${li('shop','biz','Tổng quan cửa hàng','Tỉ lệ giao thành công, tiền thu hộ, người nhận hay từ chối')}
      ${li('recur','list','Đơn định kỳ',u?((u.recur||[]).length?`${(u.recur||[]).filter(r=>r.on).length} lịch đang chạy`:'Lặp lại đơn hằng ngày, theo thứ'):'Lặp lại đơn hằng ngày, theo thứ')}${li('mem','star','Hội viên NVC',u?(VC.memOn(u)?`Đang dùng tới ${day(u.mem.to)}`:`Giảm ${VC.EX.hoiVien.giamPhanTram}% mỗi đơn, ${fmt(VC.EX.hoiVien.gia)}/tháng`):'Giảm giá mỗi đơn')}${li('cscore','star','Điểm của bạn từ tài xế',u?(c=>c.n?`★ ${c.txt} · ${c.n} lượt chấm`:'Chưa có tài xế chấm')(VC.custScore(u.ph)):'Tài xế chấm sau mỗi chuyến')}${li('safe','shield','An toàn khi đi xe',u?`${(u.trust||[]).length} người thân nhận hành trình`:'Người thân, nút SOS')}${li('docs','doc','Điều khoản & Chính sách')}${li('company','biz','Thông tin công ty')}${li('privacy','shield','Kiểm soát quyền riêng tư','Dữ liệu NVC lưu và cách xoá')}
    </ul></div>
    <h3 class="sec">Cài đặt chung</h3><div class="card" style="padding:4px 16px"><ul class="menu">
@@ -1513,7 +1514,7 @@ function meRender(){
    </ul></div>`+
    (u?`<div class="card" style="padding:4px 16px"><ul class="menu">${li('logout','out','Đăng xuất')}</ul></div>
     <div style="text-align:center;margin:4px 0 20px"><button class="link" data-act="delacc" style="color:var(--bad);font-size:14px">Xoá tài khoản</button></div>`:'')+
-   `<p class="mute" style="text-align:center;font-size:13px">Người vận chuyển 68 · phiên bản ${VC.VERSION}</p>`;
+   (VC.moi?VC.moi.card('k'):'')+`<p class="mute" style="text-align:center;font-size:13px">Người vận chuyển 68 · phiên bản ${VC.VERSION}</p>`;
 }
 function pgTier(){const u=me(),T=tier(u);return ['Hạng thành viên',`<div class="hero"><span class="pill" style="background:#fff;color:${T.t[2]}">Hạng ${T.t[0]}</span><div class="big" style="margin-top:6px">${T.p} điểm đã tích</div>
    <div class="prog"><i style="width:${T.pct}%"></i></div><p style="margin:8px 0 0;font-size:14px">${T.nx?`Còn ${T.nx[1]-T.p} điểm nữa lên hạng ${T.nx[0]}`:'Bạn đang ở hạng cao nhất'}</p></div>
@@ -1537,7 +1538,7 @@ const needLogin=fn=>()=>auth(()=>pg(fn));
 const ACT={
   login:()=>auth(()=>meRender()),
   profile:needLogin(pgProfile),pay:needLogin(pgPay),addr:needLogin(pgAddr),offers:needLogin(pgOffers),biz:needLogin(pgBiz),recur:needLogin(pgRecur),mem:needLogin(pgMem),cscore:needLogin(pgCScore),safe:needLogin(pgSafe),ref:needLogin(pgRef),
-  settings:()=>pg(pgSettings),help:()=>pg(pgHelp),docs:()=>docs('terms'),company:()=>docs('company'),privacy:()=>pg(pgMyData),
+  shop:()=>VC.need('vc-shop.js').then(()=>auth(()=>pg(VC.shop.page)),()=>toast('Không tải được. Kiểm tra mạng rồi thử lại.')),settings:()=>pg(pgSettings),help:()=>pg(pgHelp),docs:()=>docs('terms'),company:()=>docs('company'),privacy:()=>pg(pgMyData),
   tier:needLogin(pgTier),safety:()=>pg(pgSafety),history:()=>show('vOrders'),
   logout:()=>confirmBox('Đăng xuất?','Bạn có thể đăng nhập lại bất cứ lúc nào bằng số điện thoại.','Đăng xuất',logout),
   delacc:()=>VC.need('vc-ops.js').then(delAccount,()=>toast('Không tải được. Kiểm tra mạng rồi thử lại.'))};
@@ -2152,6 +2153,7 @@ addEventListener('vc-cfgnew',e=>getCfg().then(j=>{if(!(j&&j.xe))return;const d=e
   cfgT0=d.t;if(useCfg(j)&&!$('vBook').classList.contains('hide'))toast('Bảng giá vừa cập nhật, cước đã tính lại',3500)}));
 // Service worker, phiên bản mới, cài app, mất mạng: vc-pwa.js
 addEventListener('vc-install',()=>{if(curPg===pgSettings)rePg()});
+VC.need('vc-moi.js').then(()=>{if(view==='vMe')meRender()}).catch(()=>{});VC.need('vc-shop.js').then(()=>VC.shop.init({me,rePg})).catch(()=>{});
 VC.need('vc-kh.js').then(()=>VC.kh.init({st,$,render,setSvc,stopsRender,rcvRender,senderRender,place,ride,tow,drops,me,again,book,toast,confirmBox,list,myOrders,after:()=>{if(view==='vOrders')list()}})).catch(()=>{});
 }
 </script>

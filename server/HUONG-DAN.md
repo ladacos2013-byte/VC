@@ -135,6 +135,10 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.38.0**: tổng quan cửa hàng, tự kiểm tra mỗi sáng.
+  - **App khách:** Tài khoản › Tổng quan cửa hàng: đơn, cước, thu hộ, tỉ lệ giao thành công theo khu, người nhận từng không nhận (7, 30, 90 ngày). Nhập số từng không nhận từ 2 lần thì app nhắc. Chỉ tính trên đơn của chính khách đó. Khi tài xế đang tới, app nhắc xem đúng biển số.
+  - **Có gì mới:** thẻ ở Tài khoản (khách), tab Tôi (tài xế), Tổng quan (quản lý). Nội dung ở `vc-moi.js`, mỗi bản thêm một dòng.
+  - **Máy chủ:** sau 7 giờ sáng tự chạy như lệnh `nvc kiem-tra`, có mục hỏng thì báo chủ một lần trong ngày. Cấu trúc bảng dữ liệu đổi thì lần sao lưu kế tiếp tự thử khôi phục, không chờ đủ 30 ngày.
 - **Bản 2.37.0**: công cụ cho nhân viên trang quản lý.
   - **Ghi chú nội bộ:** nút Ghi chú ở khách, tài xế, khiếu nại; nút Chi tiết ở đơn có thêm dòng thời gian (đặt, nhận, giao, đổi tài xế, khẩn cấp, khiếu nại, nhân viên đã làm gì). Ghi chú nằm riêng trong bảng `kv`, khoá `noibo`, chỉ tài khoản quản trị đọc được. Người viết hoặc chủ mới xoá được. Xoá tài khoản khách hoặc tài xế thì ghi chú mất theo.
   - **Khiếu nại:** chọn câu trả lời mẫu (6 câu có sẵn, thêm tối đa 20 câu riêng), giao cho nhân viên kèm hạn 1, 2, 3, 7 ngày, lọc Giao cho tôi và Quá hạn. Quá hạn thì báo người được giao và chủ một lần.

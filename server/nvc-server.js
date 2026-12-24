@@ -243,7 +243,7 @@ function makeServer(o={}){
       pushTo(d.id,{title:`🏠 Tới giờ về nhà (${h.auto})`,body:`Mở app để bật nhận cuốc về ${String(pt.n||'nhà').slice(0,40)}, đỡ chạy xe không.`,url:'driver.html?go=new',tag:'home',icon:'icon-192.png'});out.push(d.id)}
     return out}
   function holdSweep(){const t=now(),L=[];
-    if(t-shT>5*6e4){shT=t;for(const f of [shiftSweep,restSweep,weekSweep,updSweep,gkSweep])try{f(t)}catch(e){say('[CA] '+(e&&e.message||e))}}
+    if(t-shT>5*6e4){shT=t;for(const f of [shiftSweep,restSweep,weekSweep,updSweep,gkSweep,mornSweep])try{f(t)}catch(e){say('[CA] '+(e&&e.message||e))}}
     for(const [k,x] of DESK){if(x.exp<=t||!S.otpGet.get(x.ph,x.role)){DESK.delete(k);continue}if(!x.re&&t-x.t>120000){x.re=1;try{pushAdm({title:`⏰ ${x.ph} chờ mã đăng nhập đã 2 phút`,body:`Mã ${x.code}. Nhắn Zalo hoặc gọi báo mã ngay, khách đang đợi.`,url:'admin.html?tab=dash',tag:'otp'+x.ph})}catch(e){}}}
     if(t-docT>36e5){docT=t;try{docSweep(t)}catch(e){say('[PUSH] '+(e&&e.message||e))}
       const mk=S.kvGet.get('mgc');if(!mk||t-+mk.v>DAY-6e4){S.kvPut.run('mgc',String(t));try{mediaSweep(t)}catch(e){say('[ẢNH] '+(e&&e.message||e))}}}
@@ -448,11 +448,11 @@ function makeServer(o={}){
   // Kiểm tra bản sao lưu mới nhất còn đọc được (mở chỉ đọc, PRAGMA quick_check). Hỏng thì báo tài khoản chủ.
   // Thử khôi phục hoàn toàn (hằng tháng): chép bản sao lưu mới nhất ra file tạm, dựng một máy chủ chạy thử trên đó, làm như người dùng thật
   // (đăng nhập quản trị, tải toàn bộ dữ liệu, xem đơn cũ, đọc bảng giá, tính báo cáo tuần), rồi xoá file tạm. Bước nào lỗi thì báo chủ
-  function bakRun(force,pick){if(!BDIR)return null;const last=P((S.kvGet.get('bakrun')||{}).v);if(!force&&last&&now()-last.t<30*DAY)return null;
+  function bakRun(force,pick){if(!BDIR)return null;const last=P((S.kvGet.get('bakrun')||{}).v);const sch=mHash(J(q('SELECT name,sql FROM sqlite_master ORDER BY name').all()));if(!force&&last&&now()-last.t<30*DAY&&last.sch===sch)return null; // mỗi 30 ngày, hoặc ngay khi cấu trúc dữ liệu đổi
     let L=[];try{L=fs.readdirSync(BDIR).filter(x=>/^nvc-\d{4}-\d\d-\d\d\.db$/.test(x)).sort()}catch(e){}if(!L.length)return {none:1};
     const name=typeof pick==='string'?pick:L[L.length-1];if(!L.includes(name))return {none:1};
     const {steps}=runOn(path.join(BDIR,name),BDIR);
-    const ok=steps.length>0&&steps.every(x=>x.ok),r={t:now(),name,ok,steps,ms:steps.reduce((a,x)=>a+x.ms,0)};S.kvPut.run('bakrun',J(r));
+    const ok=steps.length>0&&steps.every(x=>x.ok),r={t:now(),name,ok,sch,steps,ms:steps.reduce((a,x)=>a+x.ms,0)};S.kvPut.run('bakrun',J(r));
     if(!ok){const b=steps.filter(x=>!x.ok).map(x=>x.n+(x.m?': '+x.m:'')).join('; ');audit('máy chủ','Thử khôi phục bản sao lưu thất bại',name+': '+b);say('[KHÔI PHỤC LỖI] '+name+': '+b);
       pushChu({title:'❌ Thử khôi phục bản sao lưu thất bại',body:`${name}: ${b}. Đừng xoá bản sao lưu nào; chạy: nvc thu-khoi-phuc để xem chi tiết.`,url:'admin.html?tab=sec',tag:'bakrun'})}
     return r}
@@ -933,8 +933,12 @@ function makeServer(o={}){
     const ss=q('SELECT role,COUNT(*) n FROM sess WHERE exp>? AND seen>? GROUP BY role').all(t,t-DAY),sn=Object.fromEntries(ss.map(r=>[r.role,r.n])),pn=q('SELECT COUNT(*) n FROM push').get().n;
     L.push(['ok',`Máy đang kết nối (24 giờ qua): quản trị ${sn.a||0}, tài xế ${sn.d||0}, khách ${sn.c||0} · ${pn} máy nhận thông báo`]);
     return L}
+  // Mỗi sáng sau 7 giờ (giờ Việt Nam): tự kiểm tra như lệnh nvc kiem-tra, có mục hỏng thì báo chủ một lần trong ngày
+  function mornSweep(t,c){if(!BDIR)return null;const d=new Date(t+7*36e5),day=d.toISOString().slice(0,10);if(d.getUTCHours()<7||(S.kvGet.get('ktra')||{}).v===day)return null;S.kvPut.run('ktra',day);
+    const B=kiemTra(c||{cron:process.env.NVC_CRON_DIR}).filter(x=>x[0]==='bad').map(x=>x[1]);if(B.length){audit('máy chủ','Kiểm tra buổi sáng có lỗi',B.join('; '));pushChu({title:`⚠️ Máy chủ có ${B.length} việc cần xem`,body:B.join('. ').slice(0,300)+'. Xem chi tiết: nvc kiem-tra',url:'admin.html?tab=sec',tag:'ktra'})}
+    return B}
   const dump=()=>{const o={};for(const t of TBL)o[t]={};for(const w of q('SELECT * FROM rec').all())if(w.rec!=null)o[w.tbl][w.key]={...P(w.rec),_sv:w.sv};return {seq,tables:o}};
-  return {logArch,kiemTra,updSweep,gkSweep,api,sync,hotp:(s,c)=>hotp(b32d(s),c),admSet,admOff,admList:()=>S.aAll.all(),staleCheck,invEff,drvEarnDelta,drvPriceMsg,custMsg,backup,bakOld,bakRun,runOn,cfgSweep,invSweep,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,homeSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck,certCheck,offCheck,cerrSum,offTestCheck,staleSweep,nightCheck,secWeek,secText}}
+  return {logArch,kiemTra,updSweep,gkSweep,mornSweep,api,sync,hotp:(s,c)=>hotp(b32d(s),c),admSet,admOff,admList:()=>S.aAll.all(),staleCheck,invEff,drvEarnDelta,drvPriceMsg,custMsg,backup,bakOld,bakRun,runOn,cfgSweep,invSweep,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,homeSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck,certCheck,offCheck,cerrSum,offTestCheck,staleSweep,nightCheck,secWeek,secText}}
 
 // ---- Phát trang tĩnh khi thử trên máy (NVC_STATIC)
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};
