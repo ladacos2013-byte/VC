@@ -135,6 +135,12 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.60.0** (giao lại, tệp đủ số, cảnh báo):
+  - **Giao lại lần 2**: người nhận vắng, tài xế bấm "Người nhận không nhận hàng" rồi "Hẹn giao lại lần 2". Người gửi thấy giờ và phí ở trang theo dõi, đồng ý trong 30 phút thì đơn cộng phí và dời giờ giao. Phí ở Bảng giá, mục Giao lại lần 2: mặc định 50% cước chính, tối thiểu 10.000 đ. Đây là số mẫu, chủ sửa theo ý mình. Phí cộng vào cước (người nhận trả, công nợ, chưa chuyển khoản), trừ Ví NVC nếu đủ tiền, còn lại tài xế thu của người nhận. Chỉ áp dụng đơn một điểm giao, mỗi đơn một lần.
+  - **Xin tệp đủ số**: tệp nhân viên tải bị che số thì có nút "Xin tệp đủ số" kèm lý do. Chủ duyệt ở tab Bảo mật, nhân viên tải một lần trong 24 giờ ở tab Tổng quan rồi máy chủ xoá tệp. Yêu cầu không duyệt tự hết hạn sau 7 ngày.
+  - **Đổi khoá số tạm**: tab Bảo mật, thẻ "Ai xem số khách". Máy nhân viên tự tải lại dữ liệu, số tạm cũ hết tác dụng. Dữ liệu thật không đổi.
+  - **Dịch vụ ngoài**: tab Bảo mật có thẻ tình trạng SMS/Zalo, ngân hàng, thời tiết, thông báo đẩy. Lỗi liền nhiều lần thì báo chủ, chạy lại được cũng báo. Ngân hàng im lặng quá 2 ngày trong khi trước đó vẫn đều cũng báo.
+  - **Chấm cảnh báo gian lận**: ở thẻ Chống gian lận bấm "Đúng là gian lận" hoặc "Báo nhầm". Mục "Loại nào hay báo nhầm" cho biết loại cảnh báo nào đáng tin.
 - **Bản 2.59.0** (màn đặt đơn gọn hơn):
   - Mục "Đặt xe đi lại" chuyển từ thẻ Giao hàng sang thẻ Đi xe.
   - Giao hàng: bỏ nút dán tin nhắn, Tôi nhận, ghi chú nhanh, nói địa chỉ, gợi ý loại hàng, mẫu hàng đã lưu và mục Thời gian lấy hàng. Ô "Bạn gửi gì?" có sẵn chữ Tài liệu, khách sửa được. Nút hai mũi tên giữa điểm lấy và điểm giao dùng để đổi chiều.

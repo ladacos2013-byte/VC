@@ -29,7 +29,9 @@ async function send(a,n,x){const cf=VC.sec.cf()||await VC.sec.cfLoad(),js=/^nvc-
   if(r.err==='noex'){VC.toast('Bạn chưa được chủ cho phép tải file dữ liệu. Nhờ tài khoản chủ bật ở tab Bảo mật.',5000);return}
   if(r.code!==200){VC.toast('Chưa kết nối được máy chủ nên chưa tải được. Thử lại.',4000);return}
   if(!x){ck.call(a);return}
-  const y=mk&&/\.(csv|txt)$/i.test(n)?new Blob([mask(await x.text())],{type:x.type}):x,z=document.createElement('a'),u=cu.call(URL,y);z.href=u;z.download=n;document.body.append(z);ck.call(z);z.remove();setTimeout(()=>ru.call(URL,u),3e4)}
+  const cs=/\.(csv|txt)$/i.test(n),t0=mk&&cs?await x.text():'',t1=t0&&mask(t0),y=t0?new Blob([t1],{type:x.type}):x;tai(n,y);if(VC.xt&&cs&&(x.goc||t0!==t1))VC.xt.moi(n,x.goc||t0,x.type)}
+// Tải thẳng, không hỏi lại: tệp đã qua kiểm soát ở trên hoặc đã được chủ duyệt
+function tai(n,y){const z=document.createElement('a'),u=cu.call(URL,y);z.href=u;z.download=n;document.body.append(z);ck.call(z);z.remove();setTimeout(()=>ru.call(URL,u),3e4)}
 HTMLAnchorElement.prototype.click=function(){const n=this.download;if(!n||!SV()||/^nvc-\d{4}-\d\d-\d\d\.db|^nvc-ma-du-phong\.txt$/.test(n))return ck.apply(this,arguments);
   send(this,n,B.get(this.href)).catch(()=>VC.toast('Chưa tải được, thử lại'))};
 // ---- Ô bật che số trong thẻ "Tự khoá và quyền tải dữ liệu" (chỉ chủ)
@@ -52,5 +54,5 @@ function rows(x){const R=[],now=Date.now(),H=x.spd||[];
   if((x.disk||[]).length>1)R.push([x.eta!=null&&x.eta<30?'bad':x.eta!=null&&x.eta<90?'warn':'ok','Dự đoán ổ đĩa',etaT(x),x.eta!=null&&x.eta<90?'Nâng dung lượng VPS hoặc dọn bớt file không dùng':'']);
   if(x.offPw&&x.offPwT){const d=Math.floor((now-x.offPwT)/D);R.push([d>180?'warn':'ok','Mật khẩu sao lưu ngoài VPS',`dùng từ ${d} ngày trước`,d>180?'Trên VPS sửa NVC_OFFSITE_PW trong /etc/nvc/nvc.env, rồi: systemctl restart nvc. Cất cả mật khẩu cũ để mở các bản sao lưu cũ':''])}
   return R}
-VC.xd={ask,bak,mask,disk,rows};
+VC.xd={tai,ask,bak,mask,disk,rows};
 })();

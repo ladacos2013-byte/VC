@@ -25,7 +25,8 @@ module.exports=x=>{const {S,P,J,now,audit,viewer,pushChu,TAT,tatAll,normPh}=x,DA
   function go(u,p){const t=now(),key='xsg:'+dayK(t),z=kv(key,{}),e=z[u]||{n:0,h:[]},h=sha(p+'|'+key).toString('hex').slice(0,10);if(e.h.includes(h))return;if(!S.kvGet.get(key))for(let i=8;i<15;i++)S.kvDel.run('xsg:'+dayK(t-i*DAY));e.n++;e.h=[...e.h,h].slice(-1000);z[u]=e;S.kvPut.run(key,J(z));
     if(e.n===300)pushChu({title:'👁 Gõ rất nhiều số điện thoại',body:`Tài khoản ${u} đã gõ 300 số khác nhau hôm nay. Có thể đang dò số khách. Xem Nhật ký.`,url:'admin.html?tab=sec',tag:'xsg'+u});}
   function xso(b){const {v}=viewer(b&&b.toks);if(!v.a)return [401,{err:'login'}];const t=now(),u=v.a.u;
-    if(b.op==='xem'){if(v.a.role!=='chu')return [403,{err:'chu'}];const L={};for(let i=0;i<30;i++){const k=dayK(t-i*DAY),z=kv('xso:'+k,null);if(z)L[k]=Object.fromEntries(Object.entries(z).map(([n,e])=>[n,e.n]))}return [200,{ok:true,L}]}
+    if(b.op==='xem'){if(v.a.role!=='chu')return [403,{err:'chu'}];const L={};for(let i=0;i<30;i++){const k=dayK(t-i*DAY),z=kv('xso:'+k,null);if(z)L[k]=Object.fromEntries(Object.entries(z).map(([n,e])=>[n,e.n]))}return [200,{ok:true,L,kg:x.xs().gen()}]}
+    if(b.op==='khoa'){if(v.a.role!=='chu')return [403,{err:'chu'}];const g=x.xs().doi();audit('a:'+u,'Đổi khoá số tạm của khách','lần '+g.n);return [200,{ok:true,kg:g}]}
     const p=normPh(x.xs().that(String(b.p||'')));if(!/^0\d{9,10}$/.test(p))return [400,{err:'bad'}];if(v.a.role==='chu')return [200,{ok:true,p}];
     if(b.op==='tim'){if(x.xs().nguoi(b))go(u,p);return [200,{ok:true,a:x.xs().tam(p)}]}ghi(u,p,b.w);return [200,{ok:true,p}]}
   return {cho,mo,dat,xso,get,ghi,go}};

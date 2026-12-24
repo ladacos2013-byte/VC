@@ -192,3 +192,4 @@ VCEN&&Object.assign(VCEN.D,{"Hoàn tiền, thưởng và bồi thường của N
 VCEN&&VCEN.P.unshift([/^Tài xế (.*) đang về cùng hướng nên NVC giảm giá cho bạn\. NVC sẽ hoàn (.+) vào ví sau khi kiểm tra\.$/,(m,n,q)=>`Driver ${n} is heading your way, so NVC gave you a discount. NVC will refund ${q} to your wallet after a check.`]);
 VCEN&&Object.assign(VCEN.D,{"Báo sớm khi mã giảm giá đã dùng ở tài khoản khác trên cùng máy":"Early notice when a promo code was already used by another account on the device","NVC nhận được tiền rồi mới tìm tài xế cho đơn này.":"NVC will look for a driver once the money for this order arrives."});
 VCEN&&(VCEN.D["Hiện nền bản đồ"]="Show map background");
+VCEN&&VCEN.P.unshift([/^🕒 Tài xế giao lại lúc (.+)$/,'🕒 The driver tries again at $1'],[/^Phí giao lại (.+), trả tài xế khi nhận hàng$/,'Second attempt fee $1, pay the driver on delivery']);
