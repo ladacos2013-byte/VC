@@ -800,11 +800,11 @@ function promoChips(){
 function chips(){if((me()?.kho||[]).length)setTimeout(()=>khoLd().catch(()=>{}));
   $('saved').innerHTML=(me()?.kho||[]).map(k=>`<button class="chip" data-kho="chip" data-id="${esc(k.id)}">🏬 <span data-raw>${esc(k.n)}</span></button>`).join('')+saved().map((s,i)=>`<button class="chip" data-s="${i}">${esc(s.n)}</button>`).join('');
 }
-// Đi xe: người đi mặc định là chủ tài khoản, có thể đặt hộ người khác
+// Người đi mặc định là người đặt (không ghi lại tên, số), có thể đặt hộ người khác
 function riderRender(){
-  const u=me(),el=$('rider');
+  const el=$('rider');
   if(st.rOv){el.innerHTML=`<div class="rcv"><input id="rdn" placeholder="Tên người đi" value="${esc(st.rOv.n)}" aria-label="Tên người đi"><input id="rdp" type="tel" inputmode="tel" placeholder="SĐT người đi" value="${esc(st.rOv.p)}" aria-label="Số điện thoại người đi"></div>${VC.de?VC.de.quen():''}<button class="link" id="rMe">Tôi đi</button>`;return}
-  el.innerHTML=u?`Người đi: <b>${esc(u.n)}</b> · ${esc(showPh(u.ph))} · <button class="link" id="rEdit">Đặt hộ người khác</button>`:`Người đi: bạn. <button class="link" id="rEdit">Đặt hộ người khác</button>`;
+  el.innerHTML='<button class="link" id="rEdit">Đặt hộ người khác</button>';
 }
 function senderRender(){riderRender();
   const u=me(),el=$('sender');
@@ -1167,8 +1167,7 @@ function paint(){
   if(VC.tk)A.push(...VC.tk.acts(o,s));if(VC.qh&&me()&&o.uid===me().ph)A.push(...VC.qh.acts(o,s));
   $('acts').innerHTML=`${VC.tk?VC.tk.chgNote(o):''}${VC.qh?VC.qh.note(o):''}${VC.gh&&me()&&o.uid===me().ph?VC.gh.note(o):''}<div class="acts">${A.map(a=>`<button data-act="${a[0]}" class="${a[3]||''}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${a[2]}</svg>${a[1]}</button>`).join('')}</div>
    ${s>=-1&&s<2?`<p class="mute" style="margin:10px 0 0">Huỷ miễn phí trước khi tài xế ${R?'đón':'lấy hàng'}.</p>`:''}${o.manual&&s===0?`<p class="mute" style="margin:10px 0 0">Đang chờ tài xế nhận đơn trên app tài xế (driver.html).</p>`:''}`;
-  if(R){$('tInfo').innerHTML=`<h2>Chi tiết chuyến đi</h2><div class="row"><span class="mute">Người đi</span><span>${esc(o.rn||o.sn||'')}${o.rp?' · '+esc(showPh(o.rp)):''}</span></div>
-   ${o.rp&&o.rp!==o.sp?`<div class="row"><span class="mute">Người đặt</span><span>${esc(o.sn||'')}</span></div>`:''}
+  if(R){$('tInfo').innerHTML=`<h2>Chi tiết chuyến đi</h2>${o.rp&&o.rp!==o.sp?`<div class="row"><span class="mute">Người đi</span><span>${esc(o.rn||'')} · ${esc(showPh(o.rp))}</span></div><div class="row"><span class="mute">Người đặt</span><span>${esc(o.sn||'')}</span></div>`:''}
    <div class="row"><span class="mute">Đón</span><span>${esc(o.from)}</span></div>
    ${(o.drops||[o.to]).map((a,i)=>`<div class="row"><span class="mute">Đến${o.drops&&o.drops.length>1?' '+(i+1):''}</span><span>${esc(a)}</span></div>`).join('')}
    ${o.pax?`<div class="row"><span class="mute">Số người</span><span>${o.pax} người${o.lug?' · '+esc(LUG[o.lug].toLowerCase()):''}</span></div>`:''}
@@ -1401,12 +1400,14 @@ function repickSheet(o){const no=[o.want,...(o.wantHist||[]).map(h=>h.id)],F=fav
 // ====== Danh sách đơn ======
 let seg='run';
 let khoOpen=false,khoWait=0; // đơn cũ đã cất: đang mở danh sách; đã chờ nạp
+// Tên mục khách đã đặt; đơn giao hàng ghi loại hàng
+const tagOf=o=>VC.isTow(o)?'🚨 Cứu hộ · '+esc(o.what):VC.isRide(o)?(o.at?'📅 Đặt xe dài ngày':'🚗 Đặt xe đi lại'):esc(o.what);
 function list(){
   orders=VC.orders();const u=me(),el=$('list');
   document.querySelectorAll('#oSeg button').forEach(b=>b.classList.toggle('on',b.dataset.seg===seg));
   if(!u){el.innerHTML=`<div class="empty">Đăng nhập để xem đơn của bạn.<br><button class="btn1" id="lsLogin" style="margin-top:12px;max-width:260px">Đăng nhập / Đăng ký</button></div>`;return}
   const L=myOrders().filter(o=>{const s=stage(o);return seg==='run'?(s>=-1&&s<4):(s===4||s===-2)&&(!VC.kh||VC.kh.hf(o))});
-  el.innerHTML=(seg==='his'&&VC.kh?VC.kh.bar():'')+(L.length?L.map(o=>{const s=stage(o);return `<div class="order" data-o="${esc(o.id)}"><b>${VC.isTow(o)?'🚨 Cứu hộ · ':VC.isRide(o)?'🚗 Đi xe · ':''}${esc(o.what)} <span class="mute" style="font-weight:400">· ${esc(o.id)}</span></b><span>${fmt(o.total)}</span>
+  el.innerHTML=(seg==='his'&&VC.kh?VC.kh.bar():'')+(L.length?L.map(o=>{const s=stage(o);return `<div class="order" data-o="${esc(o.id)}"><b>${tagOf(o)} <span class="mute" style="font-weight:400">· ${esc(o.id)}</span></b><span>${fmt(o.total)}</span>
    <span class="mute">${esc(o.from)} → ${esc(o.to)}</span><span class="st ${s===-2?'cx':s<4?'run':''}">${esc(label(o))}</span>
    <span class="mute" style="grid-column:1/-1;font-size:13px">${day(o.t)} ${when(o.t).slice(0,5)} · ${esc(o.veh)}${o.want?` · ⭐ ${o.pickRef?'đã hoàn phí chọn tài xế':'chọn tài xế '+esc(o.wantN||'')}`:''}${o.rate?` · ${'★'.repeat(o.rate.star)}`:''}</span>
    ${seg==='run'?etaHtml(VC.etaBig(o),1):''}
@@ -1415,7 +1416,7 @@ function list(){
   // Đơn cũ đã cất vào IndexedDB (vc-data.js): xem gọn, bấm để mở rộng
   const A=seg==='his'&&VC.kho?VC.kho.byUser(u.ph).filter(o=>!VC.kh||VC.kh.hf(o)):[];
   if(A.length)el.insertAdjacentHTML('beforeend',`<div class="kho"><button class="btn2" id="khoT" aria-expanded="${khoOpen}" style="width:100%">📦 ${khoOpen?'Ẩn':'Xem'} ${A.length} đơn cũ hơn ${VC.EX.luuTru.catThang} tháng</button>
-   ${khoOpen?A.map(o=>{const s=stage(o);return `<div class="order old"><b>${VC.isTow(o)?'🚨 Cứu hộ · ':VC.isRide(o)?'🚗 Đi xe · ':''}${esc(o.what)} <span class="mute" style="font-weight:400">· ${esc(o.id)}</span></b><span>${fmt(o.total)}</span>
+   ${khoOpen?A.map(o=>{const s=stage(o);return `<div class="order old"><b>${tagOf(o)} <span class="mute" style="font-weight:400">· ${esc(o.id)}</span></b><span>${fmt(o.total)}</span>
     <span class="mute">${esc(o.from)} → ${esc(o.to)}</span><span class="st ${s===-2?'cx':''}">${esc(label(o))}</span><span class="mute" style="grid-column:1/-1;font-size:13px">${day(o.t)} · ${esc(o.veh)}</span></div>`}).join(''):''}</div>`);
   else if(seg==='his'&&VC.kho&&!VC.kho.cache.length&&!khoWait){khoWait=1;VC.kho.ready().then(n=>{if(n&&view==='vOrders')list()})}
 }
@@ -1570,7 +1571,7 @@ function pgOffers(){const u=me(),p=pts(u),pub=promos().filter(x=>x.on!==false&&!
 function dlFile(name,txt,type){const u=URL.createObjectURL(new Blob([txt],{type})),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 const CTOUR=[['📦','Chào mừng bạn đến NVC','Đặt giao hàng hoặc đặt xe chỉ vài bước: chọn dịch vụ, nhập điểm đi và điểm đến, chọn loại xe rồi bấm đặt.'],
   ['💵','Biết giá trước khi đặt','Cước tính theo km và loại xe, hiện đầy đủ trước khi bạn đặt. Phụ phí đêm, ngày lễ, giảm giờ vắng, hội viên và mã khuyến mãi đều ghi rõ từng dòng.'],
-  ['📍','Theo dõi đơn','Sau khi đặt, bạn xem tài xế đang ở bước nào, giờ dự kiến, nhắn tin hoặc gọi tài xế. Đi xe có nút SOS và chia sẻ hành trình cho người thân.'],
+  ['📍','Theo dõi đơn','Sau khi đặt, bạn xem tài xế đang ở bước nào, giờ dự kiến, nhắn tin hoặc gọi tài xế. Chuyến xe có nút SOS và chia sẻ hành trình cho người thân.'],
   ['⭐','Đánh giá hai chiều','Bạn chấm tài xế, tài xế cũng chấm bạn sau mỗi chuyến. Xem điểm của bạn ở Tài khoản. Bấm nút ? trên cùng để xem lại hướng dẫn này.']];
 $('help').onclick=()=>VC.tour('vc_tour_c',CTOUR,true);
 setTimeout(()=>{if(!$('tour'))VC.tour('vc_tour_c',CTOUR)},300);
@@ -1787,9 +1788,9 @@ addEventListener('storage',e=>{
   if(e.key===K.set){applyTheme()}
 });
 
-// ====== Chọn dịch vụ: Giao hàng / Đi xe ======
+// ====== Chọn dịch vụ: Giao hàng / Đặt xe đi lại / Đặt xe dài ngày / Cứu hộ ======
 function setMode(m){st.mode=m;document.querySelectorAll('#mode .chip').forEach(c=>c.classList.toggle('on',c.dataset.m===m))}
-// Dải xe chở khách ở trang chủ (chế độ giao hàng): bấm là chuyển sang Đi xe với xe đó
+// Dải xe chở khách ở trang chủ (chế độ giao hàng): bấm là chuyển sang Đặt xe đi lại với xe đó
 const RQI={xm:'🛵',c4:'🚗',c5:'🚙',c7:'🚐',c16:'🚌',c29:'🚍'},RQN={xm:'Xe máy',c4:'4 chỗ',c5:'5 chỗ',c7:'7 chỗ',c16:'16 chỗ',c29:'29 chỗ'};
 function rqRender(){$('rqv').innerHTML=Object.entries(DX().xe).map(([id,x])=>`<button data-rv="${id}"><i aria-hidden="true">${RQI[id]||'🚗'}</i><b>${RQN[id]||esc(x.ten)}</b><small>từ ${fmt(x.giaMoCua)}</small></button>`).join('')}
 function setSvc(s){

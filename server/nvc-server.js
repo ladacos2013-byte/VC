@@ -907,7 +907,7 @@ function makeServer(o={}){
     audit('a:'+v.a.u,'Đăng xuất tài xế từ xa',`${d.n||''} (${id}) · ${n} phiên, ${k} vân tay`);return [200,{ok:true,n,pk:k}]}
   // Chế độ bảo trì: khách tạm không đặt đơn mới, chuyến đang chạy vẫn tiếp tục
   // Công tắc tắt nhanh từng tính năng (chủ bật, tắt ở tab Bảo mật): kv 'tat' = {khoá: lúc tắt}. App nhận qua /api/health, máy chủ từ chối đơn mới thuộc tính năng đang tắt
-  const TAT={goods:'Giao hàng',ride:'Đi xe',tow:'Cứu hộ ô tô',later:'Đặt hẹn giờ',pick:'Chọn tài xế',promo:'Mã giảm giá',bulk:'Đặt đơn hàng loạt',reg:'Đăng ký làm tài xế'};
+  const TAT={goods:'Giao hàng',ride:'Đặt xe đi lại, dài ngày',tow:'Cứu hộ ô tô',later:'Đặt hẹn giờ',pick:'Chọn tài xế',promo:'Mã giảm giá',bulk:'Đặt đơn hàng loạt',reg:'Đăng ký làm tài xế'};
   const tatAll=()=>{const x=P((S.kvGet.get('tat')||{}).v);return x&&typeof x==='object'?x:{}};
   const tatHit=(x,T)=>(T[x.tow?'tow':x.kind==='ride'?'ride':'goods']?1:0)||(T.later&&x.at&&!x.recur?1:0)||(T.pick&&x.want?1:0)||(T.promo&&x.promo?1:0)||(T.bulk&&x.bulk?1:0);
   function tat(b){const {v}=viewer(b&&b.toks);if(v.c&&!v.a)return [200,{ok:true,off:NH.cho(v.c)}];if(!v.a)return [401,{err:'login'}];if(b.op==='nhom'||b.op==='thu')return NH.dat(b,v);const T=tatAll();

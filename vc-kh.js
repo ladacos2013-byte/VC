@@ -40,7 +40,7 @@ function ok(){const n=near(),b=ban();if(!(n&&n.same)&&!b)return true;const k=sna
   else X.confirmBox('Hai điểm trùng địa chỉ','Điểm lấy và điểm giao đang giống nhau. Bạn vẫn muốn đặt?','Vẫn đặt',go);return false}
 function done(o){drop();base=snap();if(pass&&ban())VC.updOrder(o.id,x=>{x.banOk=Date.now()});pass=''}
 // ---- Lịch sử: lọc theo tháng, loại, chữ tìm (địa chỉ, người nhận, mã đơn); tổng tiền; tải CSV
-const H={m:'',k:'',q:''},mk=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')},kind=o=>VC.isTow(o)?'tow':VC.isRide(o)?'ride':'goods',KN={goods:'Giao hàng',ride:'Đi xe',tow:'Cứu hộ'};
+const H={m:'',k:'',q:''},mk=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')},kind=o=>VC.isTow(o)?'tow':VC.isRide(o)?(o.at?'lich':'ride'):'goods',KN={goods:'Giao hàng',ride:'Đặt xe đi lại',lich:'Đặt xe dài ngày',tow:'Cứu hộ'};
 const cost=o=>stage(o)===4?(o.total||0)+((o.ret&&o.ret.fee)||0)+((o.wait&&o.wait.fee)||0):0;
 const hf=o=>(!H.m||mk(o.t)===H.m)&&(!H.k||kind(o)===H.k)&&(!H.q||N([o.id,o.from,o.to,o.what,...(o.rcv||[]).map(r=>r&&r.n+' '+r.p)].join(' ')).includes(N(H.q)));
 const his=()=>{const u=X.me();if(!u)return [];const L=X.myOrders().filter(o=>{const s=stage(o);return s===4||s===-2}),I=new Set(L.map(o=>o.id));return L.concat((VC.kho?VC.kho.byUser(u.ph):[]).filter(o=>!I.has(o.id)))};

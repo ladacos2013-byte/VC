@@ -6,6 +6,7 @@ module.exports=async T=>{const {nc,page,ok,phone,until,see,SH}=T;
   await c.evaluate(ph=>{VC.putUser({ph,n:'Khách Lịch',pays:{wallet:0,tx:[]},devices:[{id:VC.load(VC.K.dev,null)?.id||VC.load(VC.K.dev,null)}]});VC.save(VC.K.sess,ph);VC.setSetting('sim',false)},A);await c.reload();await until(c,()=>!!(window.VC&&VC.kh&&VC.tk));
   {const B=await c.locator('#svc button').evaluateAll(L=>L.map(x=>({h:x.offsetHeight,w:x.offsetWidth,b:x.querySelector('b').offsetHeight,i:x.querySelector('.si').offsetWidth})));ok(B.length===4&&B.every(x=>x.h>=44&&x.h<=56&&x.b<24&&x.i<=28),'4 ô dịch vụ thấp gọn, tên nằm trên một dòng, vẫn đủ cao để bấm',B)}
   await c.click('[data-svc="lich"]');
+  ok(await vis('#rEdit')&&!/Người đi/.test(await c.textContent('#rider')),'khách tự đi: không ghi lại tên và số, vẫn đặt hộ được');
   ok(await vis('#lk')&&await vis('#at')&&!await vis('#when')&&!await vis('#rideQ')&&!await vis('#mode')&&!await vis('#lkN')&&await c.textContent('#hTitle')==='Đặt xe dài ngày','mục Đặt xe dài ngày: chọn kiểu chuyến và ngày giờ đón');
   ok(await c.getAttribute('#lk [data-lk="1"]','aria-pressed')==='true'&&await c.evaluate(()=>VC.custWhen())==='later'&&await c.textContent('#go span')==='Đặt lịch','mặc định đi một chiều, luôn có giờ hẹn');
   // Đặt vào 10:30 một ngày thường để không dính giờ cao điểm, cuối tuần
@@ -37,6 +38,8 @@ module.exports=async T=>{const {nc,page,ok,phone,until,see,SH}=T;
   // Lõi: không báo chuyến lâu, trùng lịch tính cả ngày chờ
   const L=await c.evaluate(()=>{const n=Date.now(),b={kind:'ride',manual:true,dId:'D9',km:10,uid:'1'},x={...b,id:'A',s:1,at:n+864e5,cho:{n:3}},y={...b,id:'B',s:1,at:n+3*864e5},z={...b,id:'C',s:3,ts:[1,1,n-864e5,n-864e5]};
     return [VC.rideLate(z)!=null,VC.rideLate({...z,cho:{n:3}}),VC.pickClash([x,y]).length,VC.pickClash([{...x,cho:undefined},y]).length,VC.stepsOf({kind:'ride',cho:{n:1}})[4]]});ok(L[0]&&L[1]===null&&L[2]===1&&L[3]===0&&/đưa về/.test(L[4]),'chuyến chờ nhiều ngày: không báo lâu bất thường, báo trùng lịch trong những ngày chờ',L);
+  // Nhãn đơn ghi đúng mục khách đã đặt
+  await c.click('[data-v="vOrders"]');await c.click('[data-seg="his"]');{const n=await until(c,()=>/Đặt xe dài ngày/.test(document.getElementById('list').textContent));const t=await c.textContent('#list');ok(n&&!/Đi xe|Chở khách/.test(t)&&/Đặt xe dài ngày/.test(await c.textContent('#khK')),'lịch sử: nhãn đơn và bộ lọc ghi Đặt xe dài ngày',t.slice(0,300))}await c.click('[data-v="vBook"]');
   // Đặt lại đưa về đúng mục; quay lại Đi xe là đi ngay
   await c.evaluate(id=>{orders=VC.orders();again(orders.find(o=>o.id===id))},o.id);ok(await vis('#lkN')&&await c.textContent('#ngN')==='3 ngày'&&await c.locator('#svc .on').getAttribute('data-svc')==='lich','Đặt lại: mở mục Đặt xe dài ngày, giữ số ngày');
   await c.click('[data-svc="ride"]');ok(await c.evaluate(()=>VC.custWhen())==='now'&&!await vis('#at')&&!/Cước chiều về|Xe chờ/.test(await bill()),'sang Đi xe: đi ngay, không còn tiền chờ');
