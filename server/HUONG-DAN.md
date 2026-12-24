@@ -137,6 +137,7 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
 - **Bản 2.49.0** (ví và sổ quỹ). **Việc cần làm một lần:** mở Trang quản lý › Báo cáo › "Ví có tiền không thật". Bản cũ cho khách tự bấm cộng tiền vào ví mà không chuyển khoản; bấm "Bỏ khoản này" cho những khách không thật sự chuyển tiền. Phần đó không rút được. Không thấy thẻ này nghĩa là không có khách nào như vậy.
   - Số dư ví do máy chủ giữ. Khách nạp bằng chuyển khoản, kế toán hoặc chủ thấy tiền rồi bấm "Đã nhận tiền" thì ví mới được cộng. Rút thì chuyển tiền xong mới bấm.
+  - Tiền giảm cuốc thuận đường và phí chọn tài xế của đơn đã trả trước không tự vào ví nữa mà nằm trong "Ví: việc chờ duyệt". Xem đơn, khách đã trả đủ thì bấm "Duyệt hoàn".
   - Khi chạy thật, trang Thanh toán không còn phần liên kết MoMo, ZaloPay, ShopeePay và thẻ, vì app chưa nối với các bên này.
   - Thưởng giới thiệu bạn bè do máy chủ trả khi đơn đầu tiên xong. Các bản trước không trả được khoản này. Người được giới thiệu đã có đơn xong từ trước mà chưa được trả thì máy chủ trả ở đơn hoàn thành kế tiếp.
   - Sổ quỹ: phiếu thu, phiếu chi đánh số theo năm. Huỷ phiếu thì số vẫn giữ. Chỉ chủ và kế toán dùng được.

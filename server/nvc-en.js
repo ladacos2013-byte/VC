@@ -47,6 +47,7 @@ const P=[
   [/^Đã nạp ([\d.]+) đ vào ví$/,(m,a)=>`${num(a)} VND added to your wallet`],
   [/^NVC đã chuyển ([\d.]+) đ cho bạn$/,(m,a)=>`NVC sent you ${num(a)} VND`],
   [/^Mã yêu cầu (\S+)\.$/,'Request $1.'],
+  [/^NVC hoàn ([\d.]+) đ vào ví$/,(m,a)=>`NVC refunded ${num(a)} VND to your wallet`],
   [/^Yêu cầu ví chưa được duyệt$/,'Wallet request declined'],
   [/^Mã yêu cầu (\S+)\. Mở app để xem lý do\.$/,'Request $1. Open the app to see why.'],
   [/^Nhắn chuyến đi cho người thân$/,'Send your trip to your family'],
