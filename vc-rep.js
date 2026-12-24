@@ -162,6 +162,6 @@ let oldAsk=0;function oldNote(el){const R=VC.srv;if(!R||!R.on||!R.atok()||Date.n
     $('pRep').insertAdjacentHTML('afterbegin',`<div class="card" id="oldRep" role="status"><p style="margin:0">🗄️ Máy này còn thiếu khoảng <b>${miss}</b> đơn cũ hơn 60 ngày (đang nằm trên máy chủ). Báo cáo năm, thuế năm và số liệu nhiều tháng có thể thiếu.</p><button class="btn b1 sm" id="oldRepGo" style="margin-top:8px">Tải hết đơn cũ</button></div>`);
     $('oldRepGo').onclick=async e=>{e.target.disabled=true;e.target.textContent='Đang tải…';const x=await R.old('',true);if(x.err){toast('Không tải được đơn cũ, thử lại sau');e.target.disabled=false;e.target.textContent='Tải hết đơn cũ';return}
       toast(`Đã tải ${x.n} đơn cũ về máy này`);$('oldRep')?.remove();oldAsk=0;repPage2()}}).catch(()=>{})}
-const rp0=repPage;function repPage2(){rp0();const el=$('pRep'),H=VC.ordersAll();if(el&&!$('emptyCard'))el.insertAdjacentHTML('beforeend',emptyCard(H));if(el&&!$('busyCard'))el.insertAdjacentHTML('beforeend',busyCard(H));if(el)oldNote(el);if(el&&VC.so)VC.so.rep(el,H)}
+const rp0=repPage;function repPage2(){rp0();const el=$('pRep'),H=VC.ordersAll();if(el&&!$('emptyCard'))el.insertAdjacentHTML('beforeend',emptyCard(H));if(el&&!$('busyCard'))el.insertAdjacentHTML('beforeend',busyCard(H));if(el)oldNote(el);if(el&&VC.so)VC.so.rep(el,H);if(el)VC.need('vc-bc.js').then(()=>{if(el.childElementCount&&!$('bcRep'))VC.bc.rep(el)}).catch(()=>{})}
 
 return {repPage:repPage2,pfData,repData,busyAreas,idleStats,predAcc,invHours}};

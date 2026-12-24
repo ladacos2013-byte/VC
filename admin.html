@@ -1254,31 +1254,8 @@ $('pCus').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   if(b.dataset.ul){updUser(b.dataset.ul,u=>{u.lock=!u.lock;VC.audit(u.lock?'Khoá khách':'Mở khoá khách',`${u.n} (${u.ph})`,u.lock?'Đang hoạt động':'Đã khoá',u.lock?'Đã khoá':'Đang hoạt động')});cus();const ph=b.dataset.ul,v=!!users()[ph].lock;VC.qk&&VC.qk.undo(v?'Đã khoá khách':'Đã mở khoá khách',null,()=>{updUser(ph,u=>{if(!!u.lock===v){u.lock=!v;VC.audit('Hoàn tác khoá, mở khoá khách',`${u.n} (${ph})`,v?'Đã khoá':'Đang hoạt động',v?'Đang hoạt động':'Đã khoá')}})})}});
 
 // ===== Khuyến mãi =====
-function pro(){
-  const P=promos(),O=VC.orders();
-  $('pPro').innerHTML=`<div class="card"><h2>Tạo mã mới</h2><div class="grid" style="margin-top:8px">
-    <div><label for="pc">Mã</label><input id="pc" style="text-transform:uppercase" placeholder="VD: TET2027"></div>
-    <div><label for="pt">Loại</label><select id="pt"><option value="amt">Giảm số tiền</option><option value="pct">Giảm phần trăm</option></select></div>
-    <div><label for="pv">Mức giảm (đ hoặc %)</label><input id="pv" type="number" min="0"></div><div><label for="pm">Giảm tối đa (đ, 0 = không giới hạn)</label><input id="pm" type="number" min="0" value="0"></div>
-    <div><label for="pmin">Đơn tối thiểu (đ)</label><input id="pmin" type="number" min="0" value="0"></div>
-    <div><label for="pvh">Áp dụng cho xe</label><select id="pvh"><option value="">Mọi loại xe</option><option value="bike">Chỉ xe máy</option><option value="truck">Xe van, xe tải</option></select></div>
-    <div><label for="pper">Lượt mỗi khách (0 = không giới hạn)</label><input id="pper" type="number" min="0" value="0"></div><div><label for="pto">Hết hạn (bỏ trống = không hạn)</label><input id="pto" type="date"></div>
-    <div style="grid-column:1/-1"><label for="pd">Mô tả cho khách</label><input id="pd" placeholder="VD: Giảm 15% đơn xe tải dịp Tết"></div>
-    <label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="pf"> Chỉ đơn đầu tiên</label><label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="ppush"> Gửi thông báo cho khách</label></div>
-    <div class="err" id="pe2"></div><button class="btn b1" id="padd" style="margin-top:12px">Tạo mã</button></div>
-   <div class="card"><div class="scroll" tabindex="0"><table class="tbl"><thead><tr><th>Mã</th><th>Điều kiện</th><th class="r">Đã dùng</th><th>Bật</th><th></th></tr></thead><tbody>
-   ${P.map((p,i)=>`<tr><td><b>${esc(p.code)}</b><div class="small">${esc(p.d||'')}</div></td><td class="small">${p.t==='pct'?p.v+'%':fmt(p.v)}${p.max?' · tối đa '+fmt(p.max):''}${p.min?' · đơn từ '+fmt(p.min):''}${p.veh?' · '+(p.veh==='bike'?'xe máy':'xe van, tải'):''}${p.first?' · đơn đầu':''}${p.per?` · ${p.per} lượt/khách`:''}${p.to?' · hạn '+esc(p.to):''}</td>
-    <td class="r">${O.filter(o=>o.promo===p.code&&!o.cancel).length}</td><td><input type="checkbox" data-pon="${i}"${p.on!==false?' checked':''} aria-label="Bật mã ${esc(p.code)}"></td><td><button class="btn b3 sm" data-pdel="${i}">Xoá</button></td></tr>`).join('')}</tbody></table></div></div>`;
-}
-$('pPro').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.id==='padd'){const c=$('pc').value.trim().toUpperCase(),v=+$('pv').value,P=promos();
-    if(!/^[A-Z0-9]{3,15}$/.test(c)){$('pe2').textContent='Mã gồm 3–15 chữ cái không dấu hoặc số.';return}if(P.some(p=>p.code===c)){$('pe2').textContent='Mã đã tồn tại.';return}
-    if(!(v>0)||($('pt').value==='pct'&&v>100)){$('pe2').textContent='Mức giảm chưa đúng.';return}
-    P.unshift({code:c,t:$('pt').value,v,max:+$('pm').value||0,min:+$('pmin').value||0,veh:$('pvh').value,per:+$('pper').value||0,to:$('pto').value,first:$('pf').checked,push:$('ppush').checked,on:true,d:$('pd').value.trim()||`Giảm ${$('pt').value==='pct'?v+'%':fmt(v)}`});
-    savePromos(P);VC.audit('Tạo mã khuyến mãi',c,'',P[0].d);toast('Đã tạo mã '+c);pro()}
-  if(b.dataset.pdel){const P=promos();if(!confirm('Xoá mã '+P[+b.dataset.pdel].code+'?'))return;const X=P[+b.dataset.pdel],i=+b.dataset.pdel;VC.audit('Xoá mã khuyến mãi',X.code,X.d||'','Đã xoá');P.splice(i,1);savePromos(P);pro();VC.qk&&VC.qk.undo('Đã xoá mã '+X.code,null,()=>{const L=promos();if(L.some(y=>y.code===X.code))return;L.splice(i,0,X);savePromos(L);VC.audit('Hoàn tác xoá mã khuyến mãi',X.code,'Đã xoá','Khôi phục')})}});
 document.addEventListener('change',e=>{const f=e.target.id==='skF'&&e.target.files[0];if(f)VC.need('vc-sk.js').then(()=>VC.sk.load(f,drv),()=>toast('Không tải được. Thử lại sau.'))});
-$('pPro').addEventListener('change',e=>{const i=e.target.dataset.pon;if(i==null)return;const P=promos();P[+i].on=e.target.checked;savePromos(P);VC.audit(e.target.checked?'Bật mã khuyến mãi':'Tắt mã khuyến mãi',P[+i].code,e.target.checked?'Tắt':'Bật',e.target.checked?'Bật':'Tắt')});
+function pro(){if(VC.km)return VC.km.pro();$('pPro').innerHTML='<div class="card"><p class="hint">Đang tải…</p></div>';VC.need('vc-km.js').then(()=>{if(tab==='pro')pro()},()=>toast('Không tải được. Thử lại sau.'))}
 
 // ===== Khiếu nại =====
 // ===== Bồi thường hàng hư hỏng / mất =====
