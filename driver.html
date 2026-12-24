@@ -370,7 +370,7 @@ function app0(){
   if(tab==='run'){
     m.innerHTML=CW.map(cashCard).join('')+(act.length?`<button class="btn1" id="driveB" style="width:100%;margin:0 0 10px">🚗 Chế độ lái xe: nút to, đọc to điểm đến</button>`:'')+`<button class="btn2" id="scanBtn" style="width:100%;margin:0 0 12px">📷 Quét mã QR trên gói hàng</button>`+stopsCard(d,all)+alongCard(d,all)+(VC.ch.addrLoad(act),'')+(act.length?act.map(trip).join(''):`<div class="card" style="text-align:center"><h2>Không có chuyến nào</h2><p class="mute">Nhận đơn ở tab Đơn mới.</p></div>`)+crCards(mine);
   }
-  if(tab==='earn'){const H=VC.ordersAll();m.innerHTML=claimCard(d,all)+goalCard(d)+VC.dw.week(d,H)+cfgSoonD(d,H)+invMine(d,H)+(VC.home?VC.home.earn(d,H):'')+moneyTab(d,H)+(VC.tn?VC.tn.earn(d,H):'')+monthCard(d,H)+VC.tx.cost(d,mk,H)+crCards(mine)}
+  if(tab==='earn'){const H=VC.ordersAll();m.innerHTML=claimCard(d,all)+goalCard(d)+(VC.thu?VC.thu.card(d):'')+VC.dw.week(d,H)+cfgSoonD(d,H)+invMine(d,H)+(VC.home?VC.home.earn(d,H):'')+moneyTab(d,H)+(VC.tn?VC.tn.earn(d,H):'')+monthCard(d,H)+VC.tx.cost(d,mk,H)+crCards(mine)}
   if(tab==='me'){
     m.innerHTML=`<div class="card"><h2>${esc(d.n)}</h2><div class="row"><span class="mute">Số điện thoại</span><span>${esc(showPh(d.ph))}</span></div>
      <div class="row"><span class="mute">Xe</span><span>${esc(VN[d.veh]||d.veh)} · ${esc(d.plate)}</span></div><div class="row"><span class="mute">Đánh giá</span><span>★ ${String(ds.rate).replace('.',',')} · ${ds.trips} chuyến</span></div></div>
@@ -657,7 +657,7 @@ function stepOrder(id,f){const d=meD(),o0=VC.orders().find(z=>z.id===id);if(!o0|
   if(stage(o0)===1&&o0.arr&&!o0.wait){const w=VC.waitClose(id);if(w&&w.fee)toast(`Phí chờ ${w.m} phút: ${fmt(w.fee)}${w.cash?' · thu tiền mặt của khách':' · đã trừ Ví NVC của khách'}`,4000)}
   const off=VC.pwa&&!VC.pwa.online();updOrder(id,o=>{o.s=(o.s||0)+1;o.ts=[...(o.ts||[]),Date.now()];if(off)o.pend=[...(o.pend||[]),{s:o.s,t:Date.now()}]});const o=VC.orders().find(z=>z.id===id);
   if(off)toast('Đang mất mạng: đã lưu, tự gửi khi có mạng lại',3000);
-  if(stage(o)===4){if(VC.home)VC.home.far(o);VC.refSweep();const g=d.goal||500000,e=todayEarn(d.id);toast(`+${fmt(earn(o))}. ${e>=g?'Bạn đã đạt mục tiêu hôm nay!':'Còn '+fmt(g-e)+' nữa là đạt mục tiêu hôm nay'}`,3500);tab=VC.cashMark(id)?'new':'earn'}else toast(label(o));app()}
+  if(stage(o)===4){if(VC.home)VC.home.far(o);if(!(VC.srv&&VC.srv.on))VC.refSweep();const g=d.goal||500000,e=todayEarn(d.id);toast(`+${fmt(earn(o))}. ${e>=g?'Bạn đã đạt mục tiêu hôm nay!':'Còn '+fmt(g-e)+' nữa là đạt mục tiêu hôm nay'}`,3500);tab=VC.cashMark(id)?'new':'earn'}else toast(label(o));app()}
 function retOk(id,f){const o=VC.orders().find(z=>z.id===id);if(!o)return;
   sheet(`<h2>Xác nhận đã trả hàng</h2><p>Bạn đã trả hàng cho người gửi và thu <b>${fmt(retDue(o))}</b> tiền cước${VC.codBack(o)?`, nhận lại ${fmt(o.cod)} tiền thu hộ`:''}?</p>
    <div class="g2"><button class="btn2" id="n">Chưa</button><button class="btn1" id="y">Đã xong</button></div>`,r=>{
@@ -1082,7 +1082,7 @@ function dwatch(){const d=meD();if(!d)return;const all=VC.orders(),first=!localS
     dnotify(d,x.st==='Đã xác nhận'?(x.a>0?`Công ty đã xác nhận bạn nộp ${fmt(x.a)}`:x.a<0?`Công ty đã trả bạn ${fmt(-x.a)}`:'NVC đã chốt bảng kê tuần'):`Khoản ${fmt(Math.abs(x.a))} bị từ chối`,x.note||x.how||'','earn')});
   if(ch||first)save(evK(d.id),ev);
 }
-VC.ch.init({sheet,closeSheet,app,meD});addEventListener('load',()=>Promise.all(['vc-moi.js','vc-tb.js','vc-tn.js','vc-gps.js'].map(f=>VC.need(f))).then(()=>{VC.gps.init({meD});VC.tn.init({sheet,closeSheet,app,meD,tab:()=>tab});if(['me','earn'].includes(tab)&&!$('main').contains(document.activeElement))app()},()=>{}));setInterval(dwatch,1500);
+VC.ch.init({sheet,closeSheet,app,meD});addEventListener('load',()=>Promise.all(['vc-moi.js','vc-tb.js','vc-tn.js','vc-gps.js','vc-thu.js'].map(f=>VC.need(f))).then(()=>{VC.gps.init({meD});VC.thu.init({sheet,closeSheet,app});VC.tn.init({sheet,closeSheet,app,meD,tab:()=>tab});if(['me','earn'].includes(tab)&&!$('main').contains(document.activeElement))app()},()=>{}));setInterval(dwatch,1500);
 setInterval(()=>{const k=localStorage.getItem(K.orders)+localStorage.getItem(K.drivers);if(k!==last){last=k;if(!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)&&!$('main').querySelector('.regv'))app();if(chatId){const id=chatId;const box=$('shBody').querySelector('.chat');const o=VC.orders().find(z=>z.id===id);if(box&&o){box.innerHTML=(o.chat||[]).map(m=>`<div class="msg${m.f==='d'?' me':''}">${esc(m.x)}</div>`).join('');box.scrollTop=box.scrollHeight}}}},1500);
 last=localStorage.getItem(K.orders)+localStorage.getItem(K.drivers);
 {const q=new URLSearchParams(location.search),g=q.get('go'),a=q.get('act'),id=q.get('oid');if(g&&meD())goTo(g);else app()

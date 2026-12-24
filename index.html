@@ -1564,13 +1564,13 @@ function pgProfile(){const u=me();return ['Hồ sơ',`<div class="card">
   <p class="mute" style="margin:12px 0 0">Thành viên từ ${day(u.t)}</p></div>`]}
 // --- Thanh toán
 const WALLETS=['MoMo','ZaloPay','ShopeePay'];
-function pgPay(){const u=me(),p=u.pays,opts=['Tiền mặt','Ví NVC',...(p.links||[]),...(p.cards||[]).map(c=>c.n),'Chuyển khoản','Người nhận trả',...(VC.bizOf(u.ph)&&!VC.bizLock(VC.bizOf(u.ph).ph)?['Công nợ doanh nghiệp']:[])];
-  return ['Thanh toán',`<div class="card"><h2>Ví NVC</h2><div class="big">${fmt(p.wallet||0)}</div><p class="mute" style="margin:4px 0 0">Trả phí giao 1 chạm, hoàn tiền ngay khi huỷ đơn.</p>
-   <label>Nạp tiền</label><div class="chips">${[100000,200000,500000,1000000].map(v=>`<button class="chip" data-top="${v}">${fmt(v)}</button>`).join('')}</div>
+function pgPay(){const u=me(),p=u.pays,SV=!!(VC.srv&&VC.srv.on),opts=SV?['Tiền mặt','Chuyển khoản','Người nhận trả',...(VC.bizOf(u.ph)&&!VC.bizLock(VC.bizOf(u.ph).ph)?['Công nợ doanh nghiệp']:[])]:['Tiền mặt','Ví NVC',...(p.links||[]),...(p.cards||[]).map(c=>c.n),'Chuyển khoản','Người nhận trả',...(VC.bizOf(u.ph)&&!VC.bizLock(VC.bizOf(u.ph).ph)?['Công nợ doanh nghiệp']:[])];
+  return ['Thanh toán',`<div class="card"><h2>Ví NVC</h2><div class="big">${fmt(p.wallet||0)}</div><p class="mute" style="margin:4px 0 0">${SV?'Hoàn tiền, thưởng và bồi thường của NVC được cộng vào ví.':'Trả phí giao 1 chạm, hoàn tiền ngay khi huỷ đơn.'}</p>
+   ${SV?(VC.vi?VC.vi.card(u):(VC.need('vc-vi.js').then(()=>{VC.vi.init({me,bank:()=>CTY().nganHang});if($('viWait'))rePg()}).catch(()=>{}),'<p class="mute" id="viWait">Tính năng ví đang tải…</p>')):`<label>Nạp tiền</label><div class="chips">${[100000,200000,500000,1000000].map(v=>`<button class="chip" data-top="${v}">${fmt(v)}</button>`).join('')}</div>`}
    ${(p.tx||[]).length?`<h3>Giao dịch gần đây</h3>${p.tx.slice(0,6).map(t=>`<div class="row"><span>${esc(t.x)}<br><span class="mute">${when(t.t)}</span></span><span style="color:${t.a>0?'var(--ok)':'inherit'};font-weight:600">${t.a>0?'+':''}${fmt(t.a)}</span></div>`).join('')}`:''}</div>
-  <div class="card"><h2>Ví điện tử liên kết</h2>${WALLETS.map(w=>{const on=(p.links||[]).includes(w);return `<div class="opt"><span>${w}<small>${on?'Đã liên kết':'Chưa liên kết'}</small></span><button class="btn2" data-link="${w}">${on?'Huỷ liên kết':'Liên kết'}</button></div>`}).join('')}</div>
+  ${SV?'':`<div class="card"><h2>Ví điện tử liên kết</h2>${WALLETS.map(w=>{const on=(p.links||[]).includes(w);return `<div class="opt"><span>${w}<small>${on?'Đã liên kết':'Chưa liên kết'}</small></span><button class="btn2" data-link="${w}">${on?'Huỷ liên kết':'Liên kết'}</button></div>`}).join('')}</div>
   <div class="card"><h2>Thẻ ngân hàng</h2>${(p.cards||[]).map((c,i)=>`<div class="opt"><span>${esc(c.n)}<small>Thêm ngày ${day(c.t)}</small></span><button class="btn2" data-rmcard="${i}">Xoá</button></div>`).join('')||'<p class="mute" style="margin:0">Chưa có thẻ nào.</p>'}
-   <button class="addBtn" data-p="addcard">+ Thêm thẻ</button></div>
+   <button class="addBtn" data-p="addcard">+ Thêm thẻ</button></div>`}
   <div class="card"><h2>Mặc định khi đặt đơn</h2><label for="pDef" style="margin-top:0">Cách thanh toán tự chọn sẵn</label><select id="pDef" data-set="def">${opts.map(o=>`<option value="${esc(o)}"${o===p.def?' selected':''}>${esc(payLabel(o))}</option>`).join('')}</select></div>`]}
 // --- Địa chỉ
 function pgAddr(){const u=me();return ['Địa chỉ hay dùng',`<div class="card"><p class="mute" style="margin-top:0">Lưu sẵn để đặt đơn chỉ bằng 1 chạm.</p>
@@ -1980,7 +1980,7 @@ function notify(u,ti,b,kind){
   const oid=(String(ti).match(/\b(VC\d{4,})\b/)||[])[1];VC.sysNotify(ti,b,oid?'index.html?o='+oid:'index.html',false,null,oid&&kind==='order'?'c'+oid:'') // cùng nhãn với thông báo đẩy của máy chủ: không hiện trùng
 }
 function watch(){
-  const u=me();badges();if(!u)return;VC.refSweep();VC.memSweep();VC.retainSweep();VC.bizRemind();VC.recurSweep();VC.claimSweep();if(!u.seen||Date.now()-u.seen>864e5)updUser(u.ph,x=>{x.seen=Date.now()});orders=VC.orders();if(cur)cur=orders.find(x=>x.id===cur.id)||cur;const sn=load(K.seen,{});let ch=false;
+  const u=me();badges();if(!u)return;if(!(VC.srv&&VC.srv.on))VC.refSweep();VC.memSweep();VC.retainSweep();VC.bizRemind();VC.recurSweep();VC.claimSweep();if(!u.seen||Date.now()-u.seen>864e5)updUser(u.ph,x=>{x.seen=Date.now()});orders=VC.orders();if(cur)cur=orders.find(x=>x.id===cur.id)||cur;const sn=load(K.seen,{});let ch=false;
   // Tin về tài xế được chọn: chỉ báo việc mới xảy ra (30 phút), việc cũ chỉ đánh dấu đã thấy
   const ev=(k,t,f)=>{if(sn[k])return;sn[k]=1;ch=true;if(t&&Date.now()-t<30*60e3)f()};
   VC.sayStages(orders.filter(o=>o.uid===u.ph&&o.t>Date.now()-2*864e5)); // trình đọc màn hình đọc to khi đơn đổi trạng thái
