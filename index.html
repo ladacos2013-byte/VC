@@ -105,7 +105,7 @@ input.bad{border-color:var(--bad)}
 /* Nhãn điểm đi, điểm đến nhấp nháy cho dễ thấy; máy bật "giảm chuyển động" thì đứng yên */
 @keyframes nhay{0%,45%{color:var(--nh,var(--ink));opacity:1}60%{color:var(--bad);opacity:.25}75%,100%{color:var(--bad);opacity:1}}
 #rEdit{--nh:var(--acc)}
-label[for=from] span,label[for=to] span,#rEdit{animation:nhay 1.2s ease-in-out infinite alternate}
+label[for=from] span,label[for=to] span,#rEdit,#rtB:not(.on) span{animation:nhay 1.2s ease-in-out infinite alternate}
 .rcv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:6px}
 .rcv input{min-height:42px;padding:8px 10px;font-size:15px}
 .sender{font-size:14px;color:var(--mute);margin:2px 0 0}
@@ -255,7 +255,7 @@ label.addBtn{display:grid;place-items:center;cursor:pointer}
 .rqv button{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:84px;padding:10px 8px;border-radius:14px;border:1.5px solid light-dark(#e3d8ff,#45337a);background:var(--card);color:var(--ink);font:inherit}
 .rqv i{font-style:normal;font-size:28px;line-height:1.1}.rqv b{font-size:14px;font-weight:700;white-space:nowrap}.rqv small{font-size:12px;color:light-dark(#6d28d9,#c4b5fd);font-weight:700;white-space:nowrap}
 .rqv button:active{transform:scale(.97)}
-#vBook.ride .goods,#vBook:not(.ride) .rideonly{display:none!important}
+#vBook.ride .goods,#vBook:not(.ride) .rideonly,#vBook.ride:not(.lich):not(.tow) .noride{display:none!important}
 .v:disabled{opacity:.45;cursor:not-allowed}
 .v .cap{display:inline-block;font-size:12px;font-weight:700;color:var(--acc);background:var(--brand2);border-radius:6px;padding:1px 7px;margin-left:6px;white-space:nowrap}
 .v.on .cap{background:var(--card)}
@@ -415,7 +415,7 @@ details p{margin:0 0 8px;color:var(--mute)}
 
   <div class="card">
     <h2 class="st">Chọn xe <span class="mute" id="dist" style="font-weight:600"></span></h2>
-    <div class="chips nolich" id="mode" style="margin:0 0 10px"><button class="chip on" data-m="now"><span class="goods">Giao ngay</span><span class="rideonly">Đi ngay</span></button><button class="chip goods" data-m="pool">Ghép đơn · rẻ hơn 30%</button></div>
+    <div class="chips nolich" id="mode" style="margin:0 0 10px"><button class="chip on" data-m="now"><span class="goods">Giao ngay</span><span class="rideonly">Đi ngay</span></button><button class="chip goods" data-m="pool">Ghép đơn · rẻ hơn 30%</button><button class="chip rideonly notow" id="rtB" aria-pressed="false"><span>Khứ hồi</span></button></div>
     <div class="smart hide" id="poolNote" style="margin:0 0 10px"></div>
     <div class="veh" id="veh"></div>
     <button type="button" id="howB" aria-expanded="false" aria-controls="howP" class="hide" style="background:none;border:0;color:var(--ink);font:inherit;font-size:14px;padding:8px 0;min-height:44px;cursor:pointer;text-decoration:underline">ⓘ Cách tính giá</button><div class="smart hide" id="howP" style="display:block"></div>
@@ -424,7 +424,7 @@ details p{margin:0 0 8px;color:var(--mute)}
 
   <div class="card hide" id="pickCard"></div>
 
-  <div class="card">
+  <div class="card noride">
     <h2 class="st">Tuỳ chọn thêm</h2>
     <div class="opts" id="opts"></div>
     <div class="goods">
@@ -657,7 +657,8 @@ function render(){if(VC.kh)VC.kh.rn();if(lich())lkUI();
     <span><span class="n">${v.n}${ride()&&!tow()?`<span class="cap">👤 ${v.cap}</span>`:''}${sug===v.id&&!tow()?'<span class="tag">Hợp nhất</span>':''}</span><span class="d" style="display:block">${lich()?`<span>${v.d}</span>${choOn()?` · <b>chờ ${fmt(choGia(v.id))}/ngày</b>`:''}`:`${v.d} · ${ne?`tài xế gần nhất đến ~${ne} phút`:`tài xế đến ~${v.eta} phút`}`}</span></span>
     <span class="p">${k?fmt(giaXe(v,d)):'–'}</span></button>`}).join('');
   const truck=st.veh!=='bike';
-  $('opts').innerHTML=OPTS.filter(o=>(o.svc||'goods')===st.svc&&(!o.truck||truck)&&!(o.id==='fast'&&st.mode!=='now')).map(o=>`<label class="opt" style="margin:0;color:inherit"><span>${o.n}<small>${esc(typeof o.s==='function'?o.s():o.s)}</small></span><input type="checkbox" data-o="${o.id}"${st.opt[o.id]?' checked':''}></label>`).join('');
+  $('rtB').classList.toggle('on',!!st.opt.rt);$('rtB').setAttribute('aria-pressed',!!st.opt.rt);
+  $('opts').innerHTML=OPTS.filter(o=>!o.svc&&!ride()&&(!o.truck||truck)&&!(o.id==='fast'&&st.mode!=='now')).map(o=>`<label class="opt" style="margin:0;color:inherit"><span>${o.n}<small>${esc(typeof o.s==='function'?o.s():o.s)}</small></span><input type="checkbox" data-o="${o.id}"${st.opt[o.id]?' checked':''}></label>`).join('');
   if(st.mode!=='now')delete st.opt.fast;
   if(!truck){delete st.opt.ride}
   const pk=$('peak');
@@ -1064,7 +1065,7 @@ function confirmBook(u){{const k=tatOf();if(k){tatMsg(k);return}}
   const KH=(u.kho||[]).find(k=>k.a===$('from').value.trim()),o={id:'VC'+String(Date.now()).slice(-6),t:Date.now(),at:atTime(),uid:u.ph,...(KH&&!ride()?{kid:KH.id}:{}),sn:st.sOv?st.sOv.n.trim():u.n,sp:st.sOv?normPh(st.sOv.p):u.ph,
     from:$('from').value.trim(),to:dl.map(d=>d.a).join(' → '),drops:dl.map(d=>d.a),rcv:dl.map(d=>({n:d.n,p:normPh(d.p),...(d.note?{note:d.note}:{})})),
     otp:dl.map(()=>String(1000+Math.floor(Math.random()*9000))),pics:st.pics.slice(),val:+$('val').value||0,ins:$('ins').checked,what:$('what').value.trim()||'Hàng hoá',
-    vid:c.v.id,veh:c.v.n,km:c.k.d,sg:SG()||0,lines:c.lines.map(l=>[l[0],vnd(l[1])]),sub:c.sub,disc:c.disc,promo:c.disc?st.promo:'',off:c.off||0,memD:c.memD||0,biz:pay==='Công nợ doanh nghiệp'?((me()&&VC.bizOf(me().ph))||{}).ph||'':'',total:c.total,retFee:retCalc(c).fee,cod:c.cf?c.cod:0,codFee:c.cf,codDrv:vnd(c.cf*TH().taiXeHuongPhanTram/100),note:$('note').value.trim(),pay,
+    vid:c.v.id,veh:c.v.n,km:c.k.d,sg:SG()||0,lines:c.lines.map(l=>[l[0],vnd(l[1])]),sub:c.sub,disc:c.disc,promo:c.disc?st.promo:'',off:c.off||0,memD:c.memD||0,biz:pay==='Công nợ doanh nghiệp'?((me()&&VC.bizOf(me().ph))||{}).ph||'':'',total:c.total,retFee:retCalc(c).fee,cod:c.cf?c.cod:0,codFee:c.cf,codDrv:vnd(c.cf*TH().taiXeHuongPhanTram/100),note:st.svc==='ride'?'':$('note').value.trim(),pay,
     pool:st.mode==='pool'?poolDay():'',bv:(BV()[+$('bv').value]||[''])[0],
     geo:(a=>a&&{a:[a.lat,a.lng],b:(z=>[z.lat,z.lng])(place(dl[dl.length-1].a))})(place($('from').value)),
     gp:[$('from').value,...dl.map(d=>d.a)].map(place).map(p=>p?[p.lat,p.lng]:null),
@@ -1793,7 +1794,7 @@ addEventListener('storage',e=>{
 });
 
 // ====== Chọn dịch vụ: Giao hàng / Đặt xe đi lại / Đặt xe dài ngày / Cứu hộ ======
-function setMode(m){st.mode=m;document.querySelectorAll('#mode .chip').forEach(c=>c.classList.toggle('on',c.dataset.m===m))}
+function setMode(m){st.mode=m;document.querySelectorAll('#mode [data-m]').forEach(c=>c.classList.toggle('on',c.dataset.m===m))}
 // Dải xe chở khách ở trang chủ (chế độ giao hàng): bấm là chuyển sang Đặt xe đi lại với xe đó
 const RQI={xm:'🛵',c4:'🚗',c5:'🚙',c7:'🚐'},RQN={xm:'Xe máy',c4:'4 chỗ',c5:'5 chỗ',c7:'7 chỗ'};
 function rqRender(){$('rqv').innerHTML=Object.entries(DX().xe).filter(([id])=>!AN_XE.includes(id)).map(([id,x])=>`<button data-rv="${id}"><i aria-hidden="true">${RQI[id]||'🚗'}</i><b>${RQN[id]||esc(x.ten)}</b><small>từ ${fmt(x.giaMoCua)}</small></button>`).join('')}
@@ -1821,6 +1822,7 @@ $('pickCard').addEventListener('click',e=>{const b=e.target.closest('button');if
   if(b.dataset.psort){st.psort=b.dataset.psort;render();return}
   if(b.dataset.rvs){rvSheet(b.dataset.rvs);return}
   if(b.dataset.want!=null){st.want=b.dataset.want;render();const w=st.want&&VC.drivers().find(x=>x.id===st.want);if(w)toast('Đã chọn tài xế '+w.n)}});
+$('rtB').addEventListener('click',()=>{st.opt.rt=!st.opt.rt;render()});
 $('mode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;setMode(b.dataset.m);render()});
 $('addStop').addEventListener('click',()=>{st.stops.push('');rcvRender();stopsRender();render();$('s'+(st.stops.length-1)).focus()});
 $('stops').addEventListener('input',e=>{const i=e.target.dataset.i;if(i!=null){st.stops[+i]=e.target.value;render()}});
