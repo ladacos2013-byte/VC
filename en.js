@@ -106,7 +106,7 @@ const P=[
  [/^Nhắc thanh toán công nợ tháng (.+)$/,'Payment reminder for $1'],[/^Công nợ (.+) \((\d+) đơn\) hạn thanh toán ngày (.+)\. Quá hạn thì tạm dừng đặt trả sau\.$/,'Balance $1 ($2 orders) is due on $3. Pay-later is paused if overdue.'],
  [/^Công nợ tháng (.+) đã quá hạn$/,'Balance for $1 is overdue'],[/^Còn (.+) chưa thanh toán\. Đặt trả sau tạm dừng tới khi NVC nhận được tiền\.$/,'$1 still unpaid. Pay-later is paused until NVC receives payment.'],
  [/^Công nợ doanh nghiệp đang quá hạn thanh toán, đặt trả sau tạm dừng\. Chọn cách trả khác\.$/,'Business credit is overdue, so pay-later is paused. Choose another payment method.'],
- [/^Công nợ doanh nghiệp đang quá hạn thanh toán, chưa đặt hàng loạt được\.$/,'Business credit is overdue, so bulk ordering is not available.'],
+ [/^Công nợ doanh nghiệp đang quá hạn nên chưa đặt hàng loạt được\. .*$/,'Business credit is overdue. Pay it under Account › Business, then order again.'],
  [/^Tháng (\d+)\/(\d{4})$/,'$1/$2'],[/^(\d+) đơn · (.+) · (.+)$/,(m,n,a,b)=>`${n} order${n==='1'?'':'s'} · ${a} · ${st(b)}`],[/^(\d+) đơn · (.+) ·$/,(m,n,a)=>`${n} order${n==='1'?'':'s'} · ${a} ·`],
  [/^(\d+) đơn · (.+\.csv)$/,(m,n,f)=>`${n} order${n==='1'?'':'s'} · ${f}`],[/^(\d+) đơn$/,(m,n)=>`${n} order${n==='1'?'':'s'}`],
  [/^📦 Lô đã đặt \((\d+)\)$/,'📦 Batches ($1)'],[/^Lô (\S+)$/,'Batch $1'],[/^Tiến độ lô (\S+)$/,'Batch $1 progress'],[/^In bảng kê tháng (.+)$/,'Print statement for $1'],[/^Link theo dõi lô (\S+)$/,'Tracking links for batch $1'],
@@ -191,3 +191,4 @@ VCEN&&Object.assign(VCEN.D,{"Vị trí tài xế gửi từ điện thoại, c�
 VCEN&&Object.assign(VCEN.D,{"Hoàn tiền, thưởng và bồi thường của NVC được cộng vào ví.":"NVC refunds, rewards and compensation are credited to your wallet.","Tính năng ví đang tải…":"Loading wallet…","Nạp và rút Ví NVC bằng chuyển khoản, NVC đối chiếu rồi mới cộng":"Top up and withdraw your NVC Wallet by bank transfer, checked by NVC","Thưởng giới thiệu bạn bè được trả ngay khi đơn đầu tiên xong":"Referral rewards are paid as soon as the first order is done"});
 VCEN&&VCEN.P.unshift([/^Tài xế (.*) đang về cùng hướng nên NVC giảm giá cho bạn\. NVC sẽ hoàn (.+) vào ví sau khi kiểm tra\.$/,(m,n,q)=>`Driver ${n} is heading your way, so NVC gave you a discount. NVC will refund ${q} to your wallet after a check.`]);
 VCEN&&Object.assign(VCEN.D,{"Báo sớm khi mã giảm giá đã dùng ở tài khoản khác trên cùng máy":"Early notice when a promo code was already used by another account on the device","NVC nhận được tiền rồi mới tìm tài xế cho đơn này.":"NVC will look for a driver once the money for this order arrives."});
+VCEN&&(VCEN.D["Hiện nền bản đồ"]="Show map background");

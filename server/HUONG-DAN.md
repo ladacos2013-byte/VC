@@ -135,6 +135,14 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.53.0** (dễ dùng). Mở ở Tài khoản › Cài đặt:
+  - "Chế độ đơn giản": form đặt chỉ còn mục cần thiết, chữ to, đọc to trạng thái. Mục nào đang có giá trị thì vẫn hiện; bấm "Hiện thêm tuỳ chọn" để xem đủ. Tắt thì trả lại cài đặt cũ.
+  - "Đọc to trạng thái": app đọc bằng giọng nói khi đơn đổi trạng thái, chỉ khi app đang mở và ngoài giờ yên lặng. Máy phải có giọng đọc tiếng Việt. App không đọc mã lên xe, mã nhận hàng.
+  - "Tiết kiệm dữ liệu" (cả app tài xế): bản đồ chỉ vẽ tuyến và điểm, bấm mới tải ảnh nền; ảnh gửi đi nhỏ hơn. Máy đang bật tiết kiệm dữ liệu hoặc chạy mạng 2G thì tự áp dụng.
+  - Đặt xe hộ người khác: chọn nhanh người thân, đặt xong có nút nhắn cho người đi, kèm biển số, mã lên xe và link theo dõi. Khách bấm gửi, NVC không tự gửi SMS.
+  - Dấu "?" cạnh từ khó và trang "Giải thích từ khó" ở Trung tâm hỗ trợ.
+  - Sửa lỗi: tài xế đang ở màn đăng nhập mà dữ liệu đồng bộ về thì mất số vừa gõ; mở app bằng tiếng Anh khi mạng chậm thì một số chữ còn tiếng Việt.
+  - Câu báo lỗi ở app khách và app tài xế đều nói phải làm gì tiếp; kiểm thử tự động nhắc nếu câu mới quên.
 - **Bản 2.52.0** (cửa hàng). Khách mở Tài khoản › Tổng quan cửa hàng:
   - "Kho hàng": lưu tối đa 20 kho, mỗi kho có người giao hàng, số điện thoại và giờ lấy cố định. Khi đặt đơn, bấm tên kho là app điền sẵn và hẹn đúng giờ lấy. File đặt hàng loạt ghi tên kho ở cột "Điểm lấy hàng" cũng được.
   - Trước giờ lấy cố định 1 tiếng, máy chủ nhắc cửa hàng và báo đã có bao nhiêu đơn. NVC vẫn phải có tài xế nhận đơn; app không tự giữ tài xế cho giờ đó.

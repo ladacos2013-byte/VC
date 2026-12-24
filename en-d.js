@@ -202,3 +202,5 @@ VCEN&&(Object.assign(VCEN.D,{"Đơn ghép đã quá hạn":"Pooled order is over
 [/^Lấy (VC\w+): (.+)$/,'Pick up $1: $2']));
 VCEN&&(VCEN.D["đi thêm khoảng"]="extra distance about");
 VCEN&&Object.assign(VCEN.D,{"Quét một mã để nhận mọi đơn ở kho, app cộng sẵn tiền phải đưa hoặc thu":"Scan one code to pick up every order at a warehouse; the app totals the money to pay or collect"});
+VCEN&&VCEN.P.unshift([/^Không tìm thấy đơn (\S+)\. Kiểm tra mã trên nhãn hoặc gọi NVC\.$/,"Order $1 not found. Check the code on the label or call NVC."]);
+VCEN&&Object.assign(VCEN.D,{"Tiết kiệm dữ liệu":"Data saver","Không tải ảnh nền bản đồ, gửi ảnh nhỏ hơn":"No map background, smaller photos","Giải thích từ khó":"Words explained","Xem giải thích các từ trong app khi bấm nút trong Cài đặt":"Look up words used in the app from Settings","Bật Tiết kiệm dữ liệu để đỡ tốn 4G":"Turn on Data saver to use less mobile data"});

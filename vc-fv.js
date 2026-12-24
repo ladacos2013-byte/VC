@@ -92,7 +92,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-fvc],[data
   if(b.dataset.fvgo){const c=document.getElementById('fvCa');c&&c.scrollIntoView({behavior:'smooth',block:'start'});return}
   if(b.dataset.fvcsv){csv();return}
   if(b.dataset.fvpk){const q=document.getElementById('fvPkD').value.trim().toUpperCase(),v=document.getElementById('fvPkM').value,ph=q.replace(/\D/g,''),d=live().find(x=>x.id.toUpperCase()===q||(ph.length>=9&&String(x.ph||'').replace(/\D/g,'').endsWith(ph.slice(-9))));
-    if(!d){VC.toast&&VC.toast('Không tìm thấy tài xế');return}setMode(d.id,v);VC.toast&&VC.toast('Đã lưu cách chụp ảnh: '+d.n);return}
+    if(!d){VC.toast&&VC.toast('Không tìm thấy tài xế. Tải lại trang rồi thử lại.');return}setMode(d.id,v);VC.toast&&VC.toast('Đã lưu cách chụp ảnh: '+d.n);return}
   const ok=b.dataset.fvv==='ok';if(!ok&&!confirm('Tạm dừng nhận đơn của tài xế này và đưa ảnh vào mục Chờ duyệt?'))return;check(b.dataset.fvc,+b.dataset.fvt,ok)});
 const setMode=(id,v)=>upd(id,d=>{const o=d.fvMode||'';if(v)d.fvMode=v;else delete d.fvMode;delete d.fvOut;VC.audit('Đổi cách chụp ảnh khuôn mặt',`${d.n} (${d.id})`,MODE[o],MODE[v])});
 document.addEventListener('change',e=>{const s=e.target.closest('[data-fvmode]');if(s)setMode(s.dataset.fvmode,s.value)});
