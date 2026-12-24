@@ -135,6 +135,13 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.58.0** (máy nhân viên không nhận số khách, vị trí giả đi chậm, dự báo có lễ và mưa):
+  - Khi bật "Che số khách" (tab Bảo mật, mặc định bật), máy chủ gửi cho nhân viên số tạm thay cho số thật. Số thật chỉ về máy khi bấm xem, và mỗi lần bấm được ghi lại. Tài khoản chủ vẫn nhận đủ số. Lần đầu mở bản này, máy nhân viên tự xoá dữ liệu cũ rồi tải lại.
+  - Tìm theo số khách: gõ đủ 10 số, hoặc 4 số đầu, hoặc 3 số cuối. Tệp nhân viên tải và trang in có số đã che, trừ số nhân viên vừa bấm xem. Cần tệp đủ số thì tải bằng tài khoản chủ.
+  - Nhân viên gõ quá 300 số khác nhau trong một ngày thì chủ được báo, vì có thể đang dò số. Riêng thẻ "Mã đăng nhập đang chờ" vẫn hiện đủ số để gọi khách đọc mã.
+  - Không xoá dòng `xskey` trong dữ liệu: đó là khoá tạo số tạm. Khôi phục bản sao lưu thì khoá đi theo.
+  - Chống gian lận có thêm ba dấu hiệu: bấm đã lấy hoặc đã giao khi còn cách điểm trên 3 km, vị trí đi thẳng tắp với tốc độ không đổi, giao nhanh hơn mức xe chạy được. Đây là dấu hiệu để gọi hỏi, app không tự khoá ai.
+  - Dự báo 7 ngày bỏ ngày lễ khỏi trung bình và tính theo cùng ngày lễ năm trước nếu có số. Lượng mưa lấy từ Open-Meteo, mặc định tắt, chủ bật ở thẻ dự báo (tab Báo cáo). Gói miễn phí của họ chỉ cho dùng phi thương mại.
 - **Bản 2.57.0** (giữ tài xế cho giờ lấy cố định, app nhẹ hơn):
   - Cửa hàng bật "Giữ sẵn tài xế cho giờ này" trong mục Sửa kho và chọn loại xe. Tài xế nhận lịch ở tab Đơn mới, hoặc điều phối xếp ở tab Điều phối. Đơn hẹn đúng giờ, đúng loại xe được giữ cho tài xế đó tới 30 phút trước giờ lấy, không thêm phí.
   - Trước giờ lấy 60 phút máy chủ nhắc tài xế. Còn 30 phút mà chưa có người, hoặc tài xế chưa bật nhận đơn, thì báo điều phối. Tài xế vẫn phải bấm nhận từng đơn.
