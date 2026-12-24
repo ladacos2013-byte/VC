@@ -135,6 +135,13 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.50.0** (chống gian lận). Trang quản lý › Tổng quan có thẻ "Chống gian lận". Đây là dấu hiệu để gọi hỏi, máy không tự khoá ai.
+  - Đơn thu hộ từ 2.000.000 đ được chấm rủi ro (khách mới, hay bị trả hàng, máy nhiều tài khoản, người gửi và người nhận trùng số). Rủi ro cao thì báo quản lý và nhắc tài xế xem hàng, gọi NVC trước khi ứng tiền. Khách không thấy điểm này.
+  - Khách huỷ 3 đơn sau khi tài xế nhận trong 30 ngày thì 30 ngày tới phải chuyển khoản trước. Đơn chỉ mở cho tài xế khi quản lý bấm "Đã nhận" tiền. Bỏ yêu cầu này ở thẻ Chống gian lận.
+  - Mã giảm giá đơn đầu tiên hoặc có giới hạn lượt được đếm chung cho các tài khoản đăng nhập trên cùng máy. Xoá dữ liệu trình duyệt thì máy được coi là máy mới, nên cách này không chặn được hết.
+  - Báo cước thấp bất thường, cước bị giảm sau khi đặt, quãng đường khai ngắn, vị trí tài xế nhảy, tài xế nhận đơn của chính mình.
+  - Chủ xem được số tiền từng nhân viên cộng hoặc giảm cho khách trong 30 ngày, và được báo khi một người vượt 2.000.000 đ trong ngày. Mọi mức sửa ở "Mức cảnh báo".
+  - Khách không còn tự ghi được "đã chuyển khoản", "đã giao" hay tự gán tài xế cho đơn của mình.
 - **Bản 2.49.0** (ví và sổ quỹ). **Việc cần làm một lần:** mở Trang quản lý › Báo cáo › "Ví có tiền không thật". Bản cũ cho khách tự bấm cộng tiền vào ví mà không chuyển khoản; bấm "Bỏ khoản này" cho những khách không thật sự chuyển tiền. Phần đó không rút được. Không thấy thẻ này nghĩa là không có khách nào như vậy.
   - Số dư ví do máy chủ giữ. Khách nạp bằng chuyển khoản, kế toán hoặc chủ thấy tiền rồi bấm "Đã nhận tiền" thì ví mới được cộng. Rút thì chuyển tiền xong mới bấm.
   - Tiền giảm cuốc thuận đường và phí chọn tài xế của đơn đã trả trước không tự vào ví nữa mà nằm trong "Ví: việc chờ duyệt". Xem đơn, khách đã trả đủ thì bấm "Duyệt hoàn".
