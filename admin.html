@@ -525,7 +525,7 @@ function srvGate(){
     if(r.err){if(/^totp/.test(r.err)&&VC.sec)VC.sec.askTotp();$('pe').textContent=r.msg;return}if(r.ts&&VC.sec)return VC.sec.setupTotp(()=>fin(r));if(r.bk!=null)setTimeout(()=>toast(`Đã dùng 1 mã dự phòng, còn ${r.bk} mã${r.bk<=2?'. Tạo bộ mã mới ở tab Bảo mật':''}`),600);fin(r)};
   const fin=r=>{const role=SRVR[r.ar]||'owner';if(!load('vc_admin',null))save('vc_admin',{srv:1,staff:[]});
     setWho(role==='owner'?{id:'owner',n:'Chủ tài khoản',role:'owner',rn:'Chủ',u:r.id}:{id:'srv:'+r.id,n:r.id,role,rn:ROLES[role].n,srv:1});
-    sessionStorage.setItem('vc_adm_ok','1');open()};
+    sessionStorage.setItem('vc_adm_ok','1');vaoTrang()};
   $('pgo').onclick=go;if(VC.sec)VC.sec.gateBtn(fin);$('gate').onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')go()};
 }
 function gate(){
@@ -553,10 +553,10 @@ function gate(){
         if(!x||!await ok(p,x.salt,x.h)){$('pe').textContent=fail()?'Nhập sai quá nhiều lần. Thử lại sau 5 phút.':'Tên đăng nhập hoặc mật khẩu chưa đúng.';return}
         if(x.off){$('pe').textContent='Tài khoản này đang bị khoá. Liên hệ chủ tài khoản quản trị.';return}
         if(old(x.h)){const h=await hash(p,x.salt);const B=load('vc_admin',A),z=(B.staff||[]).find(q=>q.id===x.id);if(z){z.h=h;save('vc_admin',B)}}
-        passOk();setWho({id:x.id,n:x.n,role:x.role,rn:ROLES[x.role].n});VC.audit('Nhân viên đăng nhập',`${x.n} (${x.u})`,'',ROLES[x.role].n);sessionStorage.setItem('vc_adm_ok','1');open();return}
+        passOk();setWho({id:x.id,n:x.n,role:x.role,rn:ROLES[x.role].n});VC.audit('Nhân viên đăng nhập',`${x.n} (${x.u})`,'',ROLES[x.role].n);sessionStorage.setItem('vc_adm_ok','1');vaoTrang();return}
       if(!await ok(p,A.salt,A.h)){$('pe').textContent=fail()?'Nhập sai quá nhiều lần. Thử lại sau 5 phút.':'Mật khẩu chưa đúng.';return}
       if(old(A.h))save('vc_admin',{...load('vc_admin',A),h:await hash(p,A.salt)});passOk()}
-    setWho({id:'owner',n:'Chủ tài khoản',role:'owner',rn:'Chủ'});sessionStorage.setItem('vc_adm_ok','1');open()};
+    setWho({id:'owner',n:'Chủ tài khoản',role:'owner',rn:'Chủ'});sessionStorage.setItem('vc_adm_ok','1');vaoTrang()};
   $('pgo').onclick=go;$('gate').onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')go()};
 }
 // ===== Quên mật khẩu: phải qua đủ 4 bước theo thứ tự; sai 1 bước là làm lại từ bước 1 =====
@@ -604,7 +604,7 @@ function newPw(){
   $('gate').innerHTML=`<div class="card"><h2>Lấy lại mật khẩu</h2><p class="small" style="margin:0">Đã qua đủ 4 bước xác minh.</p>${fstHtml(4)}<h3 style="margin:14px 0 0">Bước cuối: Đặt mật khẩu mới</h3>${pwf('np','Mật khẩu mới','new-password')}${pwf('np2','Nhập lại mật khẩu mới','new-password')}
    <div class="err" id="ne"></div><button class="btn b1" id="ngo" style="width:100%;margin-top:12px">Lưu và vào trang quản lý</button></div>`;
   const go=async()=>{const p=$('np').value,e=pwBad(p,$('np2').value);if(e){$('ne').textContent=e;return}
-    const A=load('vc_admin',null),S=salt0();save('vc_admin',{...A,salt:S,h:await hash(p,S)});VC.audit('Đặt lại mật khẩu (quên mật khẩu)','Tài khoản quản trị','','Đã đặt lại');sessionStorage.setItem('vc_adm_ok','1');toast('Đã đổi mật khẩu');open()};
+    const A=load('vc_admin',null),S=salt0();save('vc_admin',{...A,salt:S,h:await hash(p,S)});VC.audit('Đặt lại mật khẩu (quên mật khẩu)','Tài khoản quản trị','','Đã đặt lại');sessionStorage.setItem('vc_adm_ok','1');toast('Đã đổi mật khẩu');vaoTrang()};
   $('ngo').onclick=go;$('gate').onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')go()};
 }
 // ===== Tab Bảo mật: đổi mật khẩu, cài thông tin lấy lại =====
@@ -651,7 +651,8 @@ function staffWire(){const P=$('pSec'),re=()=>{P.dataset.on='';secPage()},upd=fn
     if(b.dataset.stdel){if(!confirm(`Xoá tài khoản nhân viên ${x.n}? Nhật ký cũ vẫn giữ tên người này.`))return;upd(A=>{A.staff=A.staff.filter(q=>q.id!==id)});VC.audit('Xoá nhân viên',`${x.n} (${x.u})`,ROLES[x.role].n,'Đã xoá');re();return}
     const pw=prompt(`Mật khẩu mới cho ${x.n} (ít nhất 6 ký tự):`,'');if(pw==null)return;if(pw.length<6){toast('Mật khẩu ít nhất 6 ký tự');return}
     const S=salt0(),h=await hash(pw,S);upd(A=>{const z=A.staff.find(q=>q.id===id);z.salt=S;z.h=h});VC.audit('Đặt lại mật khẩu nhân viên',`${x.n} (${x.u})`,'','Đã đặt lại');toast('Đã đặt mật khẩu mới cho '+x.n)})}
-function open(){
+// Không đặt tên open(): hàm toàn cục trùng tên sẽ đè window.open, trang in không mở được
+function vaoTrang(){
   if(!whoA())setWho({id:'owner',n:'Chủ tài khoản',role:'owner',rn:'Chủ'});
   if(!myRole()){sessionStorage.removeItem('vc_adm_ok');sessionStorage.removeItem('vc_adm_who');gate();$('pe').textContent='Tài khoản nhân viên đã bị khoá hoặc xoá.';return}
   document.querySelectorAll('#tabs [data-tab]').forEach(b=>b.classList.toggle('hide',!can(b.dataset.tab)));
@@ -1003,7 +1004,7 @@ function dash(){
     <div class="chart" id="chart"></div>
     <details><summary>Xem dạng bảng</summary><div class="scroll" tabindex="0"><table class="tbl"><thead><tr><th>Ngày</th><th class="r">Số đơn</th><th class="r">Phí giao</th></tr></thead><tbody>${days.map(d=>`<tr><td>${d.k}</td><td class="r">${d.n}</td><td class="r">${fmt(d.v)}</td></tr>`).join('')}</tbody></table></div></details></div>
    <div class="card"><h2>Đơn mới nhất</h2><div class="scroll" tabindex="0"><table class="tbl"><tbody>${O.slice(0,6).map(o=>`<tr><td><b>${esc(o.id)}</b><div class="small">${when(o.t)}</div></td><td>${esc(o.from)} → ${esc(o.to)}</td><td class="r"><span class="amt">${fmt(o.total)}</span><div>${payTag(o)}</div></td><td>${stPill(o)}</td></tr>`).join('')||'<tr><td class="small">Chưa có đơn nào.</td></tr>'}</tbody></table></div></div>${(VC.moi?VC.moi.card('a'):'<div id="moiA"></div>')}`;
-  chart(days);
+  chart(days);VC.qk&&VC.qk.dash($('pDash'));
 }
 // Biểu đồ cột 1 chuỗi: cột ≤24px, đầu bo 4px, lưới mảnh, nhãn giá trị chỉ ở cột cao nhất, tooltip khi rê/chạm
 function chart(days){
@@ -1045,7 +1046,7 @@ function ord(){setTimeout(cfgFill,0);
     ${VC.srv&&VC.srv.on&&VC.srv.atok()?`<div class="row small" id="oldBox" style="margin-top:8px;align-items:center;gap:8px">🗄️ Đơn 60 ngày không ai sửa nằm trên máy chủ, không tự tải về máy này cho nhẹ.<button class="btn b3 sm" data-old="q">Tìm trong đơn cũ</button><button class="btn b3 sm" data-old="all">Tải hết đơn cũ</button></div>`:''}</div>
    <div class="card"><div class="scroll" tabindex="0"><table class="tbl"><thead><tr><th>Đơn</th><th>Khách</th><th>Tuyến</th><th>Xe, tài xế</th><th class="r">Phí</th><th>Trạng thái</th><th></th></tr></thead><tbody>
    ${L.slice(0,ordN).map(o=>{const s=stage(o),u=U[o.uid];const canAssign=o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0;const dv=D.filter(d=>VC.canTake(d,o)&&!d.lock).sort((a,b)=>(b.id===o.want)-(a.id===o.want));
-     return `<tr><td><b>${esc(o.id)}</b>${o.arT?' <span class="pill" title="Đơn cũ đã cất vào IndexedDB">📦 Đã cất</span>':''}${VC.isRide(o)?`<div><span class="pill ride">${VC.isTow(o)?'🚨 Cứu hộ ô tô':'🚗 Chở khách'}</span></div>`:''}<div class="small">${when(o.t)}</div>${o.at?`<div class="small">Hẹn ${when(o.at)}</div>${o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0&&VC.atLeft(o)<0?'<div class="small" style="color:#c42b1c;font-weight:700">Quá giờ hẹn, chưa có tài xế</div>':''}`:''}</td>
+     return `<tr data-oid="${esc(o.id)}"><td><b>${esc(o.id)}</b>${o.arT?' <span class="pill" title="Đơn cũ đã cất vào IndexedDB">📦 Đã cất</span>':''}${VC.isRide(o)?`<div><span class="pill ride">${VC.isTow(o)?'🚨 Cứu hộ ô tô':'🚗 Chở khách'}</span></div>`:''}<div class="small">${when(o.t)}</div>${o.at?`<div class="small">Hẹn ${when(o.at)}</div>${o.manual&&!o.cancel&&!o.dId&&(o.s||0)===0&&VC.atLeft(o)<0?'<div class="small" style="color:#c42b1c;font-weight:700">Quá giờ hẹn, chưa có tài xế</div>':''}`:''}</td>
       <td>${esc(o.sn||u?.n||'')}<div class="small">${esc(showPh(o.uid||''))}</div>${VC.isRide(o)&&o.rn&&o.rp!==o.uid?`<div class="small">Người đi: ${esc(o.rn)} · ${esc(showPh(o.rp||''))}</div>`:''}</td>
       <td>${esc(o.from)}<div class="small">→ ${esc(o.to)}</div><div class="small">${esc(o.what)}${o.cod?' · COD '+fmt(o.cod):''}${o.pool?(o.eta?` · ghép đơn, hạn ${VC.dueTxt(o.eta)}${stage(o)>=0&&stage(o)<4&&VC.dueLeft(o)<0?' <b style="color:#c42b1c">QUÁ HẠN</b>':''}`:' · ghép đơn'):''}${o.hsManual?` · <b style="color:var(--warnT)">giờ bắt đầu do tài xế nhập (${VC.when(o.hs).slice(0,5)}, nhận đơn ${VC.when((o.ts&&o.ts[1])||o.t).slice(0,5)})</b>`:''}</div></td>
       <td>${esc(o.veh)}<div class="small">${o.drv?esc(o.drv[0]+' · '+o.drv[1]):o.manual?'Chưa có':'Mô phỏng'}</div>${o.want?`<div class="small" style="color:var(--warnT);font-weight:700">⭐ Khách chọn ${esc(o.wantN||o.want)}${o.pickFee?(o.pickRef?` · đã hoàn phí ${fmt(o.pickFee)}`:` · phí ${fmt(o.pickFee)}`):''}${o.dId?(o.dId===o.want?(o.pickFee&&!o.pickRef?` · tài xế hưởng ${fmt(VC.pickShare(o))}, NVC ${fmt(o.pickFee-VC.pickShare(o))} (${Math.round(VC.pickCut(o)*100)}%)`:''):` · ${esc(o.drv?.[0]||'tài xế khác')} nhận thay`):VC.wantLeft(o)>0?` · giữ còn ${VC.wantLeft(o)} phút`:' · bận, mở cho tài xế khác'}${o.wantWhy?` (${esc(o.wantWhy.toLowerCase())})`:''}</div>${(o.wantHist||[]).length?`<div class="small">Khách đã chọn lại: ${o.wantHist.map(h=>esc(h.n)+(h.why?' ('+esc(h.why.toLowerCase())+')':'')).join(' → ')} → ${esc(o.wantN||'')}</div>`:''}${(n=>n?`<div class="small">🔁 Khách quen của tài xế: ${n} chuyến trước</div>`:'')(o.dId?VC.repeatN(o,o.dId,HO):0)}`:(n=>n?`<div class="small">🔁 Khách quen của tài xế: ${n} chuyến trước</div>`:'')(o.dId?VC.repeatN(o,o.dId,HO):0)}${canAssign?`<select data-asg="${esc(o.id)}" aria-label="Gán tài xế cho ${esc(o.id)}" style="min-height:36px;padding:4px 8px;font-size:14px;margin-top:4px"><option value="">Gán tài xế…</option>${dv.map(d=>`<option value="${d.id}">${esc(d.n)}${d.id===o.want?' ⭐ khách chọn':''}${d.on?'':' (nghỉ)'}</option>`).join('')}</select>`:''}</td>
@@ -1053,6 +1054,7 @@ function ord(){setTimeout(cfgFill,0);
       <td>${stPill(o)}${o.cancel?`<div class="small">${esc(o.cancel.by)}: ${esc(o.cancel.why)}</div>${o.pkKeep?`<div class="small" style="color:var(--warnT)">Giữ ${fmt(o.pkKeep)} phí chọn · tài xế được bù ${fmt(VC.pkKeepShare(o))}</div>`:''}`:''}${o.rate?`<div class="small">★${o.rate.star}${o.rate.tip?' · bo '+fmt(o.rate.tip):''}${o.want&&o.dId===o.want?' · ⭐ khách chọn':''}</div>`:''}</td>
       <td>${s>=-1&&s<2?`<button class="btn b3 sm" data-ocx="${esc(o.id)}">Huỷ</button> `:''}${VC.qt.btn('o:'+o.id)}</td></tr>`}).join('')||'<tr><td colspan="7" class="small">Không có đơn nào.</td></tr>'}
    </tbody></table></div>${more(L.length,ordN,'đơn','omore')}</div>`;
+  VC.qk&&VC.qk.ord($('pOrd'));
   if(keep){const i=$('oq');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
 }
 $('pDash').addEventListener('click',e=>{const sg=e.target.closest('[data-sgon],[data-sgoff]');
@@ -1069,10 +1071,7 @@ $('pOrd').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   if(b.dataset.old){b.disabled=true;b.textContent='Đang tải…';VC.srv.old(b.dataset.old==='q'?oq:'',b.dataset.old==='all').then(r=>{ord();toast(r.err?'Không tải được đơn cũ, thử lại sau':r.n?`Đã tải ${r.n} đơn cũ về máy này${r.more?' (còn nữa, bấm Tải hết)':''}`:'Không có đơn cũ nào khớp')});return}
   if(b.dataset.omore){ordN+=50;ord();return}
   if(b.dataset.opd){if(!confirm('Xác nhận đã thấy khoản chuyển khoản của đơn '+b.dataset.opd+' trong sao kê tài khoản công ty?'))return;updOrder(b.dataset.opd,x=>{x.paid=Date.now()});VC.audit('Xác nhận chuyển khoản','Đơn '+b.dataset.opd,'Chưa thấy tiền','Đã nhận tiền');toast('Đã ghi nhận tiền chuyển khoản');ord()}
-  if(b.dataset.ocx){const why=prompt('Lý do huỷ đơn '+b.dataset.ocx+' (khách sẽ thấy lý do này):','Không tìm được tài xế phù hợp');if(why==null)return;
-    let o;updOrder(b.dataset.ocx,x=>{x.cancel={t:Date.now(),why:why||'NVC huỷ',by:'NVC'};o=x});VC.audit('NVC huỷ đơn','Đơn '+b.dataset.ocx,'Đang xử lý','Đã huỷ',why||'NVC huỷ');
-    if(o)updUser(o.uid,u=>{if(o.pay==='Ví NVC'){u.pays.wallet+=o.total;u.pays.tx=[{t:Date.now(),x:'Hoàn tiền đơn huỷ '+o.id,a:o.total},...(u.pays.tx||[])]}(u.vouchers||[]).forEach(v=>{if(v.used===o.id)v.used=false})});
-    toast('Đã huỷ đơn');ord()}});
+  if(b.dataset.ocx){if(VC.qk)VC.qk.cancel([b.dataset.ocx]);else toast('Đang tải, thử lại sau giây lát')}});
 $('pOrd').addEventListener('change',e=>{const id=e.target.dataset.asg;if(!id||!e.target.value)return;const d=drivers().find(x=>x.id===e.target.value);
   updOrder(id,o=>{if(o.dId||o.cancel)return;VC.pickMiss(o,d);o.dId=d.id;o.drv=[d.n,d.plate,d.ph,d.id];o.s=1;o.ts=[o.ts?.[0]||o.t,Date.now()]});toast('Đã gán '+d.n);ord()});
 
@@ -1210,7 +1209,7 @@ $('pDrv').addEventListener('click',e=>{if(e.target.classList.contains('rgpic')){
     if(ok){delete d.pend;d.lock=d.on=false}saveDrivers(ok?D:D.filter(x=>x!==d));VC.audit(ok?'Duyệt tài xế đăng ký':'Từ chối tài xế đăng ký',`${d.n} (${d.id}) · ${d.ph}`,'Chờ duyệt',ok?'Đã duyệt':'Đã xoá hồ sơ');toast(ok?'Đã duyệt '+d.n+'. Gọi báo tài xế đăng nhập.':'Đã xoá hồ sơ '+d.n);drv();return}
   if(b.dataset.dout){const d=drivers().find(x=>x.id===b.dataset.dout);if(!d||!confirm(`Đăng xuất tài xế ${d.n} trên mọi điện thoại và tắt đăng nhập vân tay?\nTài xế phải đăng nhập lại bằng mã SMS gửi tới ${d.ph}. Dùng khi tài xế mất máy hoặc nghỉ việc.`))return;
     b.disabled=true;VC.srv.adm('dout',{id:d.id}).then(r=>{b.disabled=false;if(r&&r.ok)toast(`Đã đăng xuất ${d.n}: ${r.n} phiên, ${r.pk} vân tay`);else toast(r&&r.err==='role'?'Chỉ chủ hoặc điều phối được đăng xuất tài xế':'Chưa đăng xuất được. Thử lại.')});return}
-  if(b.dataset.lock){const D=drivers(),d=D.find(x=>x.id===b.dataset.lock);d.lock=!d.lock;if(d.lock)d.on=false;saveDrivers(D);VC.audit(d.lock?'Khoá tài xế':'Mở khoá tài xế',`${d.n} (${d.id})`,d.lock?'Đang hoạt động':'Đã khoá',d.lock?'Đã khoá':'Đang hoạt động');drv()}});
+  if(b.dataset.lock){const D=drivers(),d=D.find(x=>x.id===b.dataset.lock);d.lock=!d.lock;if(d.lock)d.on=false;saveDrivers(D);VC.audit(d.lock?'Khoá tài xế':'Mở khoá tài xế',`${d.n} (${d.id})`,d.lock?'Đang hoạt động':'Đã khoá',d.lock?'Đã khoá':'Đang hoạt động');drv();const v=d.lock;VC.qk&&VC.qk.undo((v?'Đã khoá tài xế ':'Đã mở khoá tài xế ')+d.n,null,()=>{const A=drivers(),y=A.find(z=>z.id===d.id);if(y&&y.lock===v){y.lock=!v;saveDrivers(A);VC.audit('Hoàn tác khoá, mở khoá tài xế',`${d.n} (${d.id})`,v?'Đã khoá':'Đang hoạt động',v?'Đang hoạt động':'Đã khoá')}})}});
 
 // ===== Khách hàng =====
 // ===== Công nợ doanh nghiệp theo tháng và yêu cầu hoá đơn VAT =====
@@ -1241,6 +1240,7 @@ function cus(){
      <td class="r">${mo.length}${(P=>P.length?`<div class="small">⭐ chọn tài xế ${P.length} lần${(r=>r?` · hoàn ${r}`:'')(P.filter(o=>o.pickRef).length)}</div>`:'')(mo.filter(o=>o.want&&!o.cancel))}</td><td class="r">${fmt(sp)}</td><td class="r">${fmt(u.pays?.wallet||0)}</td>
      <td>${b?`<b>${esc(b.name)}</b><div class="small">MST ${esc(b.mst)} · ${esc(b.email)}</div>${b.st==='pending'?`<div class="chips" style="margin-top:4px"><button class="btn b1 sm" data-bz="ok" data-u="${u.ph}">Duyệt</button><button class="btn b3 sm" data-bz="no" data-u="${u.ph}">Từ chối</button></div>`:`<span class="pill ${b.st==='ok'?'ok':'bad'}">${b.st==='ok'?'Đã duyệt':'Đã từ chối'}</span>`}`:'<span class="small">–</span>'}</td>
      <td><button class="btn ${u.lock?'b2':'b3'} sm" data-ul="${u.ph}">${u.lock?'Mở khoá':'Khoá'}</button> ${VC.qt.btn('u:'+u.ph)}</td></tr>`}).join('')||'<tr><td class="small" colspan="6">Chưa có khách nào đăng ký.</td></tr>'}</tbody></table></div>${more(U.length,cusN,'khách','cmore')}</div>`;
+  VC.qk&&VC.qk.cus($('pCus'));
 }
 $('pCus').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.cmore){cusN+=50;cus();return}
@@ -1251,7 +1251,7 @@ $('pCus').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   if(b.dataset.vat){VC.updOrder(b.dataset.vat,o=>{o.vat.done=Date.now()});VC.audit('Xuất hoá đơn VAT','Đơn '+b.dataset.vat,'Chờ xuất','Đã xuất');const o=VC.orders().find(x=>x.id===b.dataset.vat);if(o&&o.uid)updUser(o.uid,u=>u.inbox=[{t:Date.now(),ti:`Hoá đơn VAT đơn ${o.id} đã xuất`,b:`NVC đã gửi hoá đơn tới ${o.vat.email}.`,rd:false},...(u.inbox||[])]);toast('Đã đánh dấu xuất hoá đơn');draw();return}
   if(b.dataset.bz){let why='';if(b.dataset.bz==='no'){why=prompt('Lý do từ chối (khách sẽ thấy):','Thông tin công ty chưa khớp với mã số thuế');if(why==null)return}
     VC.audit(b.dataset.bz==='ok'?'Duyệt tài khoản doanh nghiệp':'Từ chối tài khoản doanh nghiệp',b.dataset.u,'Chờ duyệt',b.dataset.bz==='ok'?'Đã duyệt':'Từ chối',why);updUser(b.dataset.u,u=>{u.biz.st=b.dataset.bz;u.biz.why=why;u.inbox=[{t:Date.now(),ti:b.dataset.bz==='ok'?'Tài khoản doanh nghiệp đã được duyệt':'Đăng ký doanh nghiệp bị từ chối',b:b.dataset.bz==='ok'?'Bạn có thể chọn "Công nợ doanh nghiệp" khi thanh toán và nhận hoá đơn VAT tự động.':why,rd:false},...(u.inbox||[])]});cus();draw()}
-  if(b.dataset.ul){updUser(b.dataset.ul,u=>{u.lock=!u.lock;VC.audit(u.lock?'Khoá khách':'Mở khoá khách',`${u.n} (${u.ph})`,u.lock?'Đang hoạt động':'Đã khoá',u.lock?'Đã khoá':'Đang hoạt động')});cus()}});
+  if(b.dataset.ul){updUser(b.dataset.ul,u=>{u.lock=!u.lock;VC.audit(u.lock?'Khoá khách':'Mở khoá khách',`${u.n} (${u.ph})`,u.lock?'Đang hoạt động':'Đã khoá',u.lock?'Đã khoá':'Đang hoạt động')});cus();const ph=b.dataset.ul,v=!!users()[ph].lock;VC.qk&&VC.qk.undo(v?'Đã khoá khách':'Đã mở khoá khách',null,()=>{updUser(ph,u=>{if(!!u.lock===v){u.lock=!v;VC.audit('Hoàn tác khoá, mở khoá khách',`${u.n} (${ph})`,v?'Đã khoá':'Đang hoạt động',v?'Đang hoạt động':'Đã khoá')}})})}});
 
 // ===== Khuyến mãi =====
 function pro(){
@@ -1276,7 +1276,7 @@ $('pPro').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
     if(!(v>0)||($('pt').value==='pct'&&v>100)){$('pe2').textContent='Mức giảm chưa đúng.';return}
     P.unshift({code:c,t:$('pt').value,v,max:+$('pm').value||0,min:+$('pmin').value||0,veh:$('pvh').value,per:+$('pper').value||0,to:$('pto').value,first:$('pf').checked,push:$('ppush').checked,on:true,d:$('pd').value.trim()||`Giảm ${$('pt').value==='pct'?v+'%':fmt(v)}`});
     savePromos(P);VC.audit('Tạo mã khuyến mãi',c,'',P[0].d);toast('Đã tạo mã '+c);pro()}
-  if(b.dataset.pdel){const P=promos();if(!confirm('Xoá mã '+P[+b.dataset.pdel].code+'?'))return;VC.audit('Xoá mã khuyến mãi',P[+b.dataset.pdel].code,P[+b.dataset.pdel].d||'','Đã xoá');P.splice(+b.dataset.pdel,1);savePromos(P);pro()}});
+  if(b.dataset.pdel){const P=promos();if(!confirm('Xoá mã '+P[+b.dataset.pdel].code+'?'))return;const X=P[+b.dataset.pdel],i=+b.dataset.pdel;VC.audit('Xoá mã khuyến mãi',X.code,X.d||'','Đã xoá');P.splice(i,1);savePromos(P);pro();VC.qk&&VC.qk.undo('Đã xoá mã '+X.code,null,()=>{const L=promos();if(L.some(y=>y.code===X.code))return;L.splice(i,0,X);savePromos(L);VC.audit('Hoàn tác xoá mã khuyến mãi',X.code,'Đã xoá','Khôi phục')})}});
 document.addEventListener('change',e=>{const f=e.target.id==='skF'&&e.target.files[0];if(f)VC.need('vc-sk.js').then(()=>VC.sk.load(f,drv),()=>toast('Không tải được. Thử lại sau.'))});
 $('pPro').addEventListener('change',e=>{const i=e.target.dataset.pon;if(i==null)return;const P=promos();P[+i].on=e.target.checked;savePromos(P);VC.audit(e.target.checked?'Bật mã khuyến mãi':'Tắt mã khuyến mãi',P[+i].code,e.target.checked?'Tắt':'Bật',e.target.checked?'Bật':'Tắt')});
 
@@ -1368,6 +1368,7 @@ $('qs').addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==
 $('qsL').addEventListener('mousedown',e=>{const li=e.target.closest('[data-j]');if(!li)return;e.preventDefault();qsGo(qsR[+li.dataset.j])});
 document.addEventListener('keydown',e=>{if(e.key!=='/'||e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;
   if($('qsW').classList.contains('hide'))return;e.preventDefault();$('qs').focus()});
+addEventListener('load',()=>VC.need('vc-qk.js').then(()=>VC.qk.init({draw,tab:()=>tab,flt:()=>[of,oq],setFlt:(k,q)=>{of=k;oq=q;ordN=50;ord()}})).catch(()=>{}));
 function awatch(){if(!sessionStorage.getItem('vc_adm_ok'))return;
   const first=!localStorage.getItem('vc_adm_ev'),ev=load('vc_adm_ev',{});let ch=false;
   const once=(k,v,f)=>{if(ev[k]===v)return;ev[k]=v;ch=true;if(!first)f()};
@@ -1413,7 +1414,7 @@ setInterval(awatch,2000);awatch();
 addEventListener('storage',()=>{if(sessionStorage.getItem('vc_adm_ok')&&tab!=='price'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))draw()});
 setInterval(()=>{if(sessionStorage.getItem('vc_adm_ok')&&(tab==='dash'||tab==='ord'||tab==='disp')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))draw()},4000);
 
-sessionStorage.getItem('vc_adm_ok')&&load('vc_admin',null)&&(!VC.srv||!VC.srv.on||VC.srv.has('a'))?open():gate();
+sessionStorage.getItem('vc_adm_ok')&&load('vc_admin',null)&&(!VC.srv||!VC.srv.on||VC.srv.has('a'))?vaoTrang():gate();
 {const en=VC.settings().lang==='en',b=$('langB');b.textContent=en?'VI':'EN';b.lang=en?'vi':'en';b.setAttribute('aria-label',en?'VI: Tiếng Việt':'EN: English');b.setAttribute('data-raw','');b.onclick=()=>{VC.setSetting('lang',en?'vi':'en');location.reload()}}
 VC.loadEn(['en-a.js','en-a2.js','en-a3.js']);
 }

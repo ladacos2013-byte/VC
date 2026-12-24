@@ -1059,6 +1059,7 @@ function dwatch(){const d=meD();if(!d)return;const all=VC.orders(),first=!localS
   {const r=VC.dw&&!VC.drvBusy(d.id,all)&&VC.dw.remind(d,Date.now(),all);if(r)once('busyh',r.k,()=>dnotify(d,`⏰ 15 phút nữa tới giờ đông đơn ở ${r.a}`,`Bạn thường nhận nhiều đơn ở ${r.a} lúc ${r.h}:00. Bật nhận đơn và tới sớm để nhận cuốc đầu.`,'new'))} // giờ đông quen của bạn
   {const l=VC.home&&VC.home.lastInv(d);if(l&&l.cancel&&Date.now()-l.cancel<36e5)once('invx',l.cancel,()=>dnotify(d,`✖ NVC đã huỷ lời mời tới khu ${l.a}`,'Khu đó đã có người. Bạn không cần tới nữa.','new'))} // lời mời bị huỷ: vào chuông
   if(VC.tn)for(const x of VC.tn.due(d))once('mt'+x.k,x.t,()=>dnotify(d,`🔧 Tới lúc ${x.n.toLowerCase()}`,'Bạn đã chạy đủ số km nhắc. Xem mục Bảo dưỡng xe ở tab Tôi.','me'));
+  if(d.tin)once('tin',d.tin.t,()=>dnotify(d,d.tin.ti,d.tin.b,'new'));
   if(d.pkWarn)once('pw',d.pkWarn.t,()=>dnotify(d,'NVC nhắc: giữ chất lượng cho khách chọn bạn',d.pkWarn.msg,'me'));
   for(const o of all.filter(o=>o.dId===d.id)){
     // Sắp tới giờ đón chuyến đặt trước

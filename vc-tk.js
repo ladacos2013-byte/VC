@@ -65,7 +65,8 @@ function watch(u,notify,ev){const t=Date.now();for(const o of VC.orders()){if(o.
 const NT=[['mid','Các bước giữa chừng','Đã lấy hàng, đang giao'],['msg','Tin nhắn của tài xế',''],['rate','Nhắc chấm điểm','Sau khi xong 1 giờ']],ntOk=(u,k)=>!u.nt||u.nt[k]!==0;
 const noti=u=>u?`<div id="tkNt">${NT.map(([k,t,s])=>`<label class="opt" style="margin:0;color:inherit"><span>${t}${s?`<small>${s}</small>`:''}</span><input type="checkbox" class="sw" data-tknt="${k}"${ntOk(u,k)?' checked':''}></label>`).join('')}</div>`:'';
 const mute=(u,ti,kind)=>{const k=kind==='rate'?'rate':/^Tin nhắn từ tài xế/.test(ti)?'msg':/^Tài xế đã lấy hàng|đang được giao|^Đã giao điểm/.test(ti)?'mid':'';return !!k&&!ntOk(u,k)};
-document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.tknt;if(!k)return;up(u=>{u.nt={...(u.nt||{}),[k]:e.target.checked?1:0}});X.toast('Đã lưu')});
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.set==='notiPromo')up(u=>{u.nt={...(u.nt||{}),promo:e.target.checked?1:0}}); // máy chủ không đẩy tin nhóm khi khách tắt khuyến mãi
+  const k=e.target.dataset&&e.target.dataset.tknt;if(!k)return;up(u=>{u.nt={...(u.nt||{}),[k]:e.target.checked?1:0}});X.toast('Đã lưu')});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tk]');if(!b||!X)return;const k=b.dataset.tk,i=+b.dataset.i,st=X.st;
   if(k==='ct')pickCt(i);else if(k==='cs'){const r=st.rcv[i],a=(i?st.stops[i-1]:$('to').value).trim();addCt({n:r.n.trim(),p:normPh(r.p),a,...(r.note?{note:r.note}:{})});rn();X.toast('Đã lưu '+r.n.trim()+' vào danh bạ')}
   else if(k==='nt'){st.rcv[i]={...(st.rcv[i]||{}),note:b.dataset.x};$('rnote'+i).value=b.dataset.x;rn()}
