@@ -59,6 +59,7 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,seed,T,U,SH,ERR})=>{
    await d.click('nav [data-t="me"]');const da=d.locator('#delAsk');await da.focus();await d.keyboard.press('Enter');await d.waitForSelector('#sheet:not(.hide)');
    let ins=true;for(let i=0;i<6;i++){await d.keyboard.press('Tab');ins=ins&&await d.evaluate(()=>document.getElementById('sheet').contains(document.activeElement))}
    await d.keyboard.press('Escape');ok(ins&&await d.evaluate(()=>document.getElementById('sheet').classList.contains('hide')&&document.activeElement?.id==='delAsk'),'app tài xế: Tab chỉ đi trong hộp thoại, Esc đóng và trả focus');
+   await da.focus();await d.keyboard.press('Enter');await d.waitForSelector('#sheet:not(.hide)');await d.evaluate(()=>app());await d.keyboard.press('Escape');ok(await d.evaluate(()=>document.activeElement?.id==='delAsk'),'dữ liệu về, trang vẽ lại lúc hộp thoại đang mở: đóng xong vẫn trả focus về đúng nút');
    await d.close();await a.close();await ctx.close()}
   // Bố cục app tài xế và quản trị bằng tiếng Anh, chế độ tối
   {const ctx=await nc({...phone,colorScheme:'dark'});await ctx.addInitScript(()=>{try{localStorage.setItem('vc_set',JSON.stringify({...JSON.parse(localStorage.getItem('vc_set')||'{}'),lang:'en'}))}catch(e){}});
