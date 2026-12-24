@@ -114,7 +114,7 @@ function heatCard(){const D=VC.demand(VC.orders()),mx=D.max||1,H=[...Array(24).k
 // Chạy xe không: trong 14 ngày, mỗi tài xế mỗi ngày xếp chuyến xong theo giờ nhận; quãng từ điểm trả chuyến trước tới điểm lấy chuyến sau là km chạy không.
 // So % chạy không giữa ngày có nhận cuốc về nhà (o.hm) và ngày không, để xem chế độ về nhà có giúp đỡ chạy xe không.
 const emptyKm=(l,n)=>VC.emptyKm(l,n);
-function emptyCard(){const X=emptyKm(),N=Object.fromEntries(drivers().map(d=>[d.id,d.n])),n1=v=>v==null?'–':String(v).replace('.',',');
+function emptyCard(H){const X=emptyKm(H),N=Object.fromEntries(drivers().map(d=>[d.id,d.n])),n1=v=>v==null?'–':String(v).replace('.',',');
   return `<div class="card" id="emptyCard"><h2>🛣️ Chạy xe không (14 ngày)</h2><p class="hint">Km tài xế chạy không có khách giữa hai chuyến trong cùng ngày (từ điểm trả tới điểm lấy chuyến sau, đường chim bay nhân hệ số đường phố). Chế độ "về nhà" giúp tài xế nhận cuốc cùng đường, đỡ chạy xe không lúc về.</p>
    ${X.T.n?`<div class="kpis"><div class="kpi"><p>Chạy không</p><b>${n1(X.T.pct)}%</b><span class="small">${n1(X.T.empty)} km trên ${n1(Math.round((X.T.empty+X.T.load)*10)/10)} km</span></div>
     <div class="kpi"><p>Cuốc nhận khi về nhà</p><b>${X.T.hm}</b><span class="small">trên ${X.T.n} chuyến</span></div>
@@ -147,7 +147,7 @@ function predAcc(L,now=Date.now(),days=7){const D0=new Date(now);D0.setHours(0,0
   let n=0,ok=0;const A=[];for(const [k,c] of Object.entries(C)){let an=0,ao=0;for(let dd=1;dd<=days;dd++)for(let h=0;h<24;h++){let s=0;for(let j=dd+1;j<=dd+14;j++)s+=c[j*24+h]||0;if(s>=3){an++;if(c[dd*24+h])ao++}}
     n+=an;ok+=ao;if(an)A.push({k,n:an,ok:ao,name:Object.entries(c.N).sort((a,b)=>b[1]-a[1])[0]?.[0]||k,mute:an>=5&&ao/an<0.3})}
   return {n,ok,A:A.sort((a,b)=>a.ok/a.n-b.ok/b.n||b.n-a.n)}}
-function busyCard(){const AL=VC.ordersAll(),R=busyAreas(AL),I=idleStats(VC.drivers(),AL),pc=(a,b)=>b?Math.round(a/b*100)+'%':'0%',hr=new Date().getHours(),cur=BH.findIndex(([a,b])=>hr>=a&&hr<b),mx=Math.max(1,...R.flatMap(r=>r.h));
+function busyCard(H){const AL=H||VC.ordersAll(),R=busyAreas(AL),I=idleStats(VC.drivers(),AL),pc=(a,b)=>b?Math.round(a/b*100)+'%':'0%',hr=new Date().getHours(),cur=BH.findIndex(([a,b])=>hr>=a&&hr<b),mx=Math.max(1,...R.flatMap(r=>r.h));
   return `<div class="card" id="busyCard"><h2>📍 Khu đông khách theo giờ (14 ngày)</h2><p class="hint">Số đơn theo khu lấy hàng/đón khách (gom theo ô khoảng 1 km) và khung giờ đặt. Ô càng đậm càng nhiều đơn. Khung giờ đang tới gần nhiều đơn ở khu nào thì nên điều tài xế rảnh tới khu đó.</p>
    ${R.length?`<div data-raw>${VC.mapSvg(R.map((r,i)=>({p:r.p,k:'w',t:String(i+1),title:`${i+1}. ${r.name} (${r.n})`})),{h:240,label:'Bản đồ khu đông khách 14 ngày'})}</div>
    <div class="scroll" tabindex="0" style="margin-top:10px"><table class="tbl" id="busyT"><thead><tr><th>Khu</th>${BH.map(([a,b],i)=>`<th class="r"${i===cur?' aria-current="time" style="text-decoration:underline"':''}>${a}–${b}h${i===cur?' (giờ này)':''}</th>`).join('')}<th class="r">Tổng</th></tr></thead>
@@ -162,6 +162,6 @@ let oldAsk=0;function oldNote(el){const R=VC.srv;if(!R||!R.on||!R.atok()||Date.n
     $('pRep').insertAdjacentHTML('afterbegin',`<div class="card" id="oldRep" role="status"><p style="margin:0">🗄️ Máy này còn thiếu khoảng <b>${miss}</b> đơn cũ hơn 60 ngày (đang nằm trên máy chủ). Báo cáo năm, thuế năm và số liệu nhiều tháng có thể thiếu.</p><button class="btn b1 sm" id="oldRepGo" style="margin-top:8px">Tải hết đơn cũ</button></div>`);
     $('oldRepGo').onclick=async e=>{e.target.disabled=true;e.target.textContent='Đang tải…';const x=await R.old('',true);if(x.err){toast('Không tải được đơn cũ, thử lại sau');e.target.disabled=false;e.target.textContent='Tải hết đơn cũ';return}
       toast(`Đã tải ${x.n} đơn cũ về máy này`);$('oldRep')?.remove();oldAsk=0;repPage2()}}).catch(()=>{})}
-const rp0=repPage;function repPage2(){rp0();const el=$('pRep');if(el&&!$('emptyCard'))el.insertAdjacentHTML('beforeend',emptyCard());if(el&&!$('busyCard'))el.insertAdjacentHTML('beforeend',busyCard());if(el)oldNote(el)}
+const rp0=repPage;function repPage2(){rp0();const el=$('pRep'),H=VC.ordersAll();if(el&&!$('emptyCard'))el.insertAdjacentHTML('beforeend',emptyCard(H));if(el&&!$('busyCard'))el.insertAdjacentHTML('beforeend',busyCard(H));if(el)oldNote(el);if(el&&VC.so)VC.so.rep(el,H)}
 
 return {repPage:repPage2,pfData,repData,busyAreas,idleStats,predAcc,invHours}};

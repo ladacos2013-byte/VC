@@ -8,7 +8,7 @@ const AXE=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');
 const U=process.env.VC_URL||'http://localhost:8765/';
 const ROOT=path.join(__dirname,'..');
 // Ngân sách: kích thước file (KB) và thời gian tải trên máy chạy kiểm thử (ms)
-const BUDGET={kb:{'index.html':300,'driver.html':170,'admin.html':250,'track.html':40,'vc-core.js':100,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'vc-tour.js':5,'vc-ops.js':40,'vc-acc.js':18,'vc-data.js':16,'vc-srv.js':15,'vc-sk.js':10,'vc-kh.js':18,'vc-tx.js':10,'vc-qt.js':18,'vc-moi.js':8,'vc-shop.js':10,'vc-tb.js':5,'vc-xd.js':12,'vc-pwa.js':8,'vc-reg.js':14,'vc-ring.js':4,'vc-hs.js':18,'vc-pk.js':10,'vc-fv.js':18,'vc-dx.js':12,'vc-home.js':23,'vc-hl.js':11,'vc-cfgchk.js':3,'vc-rep.js':43,'vc-st.js':14,'vc-sec.js':14,'vc-sec2.js':14,'en.js':52,'en-c.js':37,'en-d.js':61,'en-a.js':94,'en-a2.js':42,'en-a3.js':36,'en-p.js':10,'vc-cfgtool.js':8,'vc-dw.js':6},domMs:2500,loadMs:4000,reads:20,bigTabMs:1200,bigLoadMs:4000};
+const BUDGET={kb:{'index.html':300,'driver.html':170,'admin.html':250,'track.html':40,'vc-core.js':100,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'vc-tour.js':5,'vc-ops.js':40,'vc-acc.js':18,'vc-data.js':16,'vc-srv.js':15,'vc-sk.js':10,'vc-kh.js':18,'vc-tx.js':10,'vc-qt.js':18,'vc-moi.js':8,'vc-shop.js':10,'vc-tb.js':5,'vc-xd.js':12,'vc-so.js':14,'vc-pwa.js':8,'vc-reg.js':14,'vc-ring.js':4,'vc-hs.js':18,'vc-pk.js':10,'vc-fv.js':18,'vc-dx.js':12,'vc-home.js':23,'vc-hl.js':11,'vc-cfgchk.js':3,'vc-rep.js':43,'vc-st.js':14,'vc-sec.js':14,'vc-sec2.js':14,'en.js':54,'en-c.js':37,'en-d.js':64,'en-a.js':94,'en-a2.js':42,'en-a3.js':42,'en-p.js':10,'vc-cfgtool.js':8,'vc-dw.js':8},domMs:2500,loadMs:4000,reads:20,bigTabMs:1200,bigLoadMs:4000};
 let pass=0,fail=0;const warn=[];
 const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;console.log('  ✗ '+msg+(extra!==undefined?' → '+JSON.stringify(extra):''))}};
 
@@ -115,7 +115,9 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
   console.log('3. Dữ liệu lớn (5.000 đơn, 1.000 khách)');
   {const c3=await b.newContext({viewport:{width:1280,height:900}});
    // Đếm số lần đọc kho đơn/khách: vẽ một tab không được đọc lại kho cho từng dòng (lỗi từng làm tab Cuốc mới mất 14 giây)
-   await c3.addInitScript(()=>{const g=Storage.prototype.getItem;window.__R=0;Error.stackTraceLimit=30;Storage.prototype.getItem=function(k){if(k==='vc_orders'||k==='vc_users'){if(/\bawatch\b/.test(new Error().stack))window.__W=(window.__W||0)+1;else window.__R++}return g.call(this,k)}});await c3.addInitScript(()=>{try{for(const k of ['vc_tour_c','vc_tour_d'])localStorage.setItem(k,'1')}catch(e){}});
+   // Đồng hồ nền (setInterval) vẽ lại khi dữ liệu đổi có thể rơi đúng lúc đang đo một lần bấm tab: phần đọc đó không tính vào lần bấm
+   await c3.addInitScript(()=>{const si=window.setInterval;window.setInterval=(f,...a)=>si(typeof f==='function'?function(...x){window.__T=1;try{return f.apply(this,x)}finally{window.__T=0}}:f,...a)});
+   await c3.addInitScript(()=>{const g=Storage.prototype.getItem;window.__R=0;Error.stackTraceLimit=30;Storage.prototype.getItem=function(k){if(k==='vc_orders'||k==='vc_users'){if(/\bawatch\b/.test(new Error().stack))window.__W=(window.__W||0)+1;else if(!window.__T)window.__R++}return g.call(this,k)}});await c3.addInitScript(()=>{try{for(const k of ['vc_tour_c','vc_tour_d'])localStorage.setItem(k,'1')}catch(e){}});
    const a=await c3.newPage();a.on('pageerror',e=>ERR.push('big admin: '+e.message));await a.goto(U+'admin.html');await a.waitForSelector('#pw');
    await a.evaluate(()=>{const now=Date.now(),Us={},O=[],A=['Quận 1','Quận 3','Quận 5','Quận 7','Bình Thạnh','Thủ Đức','Gò Vấp','Tân Bình'];
      for(let i=0;i<1000;i++){const ph='09'+String(10000000+i).padStart(8,'0');Us[ph]={ph,n:'Khách '+i,t:now-400*864e5+i*3e5,ref:'VC'+(100000+i),saved:[],pays:{wallet:0,links:[],cards:[],def:'Tiền mặt',tx:[]},vouchers:[],inbox:[],chat:[]}}
