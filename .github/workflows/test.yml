@@ -213,10 +213,60 @@ jobs:
           sleep 2
       - name: Thử chèn mã độc (XSS) vào app khách, trang theo dõi, app tài xế, trang quản trị
         run: node tests/xss.js
+  # Firefox và WebKit (nhân của Safari, iPhone): các việc chính chạy được, không lỗi JavaScript
+  browsers:
+    name: trình duyệt ${{ matrix.b }}
+    needs: scope
+    if: needs.scope.outputs.light != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        b: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Cài Playwright
+        id: pw
+        run: |
+          npm i --no-save playwright
+          echo "v=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        id: pwc
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ matrix.b }}-${{ runner.os }}-${{ steps.pw.outputs.v }}
+      - name: Cài trình duyệt
+        run: |
+          if [ "${{ steps.pwc.outputs.cache-hit }}" = "true" ]; then npx playwright install-deps ${{ matrix.b }}; else npx playwright install --with-deps ${{ matrix.b }}; fi
+      - name: Mở máy chủ thử
+        run: |
+          python3 -m http.server 8765 >/dev/null 2>&1 &
+          sleep 2
+      - name: Đặt đơn, nhận đơn, theo dõi
+        run: node tests/trinh-duyet.js
+        env:
+          BROWSER: ${{ matrix.b }}
+  # 200 máy cùng lúc: không lỗi, không mất đơn, 95% lệnh dưới 500 ms
+  load:
+    name: tải 200 máy
+    needs: scope
+    if: needs.scope.outputs.light != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node tests/tai.js
   # Cuối cùng: bảng thời gian từng phần so với lần chạy thành công gần nhất trên main (chậm hơn quá 30% thì đánh dấu)
   summary:
     name: tóm tắt thời gian
-    needs: [scope, e2e, quality, server, security]
+    needs: [scope, e2e, quality, server, security, browsers, load]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 3

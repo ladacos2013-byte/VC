@@ -1,0 +1,11 @@
+// NVC – app tài xế: gửi vị trí 30 giây một lần trong lúc đang chạy đơn (app đang mở, tài xế đã cho phép). Khách thấy xe thật trên bản đồ, NVC biết khi xe gặp sự cố.
+(function(){const VC=window.VC;if(!VC||VC.gps)return;let H=null,P='',at=0,no=0;const $=id=>document.getElementById(id),geo=typeof navigator!=='undefined'&&navigator.geolocation;
+const run=()=>{const d=H&&H.meD();return d?VC.orders().filter(o=>o.dId===d.id&&!o.cancel&&[1,2,3].includes(VC.stage(o))):[]};
+function note(){const e=$('gpsN'),show=P==='prompt'||P==='denied',m=$('main');if(!run().length||!show||!m||!(VC.srv&&VC.srv.on)||VC.load('vc_gpsx',0)>Date.now()){e&&e.remove();return}if(e&&e.dataset.p===P)return;e&&e.remove();
+  m.insertAdjacentHTML('beforebegin',`<div id="gpsN" data-p="${P}" class="card" style="margin:12px" role="status"><b>${P==='denied'?'📍 Vị trí đang bị chặn':'📍 Bật vị trí khi chạy đơn'}</b><p class="mute" style="margin:4px 0 8px">${P==='denied'?'Mở cài đặt trình duyệt › Vị trí, cho phép trang NVC.':'Khách thấy xe đang ở đâu nên ít gọi hỏi hơn. NVC chỉ ghi vị trí trong lúc bạn chạy đơn và tự xoá sau 7 ngày.'}</p><div style="display:flex;gap:8px">${P==='denied'?'':'<button class="btn1" data-gps="on">Bật vị trí</button>'}<button class="btn2" data-gps="x">Để sau</button></div></div>`)}
+function send(){const L=run();if(!L.length||!geo)return;at=Date.now();geo.getCurrentPosition(g=>{no=0;P='granted';note();const p=[g.coords.latitude,g.coords.longitude],ac=Math.round(g.coords.accuracy||0);for(const o of L)VC.srv.drv('gps',{id:o.id,p,ac}).catch(()=>{})},e=>{no++;if(e&&e.code===1){P='denied';note()}},{enableHighAccuracy:true,maximumAge:1e4,timeout:2e4})}
+async function tick(){if(!H||document.hidden||!geo||!(VC.srv&&VC.srv.on&&VC.srv.has('d'))){return}if(!run().length){note();return}
+  if(P!=='granted'){try{P=(await navigator.permissions.query({name:'geolocation'})).state}catch(e){P=P||'prompt'}}note();if(P==='granted'&&Date.now()-at>=(no>3?12e4:29e3))send()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-gps]');if(!b)return;if(b.dataset.gps==='on')send();else{VC.save('vc_gpsx',Date.now()+4*36e5);note()}});
+VC.gps={init(h){H=h;setInterval(tick,5e3);document.addEventListener('visibilitychange',tick);tick()},tick};
+})();
