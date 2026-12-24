@@ -7,6 +7,7 @@ module.exports=async T=>{const {nc,page,ok,phone,until,see,SH}=T;
   {const B=await c.locator('#svc button').evaluateAll(L=>L.map(x=>({h:x.offsetHeight,w:x.offsetWidth,b:x.querySelector('b').offsetHeight,i:x.querySelector('.si').offsetWidth})));ok(B.length===4&&B.every(x=>x.h>=44&&x.h<=56&&x.b<24&&x.i<=28),'4 ô dịch vụ thấp gọn, tên nằm trên một dòng, vẫn đủ cao để bấm',B)}
   await c.click('[data-svc="lich"]');
   ok(await vis('#rEdit')&&!/Người đi/.test(await c.textContent('#rider')),'khách tự đi: không ghi lại tên và số, vẫn đặt hộ được');
+  {const nh=()=>c.evaluate(()=>getComputedStyle(document.getElementById('rEdit')).animationName);const a=await nh();await c.emulateMedia({reducedMotion:'reduce'});const b=await nh();await c.emulateMedia({reducedMotion:null});ok(a==='nhay'&&b==='none','nút Đặt hộ người khác nhấp nháy, máy giảm chuyển động thì đứng yên',[a,b])}
   ok(await vis('#lk')&&await vis('#at')&&!await vis('#when')&&!await vis('#rideQ')&&!await vis('#mode')&&!await vis('#lkN')&&await c.textContent('#hTitle')==='Đặt xe dài ngày','mục Đặt xe dài ngày: chọn kiểu chuyến và ngày giờ đón');
   ok(await c.getAttribute('#lk [data-lk="1"]','aria-pressed')==='true'&&await c.evaluate(()=>VC.custWhen())==='later'&&await c.textContent('#go span')==='Đặt lịch','mặc định đi một chiều, luôn có giờ hẹn');
   // Đặt vào 10:30 một ngày thường để không dính giờ cao điểm, cuối tuần
