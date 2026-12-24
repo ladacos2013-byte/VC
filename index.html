@@ -99,8 +99,9 @@ input.bad{border-color:var(--bad)}
 .lrow{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
 .lrow label{margin-bottom:4px}
 /* Nhãn điểm đi, điểm đến nhấp nháy cho dễ thấy; máy bật "giảm chuyển động" thì đứng yên */
-@keyframes nhay{0%,45%{color:var(--ink);opacity:1}60%{color:var(--bad);opacity:.25}75%,100%{color:var(--bad);opacity:1}}
-label[for=from] span,label[for=to] span{animation:nhay 1.2s ease-in-out infinite alternate}
+@keyframes nhay{0%,45%{color:var(--nh,var(--ink));opacity:1}60%{color:var(--bad);opacity:.25}75%,100%{color:var(--bad);opacity:1}}
+#rEdit{--nh:var(--acc)}
+label[for=from] span,label[for=to] span,#rEdit{animation:nhay 1.2s ease-in-out infinite alternate}
 .rcv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:6px}
 .rcv input{min-height:42px;padding:8px 10px;font-size:15px}
 .sender{font-size:14px;color:var(--mute);margin:6px 0 2px}
