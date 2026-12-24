@@ -653,10 +653,10 @@ function flushPend(){const d=meD();if(!d||(VC.pwa&&!VC.pwa.online()))return;let 
 addEventListener('vc-net',e=>{if(!e.detail.off)flushPend();if(meD()&&tab==='new')app()});
 // Nghỉ giữa ca: vẽ lại khi hết giờ nghỉ (thẻ đếm ngược)
 setInterval(()=>{const d=meD();if(d&&d.rest&&!d.on&&tab==='new'&&$('offCard'))app()},30000);
-function stepOrder(id,f){const d=meD(),o0=VC.orders().find(z=>z.id===id);if(!o0||VC.ch.gate(o0))return;
+function stepOrder(id,f,q){const d=meD(),o0=VC.orders().find(z=>z.id===id);if(!o0||VC.ch.gate(o0))return;
   if(stage(o0)===1&&o0.arr&&!o0.wait){const w=VC.waitClose(id);if(w&&w.fee)toast(`Phí chờ ${w.m} phút: ${fmt(w.fee)}${w.cash?' · thu tiền mặt của khách':' · đã trừ Ví NVC của khách'}`,4000)}
   const off=VC.pwa&&!VC.pwa.online();updOrder(id,o=>{o.s=(o.s||0)+1;o.ts=[...(o.ts||[]),Date.now()];if(off)o.pend=[...(o.pend||[]),{s:o.s,t:Date.now()}]});const o=VC.orders().find(z=>z.id===id);
-  if(off)toast('Đang mất mạng: đã lưu, tự gửi khi có mạng lại',3000);
+  if(q)return true;if(off)toast('Đang mất mạng: đã lưu, tự gửi khi có mạng lại',3000);
   if(stage(o)===4){if(VC.home)VC.home.far(o);if(!(VC.srv&&VC.srv.on))VC.refSweep();const g=d.goal||500000,e=todayEarn(d.id);toast(`+${fmt(earn(o))}. ${e>=g?'Bạn đã đạt mục tiêu hôm nay!':'Còn '+fmt(g-e)+' nữa là đạt mục tiêu hôm nay'}`,3500);tab=VC.cashMark(id)?'new':'earn'}else toast(label(o));app()}
 function retOk(id,f){const o=VC.orders().find(z=>z.id===id);if(!o)return;
   sheet(`<h2>Xác nhận đã trả hàng</h2><p>Bạn đã trả hàng cho người gửi và thu <b>${fmt(retDue(o))}</b> tiền cước${VC.codBack(o)?`, nhận lại ${fmt(o.cod)} tiền thu hộ`:''}?</p>
@@ -797,7 +797,8 @@ function notiCard(){const S=settings(),np=('Notification' in window)?Notificatio
 // Chuyến vừa quét mã: tô viền 4 giây (giữ qua các lần vẽ lại màn hình)
 let scanStream=null,scanHit=null;const scanAttr=o=>scanHit&&scanHit.id===o.id&&Date.now()-scanHit.t<4000?' data-scan="1" style="outline:3px solid var(--blue)"':'';
 function scanStop(){if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}}
-function scanOpen(d,id){const o=VC.orders().find(z=>z.id===id);scanStop();
+const scId=s=>(/NVC-(KHO|LOT)-[A-Z0-9]{4,12}/.exec(String(s||'').toUpperCase())||[])[0]||VC.qrOrderId(s);
+function scanOpen(d,id){const o=VC.orders().find(z=>z.id===id);scanStop();if(/^NVC-/.test(id)){VC.need('vc-bg.js').then(()=>VC.bg.sheet(d,id,{sheet,closeSheet,step:i=>stepOrder(i,null,1),done:()=>{tab='run';app()}}),()=>toast('Không tải được. Kiểm tra mạng rồi thử lại.'));return true}
   if(!o){toast('Không tìm thấy đơn '+id);return false}
   if(o.dId===d.id&&stage(o)>=1&&stage(o)<4){scanHit={id:o.id,t:Date.now()};document.activeElement?.blur?.();closeSheet();tab='run';app();setTimeout(()=>{document.getElementById('tr_'+o.id)?.scrollIntoView({block:'start'});setTimeout(app,4100)},0);toast('Đơn '+o.id+' của bạn');return true}
   if(!o.dId&&o.manual&&(o.s||0)===0&&!o.cancel&&VC.canSee(d,o)){sheet(`<h2>Đơn ${esc(o.id)} đang chờ tài xế</h2><div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">Lấy hàng</small>${esc(o.from)}</span><i style="background:#d9480f"></i><span><small class="cap">Giao đến</small>${esc(o.drops.join(' · '))}</span></div><p><b class="ok">+${fmt(earn(o))}</b></p><button class="btn1" id="scTake" style="width:100%">Nhận đơn này</button>`,r=>{r.querySelector('#scTake').onclick=()=>{closeSheet();tab='new';app();setTimeout(()=>document.querySelector(`[data-take="${o.id}"]`)?.click(),0)}});return true}
@@ -805,10 +806,10 @@ function scanOpen(d,id){const o=VC.orders().find(z=>z.id===id);scanStop();
 function scanSheet(d){const can='BarcodeDetector' in window&&navigator.mediaDevices?.getUserMedia;
   sheet(`<h2>Quét mã trên gói hàng</h2>${can?'<video id="scV" playsinline muted style="width:100%;border-radius:12px;background:#000;max-height:260px"></video><p class="mute" style="font-size:13px">Đưa mã QR trên nhãn vào khung hình.</p>':'<p class="mute">Máy này chưa quét được bằng camera trong app. Gõ mã đơn in trên nhãn (ví dụ VC123456).</p>'}
    <label for="scIn">Mã đơn</label><div class="inrow"><input id="scIn" placeholder="VC123456" autocapitalize="characters"><button class="btn1" id="scGo" style="width:auto">Mở</button></div>`,r=>{
-   const go=()=>{const id=VC.qrOrderId(r.querySelector('#scIn').value);if(!id){toast('Nhập mã đơn, ví dụ VC123456');return}scanOpen(d,id)};
+   const go=()=>{const id=scId(r.querySelector('#scIn').value);if(!id){toast('Nhập mã đơn, ví dụ VC123456');return}scanOpen(d,id)};
    r.querySelector('#scGo').onclick=go;r.querySelector('#scIn').onkeydown=e=>{if(e.key==='Enter')go()};
    if(can)(async()=>{try{scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const v=r.querySelector('#scV');v.srcObject=scanStream;await v.play();const bd=new BarcodeDetector({formats:['qr_code']});
-     const loop=async()=>{if(!scanStream||!document.body.contains(v))return scanStop();try{const c=await bd.detect(v);const id=c[0]&&VC.qrOrderId(c[0].rawValue);if(id){scanOpen(d,id);return}}catch(e){}setTimeout(loop,300)};loop()}catch(e){toast('Chưa mở được camera. Gõ mã đơn trên nhãn.')}})()})}
+     const loop=async()=>{if(!scanStream||!document.body.contains(v))return scanStop();try{const c=await bd.detect(v);const id=c[0]&&scId(c[0].rawValue);if(id){scanOpen(d,id);return}}catch(e){}setTimeout(loop,300)};loop()}catch(e){toast('Chưa mở được camera. Gõ mã đơn trên nhãn.')}})()})}
 // Đăng xuất (xe 1 lái đang nhận đơn: chụp ảnh kết thúc ca trước, chụp xong mới đăng xuất)
 function logOut(){delete sessionStorage.vc_fv_lo;setOn(false,true);localStorage.removeItem(K.dsess);login();if(VC.srv&&VC.srv.on)VC.srv.logout('d')}
 function setOn(v,force){const a=drivers(),d=a.find(x=>x.id===load(K.dsess,null));

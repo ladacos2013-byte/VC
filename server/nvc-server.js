@@ -295,7 +295,7 @@ function makeServer(o={}){
   function rateSweep(t){const h=new Date(t+7*36e5).getUTCHours();if(h<8||h>=21)return 0;let n=0;const D=P((S.kvGet.get('rtn')||{}).v)||{};for(const k of Object.keys(D))if(t-D[k]>DAY)delete D[k];
     for(const w of S.dhT.all(t-3*36e5)){const x=P(w.rec);if(!x||x.cancel||x.ret||x.rate||(x.s||0)<4||!x.uid||!x.manual)continue;const e=+(x.ts||[])[4]||0;if(!e||t-e<36e5||t-e>3*36e5||D[w.key])continue;D[w.key]=t;n++;if(o.push!==false&&ntOk(x.uid,'rate'))pushTo('c:'+x.uid,{title:`${x.kind==='ride'?'Chuyến':'Đơn'} ${x.id} thế nào?`,body:'Chấm điểm tài xế giúp NVC, chỉ mất vài giây.',url:'index.html?o='+encodeURIComponent(x.id),tag:'c'+x.id,icon:'icon-192.png'})}
     S.kvPut.run('rtn',J(D));return n}
-  function pushCust(L){if(o.push===false)return;for(const [a,b] of L){const m=custMsg(a,b);if(m&&b.uid&&ntOk(b.uid,m.k))pushTo('c:'+b.uid,{title:m[0],body:m[1],url:'index.html?o='+encodeURIComponent(b.id),tag:'c'+b.id,icon:'icon-192.png'})}}
+  function pushCust(L){L=CHG.gop(L);if(o.push===false)return;for(const [a,b] of L){const m=custMsg(a,b);if(m&&b.uid&&ntOk(b.uid,m.k))pushTo('c:'+b.uid,{title:m[0],body:m[1],url:'index.html?o='+encodeURIComponent(b.id),tag:'c'+b.id,icon:'icon-192.png'})}}
 
   // ---- Giới hạn số lần thử (trong bộ nhớ, khởi động lại máy chủ thì xoá)
   const RL=new Map();
@@ -646,7 +646,7 @@ function makeServer(o={}){
   function store(t,k,rec,by,old){if(rec==null&&(t==='users'||t==='drivers'||t==='tickets'))nbDrop(t[0]+':'+k);const sv=++seq,ow=rec&&t!=='promos'&&t!=='drivers'?String(t==='users'?k:rec.uid||''):(old&&old.ow)||'';
     const wo=t==='orders'?((old&&old.wo)||(isOpen(rec)?1:0)):0;
     const dh=t==='orders'?[...new Set([...String((old&&old.dh)||'').split(','),rec&&rec.dId||''].filter(Boolean))].join(','):'';
-    S.put.run(t,k,rec==null?null:J(rec),sv,by,now(),ow,wo,dh);if(t==='orders'&&rec){const b=recOf(old);if(rec.biz)DN.changed(rec,b);AT.changed(rec,b);TI.changed(rec,b,by)}if(rec&&(t==='orders'||t==='users')){GL.changed(t,k,rec,recOf(old),by);if(t==='orders')DP.changed(rec,recOf(old),by)}return sv}
+    S.put.run(t,k,rec==null?null:J(rec),sv,by,now(),ow,wo,dh);if(t==='orders'&&rec){const b=recOf(old);if(rec.biz)DN.changed(rec,b);AT.changed(rec,b);TI.changed(rec,b,by)}if(rec&&(t==='orders'||t==='users')){GL.changed(t,k,rec,recOf(old),by);if(t==='orders')DP.changed(rec,recOf(old),by)}if(t==='users')CHG.user(k,rec);return sv}
 
   // Thao tác hàng loạt: một tài khoản quản trị xoá hoặc sửa nhiều hồ sơ (tài xế, khách, ...) / xoá nhiều đơn trong 10 phút thì báo chủ
   const BULK=new Map(),BULK_N=+(process.env.NVC_BULK||o.bulk||20);
@@ -924,6 +924,7 @@ function makeServer(o={}){
   const DN=require('./nvc-dn.js')({S,P,J,row,recOf,now,limit,store,audit,viewer,normPh,exGet,isOpen,pushNew,say:m=>say(m),hook:o.hook,closed:q=>!!maintOn()||!!tatHit(q,tatAll())});
   const TI=require('./nvc-tien.js')({S,P,J,row,recOf,now,limit,store,audit,viewer,exGet,pushAdm,staff:(...a)=>GL.staff(...a),locked:m=>!!soGet().lock[m],pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d)}});
   const GL=require('./nvc-gl.js')({S,P,J,row,recOf,now,store,audit,viewer,exGet,pushAdm,pushChu,hit:TI.hit,pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d)}});
+  const CHG=require('./nvc-ch.js')({S,P,J,ntOk,pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
   const DP=require('./nvc-dp.js')({S,P,J,audit,viewer,pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
   const AT=require('./nvc-at.js')({nhay:GL.nhay,S,P,J,row,recOf,now,limit,audit,viewer,pushAdm,ntOk,pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
   const maintOn=()=>{const x=P((S.kvGet.get('maint')||{}).v);return x&&x.on?x:null};
@@ -1072,7 +1073,7 @@ function makeServer(o={}){
     const B=kiemTra(c||{cron:process.env.NVC_CRON_DIR}).filter(x=>x[0]==='bad').map(x=>x[1]);if(B.length){audit('máy chủ','Kiểm tra buổi sáng có lỗi',B.join('; '));pushChu({title:`⚠️ Máy chủ có ${B.length} việc cần xem`,body:B.join('. ').slice(0,300)+'. Xem chi tiết: nvc kiem-tra',url:'admin.html?tab=sec',tag:'ktra'})}
     return B}
   const dump=()=>{const o={};for(const t of TBL)o[t]={};for(const w of q('SELECT * FROM rec').all())if(w.rec!=null)o[w.tbl][w.key]={...P(w.rec),_sv:w.sv};return {seq,tables:o}};
-  return {anSweep,rateSweep,spdAdd,slowSweep,diskSweep,logArch,kiemTra,updSweep,gkSweep,mornSweep,api,sync,hotp:(s,c)=>hotp(b32d(s),c),admSet,admOff,admList:()=>S.aAll.all(),staleCheck,invEff,drvEarnDelta,drvPriceMsg,custMsg,backup,bakOld,bakRun,runOn,cfgSweep,dnFlush:DN.flush,atSweep:AT.sweep,invSweep,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,homeSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck,certCheck,offCheck,cerrSum,offTestCheck,staleSweep,nightCheck,secWeek,secText}}
+  return {anSweep,rateSweep,chSweep:()=>CHG.sweep(now()),spdAdd,slowSweep,diskSweep,logArch,kiemTra,updSweep,gkSweep,mornSweep,api,sync,hotp:(s,c)=>hotp(b32d(s),c),admSet,admOff,admList:()=>S.aAll.all(),staleCheck,invEff,drvEarnDelta,drvPriceMsg,custMsg,backup,bakOld,bakRun,runOn,cfgSweep,dnFlush:DN.flush,atSweep:AT.sweep,invSweep,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,homeSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck,certCheck,offCheck,cerrSum,offTestCheck,staleSweep,nightCheck,secWeek,secText}}
 
 // ---- Phát trang tĩnh khi thử trên máy (NVC_STATIC)
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};
@@ -1160,7 +1161,7 @@ if(require.main===module){
       try{S.offTestCheck()}catch(e){}try{S.staleCheck()}catch(e){}try{S.invEff()}catch(e){}
       try{const f=S.offCheck();if(f&&f.bad)console.log('Sao lưu ra ngoài VPS: '+(f.ok?'quá 2 ngày chưa gửi':'lỗi '+f.err))}catch(e){}
       S.certCheck().then(c=>{if(c)console.log('Chứng chỉ HTTPS: '+(c.err?'chưa đọc được ('+c.err+')':'còn '+c.days+' ngày'))}).catch(()=>{})};
-    setTimeout(daily,60e3);setInterval(daily,DAY);setInterval(()=>{try{S.holdSweep();S.homeSweep();S.cfgSweep();S.invSweep();S.atSweep();S.dnFlush().catch(e=>console.log('[WEBHOOK] '+e.message))}catch(e){console.log('[PUSH] '+e.message)}},30e3);
+    setTimeout(daily,60e3);setInterval(daily,DAY);setInterval(()=>{try{S.holdSweep();S.homeSweep();S.cfgSweep();S.invSweep();S.atSweep();S.chSweep();S.dnFlush().catch(e=>console.log('[WEBHOOK] '+e.message))}catch(e){console.log('[PUSH] '+e.message)}},30e3);
     const stop=()=>{L.close().then(()=>{try{S.db.close()}catch(e){}process.exit(0)})};process.on('SIGTERM',stop);process.on('SIGINT',stop);
   })();
 }

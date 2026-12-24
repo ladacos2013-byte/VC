@@ -201,3 +201,4 @@ VCEN&&(Object.assign(VCEN.D,{"Đơn ghép đã quá hạn":"Pooled order is over
 [/^Hẹn (đến nơi|giao) trước (\d\d:\d\d)(?: (?:ngày|on) (\d\d\/\d\d))?\. (Báo khách|Gọi báo).*$/,(m,k,t,d,w)=>`${k==='giao'?'Delivery':'Arrival'} was due by ${t}${d?' on '+d:''}. ${w==='Báo khách'?'Tell the customer if you are stuck in traffic, and drive safely.':'Call the customer and deliver as soon as you can.'}`],
 [/^Lấy (VC\w+): (.+)$/,'Pick up $1: $2']));
 VCEN&&(VCEN.D["đi thêm khoảng"]="extra distance about");
+VCEN&&Object.assign(VCEN.D,{"Quét một mã để nhận mọi đơn ở kho, app cộng sẵn tiền phải đưa hoặc thu":"Scan one code to pick up every order at a warehouse; the app totals the money to pay or collect"});

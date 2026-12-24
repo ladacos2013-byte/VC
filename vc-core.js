@@ -74,7 +74,7 @@ const MEDIA_K=['vc_orders','vc_users','vc_tickets'];
 const save=(k,v)=>store.set(k,MEDIA_K.includes(k)?mPack(v):v);
 const K={orders:'vc_orders',users:'vc_users',sess:'vc_session',promos:'vc_promos',drivers:'vc_drivers',tickets:'vc_tickets',set:'vc_settings',seen:'vc_seen',dev:'vc_dev',dsess:'vc_driver_session'};
 const FEE=0.2; // VC giữ 20% phí giao, tài xế nhận 80% và 100% tiền bo (số MẪU)
-const VERSION='2.51.0';
+const VERSION='2.52.0';
 
 // Trạng thái đơn
 const STEPS=['Đang tìm tài xế','Tài xế đang đến lấy hàng','Đã lấy hàng','Đang giao','Giao thành công'];
@@ -425,7 +425,7 @@ const RECUR_F={day:'Hằng ngày',week:'Theo thứ trong tuần',month:'Hằng t
 const recurTxt=r=>`${r.f==='day'?'Hằng ngày':r.f==='week'?'Mỗi '+(r.days||[]).slice().sort((a,b)=>((a+6)%7)-((b+6)%7)).map(d=>DOW_VI[d]).join(', '):'Ngày '+r.dom+' hằng tháng'} lúc ${r.at}`;
 function recurNext(r,after){const [h,mi]=String(r.at||'08:00').split(':').map(Number),st=Math.max(after+1,r.from?new Date(r.from+'T00:00').getTime():0),d=new Date(st);d.setHours(h,mi,0,0);if(d.getTime()<st)d.setDate(d.getDate()+1);
   for(let i=0;i<400;i++){const ok=r.f==='day'||(r.f==='week'&&(r.days||[]).includes(d.getDay()))||(r.f==='month'&&d.getDate()===+r.dom);if(ok)return d.getTime();d.setDate(d.getDate()+1);d.setHours(h,mi,0,0)}return null}
-const RECUR_KEEP=['from','to','drops','rcv','what','vid','veh','km','lines','sub','total','note','gp','geo','val','ins','bv','retFee'];
+const RECUR_KEEP=['from','to','drops','rcv','what','vid','veh','km','lines','sub','total','note','gp','geo','val','ins','bv','retFee','kid'];
 const recurTpl=o=>{const t={};for(const k of RECUR_KEEP)if(o[k]!==undefined)t[k]=structuredClone(o[k]);t.disc=0;t.promo='';return t};
 // Tạo đơn cho lần giao trong taoTruocGio giờ tới; lần đã lỡ (quá giờ) thì bỏ qua. Trả về danh sách đơn mới.
 function recurSweep(now){now=now||Date.now();const U=users(),A=orders(),ids=new Set(A.map(o=>o.id)),made=[],H=EX.dinhKy.taoTruocGio*3600e3;let ch=0;

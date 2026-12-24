@@ -37,8 +37,8 @@ function qrSvg(text,label){const M=qrMatrix(text);if(!M)return '';const n=M.leng
   return `<svg class="qr" viewBox="0 0 ${n+8} ${n+8}" role="img" aria-label="${esc(label||'Mã QR')}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`}
 
 // ---- Nhãn dán gói hàng (mỗi điểm giao một nhãn): mã đơn, người gửi, người nhận, địa chỉ, thu hộ, QR mở trang theo dõi (không có mã nhận hàng)
-function labelHtml(L){const one=(o,k)=>{const r=o.rcv?.[k]||{},cod=k===0&&o.cod?o.cod:0,fee=k===0&&o.pay==='Người nhận trả'?o.total:0,n=o.drops.length;
-    return `<section class="lb"><div class="hd"><b>NVC68</b><span>${esc(o.id)}${n>1?` · ${k+1}/${n}`:''}</span></div>
+function labelHtml(L){const U=VC.users(),one=(o,k)=>{const s=U[o.uid]||{},lg=s.logo?VC.media.get(s.logo):'',r=o.rcv?.[k]||{},cod=k===0&&o.cod?o.cod:0,fee=k===0&&o.pay==='Người nhận trả'?o.total:0,n=o.drops.length;
+    return `<section class="lb">${lg||s.shop?`<div class="sh">${lg?`<img src="${esc(lg)}" alt="">`:''}<strong data-raw>${esc(s.shop||'')}</strong></div>`:''}<div class="hd"><b>NVC68</b><span>${esc(o.id)}${n>1?` · ${k+1}/${n}`:''}</span></div>
     <div class="bd"><div class="tx"><p class="k">Người nhận</p><p class="v">${esc(r.n||'')} · ${esc(showPh(r.p||''))}</p><p class="a">${esc(o.drops[k])}</p>
     <p class="k">Người gửi</p><p>${esc(o.sn||'')} · ${esc(showPh(o.sp||o.uid||''))}<br>${esc(o.from)}</p>
     <p class="k">Hàng</p><p>${esc(o.what||'')}${o.veh?' · '+esc(o.veh):''}</p></div><div class="q">${qrSvg(trackLink(o,k,true),'Mã QR theo dõi đơn '+o.id)}<small>Quét để theo dõi</small></div></div>
@@ -47,6 +47,7 @@ function labelHtml(L){const one=(o,k)=>{const r=o.rcv?.[k]||{},cod=k===0&&o.cod?
   return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Nhãn vận đơn NVC</title><style>
 @page{size:100mm 150mm;margin:0}body{margin:0;font:13px/1.35 system-ui,sans-serif;color:#000;background:#eee}
 .lb{width:100mm;height:150mm;box-sizing:border-box;padding:6mm;background:#fff;margin:0 auto 6mm;display:flex;flex-direction:column;page-break-after:always;break-after:page}
+.sh{display:flex;align-items:center;gap:3mm;font-size:17px;padding-bottom:2mm}.sh img{max-height:14mm;max-width:45mm}
 .hd{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #000;padding-bottom:3mm}.hd b{font-size:22px;background:#000;color:#fff;padding:0 6px;border-radius:4px}.hd span{font-size:20px;font-weight:800}
 .bd{display:flex;gap:4mm;flex:1;padding-top:3mm}.tx{flex:1}.k{margin:2mm 0 0;font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#444}.tx p{margin:0}.v{font-size:16px;font-weight:800}.a{font-size:15px;font-weight:700}
 .q{width:34mm;text-align:center}.q svg{width:34mm;height:34mm}.q small{font-size:10px}
