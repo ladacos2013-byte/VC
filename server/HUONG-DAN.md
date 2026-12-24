@@ -135,6 +135,13 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.51.0** (điều phối). Tab Điều phối có thêm:
+  - Kéo đơn thả lên tên tài xế. Trên điện thoại thì bấm đơn rồi bấm tài xế.
+  - "Tài xế gặp sự cố": chuyển hết đơn đang chạy sang một tài xế khác. Đơn đã lấy hàng thì phải ghi chỗ hai tài xế gặp nhau; app tính số tiền hai bên trả nhau (tiền thu hộ đã ứng trừ cước tiền mặt đã thu). Tiền công của cả đơn tính cho tài xế mới; muốn trả thêm cho tài xế cũ thì quản lý tự bù.
+  - "Đơn hẹn tới hết ngày mai": bấm Xếp thử, sửa lại nếu cần, rồi bấm Gán.
+  - "Chia khu điều phối": mỗi điều phối viên nhận vài khu, lọc được "chỉ đơn khu của tôi". Chủ sửa được cho mọi người. Tên khu lấy từ phần cuối của địa chỉ lấy hàng.
+  - "Màn hình lớn" để treo ở văn phòng, tự làm mới 10 giây, không hiện số điện thoại.
+  - Tài xế được báo khi quản lý gán, đổi hoặc chuyển đơn. Khách được báo khi đổi tài xế. Các bản trước không báo.
 - **Bản 2.50.0** (chống gian lận). Trang quản lý › Tổng quan có thẻ "Chống gian lận". Đây là dấu hiệu để gọi hỏi, máy không tự khoá ai.
   - Đơn thu hộ từ 2.000.000 đ được chấm rủi ro (khách mới, hay bị trả hàng, máy nhiều tài khoản, người gửi và người nhận trùng số). Rủi ro cao thì báo quản lý và nhắc tài xế xem hàng, gọi NVC trước khi ứng tiền. Khách không thấy điểm này.
   - Khách huỷ 3 đơn sau khi tài xế nhận trong 30 ngày thì 30 ngày tới phải chuyển khoản trước. Đơn chỉ mở cho tài xế khi quản lý bấm "Đã nhận" tiền. Bỏ yêu cầu này ở thẻ Chống gian lận.
