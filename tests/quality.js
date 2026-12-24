@@ -8,7 +8,7 @@ const AXE=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');
 const U=process.env.VC_URL||'http://localhost:8765/';
 const ROOT=path.join(__dirname,'..');
 // Ngân sách: kích thước file (KB) và thời gian tải trên máy chạy kiểm thử (ms)
-const BUDGET={kb:{'index.html':300,'driver.html':170,'admin.html':250,'track.html':40,'vc-core.js':100,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'vc-tour.js':5,'vc-ops.js':40,'vc-acc.js':18,'vc-data.js':16,'vc-srv.js':15,'vc-sk.js':10,'vc-kh.js':18,'vc-tk.js':24,'vc-tn.js':20,'vc-qx.js':8,'vc-qk.js':24,'vc-bc.js':24,'vc-km.js':8,'vc-ks.js':4,'vc-tx.js':10,'vc-ch.js':24,'vc-qt.js':18,'vc-moi.js':8,'vc-shop.js':10,'vc-tb.js':5,'vc-xd.js':12,'vc-so.js':16,'vc-pwa.js':8,'vc-reg.js':14,'vc-ring.js':4,'vc-hs.js':18,'vc-pk.js':10,'vc-fv.js':18,'vc-dx.js':12,'vc-home.js':23,'vc-hl.js':11,'vc-cfgchk.js':3,'vc-rep.js':43,'vc-st.js':14,'vc-sec.js':14,'vc-sec2.js':14,'en.js':64,'en-c.js':37,'en-d.js':88,'en-a.js':94,'en-a2.js':42,'en-a3.js':64,'en-p.js':10,'vc-cfgtool.js':8,'vc-dw.js':8},domMs:2500,loadMs:4000,reads:20,bigTabMs:1200,bigLoadMs:4000};
+const BUDGET={kb:{'index.html':300,'driver.html':170,'admin.html':250,'track.html':40,'vc-core.js':100,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'vc-tour.js':5,'vc-ops.js':40,'vc-acc.js':18,'vc-data.js':16,'vc-srv.js':15,'vc-sk.js':10,'vc-kh.js':18,'vc-tk.js':24,'vc-tn.js':20,'vc-qx.js':8,'vc-qk.js':24,'vc-bc.js':24,'vc-km.js':8,'vc-ks.js':4,'trang.js':10,'trang.css':5,'vc-tx.js':10,'vc-ch.js':24,'vc-qt.js':18,'vc-moi.js':8,'vc-shop.js':10,'vc-tb.js':5,'vc-xd.js':12,'vc-so.js':16,'vc-pwa.js':8,'vc-reg.js':14,'vc-ring.js':4,'vc-hs.js':18,'vc-pk.js':10,'vc-fv.js':18,'vc-dx.js':12,'vc-home.js':23,'vc-hl.js':11,'vc-cfgchk.js':3,'vc-rep.js':43,'vc-st.js':14,'vc-sec.js':14,'vc-sec2.js':14,'en.js':64,'en-c.js':37,'en-d.js':88,'en-a.js':94,'en-a2.js':42,'en-a3.js':64,'en-p.js':10,'vc-cfgtool.js':8,'vc-dw.js':8},domMs:2500,loadMs:4000,reads:20,bigTabMs:1200,bigLoadMs:4000};
 let pass=0,fail=0;const warn=[];
 const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;console.log('  ✗ '+msg+(extra!==undefined?' → '+JSON.stringify(extra):''))}};
 
@@ -32,7 +32,7 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
       D.push(await p.evaluate(()=>{const n=performance.getEntriesByType('navigation')[0];return n?Math.round(n.domContentLoadedEventEnd):0}))}
     const load=mid(L),dom=mid(D);
     await p.waitForTimeout(1200);if(setup){await setup(p);await p.waitForTimeout(800)}return {p,load,dom}};
-  const axe=async(p,name)=>{await p.addScriptTag({content:AXE});
+  const axe=async(p,name)=>{await p.evaluate(AXE+';0'); // nạp qua trình gỡ lỗi: trang giới thiệu có CSP cấm script viết thẳng trong trang
     const r=await p.evaluate(async()=>{const x=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']},resultTypes:['violations']});
       return x.violations.map(v=>({id:v.id,impact:v.impact,help:v.help,n:v.nodes.length,at:v.nodes.slice(0,3).map(n=>n.target.join(' '))}))});
     const bad=r.filter(v=>v.impact==='critical'||v.impact==='serious');
@@ -50,6 +50,7 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
       if(await p.locator('#pw2').count()){await p.fill('#pw','matkhau1');await p.fill('#pw2','matkhau1');await p.fill('#ra','abc');await p.fill('#rpin','123456');await p.fill('#rph','0912345678');await p.fill('#rem','a@b.vn');await p.click('#pgo')}
       await p.waitForTimeout(1500)}],
     ['trang theo dõi đơn','track.html?id=VC1&d=0'],
+    ['trang báo giá nhanh','bao-gia.html'],['trang hỏi đáp','hoi-dap.html'],['trang tình trạng','tinh-trang.html'],['trang tiếng Trung','zh.html'],
     ['app khách: hướng dẫn lần đầu','index.html',async p=>{await p.waitForSelector('#tour [role=dialog]')},1],
     ['app tài xế: hướng dẫn lần đầu','driver.html',async p=>{for(let i=0;i<3&&!(await p.locator('#demoOtp').count());i++){await p.fill('#ph','0901000001');await p.click('#go');await p.waitForTimeout(600)}await p.fill('#otp',await p.textContent('#demoOtp'));await p.waitForSelector('#tour [role=dialog]')},1],
     ['app tài xế: tab Tiền (ca trực)','driver.html',async p=>{for(let i=0;i<3&&!(await p.locator('#demoOtp').count());i++){await p.fill('#ph','0901000001');await p.click('#go');await p.waitForTimeout(600)}await p.fill('#otp',await p.textContent('#demoOtp'));await p.waitForSelector('nav:not(.hide)');await p.click('[data-t="earn"]');await p.waitForSelector('#shift')}],
