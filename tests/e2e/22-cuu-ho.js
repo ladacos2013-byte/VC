@@ -54,13 +54,14 @@ module.exports=async({nc,page,phone,ok,see,until,T,SH})=>{
    await d.click(`[data-step="${o.id}"]`);await d.waitForTimeout(600);ok(await st()===4,'giao xe tại gara xong');
    // "Đã nhận đủ tiền?": khách trả tiền mặt → hỏi tài xế, chưa bấm thì chưa nhận chuyến tiếp, mở lại app vẫn hỏi
    const tot=await d.evaluate(id=>VC.orders().find(x=>x.id===id).total,o.id);
-   ok(await see(d.locator(`#cq_${o.id}`),/Đã nhận đủ tiền\?/)&&T(await d.locator(`#cq_${o.id}`).innerText()).includes(T(await d.evaluate(v=>VC.fmt(v),tot))),'kết thúc chuyến tiền mặt: hỏi "Đã nhận đủ tiền?" kèm số tiền (gồm phí BOT)');
-   ok(await d.locator(`#cq_${o.id} button`).filter({hasText:/^Đã nhận$/}).count()===1&&!/chưa trả/i.test(await d.locator(`#cq_${o.id}`).innerText()),'chỉ một nút "Đã nhận"');
+   ok(await see(d.locator(`#cq_${o.id}`),/Khách trả tiền thế nào\?/)&&T(await d.locator(`#cq_${o.id}`).innerText()).includes(T(await d.evaluate(v=>VC.fmt(v),tot))),'kết thúc chuyến: hỏi khách trả thế nào, kèm số tiền (gồm phí BOT)');
+   ok(await d.locator(`#cq_${o.id} button`).filter({hasText:/Đã nhận tiền mặt|Khách chuyển khoản cho NVC/}).count()===2&&!/chưa trả/i.test(await d.locator(`#cq_${o.id}`).innerText()),'hai lựa chọn: tiền mặt, chuyển khoản');
    await d.reload();await d.waitForTimeout(1200);ok(await d.locator(`#cq_${o.id}`).count()===1&&await d.locator('[data-take]').count()===0,'mở lại app vẫn hỏi, chưa thấy đơn mới');
    await d.click(`[data-cashrep="${o.id}"]`);await d.fill('#crW','Khách hẹn chuyển khoản sau');await d.click('#crGo');await d.waitForTimeout(300);
    ok(await see(d.locator(`#cq_${o.id}`),/Đã báo NVC/),'báo sự cố về tiền: NVC nhận được, tài xế chờ NVC');
    ok(await d.evaluate(id=>VC.orders().find(x=>x.id===id).cashRep.why==='Khách hẹn chuyển khoản sau',o.id),'lưu nội dung sự cố cho quản trị');
-   await d.click(`[data-cashok="${o.id}"]`);await d.waitForTimeout(400);
+   {const ls=()=>d.evaluate(id=>{const o=VC.orders().find(x=>x.id===id),l=VC.ledger(o.dId);return {bal:l.bal,pay:o.pay,cash:VC.money(o).cash,tot:o.total}},o.id),A=await ls();await d.click(`[data-cashin="${o.id}"]`);await d.click('#n');ok((await ls()).pay==='Chuyển khoản','bấm nhầm thì chọn Chưa nhận, đơn không đổi');
+    await d.click(`[data-cashin="${o.id}"]`);await d.click('#y');await d.waitForTimeout(400);const B=await ls();ok(A.cash===0&&B.pay==='Tiền mặt'&&B.cash===B.tot&&B.bal-A.bal===B.tot,'xác nhận tiền mặt: tài xế cầm đủ tiền gồm phí BOT, công nợ với NVC tăng đúng số đó',[A,B])}
    ok(await d.locator(`#cq_${o.id}`).count()===0&&await d.evaluate(id=>VC.orders().find(x=>x.id===id).cashOk.by==='Tài xế',o.id),'bấm Đã nhận: hết hỏi, nhận chuyến tiếp được');
    // Đơn trả qua app không hỏi
    await d.evaluate(id=>{VC.updOrder(id,x=>{delete x.cashAsk;delete x.cashOk;x.pay='Ví NVC'});},o.id);ok(await d.evaluate(id=>!VC.cashMark(id)||VC.cashDue(VC.orders().find(x=>x.id===id))>0,o.id),'đơn trả qua app không hỏi (chỉ hỏi phần tiền mặt như phí BOT)');
