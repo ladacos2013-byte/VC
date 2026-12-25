@@ -106,7 +106,10 @@ input.bad{border-color:var(--bad)}
 /* Nhãn điểm đi, điểm đến nhấp nháy cho dễ thấy; máy bật "giảm chuyển động" (hay gặp ở Xiaomi) thì chỉ đổi màu chậm, không mờ chớp */
 @keyframes nhay{0%,45%{color:var(--nh,var(--ink));opacity:1}60%{color:var(--bad);opacity:.25}75%,100%{color:var(--bad);opacity:1}}
 #rEdit{--nh:var(--acc)}
-label[for=from] span,label[for=to] span,#rEdit,#rtB:not(.on) span{animation:nhay 1.2s ease-in-out infinite alternate}
+label[for=from] span,label[for=to] span,#rEdit,#rtB:not(.on) span,#mode .chip:not(.on) .nhg{animation:nhay 1.2s ease-in-out infinite alternate}
+/* Giao ngay, Ghép đơn: ô đang chọn nền xanh nên nháy trắng – vàng, nền đậm hơn để cả hai màu đều rõ */
+#mode .chip.on{background:#005a9e;border-color:#005a9e}#mode .on .nhg{animation:nhayO 1.2s ease-in-out infinite alternate}
+@keyframes nhayO{0%,45%{color:#fff;opacity:1}60%{color:#ffe600;opacity:.25}75%,100%{color:#ffe600;opacity:1}}
 .rcv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:6px}
 .rcv input{min-height:42px;padding:8px 10px;font-size:15px}
 .sender{font-size:14px;color:var(--mute);margin:2px 0 0}
@@ -323,7 +326,8 @@ details p{margin:0 0 8px;color:var(--mute)}
 @keyframes up{from{transform:translateY(30px);opacity:0}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}
 @keyframes nhay2{0%,49.9%{color:var(--nh,var(--ink))}50%,100%{color:var(--bad)}}
-label[for=from] span,label[for=to] span,#rEdit,#rtB:not(.on) span{animation:nhay2 1.8s linear infinite!important}}
+label[for=from] span,label[for=to] span,#rEdit,#rtB:not(.on) span,#mode .chip:not(.on) .nhg{animation:nhay2 1.8s linear infinite!important}
+@keyframes nhayO2{0%,49.9%{color:#fff}50%,100%{color:#ffe600}}#mode .on .nhg{animation:nhayO2 1.8s linear infinite!important}}
 @media print{.app,nav,.bar,.sheet .bg,.sheet .shx,.noprint{display:none!important}.sheet{position:static;display:block}.sheet .in{max-height:none;box-shadow:none;border-radius:0;max-width:none}body{background:#fff;color:#000}}
 .kho{margin-top:12px}.kho .order.old{margin-top:8px;cursor:default}
 .skip{position:fixed;left:8px;top:-80px;z-index:99999;background:#0b1024;color:#fff;padding:12px 16px;border-radius:10px;font-weight:700;text-decoration:none;outline:3px solid #ffb020}.skip:focus{top:8px}
@@ -434,7 +438,7 @@ label[for=from] span,label[for=to] span,#rEdit,#rtB:not(.on) span{animation:nhay
 
   <div class="card">
     <h2 class="st notow">Chọn xe <span class="mute" id="dist" style="font-weight:600"></span></h2>
-    <div class="chips nolich notow" id="mode" style="margin:0 0 10px"><button class="chip on" data-m="now"><span class="goods">Giao ngay</span><span class="rideonly">Đi ngay</span></button><button class="chip goods" data-m="pool">Ghép đơn · rẻ hơn 30%</button><button class="chip rideonly notow" id="rtB" aria-pressed="false"><span>Khứ hồi</span></button></div>
+    <div class="chips nolich notow" id="mode" style="margin:0 0 10px"><button class="chip on" data-m="now"><span class="goods nhg">Giao ngay</span><span class="rideonly">Đi ngay</span></button><button class="chip goods" data-m="pool"><span class="nhg">Ghép đơn · rẻ hơn 30%</span></button><button class="chip rideonly notow" id="rtB" aria-pressed="false"><span>Khứ hồi</span></button></div>
     <div class="smart hide" id="poolNote" style="margin:0 0 10px"></div>
     <div class="veh" id="veh"></div>
     <button type="button" id="howB" aria-expanded="false" aria-controls="howP" class="hide" style="background:none;border:0;color:var(--ink);font:inherit;font-size:14px;padding:8px 0;min-height:44px;cursor:pointer;text-decoration:underline">ⓘ Chi tiết xe và giá</button><div class="smart hide" id="howP" style="display:block"><div id="howI"></div><div id="bill"></div></div>
@@ -559,7 +563,7 @@ function applyCfg(){
   VEHG=Object.entries(CFG.xe).map(mk);VEHL=Object.entries(DX().xe).map(mk);VEHR=VEHL.filter(v=>!AN_XE.includes(v.id));VEHT=[mk(['tow',CH()])];VEH=tow()?VEHT:lich()?VEHL:ride()?VEHR:VEHG;
   $('bv').innerHTML='<option value="0">Không cần bê vác</option>'+CFG.beVac.map((b,i)=>`<option value="${i+1}">${esc(b.ten)} · ${b.gia?'Hỗ trợ tài xế':'Miễn phí'}</option>`).join('');
   const b=CFG.baoHiem;$('insNote').textContent=`Phí ${String(b.phanTram).replace('.',',')}% giá trị (tối thiểu ${fmt(b.toiThieu)}). Hư hỏng, mất hàng được đền theo giá trị khai báo, tối đa ${fmt(b.denToiDa)}.`;
-  $('mode').children[1].textContent=`Ghép đơn · rẻ hơn ${CFG.ghepDon.giamPhanTram}%`;
+  $('mode').querySelector('[data-m=pool] .nhg').textContent=`Ghép đơn · rẻ hơn ${CFG.ghepDon.giamPhanTram}%`;
 }
 // Gợi ý đi hoặc gửi giờ khác cho rẻ (giờ cao điểm, giá theo nhu cầu, giờ rẻ hơn ở vc-tk.js): đang ẩn. Đổi thành true để hiện lại.
 VC.goiRe=false;

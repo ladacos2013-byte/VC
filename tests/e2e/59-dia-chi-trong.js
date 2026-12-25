@@ -13,6 +13,9 @@ module.exports=async T=>{const {nc,page,ok,phone,until,see,SH}=T;console.log('59
   ok(!await c.locator('#vBook h2.st',{hasText:'Chọn xe'}).isVisible()&&!await vis('#mode')&&await vis('#howB')&&!/Tuỳ chọn thêm/.test(await c.locator('#vBook').innerText())&&await vis('#note'),'cứu hộ: bỏ mục Chọn xe và Tuỳ chọn thêm, còn giá, chi tiết, ô ghi chú');if(SH)await c.screenshot({path:SH+'/59-cuu-ho.png',fullPage:true});
   await svc('lich');await c.click('#lk [data-lk="2"]');await khop('dài ngày, xe chờ');ok(await vis('#note')&&!/Tuỳ chọn thêm/.test(await c.locator('#vBook').innerText()),'dài ngày: chỉ còn ô ghi chú');
   await svc('goods');await dem();await khop('giao hàng đêm');
+  // Giao ngay, Ghép đơn nhấp nháy, ô đang chọn nháy trắng – vàng
+  {const nh=()=>c.evaluate(()=>['now','pool'].map(m=>getComputedStyle(document.querySelector(`#mode [data-m=${m}] .nhg`)).animationName).join());const a=await nh();await c.click('#mode [data-m=pool]');const b=await nh();await c.emulateMedia({reducedMotion:'reduce'});const d=await nh();await c.emulateMedia({reducedMotion:null});await c.click('#mode [data-m=now]');
+   ok(a==='nhayO,nhay'&&b==='nhay,nhayO'&&d==='nhay2,nhayO2','Giao ngay, Ghép đơn: chữ nhấp nháy, cả máy bật giảm chuyển động',[a,b,d])}
   // Thêm chi tiết
   const an=['#pcs','#val','#cod','#tkL','#opts'];ok(!(await Promise.all(an.map(vis))).some(Boolean)&&await vis('#kg')&&await vis('#ctB')&&!await vis('#note')&&await vis('#rnote0'),'giao hàng: một ô ghi chú, chi tiết thu gọn, vẫn có ô khối lượng');if(SH)await c.screenshot({path:SH+'/59-gon.png',fullPage:true});
   const cao=await c.evaluate(()=>document.getElementById('vBook').offsetHeight);await c.click('#ctB');ok((await Promise.all(an.map(vis))).every(Boolean)&&await c.getAttribute('#ctB','aria-expanded')==='true','bấm Thêm chi tiết: đủ mục');if(SH)await c.screenshot({path:SH+'/59-mo.png',fullPage:true});
