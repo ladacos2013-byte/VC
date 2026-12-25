@@ -150,6 +150,9 @@ label.addBtn{display:grid;place-items:center;cursor:pointer}
 .inrow{display:flex;gap:6px;align-items:center}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .thumbs div{position:relative}
+.tpg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.tpi{position:relative;display:grid;align-content:start;gap:2px}.tpi img{width:100%;height:110px;object-fit:cover;border-radius:12px;display:block;margin-bottom:6px}
+.tpi>button{position:absolute;top:4px;right:4px;width:36px;height:36px;border-radius:50%;border:0;background:#0b1024;color:#fff;font-size:20px;line-height:1}.tpi label{margin:0;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;text-align:center;cursor:pointer}.tpi label.cs{font-size:14px;font-weight:600;color:var(--acc)}
+.tpi input:focus-visible~label{outline:2px solid var(--acc);outline-offset:1px}
 .thumbs img{width:76px;height:76px;object-fit:cover;border-radius:10px;display:block}
 .thumbs button{position:absolute;top:-8px;right:-8px;width:28px;height:28px;border-radius:50%;border:0;background:#0b1024;color:#fff;font-size:16px;line-height:1}
 .otp{font-size:30px;font-weight:800;letter-spacing:6px;color:var(--acc)}
@@ -392,6 +395,9 @@ details p{margin:0 0 8px;color:var(--mute)}
     <input id="carP" placeholder="Ví dụ: 51H-123.45" autocomplete="off" style="text-transform:uppercase">
     <label for="carS">Tình trạng xe</label>
     <select id="carS"><option>Không nổ máy</option><option>Hỏng lốp, không đi được</option><option>Va chạm, tai nạn</option><option>Ngập nước</option><option>Hỏng khác</option></select>
+    <label id="tpL">Ảnh xe và biển số</label>
+    <div class="tpg" id="tp" role="group" aria-labelledby="tpL"></div>
+    <p class="mute" style="font-size:13px;margin:4px 0 0">Tài xế xem ảnh để tìm đúng xe và mang đúng dụng cụ.</p>
     <p class="mute" style="font-size:13px;margin:8px 0 0">Giá tính theo quãng đường từ vị trí xe hỏng đến gara: phí mở cửa đã gồm 10 km đầu, cộng giá mỗi km tiếp theo. Phí trạm BOT tính theo vé thực tế, tài xế báo trong lúc chở.</p>
   </div>
 
@@ -569,7 +575,7 @@ const KEY=[
 
 let orders=VC.orders();
 const S0=settings();
-let st={lk:1,ng:1,svc:(q=>['ride','lich','tow'].includes(q)?q:'goods')(new URLSearchParams(location.search).get('svc')||load('vc_svc','goods')),rOv:null,vk:{},hrs:0,mode:'now',veh:S0.defVeh!=='auto'?S0.defVeh:'bike',opt:{},auto:S0.defVeh==='auto',stops:[],rcv:[{}],when:'now',pics:[],promo:'',sOv:null,want:'',psort:'fit'};
+let st={lk:1,ng:1,svc:(q=>['ride','lich','tow'].includes(q)?q:'goods')(new URLSearchParams(location.search).get('svc')||load('vc_svc','goods')),rOv:null,vk:{},hrs:0,mode:'now',veh:S0.defVeh!=='auto'?S0.defVeh:'bike',opt:{},auto:S0.defVeh==='auto',stops:[],rcv:[{}],when:'now',pics:[],tp:{},promo:'',sOv:null,want:'',psort:'fit'};
 
 
 // ====== Tài khoản đang đăng nhập ======
@@ -896,7 +902,10 @@ function stopsRender(){
   $('addStop').classList.toggle('hide',st.stops.length>=4);
 }
 const local=t=>{const d=new Date(t);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`};
-function thumbs(){$('thumbs').innerHTML=st.pics.map((p,i)=>`<div><img src="${esc(p)}" alt="Ảnh hàng ${i+1}"><button data-pic="${i}" aria-label="Xoá ảnh ${i+1}">×</button></div>`).join('')}
+// Cứu hộ: ảnh xe (x) và ảnh biển số (b), chụp ngay hoặc chọn ảnh có sẵn; lưu vào o.pics kèm tên ở o.picN
+const TPN={x:'Ảnh xe',b:'Ảnh biển số'};
+function tpRender(){$('tp').innerHTML=Object.entries(TPN).map(([k,n])=>{const p=st.tp[k];return `<div class="tpi"><input class="sr" type="file" accept="image/*" capture="environment" id="tp_${k}" data-tp="${k}"><input class="sr" type="file" accept="image/*" id="tq_${k}" data-tp="${k}">${p?`<img src="${esc(p)}" alt="${n}"><button type="button" data-tpx="${k}" aria-label="Xoá ${n.toLowerCase()}">×</button>`:''}<label for="tp_${k}" class="addBtn">${p?'✓ ':'📷 '}<span>${n}</span></label><label for="tq_${k}" class="cs">Chọn ảnh có sẵn</label></div>`}).join('')}
+function thumbs(){tpRender();$('thumbs').innerHTML=st.pics.map((p,i)=>`<div><img src="${esc(p)}" alt="Ảnh hàng ${i+1}"><button data-pic="${i}" aria-label="Xoá ảnh ${i+1}">×</button></div>`).join('')}
 
 // ====== Khung trang, điều hướng ======
 let view='vBook',backFn=null,subFrom='vMe';
@@ -1037,7 +1046,10 @@ function book(){
   const c=calc();if(!c)return;
   if(tow()&&!$('carP').value.trim()){toast('Nhập biển số xe cần cứu hộ');$('carP').focus();return}
   if(ride()){if(st.rOv&&(!st.rOv.n.trim()||!validPh(st.rOv.p))){toast('Nhập đủ tên và số điện thoại người đi');$('rdn')?.focus();return}
-    auth(u=>confirmBook(u),'Đăng nhập để đặt xe. Thông tin bạn đã nhập vẫn được giữ nguyên.');return}
+    const go=()=>auth(u=>confirmBook(u),'Đăng nhập để đặt xe. Thông tin bạn đã nhập vẫn được giữ nguyên.');
+    if(tow()&&!(st.tp.x&&st.tp.b)){sheet(`<h2>Chụp ảnh xe và biển số</h2><p class="mute">Tài xế xem ảnh để tìm đúng xe và mang đúng dụng cụ.</p><button class="btn1" id="tpGo">Chụp ảnh</button><button class="btn2" id="tpNo" style="width:100%;margin-top:8px">Đặt không có ảnh</button>`,r=>{
+      r.querySelector('#tpGo').onclick=()=>{closeSheet(true);$('tpL').scrollIntoView({block:'center',behavior:'smooth'})};r.querySelector('#tpNo').onclick=()=>{closeSheet(true);go()}});return}
+    go();return}
   const dl=dropList();
   for(let i=0;i<dl.length;i++){const d=dl[i],idx=i===0?0:st.stops.indexOf(d.a)+1;
     const box=$('rbox'+idx);
@@ -1074,13 +1086,13 @@ function confirmBook(u){{const k=tatOf();if(k){tatMsg(k);return}}
     Object.assign(o,{kind:'ride',rn:R.n,rp:R.p,rcv:[],otp:[String(1000+Math.floor(Math.random()*9000))],pics:[],val:0,ins:false,
       what:'Chở khách',cod:0,codFee:0,codDrv:0,bv:'',pool:'',retFee:0,sn:u.n,sp:u.ph});
     if(choOn()){o.cho={n:st.ng,g:choGia(c.v.id)};o.km=Math.round((c.k.d+veKm())*10)/10}
-    if(tow()){const car={t:$('carT').value,p:$('carP').value.trim().toUpperCase(),s:$('carS').value};Object.assign(o,{tow:1,car,pax:1,lug:0,what:`${car.t} · ${car.p} · ${car.s.toLowerCase()}`,drops:[o.drops[0]],to:o.drops[0]})}}
+    if(tow()){const car={t:$('carT').value,p:$('carP').value.trim().toUpperCase(),s:$('carS').value};const P=Object.keys(TPN).filter(k=>st.tp[k]);Object.assign(o,{tow:1,car,pics:P.map(k=>st.tp[k]),picN:P.map(k=>TPN[k]),pax:1,lug:0,what:`${car.t} · ${car.p} · ${car.s.toLowerCase()}`,drops:[o.drops[0]],to:o.drops[0]})}}
   if(pay==='Ví NVC'||(c.pr&&c.pr.vi!=null))updUser(u.ph,x=>{
     if(pay==='Ví NVC'){x.pays.wallet-=c.total;x.pays.tx=[{t:Date.now(),x:'Trả phí đơn '+o.id,a:-c.total},...(x.pays.tx||[])]}
     if(c.pr&&c.pr.vi!=null&&x.vouchers[c.pr.vi])x.vouchers[c.pr.vi].used=o.id});
   {const ct=HOLD?cfgT0:VC.srv&&VC.srv.cfgT?VC.srv.cfgT():null;if(ct!=null)o.cfgT=ct} // bảng giá đã dùng tính cước đơn này (mốc giờ lưu trên máy chủ, 0 = file gia-cuoc.json)
   const a=VC.orders();a.unshift(o);saveOrders(a);orders=a;if(HOLD)setTimeout(()=>holdEnd(true),0);
-  st.want='';st.pics=[];st.promo='';$('promo').value='';if(VC.kh)VC.kh.done(o);thumbs();payOpts();promoChips();bill();rcvRender();stopsRender();
+  st.want='';st.pics=[];st.tp={};st.promo='';$('promo').value='';if(VC.kh)VC.kh.done(o);thumbs();payOpts();promoChips();bill();rcvRender();stopsRender();
   if(VC.ks)VC.ks.dem('dat');
   track(o.id,'vBook');toast(tow()?'Đã gọi xe cứu hộ '+o.id:ride()?(o.at?'Đã đặt lịch chuyến '+o.id:'Đã đặt chuyến '+o.id):o.at?'Đã hẹn đơn '+o.id:'Đã đặt đơn '+o.id);
 }
@@ -1182,6 +1194,7 @@ function paint(){
    ${(o.drops||[o.to]).map((a,i)=>`<div class="row"><span class="mute">Đến${o.drops&&o.drops.length>1?' '+(i+1):''}</span><span>${esc(a)}</span></div>`).join('')}
    ${o.pax?`<div class="row"><span class="mute">Số người</span><span>${o.pax} người${o.lug?' · '+esc(LUG[o.lug].toLowerCase()):''}</span></div>`:''}
    <div class="row"><span class="mute">Xe</span><span>${esc(o.veh)}${o.km?' · '+String(o.km).replace('.',',')+' km':''}</span></div>
+   ${o.tow&&o.pics&&o.pics.length?`<div class="thumbs">${o.pics.map((p,i)=>`<div><img src="${esc(p)}" alt="${esc((o.picN||[])[i]||'Ảnh xe')}"></div>`).join('')}</div>`:''}
    ${o.at?`<div class="row"><span class="mute">Hẹn đón</span><span>${esc(when(o.at))}</span></div>`:''}${o.cho?`<div class="row"><span class="mute">Kiểu chuyến</span><span>${VC.choTxt(o)}</span></div>`:''}${o.note?`<div class="row"><span class="mute">Ghi chú</span><span>${esc(o.note)}</span></div>`:''}
    <div class="row"><span class="mute">Thanh toán</span><span>${esc(o.pay==='Tiền mặt'?'Tiền mặt, trả tài xế khi xuống xe':o.pay)}</span></div>
    ${(o.lines||[]).slice(1).filter(l=>l[1]>0).map(l=>`<div class="row"><span class="mute">${esc(l[0])}</span><span>${fmt(l[1])}</span></div>`).join('')}
@@ -1866,6 +1879,8 @@ $('promo').addEventListener('keydown',e=>{if(e.key==='Enter')$('promoGo').click(
 $('promoChips').addEventListener('click',e=>{const b=e.target.closest('[data-pc]');if(!b)return;if(st.promo===b.dataset.pc){st.promo='';$('promo').value=''}else{st.promo=b.dataset.pc;$('promo').value=st.promo}bill();promoChips()});
 $('pics').addEventListener('change',async e=>{for(const f of [...e.target.files].slice(0,3-st.pics.length)){const d=await shrink(f);if(d)st.pics.push(d)}e.target.value='';thumbs();
   if(st.pics.length>=3)toast('Đã đủ 3 ảnh')});
+$('tp').addEventListener('change',async e=>{const k=e.target.dataset.tp,f=e.target.files&&e.target.files[0];if(!k||!f)return;const d=await shrink(f,900);if(!d){toast('Không mở được ảnh này. Bạn chọn ảnh khác.');return}st.tp[k]=d;tpRender()});
+$('tp').addEventListener('click',e=>{const b=e.target.closest('[data-tpx]');if(b){delete st.tp[b.dataset.tpx];tpRender()}});tpRender();
 $('thumbs').addEventListener('click',e=>{const b=e.target.closest('[data-pic]');if(b){st.pics.splice(+b.dataset.pic,1);thumbs()}});
 $('rate').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.star){rs.star=+t.dataset.star}else if(t.dataset.tag){const g=t.dataset.tag;rs.tags=rs.tags.includes(g)?rs.tags.filter(x=>x!==g):[...rs.tags,g]}

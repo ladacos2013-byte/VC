@@ -1,6 +1,6 @@
 // Mục 22. Cứu hộ ô tô: khách đặt xe sàn trượt, giá mở cửa + km, phụ phí đêm; chỉ tài xế xe cứu hộ nhận; phí BOT theo vé
 // Chạy qua tests/e2e.js (ONLY=22 để chạy riêng mục này).
-module.exports=async({nc,page,phone,ok,see,until,T})=>{
+module.exports=async({nc,page,phone,ok,see,until,T,SH})=>{
   console.log('22. Cứu hộ ô tô');
   {const ctx=await nc(phone),c=await page(ctx,'index.html');
    await c.evaluate(()=>{localStorage.vc_settings=JSON.stringify({sim:false})});await c.reload();await c.waitForTimeout(1500);
@@ -14,11 +14,19 @@ module.exports=async({nc,page,phone,ok,see,until,T})=>{
       await c.click('#go');await c.waitForTimeout(300);
    ok(/biển số/i.test(T(await c.locator('.toast').innerText().catch(()=>''))),'chưa nhập biển số thì nhắc nhập');
    await c.fill('#carP','51h-123.45');await c.selectOption('#carS',{index:2});await c.click('#go');await c.waitForTimeout(400);
+   ok(await c.isVisible('#tpGo')&&await c.isVisible('#tpNo'),'chưa có ảnh: nhắc chụp ảnh xe và biển số, vẫn cho đặt không ảnh');await c.click('#tpGo');ok(!await c.isVisible('#tpGo')&&await c.locator('#tp .tpi').count()===2,'bấm Chụp ảnh: về hai ô ảnh');
+   const anh=async m=>Buffer.from((await c.evaluate(m=>{const v=document.createElement('canvas');v.width=1600;v.height=1200;const x=v.getContext('2d');for(let i=0;i<48;i++){x.fillStyle=`hsl(${m+i*7} 70% ${30+i}%)`;x.fillRect(i%8*200,(i/8|0)*200,200,200)}return v.toDataURL('image/jpeg')},m)).split(',')[1],'base64');
+   await c.setInputFiles('#tq_x',{name:'loi.jpg',mimeType:'image/jpeg',buffer:Buffer.from('x')});ok(await see(c.locator('.toast'),/Không mở được ảnh/)&&await c.locator('#tp img').count()===0,'file không phải ảnh: báo rõ');
+   ok(await c.getAttribute('#tp_x','capture')==='environment'&&await c.getAttribute('#tq_x','capture')===null,'một nút mở máy ảnh, một nút chọn ảnh có sẵn');
+   await c.setInputFiles('#tp_x',{name:'xe.jpg',mimeType:'image/jpeg',buffer:await anh(10)});await c.setInputFiles('#tq_b',{name:'bien.jpg',mimeType:'image/jpeg',buffer:await anh(200)});ok(await until(c,()=>document.querySelectorAll('#tp img').length===2),'hiện ảnh xe và ảnh biển số đã chọn');
+   await c.click('[data-tpx=b]');ok(await c.locator('#tp img').count()===1,'xoá được ảnh chụp hỏng');await c.setInputFiles('#tp_b',{name:'bien.jpg',mimeType:'image/jpeg',buffer:await anh(200)});await until(c,()=>document.querySelectorAll('#tp img').length===2);if(SH)await c.locator('#towCard').screenshot({path:SH+'/22-chup-anh.png'});
+   await c.click('#go');await c.waitForTimeout(400);
    if(await c.locator('#lgPh').count()&&await c.locator('#lgPh').isVisible()){await c.fill('#lgPh','0909123456');await c.click('#lgGo');await c.waitForTimeout(300);await c.fill('#otpIn',await c.locator('#demoOtp').textContent());await c.waitForTimeout(300);
      if(await c.locator('#suN').count()){await c.fill('#suN','Nguyễn Văn A');await c.click('#suGo')}await c.waitForTimeout(1200)}
    const o=await c.evaluate(()=>VC.orders()[0]);
    ok(o&&o.tow&&o.vid==='tow'&&o.car&&o.car.p==='51H-123.45'&&o.drops.length===1,'khách gọi xe cứu hộ: đơn lưu loại xe, biển số, tình trạng',o&&{tow:o.tow,vid:o.vid,car:o.car});
    ok(await see(c.locator('body'),/Đang tìm xe cứu hộ/),'khách thấy trạng thái "Đang tìm xe cứu hộ"');
+   {const g=await c.evaluate(()=>{const o=VC.orders()[0];return [o.picN.join('|'),o.pics.length,o.pics.every(p=>/^data:image/.test(p)),document.querySelectorAll('#tInfo .thumbs img').length,document.querySelectorAll('#tp img').length]});ok(g.join()==='Ảnh xe|Ảnh biển số,2,true,2,0','đơn lưu đủ 2 ảnh, khách xem lại được, ô ảnh trống cho lần sau',g)}
    // Tài xế ô tô thường không thấy đơn cứu hộ; tài xế xe cứu hộ (Trung, D15) nhận được
    const d=await page(ctx,'driver.html');await d.fill('#ph','0901000005');await d.click('#go');await d.waitForTimeout(300);await d.fill('#otp',await d.textContent('#demoOtp'));await d.waitForTimeout(1500);
    await d.click('[data-t="new"]').catch(()=>{});await d.waitForTimeout(300);
@@ -27,9 +35,12 @@ module.exports=async({nc,page,phone,ok,see,until,T})=>{
    await d.fill('#ph','0901000015');await d.click('#go');await d.waitForTimeout(300);await d.fill('#otp',await d.textContent('#demoOtp'));await d.waitForTimeout(1500);
    await d.click('[data-t="new"]').catch(()=>{});await d.waitForTimeout(300);
    ok(/Cứu hộ ô tô/.test(T(await d.locator('.job',{has:d.locator(`[data-take="${o.id}"]`)}).first().innerText().catch(()=>''))),'tài xế xe cứu hộ thấy đơn, ghi rõ Cứu hộ ô tô');
+   {const J=d.locator('.job',{has:d.locator(`[data-take="${o.id}"]`)}).first();ok(await J.locator('.tpic img').count()===2&&/Ảnh biển số/.test(await J.locator('.tpic').innerText()),'đơn mới: tài xế thấy ảnh xe và biển số trước khi nhận');if(SH)await J.screenshot({path:SH+'/22-tai-xe.png'});
+    await J.locator('[data-tpic="1"]').click();ok(await d.evaluate(()=>{const i=document.querySelector('#shBody img');return i&&i.naturalWidth>=800&&/Ảnh biển số/.test(document.querySelector('#shBody h2').textContent)}),'bấm ảnh: xem to, đủ nét đọc biển số');await d.click('#shX')}
    await d.click(`[data-take="${o.id}"]`);await d.waitForTimeout(500);await d.click('[data-t="run"]').catch(()=>{});await d.waitForTimeout(300);
    const st=()=>d.evaluate(id=>VC.stage(VC.orders().find(x=>x.id===id)),o.id);
    ok(await st()===1&&/Bắt đầu cứu hộ/.test(await d.locator(`[data-board="${o.id}"]`).innerText()),'tài xế nhận đơn, hỏi mã khách để bắt đầu cứu hộ');
+   ok(await d.locator(`#tr_${o.id} .tpic img`).count()===2,'đang chạy: thẻ chuyến vẫn có ảnh');
    const otp=await d.evaluate(id=>VC.orders().find(x=>x.id===id).otp[0],o.id);
    await d.fill(`#bd_${o.id}`,otp);await d.click(`[data-board="${o.id}"]`);await d.waitForTimeout(400);
    ok(await st()===2&&/Đã đưa xe lên sàn/.test(await d.locator(`[data-step="${o.id}"]`).innerText()),'đúng mã: bước đưa xe lên sàn');
