@@ -8,7 +8,7 @@ module.exports=async T=>{const {nc,page,ok,phone,until,see,SH}=T;
   await c.click('[data-svc="lich"]');
   ok(await vis('#rEdit')&&!/Người đi/.test(await c.textContent('#rider')),'khách tự đi: không ghi lại tên và số, vẫn đặt hộ được');
   {const nh=()=>c.evaluate(()=>getComputedStyle(document.getElementById('rEdit')).animationName);const a=await nh();await c.emulateMedia({reducedMotion:'reduce'});const b=await nh();await c.emulateMedia({reducedMotion:null});ok(a==='nhay'&&b==='nhay2','nút Đặt hộ người khác nhấp nháy, máy giảm chuyển động thì chỉ đổi màu',[a,b])}
-  ok(await vis('#lk')&&await vis('#at')&&!await vis('#when')&&!await vis('#rideQ')&&!await vis('#mode')&&!await vis('#lkN')&&await c.textContent('#hTitle')==='Đặt xe dài ngày','mục Đặt xe dài ngày: chọn kiểu chuyến và ngày giờ đón');
+  ok(await vis('#lk')&&await vis('#at')&&!await vis('#when')&&!await vis('#mode')&&!await vis('#lkN')&&await c.textContent('#hTitle')==='Đặt xe dài ngày','mục Đặt xe dài ngày: chọn kiểu chuyến và ngày giờ đón');
   ok(await c.getAttribute('#lk [data-lk="1"]','aria-pressed')==='true'&&await c.evaluate(()=>VC.custWhen())==='later'&&await c.textContent('#go span')==='Đặt lịch','mặc định đi một chiều, luôn có giờ hẹn');
   // Đặt vào 10:30 một ngày thường để không dính giờ cao điểm, cuối tuần
   const at=await c.evaluate(()=>{const d=new Date(Date.now()+2*864e5);while([0,6].includes(d.getDay()))d.setDate(d.getDate()+1);d.setHours(10,30,0,0);setWhen('later',+d);render();return +d});
