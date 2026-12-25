@@ -14,12 +14,13 @@ module.exports=async({nc,page,phone,ok,see,until,T,SH})=>{
       await c.click('#go');await c.waitForTimeout(300);
    ok(/biển số/i.test(T(await c.locator('.toast').innerText().catch(()=>''))),'chưa nhập biển số thì nhắc nhập');
    await c.fill('#carP','51h-123.45');await c.selectOption('#carS',{index:2});await c.click('#go');await c.waitForTimeout(400);
-   ok(await c.isVisible('#tpGo')&&await c.isVisible('#tpNo'),'chưa có ảnh: nhắc chụp ảnh xe và biển số, vẫn cho đặt không ảnh');await c.click('#tpGo');ok(!await c.isVisible('#tpGo')&&await c.locator('#tp .tpi').count()===2,'bấm Chụp ảnh: về hai ô ảnh');
+   const n0=await c.evaluate(()=>VC.orders().length),chan=async re=>await see(c.locator('.toast'),re)&&!await c.isVisible('#sheet')&&await c.evaluate(()=>VC.orders().length)===n0;
+   ok(await chan(/Chụp ảnh xe để đặt/)&&await c.locator('#tp .tpi').count()===2,'chưa có ảnh: không đặt được, nhắc chụp ảnh xe');
    const anh=async m=>Buffer.from((await c.evaluate(m=>{const v=document.createElement('canvas');v.width=1600;v.height=1200;const x=v.getContext('2d');for(let i=0;i<48;i++){x.fillStyle=`hsl(${m+i*7} 70% ${30+i}%)`;x.fillRect(i%8*200,(i/8|0)*200,200,200)}return v.toDataURL('image/jpeg')},m)).split(',')[1],'base64');
    await c.setInputFiles('#tq_x',{name:'loi.jpg',mimeType:'image/jpeg',buffer:Buffer.from('x')});ok(await see(c.locator('.toast'),/Không mở được ảnh/)&&await c.locator('#tp img').count()===0,'file không phải ảnh: báo rõ');
    ok(await c.getAttribute('#tp_x','capture')==='environment'&&await c.getAttribute('#tq_x','capture')===null,'một nút mở máy ảnh, một nút chọn ảnh có sẵn');
    await c.setInputFiles('#tp_x',{name:'xe.jpg',mimeType:'image/jpeg',buffer:await anh(10)});await c.setInputFiles('#tq_b',{name:'bien.jpg',mimeType:'image/jpeg',buffer:await anh(200)});ok(await until(c,()=>document.querySelectorAll('#tp img').length===2),'hiện ảnh xe và ảnh biển số đã chọn');
-   await c.click('[data-tpx=b]');ok(await c.locator('#tp img').count()===1,'xoá được ảnh chụp hỏng');await c.setInputFiles('#tp_b',{name:'bien.jpg',mimeType:'image/jpeg',buffer:await anh(200)});await until(c,()=>document.querySelectorAll('#tp img').length===2);if(SH)await c.locator('#towCard').screenshot({path:SH+'/22-chup-anh.png'});
+   await c.click('[data-tpx=b]');ok(await c.locator('#tp img').count()===1,'xoá được ảnh chụp hỏng');await c.click('#go');ok(await chan(/Chụp ảnh biển số để đặt/),'mới có ảnh xe: vẫn không đặt được, nhắc ảnh biển số');await c.setInputFiles('#tp_b',{name:'bien.jpg',mimeType:'image/jpeg',buffer:await anh(200)});await until(c,()=>document.querySelectorAll('#tp img').length===2);if(SH)await c.locator('#towCard').screenshot({path:SH+'/22-chup-anh.png'});
    await c.click('#go');await c.waitForTimeout(400);
    if(await c.locator('#lgPh').count()&&await c.locator('#lgPh').isVisible()){await c.fill('#lgPh','0909123456');await c.click('#lgGo');await c.waitForTimeout(300);await c.fill('#otpIn',await c.locator('#demoOtp').textContent());await c.waitForTimeout(300);
      if(await c.locator('#suN').count()){await c.fill('#suN','Nguyễn Văn A');await c.click('#suGo')}await c.waitForTimeout(1200)}
