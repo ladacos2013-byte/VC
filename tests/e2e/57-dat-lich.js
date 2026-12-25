@@ -12,7 +12,7 @@ module.exports=async T=>{const {nc,page,ok,phone,until,see,SH}=T;
   ok(await c.getAttribute('#lk [data-lk="1"]','aria-pressed')==='true'&&await c.evaluate(()=>VC.custWhen())==='later'&&await c.textContent('#go span')==='Đặt lịch','mặc định đi một chiều, luôn có giờ hẹn');
   // Đặt vào 10:30 một ngày thường để không dính giờ cao điểm, cuối tuần
   const at=await c.evaluate(()=>{const d=new Date(Date.now()+2*864e5);while([0,6].includes(d.getDay()))d.setDate(d.getDate()+1);d.setHours(10,30,0,0);setWhen('later',+d);render();return +d});
-  await c.locator('#veh .v[data-id="c7"]').click();const di=await dong(/^Cước/);ok(di>0&&await dong(/^Tổng tiền/)===di,'một chiều: chỉ tính cước đi',await bill());
+  await c.locator('#veh .v[data-id="c7"]').click();const di=await dong(/^Tổng tiền/);ok(di>0&&await c.locator('#bill .row').count()===1,'một chiều: chỉ tính cước đi',await bill());
   await c.click('#lk [data-lk="2"]');for(let i=0;i<2;i++)await c.click('[data-ng="1"]');
   ok(await c.textContent('#ngN')==='3 ngày'&&await vis('#lkN'),'chọn số ngày xe chờ');
   const ve=await dong(/^Cước chiều về/),cho=await dong(/^Xe chờ 3 ngày/),tong=await dong(/^Tổng tiền/);
