@@ -248,7 +248,7 @@ function makeServer(o={}){
       pushTo(d.id,{title:`🏠 Tới giờ về nhà (${h.auto})`,body:`Mở app để bật nhận cuốc về ${String(pt.n||'nhà').slice(0,40)}, đỡ chạy xe không.`,url:'driver.html?go=new',tag:'home',icon:'icon-192.png'});out.push(d.id)}
     return out}
   function holdSweep(){const t=now(),L=[];
-    if(t-shT>5*6e4){shT=t;for(const f of [shiftSweep,restSweep,weekSweep,updSweep,gkSweep,mornSweep,slowSweep,diskSweep,anSweep,rateSweep,QH.nghi])try{f(t)}catch(e){say('[CA] '+(e&&e.message||e))}}
+    if(t-shT>5*6e4){shT=t;for(const f of [shiftSweep,restSweep,weekSweep,updSweep,gkSweep,mornSweep,slowSweep,diskSweep,anSweep,rateSweep,QH.nghi,CK.nhac])try{f(t)}catch(e){say('[CA] '+(e&&e.message||e))}}
     for(const [k,x] of DESK){if(x.exp<=t||!S.otpGet.get(x.ph,x.role)){DESK.delete(k);continue}if(!x.re&&t-x.t>120000){x.re=1;try{pushAdm({title:`⏰ ${x.ph} chờ mã đăng nhập đã 2 phút`,body:`Mã ${x.code}. Nhắn Zalo hoặc gọi báo mã ngay, khách đang đợi.`,url:'admin.html?tab=dash',tag:'otp'+x.ph})}catch(e){}}}
     if(t-docT>36e5){docT=t;try{docSweep(t)}catch(e){say('[PUSH] '+(e&&e.message||e))}
       const mk=S.kvGet.get('mgc');if(!mk||t-+mk.v>DAY-6e4){S.kvPut.run('mgc',String(t));try{mediaSweep(t)}catch(e){say('[ẢNH] '+(e&&e.message||e))}}}
@@ -1096,7 +1096,7 @@ function makeServer(o={}){
     const B=kiemTra(c||{cron:process.env.NVC_CRON_DIR}).filter(x=>x[0]==='bad').map(x=>x[1]);if(B.length){audit('máy chủ','Kiểm tra buổi sáng có lỗi',B.join('; '));pushChu({title:`⚠️ Máy chủ có ${B.length} việc cần xem`,body:B.join('. ').slice(0,300)+'. Xem chi tiết: nvc kiem-tra',url:'admin.html?tab=sec',tag:'ktra'})}
     return B}
   const dump=()=>{const o={};for(const t of TBL)o[t]={};for(const w of q('SELECT * FROM rec').all())if(w.rec!=null)o[w.tbl][w.key]={...P(w.rec),_sv:w.sv};return {seq,tables:o}};
-  return {xs:XS,nghi:t=>QH.nghi(t),anSweep,rateSweep,chSweep:()=>CHG.sweep(now())+GI.sweep(now())+DV.sweep()+TEP.sweep(),spdAdd,slowSweep,diskSweep,logArch,kiemTra,updSweep,gkSweep,mornSweep,api,sync,hotp:(s,c)=>hotp(b32d(s),c),admSet,admOff,admList:()=>S.aAll.all(),staleCheck,invEff,drvEarnDelta,drvPriceMsg,custMsg,backup,bakOld,bakRun,runOn,cfgSweep,dnFlush:DN.flush,atSweep:AT.sweep,invSweep,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,homeSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck,certCheck,offCheck,cerrSum,offTestCheck,staleSweep,nightCheck,secWeek,secText}}
+  return {xs:XS,nghi:t=>QH.nghi(t),ckNhac:t=>CK.nhac(t),anSweep,rateSweep,chSweep:()=>CHG.sweep(now())+GI.sweep(now())+DV.sweep()+TEP.sweep(),spdAdd,slowSweep,diskSweep,logArch,kiemTra,updSweep,gkSweep,mornSweep,api,sync,hotp:(s,c)=>hotp(b32d(s),c),admSet,admOff,admList:()=>S.aAll.all(),staleCheck,invEff,drvEarnDelta,drvPriceMsg,custMsg,backup,bakOld,bakRun,runOn,cfgSweep,dnFlush:DN.flush,atSweep:AT.sweep,invSweep,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,homeSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck,certCheck,offCheck,cerrSum,offTestCheck,staleSweep,nightCheck,secWeek,secText}}
 
 // ---- Phát trang tĩnh khi thử trên máy (NVC_STATIC)
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};

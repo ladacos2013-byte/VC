@@ -611,7 +611,7 @@ const stPill=o=>{const s=stage(o);return `<span class="pill ${s===-2?'bad':s===4
 const PAYC={'Tiền mặt':['💵','--po'],'Người nhận trả':['📥','--po'],'Ví NVC':['👛','--pb'],'Chuyển khoản':['🏦','--pp'],'Công nợ doanh nghiệp':['🏢','--pt']};
 const ckWait=o=>o.pay==='Chuyển khoản'&&!o.paid&&!o.cancel;
 function payTag(o){const [ic,c]=PAYC[o.pay]||['💳','--pb'];let t=o.pay||'Chưa rõ',k=c;
-  if(o.pay==='Chuyển khoản'&&!o.cancel){t+=o.paid?' · đã nhận':' · chờ tiền';if(o.paid)k='--pg'}
+  if(o.pay==='Chuyển khoản'&&!o.cancel){t+=o.paid?' · đã nhận':o.ckBao?' · khách báo đã chuyển':' · chờ tiền';if(o.paid)k='--pg'}
   return `<span class="pp" style="--pc:var(${k})">${ic} ${esc(t)}</span>`}
 function cashBox(ic,lb,amt,sub,c,btn){return `<div class="cash" style="--pc:var(${amt?c:'--pg'})"><p><i aria-hidden="true">${ic}</i>${lb}</p><b>${amt?fmt(amt):'0 đ'}</b><span class="small">${amt?sub:'Không có việc cần làm'}</span>${amt&&btn?btn:''}</div>`}
 function payCard(O,D,w){
