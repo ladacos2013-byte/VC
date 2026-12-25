@@ -44,12 +44,15 @@ function bulkParse(txt){const rows=csvRows(txt);if(!rows.length)return {err:'Fil
     const ph=normPh(rp);if(!validPh(ph))E.push('SĐT người nhận chưa đúng');
     const vid=VEH_ALIAS[vs.toLowerCase()]||(vs?'':'bike'),v=X.VEH.find(x=>x.id===vid);if(!v)E.push('loại xe chưa đúng (xe máy, xe van, xe tải 1 tấn, xe tải 2 tấn)');
     const cod=Math.round(+String(cods).replace(/[^\d]/g,'')||0);if(cod&&!q.ok)E.push(`thu hộ chỉ mở khi đã giao ${q.need} đơn`);if(cod>T.toiDa)E.push('thu hộ tối đa '+fmt(T.toiDa));
-    let k=null,lines=[],total=0;if(from&&to&&v){const a=place(from),b=place(to);k=Math.max(1,Math.round(leg(a,b)*10)/10);const ship=vnd(v.base+kmCost(v,k));
+    let k=null,lines=[],total=0;const a=place(from),b=place(to),gm=[];if(from&&!a){E.push('chưa ghim vị trí điểm lấy');gm.push(from)}if(to&&!b){E.push('chưa ghim vị trí điểm giao');gm.push(to)}if(a&&b&&v){k=Math.max(1,Math.round(leg(a,b)*10)/10);const ship=vnd(v.base+kmCost(v,k));
       lines=[[`Cước ${v.n.toLowerCase()} (${String(k).replace('.',',')} km)`,ship]];const cf=cod&&!E.length?codFee(cod):0;if(cf)lines.push([`Phí thu hộ (${fmt(cod)})`,cf]);
       if(sr.pn)lines.push([`Phụ phí ban đêm (+${sr.pn}%)`,vnd(ship*sr.pn/100)]);if(sr.ph)lines.push([`Phụ phí ngày lễ, Tết (+${sr.ph}%)`,vnd(ship*sr.ph/100)]);total=lines.reduce((s,l)=>s+l[1],0)}
-    return {n:i+2,from,to,rn,rp:ph,vid,v,what:what||'Hàng hoá',cod,note,km:k,lines,total,E,K,at}})}}
+    return {n:i+2,from,to,rn,rp:ph,vid,v,what:what||'Hàng hoá',cod,note,km:k,lines,total,E,K,at,gm}})}}
+const bGm=()=>[...new Set(((BULK&&BULK.rows)||[]).flatMap(r=>r.gm))];
+// Ghim lần lượt từng địa chỉ chưa có vị trí, mỗi lần xong thì tính lại cả file
+const bGhim=()=>{const a=bGm()[0];if(a&&VC.gv)VC.gv.ask(a,()=>{const {f,tx}=BULK;BULK=Object.assign(bulkParse(tx),{f,tx});if($('bulkPv'))$('bulkPv').innerHTML=bulkPv();bGhim()})};
 function bulkPv(){const B=BULK;if(B.err)return `<div class="err" style="margin-top:8px">${esc(B.err)}</div>`;const okR=B.rows.filter(r=>!r.E.length),bad=B.rows.length-okR.length,sum=okR.reduce((s,r)=>s+r.total,0);
-  return `<p style="margin:10px 0 6px" role="status"><b>${okR.length}/${B.rows.length} dòng hợp lệ</b>${bad?` · <span style="color:var(--bad)">${bad} dòng lỗi (sửa trong file rồi chọn lại, hoặc đặt trước các dòng hợp lệ)</span>`:''} · Tổng cước <b>${fmt(sum)}</b></p>
+  return `<p style="margin:10px 0 6px" role="status"><b>${okR.length}/${B.rows.length} dòng hợp lệ</b>${bad?` · <span style="color:var(--bad)">${bad} dòng lỗi (sửa trong file rồi chọn lại, hoặc đặt trước các dòng hợp lệ)</span>`:''} · Tổng cước <b>${fmt(sum)}</b></p>${(n=>n?`<button class="btn2" id="bulkGm" style="width:100%;margin-bottom:8px">📍 <span>Ghim ${n} địa chỉ chưa có vị trí</span></button>`:'')(bGm().length)}
    <div style="max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px">${B.rows.map(r=>`<div class="opt" style="padding:8px 10px;${r.E.length?'background:light-dark(#fdecea,#3a1414)':''}"><span style="flex:1;min-width:0">Dòng ${r.n}: ${esc(r.from||'?')} → ${esc(r.to||'?')}<small>${esc(r.rn||'')}${r.v?' · '+esc(r.v.n):''}${r.km?' · '+String(r.km).replace('.',',')+' km':''}${r.cod?' · thu hộ '+fmt(r.cod):''}${r.at?` · <span>Lấy lúc ${esc(when(r.at))}</span>`:''}${r.E.length?` · <b style="color:var(--bad)">${esc(r.E.join('; '))}</b>`:''}</small></span><b style="white-space:nowrap;flex-shrink:0">${r.E.length?'✗':fmt(r.total)}</b></div>`).join('')}</div>
    ${okR.length?`<button class="btn1" id="bulkGo" style="width:100%;margin-top:10px">Đặt ${okR.length} đơn · ${fmt(sum)} vào công nợ</button>`:''}`}
 function bulkPlace(){for(const k of ['goods','bulk'])if(tatOn()[k]){tatMsg(k);return 0}const u=me();if(!u||!BULK||!BULK.rows)return 0;if(u.lock){toast('Tài khoản đang bị tạm khoá. Liên hệ hỗ trợ NVC.');return 0}const own=VC.bizOf(u.ph);if(!own){toast('Chỉ tài khoản doanh nghiệp đã duyệt mới đặt hàng loạt');return 0}
@@ -59,7 +62,7 @@ function bulkPlace(){for(const k of ['goods','bulk'])if(tatOn()[k]){tatMsg(k);re
     const pick=dv.find(d=>VC.canTake(d,{vid:r.vid}))||dv[0]||{n:'Minh',plate:'59-X1 234.56',ph:'0901000001',id:'D1'},a=place(r.from),b=place(r.to),cf=(r.lines.find(l=>/^Phí thu hộ/.test(l[0]))||[0,0])[1];
     const o={id,t:now,at:r.at,uid:u.ph,sn:r.K&&r.K.cn||u.n,sp:r.K&&r.K.cp||u.ph,...(r.K?{kid:r.K.id}:{}),from:r.from,to:r.to,drops:[r.to],rcv:[{n:r.rn,p:r.rp}],otp:[String(1000+Math.floor(Math.random()*9000))],pics:[],val:0,ins:false,what:r.what,
       vid:r.vid,veh:r.v.n,km:r.km,lines:r.lines,sub:r.total,disc:0,promo:'',off:0,memD:0,biz:own.ph,total:r.total,retFee:vnd(r.lines[0][1]*RETP()/100),cod:cf?r.cod:0,codFee:cf,codDrv:vnd(cf*TH().taiXeHuongPhanTram/100),note:r.note,pay:'Công nợ doanh nghiệp',
-      pool:'',bv:'',geo:{a:[a.lat,a.lng],b:[b.lat,b.lng]},gp:[[a.lat,a.lng],[b.lat,b.lng]],eta:(r.at||now)+Math.ceil(((r.v.eta||10)+r.km/25*60+10)*1.2/5)*5*60000,manual,want:'',wantN:'',pickFee:0,s:0,ts:[now],drv:manual?null:[pick.n,pick.plate,pick.ph,pick.id],chat:[],bulk:now,lot};
+      pool:'',bv:'',geo:{a:[a.lat,a.lng],b:[b.lat,b.lng]},gp:[[a.lat,a.lng],[b.lat,b.lng]],gk:1,gx:1,eta:(r.at||now)+Math.ceil(((r.v.eta||10)+r.km/25*60+10)*1.2/5)*5*60000,manual,want:'',wantN:'',pickFee:0,s:0,ts:[now],drv:manual?null:[pick.n,pick.plate,pick.ph,pick.id],chat:[],bulk:now,lot};
     made.push(o)}
   saveOrders([...made.reverse(),...A]);updUser(u.ph,x=>{x.lots=[{id:lot,t:now,n:made.length,f:BULK.f||''},...(x.lots||[])].slice(0,50)});X.orders=VC.orders();BULK=null;return made.length}
 // Nhắc hạn công nợ trên trang doanh nghiệp: sắp đến hạn hoặc đã quá hạn (quá hạn thì tạm dừng đặt trả sau)
@@ -190,8 +193,8 @@ function docs(k,fromLogin){
    ${fromLogin?'<button class="btn1" data-p="backlogin">Quay lại đăng nhập</button>':''}`]);
 }
 $('vSub').addEventListener('change',async e=>{if(e.target.id!=='bulkF'||!e.target.files[0])return;const f=e.target.files[0];if((me()?.kho||[]).length)try{await khoLd()}catch(x){return khoNo()}
-  BULK=f.size>2e6?{err:'File quá lớn (tối đa 2 MB).'}:bulkParse(await f.text());BULK.f=f.name;$('bulkPv').innerHTML=bulkPv()});
-$('vSub').addEventListener('click',e=>{const t=e.target.closest('#bulkTpl,#bulkGo');if(!t)return;
+  const tx=f.size>2e6?'':await f.text();BULK=f.size>2e6?{err:'File quá lớn (tối đa 2 MB).'}:bulkParse(tx);BULK.f=f.name;BULK.tx=tx;$('bulkPv').innerHTML=bulkPv()});
+$('vSub').addEventListener('click',e=>{const t=e.target.closest('#bulkTpl,#bulkGo,#bulkGm');if(!t)return;if(t.id==='bulkGm'){bGhim();return}
   if(t.id==='bulkTpl'){dlFile('nvc-dat-don-hang-loat.csv','\ufeff'+[BULK_COLS,['Chợ Bến Thành, Quận 1','Landmark 81, Bình Thạnh','Nguyễn Văn B','0912345678','Xe máy','Tài liệu','0','Giao giờ hành chính'],['Chợ Bến Thành, Quận 1','Thảo Điền, Thủ Đức','Trần Thị C','0987654321','Xe van','Thùng hàng 50 kg','','']].map(r=>r.map(x=>/[",;\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x).join(',')).join('\n'),'text/csv;charset=utf-8');toast('Đã tải file mẫu');return}
   const ok=BULK.rows.filter(r=>!r.E.length),sum=ok.reduce((s,r)=>s+r.total,0);
   confirmBox(`Đặt ${ok.length} đơn?`,`Tổng cước ${fmt(sum)} tính vào công nợ doanh nghiệp tháng này. ${BULK.rows.length-ok.length?`${BULK.rows.length-ok.length} dòng lỗi sẽ không được đặt.`:''}`,'Đặt tất cả',()=>{const n=bulkPlace();if(n){toast(`Đã đặt ${n} đơn. Xem ở tab Đơn hàng.`,4000);rePg()}})});
@@ -229,7 +232,7 @@ function delAccount(){
     if(!r.querySelector('#daY'))return;
     r.querySelector('#daY').onclick=()=>{if(r.querySelector('#daT').value.trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')!=='XOA'){toast('Gõ XOÁ để xác nhận');return}
       const e=VC.userDelete(u.ph);if(e){toast(e,4000);return}
-      X.orders=VC.orders();localStorage.removeItem(K.sess);closeSheet(true);refreshAll();show('vMe');toast('Đã xoá tài khoản');
+      X.orders=VC.orders();localStorage.removeItem(K.sess);X.pinClr();closeSheet(true);refreshAll();show('vMe');toast('Đã xoá tài khoản');
       if(VC.srv&&VC.srv.on)VC.srv.logout('c').then(()=>{X.orders=VC.orders();refreshAll()})}});
 }
 Object.assign(window,{pgBiz,bulkCard,csvRows,bulkParse,bulkPv,bulkPlace,bizDueNote,lotsCard,recurPays,recurForm,pgRecur,pgMem,pgCScore,pgMyData,pgHelp,supportSheet,docs,cardSheet,changePhone,delAccount});

@@ -28,7 +28,7 @@ function tools(){$('mapPickB').insertAdjacentHTML('afterend','<div class="note h
   $('what').insertAdjacentHTML('afterend','<div class="err" id="khBan" role="status"></div>')}
 // ---- Điểm lấy và giao trùng hoặc quá gần (dưới 100 m, chỉ khi biết rõ toạ độ)
 function near(){const P=[$('from').value,...X.drops()].map(s=>s.trim()).filter(Boolean);if(P.length<2)return null;
-  for(let i=1;i<P.length;i++){if(N(P[i])===N(P[i-1]))return {same:1};const a=X.place(P[i-1]),b=X.place(P[i]);if(a&&b&&a.known&&b.known&&VC.hav([a.lat,a.lng],[b.lat,b.lng])/1.35<.1)return {same:0}}return null}
+  for(let i=1;i<P.length;i++){if(N(P[i])===N(P[i-1]))return {same:1};const a=X.place(P[i-1]),b=X.place(P[i]);if(a&&b&&VC.hav([a.lat,a.lng],[b.lat,b.lng])/1.35<.1)return {same:0}}return null}
 // ---- Hàng cấm: nhận ra từ khoá trong ô mô tả
 const BAN=[[/\b(phao no|phao hoa|thuoc no|min no|dan duoc|luu dan)\b/,'chất nổ, pháo'],[/\b(sung|vu khi|dao gam|kiem nhat)\b/,'vũ khí'],[/\b(ma tuy|can sa|heroin|thuoc lac|bong cuoi|khi cuoi)\b/,'chất cấm'],[/\b(binh gas|binh ga|xang dau|can xang|chai xang|xang|axit|acid|hoa chat)\b/,'chất cháy nổ, hoá chất'],[/\b(tien mat|vang mieng|vang bac|ngoai te)\b/,'tiền mặt, vàng bạc'],[/\b(nga voi|sung te giac|vay te te|dong vat hoang da)\b/,'động vật hoang dã']];
 const ban=()=>{if(X.ride())return '';const t=N($('what').value+' '+$('note').value);const b=BAN.find(b=>b[0].test(t));return b?b[1]:''};
