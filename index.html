@@ -314,6 +314,7 @@ details p{margin:0 0 8px;color:var(--mute)}
 .inbox .ni{flex:none;width:38px;height:38px;border-radius:11px;display:grid;place-items:center;font-size:20px;background:color-mix(in srgb,var(--nc,var(--brand)) 14%,transparent)}
 .inbox b{display:block;font-size:16px;font-weight:700;line-height:1.35}.inbox .bd{font-size:15px;margin-top:2px}.inbox .tm{font-size:13px;color:var(--mute);margin-top:4px}
 .inbox .ib{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.inbox .ib button{width:auto;flex:1 1 auto;min-height:44px;height:auto;padding:8px 12px;margin:0;font-size:15px}.inbox .ib .btn2{background:var(--card);border:1px solid var(--line)}
+.inbox .ih{margin-top:4px}.inbox .ih summary{min-height:44px;display:flex;align-items:center;font-size:15px;font-weight:600;color:var(--ink);cursor:pointer}.inbox .ih summary::after,#shAdd summary::after{content:'▾';margin-left:6px}.inbox .ih>div{border-top:1px solid var(--line);padding:8px 0;font-size:15px}
 .inbox:not(.new){border-left-color:var(--line)}.inbox:not(.new) b{font-weight:600}
 .inbox.new{background:var(--brand2)}.inbox.new b{font-weight:800}
 .inbox .nw{display:inline-block;font-size:11px;font-weight:800;color:#fff;background:#e5341b;border-radius:99px;padding:1px 7px;margin-left:6px;vertical-align:2px}
@@ -1138,7 +1139,7 @@ function safeBox(o,s){if(!VC.isRide(o)||s<1||s>3)return '';const u=me(),T=(u&&u.
 function safeBind(o){const sb=$('sosBtn');if(sb)sb.onclick=()=>confirmBox('Gửi báo khẩn cấp?',`NVC gọi ngay cho bạn và tài xế ${o.drv?o.drv[0]+' ('+o.drv[1]+')':''}, theo dõi chuyến tới khi bạn an toàn. Nguy hiểm, hãy gọi 113.`,'Gửi SOS',()=>{const r=VC.sosAdd(o.id,'Khách','');orders=VC.orders();cur=orders.find(x=>x.id===o.id)||cur;paintKey='';paint();toast('Đã báo NVC. Giữ máy, NVC gọi bạn ngay.',4000);setTimeout(()=>sosSheet(o,r&&r.t),0)},1);
   const sh=$('shareBtn');if(sh)sh.onclick=()=>safeShare(o)}
 // Sau khi bấm SOS: tin nhắn cho người thân soạn sẵn, kèm vị trí nếu khách cho phép (không chờ vị trí mới báo NVC)
-function sosSheet(o,t){const u=me(),T=(u&&u.trust)||[],url=VC.trackLink(o,0);let P='';
+function sosSheet(o,t){const u=me(),T=(u&&u.trust)||[],url=VC.trackLink(o,(o.drops||[0]).length-1);let P='';
   const txt=()=>`KHẨN CẤP: mình cần giúp. Mình đang đi xe NVC ${o.veh||''}${o.drv?`, tài xế ${o.drv[0]}, biển số ${o.drv[1]}, SĐT ${o.drv[2]}`:''}.${P?` Vị trí của mình: ${P}`:''} Theo dõi chuyến: ${url}`,href=p=>`sms:${p}?body=${encodeURIComponent(txt())}`;
   sheet(`<h2>🚨 Đã báo NVC</h2><p style="margin:0 0 8px">NVC đang gọi cho bạn. Nguy hiểm ngay lúc này, hãy gọi:</p>
    <div class="g3"><a class="btnsos" style="display:grid;place-items:center;text-decoration:none" href="tel:113">113 · Công an</a><a class="btnsos" style="display:grid;place-items:center;text-decoration:none" href="tel:115">115 · Cấp cứu</a></div>
@@ -1150,11 +1151,15 @@ function sosSheet(o,t){const u=me(),T=(u&&u.trust)||[],url=VC.trackLink(o,0);let
     if(!navigator.geolocation){no();return}
     navigator.geolocation.getCurrentPosition(g=>{const p=[+g.coords.latitude.toFixed(5),+g.coords.longitude.toFixed(5)];P=`https://www.google.com/maps?q=${p[0]},${p[1]}`;
       orders=updOrder(o.id,x=>{const s=(x.sos||[]).find(z=>z.t===t);if(s)s.p=p});say('📍 Đã gửi vị trí của bạn cho NVC và thêm vào tin nhắn.');r.querySelectorAll('[data-sosms]').forEach(a=>a.href=href(a.dataset.sosms))},no,{enableHighAccuracy:true,timeout:10000,maximumAge:30000})})}
-function safeShare(o){const u=me(),T=(u&&u.trust)||[],url=VC.trackLink(o,0),txt=`Mình đang đi xe NVC ${o.veh||''}${o.drv?`, tài xế ${o.drv[0]}, biển số ${o.drv[1]}`:''}. Theo dõi hành trình: ${url}`;
+// Thêm người thân nhận hành trình; trả về câu báo lỗi, đúng thì trả về rỗng
+function trustAdd(n,p){const u=me();n=n.trim();p=normPh(p);if(!n||!validPh(p))return 'Nhập tên và số điện thoại đúng.';if(p===u.ph)return 'Nhập số của người thân, không phải số của bạn.';if((u.trust||[]).some(x=>x.ph===p))return 'Số này đã có trong danh sách.';
+  updUser(u.ph,x=>x.trust=[...(x.trust||[]),{n,ph:p}].slice(0,3));toast('Đã thêm '+n);return ''}
+function safeShare(o){const u=me(),T=(u&&u.trust)||[],url=VC.trackLink(o,(o.drops||[0]).length-1),txt=`Mình đang đi xe NVC ${o.veh||''}${o.drv?`, tài xế ${o.drv[0]}, biển số ${o.drv[1]}`:''}. Theo dõi hành trình: ${url}`;
   const mark=()=>{orders=updOrder(o.id,x=>x.shared=Date.now())};
   sheet(`<h2>Chia sẻ hành trình</h2><p class="mute" style="margin:0 0 8px">Người nhận mở link là thấy xe đang ở bước nào, tài xế và biển số.</p>
    ${T.map(x=>`<a class="btn2" style="width:100%;margin-top:8px;display:grid;place-items:center;text-decoration:none" data-sms href="sms:${esc(x.ph)}?body=${encodeURIComponent(txt)}">💬 Nhắn cho ${esc(x.n)} (${esc(showPh(x.ph))})</a>`).join('')}
-   <button class="btn1" id="shOther" style="width:100%;margin-top:8px">Gửi qua ứng dụng khác</button>${T.length?'':'<p class="mute" style="font-size:13px">Thêm người thân ở Tài khoản › An toàn khi đi xe để lần sau gửi nhanh.</p>'}`,r=>{
+   <button class="btn1" id="shOther" style="width:100%;margin-top:8px">Gửi qua ứng dụng khác</button>${u&&T.length<3?`<details id="shAdd" style="margin-top:12px"${T.length?'':' open'}><summary style="min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer">Thêm người thân để nhắn nhanh</summary><div class="g2"><div><label for="shN">Tên</label><input id="shN" maxlength="40" placeholder="Ví dụ: Mẹ"></div><div><label for="shP">Số điện thoại</label><input id="shP" inputmode="tel"></div></div><div class="err" id="shE" role="alert"></div><button class="btn2" id="shA" style="width:100%;margin-top:8px">Thêm người thân</button></details>`:''}`,r=>{
+   const ab=r.querySelector('#shA');if(ab)ab.onclick=()=>{const e=trustAdd(r.querySelector('#shN').value,r.querySelector('#shP').value);if(e){r.querySelector('#shE').textContent=e;return}safeShare(o)};
    r.querySelectorAll('[data-sms]').forEach(a=>a.addEventListener('click',mark));
    r.querySelector('#shOther').onclick=async()=>{mark();try{if(navigator.share){await navigator.share({title:'Hành trình NVC',text:txt});return}}catch(e){if(e.name==='AbortError')return}try{await navigator.clipboard.writeText(txt);toast('Đã sao chép link theo dõi')}catch(e){toast(url,5000)}}})}
 function paint(){
@@ -1654,7 +1659,10 @@ function pgSettings(){const S=settings(),u=me(),np=('Notification' in window)?No
    <button class="btn2" data-p="clrcache" style="width:100%;margin-top:8px">Xoá bộ nhớ đệm và tải lại</button>
    <p class="mute" style="font-size:13px;margin:6px 0 0">Dùng khi app hiện bản cũ. Tài khoản và đơn hàng vẫn giữ nguyên.</p></div>`]}
 // --- Thông báo
-function pgInbox(){const u=me(),L=VC.orders(),S=new Set();return ['Thông báo',u?`<div class="card">${(u.inbox||[]).map(x=>{const [ic,c]=nkind(x.ti);const id=(String(x.ti).match(/\bVC\d{4,}\b/)||[])[0],o=id&&L.find(z=>z.id===id&&z.uid===u.ph),s=o?stage(o):0,sh=o&&VC.isRide(o)&&s>0&&s<4&&!S.has(id);if(o)S.add(id);return `<div class="inbox${x.rd?'':' new'}" style="--nc:${c}"><span class="ni" aria-hidden="true">${ic}</span><div style="flex:1"><b>${esc(x.ti)}${x.rd?'':'<span class="nw">MỚI</span>'}</b>${x.b?`<div class="bd">${esc(x.b)}</div>`:''}<div class="tm">${when(x.t)}</div>${o?`<div class="ib">${sh?`<button class="btn1" data-ibs="${esc(id)}">📤 Chia sẻ hành trình</button>`:''}<button class="btn2" data-ibo="${esc(id)}">${VC.isRide(o)?'Xem chuyến':'Xem đơn'}</button></div>`:''}</div></div>`}).join('')||'<p class="mute" style="margin:0">Chưa có thông báo.</p>'}</div>`
+// Tin cùng một đơn gộp thành một ô: hiện tin mới nhất, các tin trước mở ra xem
+function pgInbox(){const u=me(),L=VC.orders(),G=new Map();for(const x of (u&&u.inbox)||[]){const id=ibId(x),k=id||G.size+'#';G.has(k)?G.get(k).push(x):G.set(k,[x])}
+  return ['Thông báo',u?`<div class="card">${[...G].map(([id,X])=>{const x=X[0],nw=X.some(z=>!z.rd),[ic,c]=nkind(x.ti),o=L.find(z=>z.id===id&&z.uid===u.ph),s=o?stage(o):0;
+   return `<div class="inbox${nw?' new':''}" style="--nc:${c}"><span class="ni" aria-hidden="true">${ic}</span><div style="flex:1;min-width:0"><b>${esc(x.ti)}${nw?'<span class="nw">MỚI</span>':''}</b>${x.b?`<div class="bd">${esc(x.b)}</div>`:''}<div class="tm">${when(x.t)}</div>${o?`<div class="ib">${VC.isRide(o)&&s>0&&s<4?`<button class="btn1" data-ibs="${esc(id)}">📤 Chia sẻ hành trình</button>`:''}<button class="btn2" data-ibo="${esc(id)}">${VC.isRide(o)?'Xem chuyến':'Xem đơn'}</button></div>`:''}${X.length>1?`<details class="ih"><summary>Xem ${X.length-1} tin trước</summary>${X.slice(1).map(z=>`<div><strong>${esc(z.ti)}</strong>${z.b?`<div class="bd">${esc(z.b)}</div>`:''}<div class="tm">${when(z.t)}</div></div>`).join('')}</details>`:''}</div></div>`}).join('')||'<p class="mute" style="margin:0">Chưa có thông báo.</p>'}</div>`
   :`<div class="card empty">Đăng nhập để nhận thông báo về đơn hàng và ưu đãi.<br><button class="btn1" data-p="loginib" style="margin-top:12px;max-width:260px">Đăng nhập / Đăng ký</button></div>`]}
 $('bell').addEventListener('click',()=>{pg(pgInbox);const u=me();if(u)setTimeout(()=>{updUser(u.ph,x=>(x.inbox||[]).forEach(i=>i.rd=true));badges()},1500)});
 
@@ -1698,8 +1706,7 @@ $('vSub').addEventListener('click',async e=>{
   else if(p==='bizadd'){const ph=normPh($('bMem').value);if(!validPh(ph)){$('bMErr').textContent='Số điện thoại chưa đúng.';return}if(ph===u.ph||(u.biz.mem||[]).includes(ph)){$('bMErr').textContent='Số này đã có trong tài khoản.';return}
     const o2=Object.values(users()).find(x=>x.ph!==u.ph&&x.biz&&x.biz.st==='ok'&&(x.biz.mem||[]).includes(ph));if(o2){$('bMErr').textContent='Số này đang là nhân viên của doanh nghiệp khác.';return}
     updUser(u.ph,x=>x.biz.mem=[...(x.biz.mem||[]),ph]);if(users()[ph])updUser(ph,x=>x.inbox=[{t:Date.now(),ti:`Bạn được thêm vào tài khoản doanh nghiệp ${u.biz.name}`,b:'Chọn "Công nợ doanh nghiệp" khi thanh toán để công ty trả cuối tháng.',rd:false},...(x.inbox||[])]);rePg();toast('Đã thêm nhân viên')}
-  else if(p==='trustadd'){const n=$('tN').value.trim(),ph=normPh($('tP').value);if(!n||!validPh(ph)){$('tErr').textContent='Nhập tên và số điện thoại đúng.';return}if(ph===u.ph){$('tErr').textContent='Nhập số của người thân, không phải số của bạn.';return}
-    updUser(u.ph,x=>x.trust=[...(x.trust||[]),{n,ph}].slice(0,3));rePg();toast('Đã thêm '+n)}
+  else if(p==='trustadd'){const e=trustAdd($('tN').value,$('tP').value);if(e)$('tErr').textContent=e;else rePg()}
   else if(p==='bizdel')confirmBox('Huỷ tài khoản doanh nghiệp?','Đơn trả sau trong tháng vẫn phải thanh toán đúng hạn.','Huỷ',()=>{updUser(u.ph,x=>x.biz=null);payOpts();rePg()},1);
   else if(p==='share'){const txt=`Dùng mã ${u.ref} khi đăng ký app NVC giao hàng để nhận mã giảm 20.000 đ cho đơn đầu tiên.`;
     try{if(navigator.share){await navigator.share({title:'NVC giao hàng',text:txt,url:location.href.split('#')[0]});return}}catch(er){if(er.name==='AbortError')return}
@@ -1745,20 +1752,21 @@ function beep(){if(!settings().sound)return;try{actx=actx||new AudioContext();co
 // Loại thông báo theo nội dung: biểu tượng và màu viền
 function nkind(ti){return /huỷ|không nhận|không hoàn|chưa có tài xế|quá|trễ/i.test(ti)?['⚠️','#d9480f']:/tin nhắn/i.test(ti)?['💬','#7048e8']:/ưu đãi|quà|tặng/i.test(ti)?['🎁','#e64980']:/thành công|đã giao|đã đến nơi|trả lời|xác nhận lịch|đã hoàn/i.test(ti)?['✅','#2f9e44']:/chuyến|đón|đổi sang/i.test(ti)?['🚗','#0078d4']:['🚚','#0078d4']}
 let bnT=0;
-function banner(ti,b){
+function banner(ti,b,id){
   document.querySelectorAll('.nbn').forEach(x=>x.remove());clearTimeout(bnT);
   const [ic,c]=nkind(ti),d=document.createElement('div');d.className='nbn';d.style.setProperty('--nc',c);d.setAttribute('role','alert');
   d.innerHTML=`<span class="ni" aria-hidden="true">${ic}</span><div style="flex:1"><b>${esc(ti)}</b>${b?`<span>${esc(b)}</span>`:''}</div><button class="nx" aria-label="Đóng">×</button>`;
   const close=()=>{d.classList.add('out');setTimeout(()=>d.remove(),250)};
-  d.onclick=e=>{close();if(!e.target.closest('.nx'))$('bell').click()};
+  d.onclick=e=>{close();if(e.target.closest('.nx'))return;const u=me();if(id&&u&&VC.orders().some(z=>z.id===id&&z.uid===u.ph)){updUser(u.ph,x=>(x.inbox||[]).forEach(i=>{if(ibId(i)===id)i.rd=true}));badges();closeSheet(true);track(id,'vOrders')}else $('bell').click()};
   document.body.append(d);bnT=setTimeout(close,7000);
 }
 function ringBell(){const e=$('bell');e.classList.remove('ring');void e.offsetWidth;e.classList.add('ring')}
+const ibId=x=>x.o||((String(x.ti).match(/\bVC\d{4,}\b/)||String(x.b||'').match(/\bVC\d{4,}\b/)||[])[0]||'');let nO=''; // nO: đơn đang xét trong watch, để tin không ghi mã đơn vẫn mở được đơn
 function notify(u,ti,b,kind){
-  updUser(u.ph,x=>{x.inbox=[{t:Date.now(),ti,b,rd:false},...(x.inbox||[])].slice(0,50)});
+  const nid=ibId({o:nO,ti,b});updUser(u.ph,x=>{x.inbox=[{t:Date.now(),ti,b,rd:false,...(nid?{o:nid}:{})},...(x.inbox||[])].slice(0,50)});
   const S=settings();if((kind==='order'||kind==='rate')&&!S.notiOrder||VC.tk&&VC.tk.mute(u,ti,kind))return;if(kind==='promo'&&!S.notiPromo)return;
-  if(!VC.quietNow())beep();if(document.visibilityState==='visible')banner(ti,b);ringBell();
-  const oid=(String(ti).match(/\b(VC\d{4,})\b/)||[])[1];VC.sysNotify(ti,b,oid?'index.html?o='+oid:'index.html',false,null,oid&&kind==='order'?'c'+oid:'') // cùng nhãn với thông báo đẩy của máy chủ: không hiện trùng
+  if(!VC.quietNow())beep();if(document.visibilityState==='visible')banner(ti,b,nid);ringBell();
+  const oid=(String(ti).match(/\b(VC\d{4,})\b/)||[])[1];VC.sysNotify(ti,b,nid?'index.html?o='+nid:'index.html',false,null,oid&&kind==='order'?'c'+oid:'') // cùng nhãn với thông báo đẩy của máy chủ: không hiện trùng
 }
 function watch(){
   const u=me();badges();if(!u)return;if(!(VC.srv&&VC.srv.on))VC.refSweep();VC.memSweep();VC.retainSweep();VC.bizRemind();VC.recurSweep();VC.claimSweep();if(!u.seen||Date.now()-u.seen>864e5)updUser(u.ph,x=>{x.seen=Date.now()});orders=VC.orders();if(cur)cur=orders.find(x=>x.id===cur.id)||cur;const sn=load(K.seen,{});let ch=false;
@@ -1766,7 +1774,7 @@ function watch(){
   const ev=(k,t,f)=>{if(sn[k])return;sn[k]=1;ch=true;if(t&&Date.now()-t<30*60e3)f()};
   {const c=VC.sayStages(orders.filter(o=>o.uid===u.ph&&o.t>Date.now()-2*864e5));if(VC.de)VC.de.doc(c)} // trình đọc màn hình đọc to khi đơn đổi trạng thái
   for(const o of orders.filter(o=>o.uid===u.ph)){
-    const s=stage(o),k='s'+o.id;
+    nO=o.id;const s=stage(o),k='s'+o.id;
     if(sn[k]!==s){if(sn[k]!==undefined&&s!==-1&&s!==0&&!(s===-2&&o.cancel?.by==='Khách')){const m=(VC.isRide(o)?RMSG:MSG)[s]?.(o);if(m)notify(u,m[0],m[1],'order')}sn[k]=s;ch=true}
     const kr='r'+o.id,rv=o.ret?(o.ret.done?2:1):0;
     if((sn[kr]??0)!==rv){if(rv===1&&!o.ret.drops)notify(u,`Người nhận không nhận đơn ${o.id}`,`Tài xế đang mang hàng về. Cước chiều về ${fmt(o.ret.fee)}.`,'order');sn[kr]=rv;ch=true}
@@ -1793,6 +1801,7 @@ function watch(){
     if((sn[kc]??dm)<dm&&chatOpen!==o.id){const last=o.chat.filter(m=>m.f==='d').pop();notify(u,`Tin nhắn từ tài xế ${o.drv?o.drv[0]:''}`,last.x,'order')}
     if(sn[kc]!==dm){sn[kc]=dm;ch=true}
   }
+  nO='';
   if(VC.tk)VC.tk.watch(u,notify,ev);if(VC.qh)VC.qh.watch(u,notify,ev);if(VC.gh)VC.gh.watch(u,notify,ev);
   for(const t of tickets().filter(t=>t.uid===u.ph&&t.reply)){const k='t'+t.id+t.reply.length;if(!sn[k]){sn[k]=1;ch=true;notify(u,`NVC đã trả lời yêu cầu ${t.id}`,t.reply,'order')}}
   for(const p of promos().filter(p=>p.on!==false&&p.push&&!VC.promoWin(p))){const k='p'+p.code;if(!sn[k]){sn[k]=1;ch=true;notify(u,`Ưu đãi mới: ${p.code}`,p.d||'','promo')}}
