@@ -16,7 +16,7 @@ async function sig(p,png){return p.evaluate(async([b64,C])=>{const im=new Image(
   const cols=Math.floor(im.width/C),rows=Math.floor(im.height/C),out=[];
   for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){let s=0;for(let y=r*C;y<r*C+C;y++)for(let x=c*C;x<c*C+C;x++){const i=(y*im.width+x)*4;s+=d[i]*.299+d[i+1]*.587+d[i+2]*.114}out.push(Math.round(s/(C*C)))}
   return {w:im.width,h:im.height,cols,rows,hex:out.map(v=>v.toString(16).padStart(2,'0')).join('')}},[png.toString('base64'),CELL])}
-async function check(p,name){await p.waitForTimeout(400);const png=await p.screenshot();const s=await sig(p,png);now[name]=s;
+async function check(p,name){await p.waitForTimeout(400);const png=await p.screenshot({animations:'disabled'});const s=await sig(p,png);now[name]=s;
   const b=base[name];if(!b||UPD){console.log(`  • ${name}: ${UPD?'đã cập nhật':'chưa có'} ảnh mẫu, lưu ảnh mẫu mới`);if(OUT)fs.writeFileSync(`${OUT}/mau-${name}.png`,png);return}
   if(b.w!==s.w||b.h!==s.h){ok(false,`${name}: cùng kích thước với ảnh mẫu`,{mau:[b.w,b.h],nay:[s.w,s.h]});return}
   let n=0;const bad=[];for(let i=0;i<b.cols*b.rows;i++){const a=parseInt(b.hex.substr(i*2,2),16),c=parseInt(s.hex.substr(i*2,2),16);if(Math.abs(a-c)>DIFF){n++;bad.push(i)}}

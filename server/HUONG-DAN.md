@@ -135,6 +135,7 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.63.2**: chữ nhấp nháy (Đón tại, Điểm đến, Đặt hộ người khác, Khứ hồi) hiện cả trên máy bật giảm chuyển động như Xiaomi: chữ đổi màu chậm, không mờ chớp.
 - **Bản 2.63.1**: đặt cứu hộ **bắt buộc** có đủ ảnh xe và ảnh biển số. Thiếu ảnh nào app nhắc ảnh đó, không đặt được. Khách không chụp được thì gọi tổng đài.
 - **Bản 2.63.0**: Cứu hộ ô tô: khách chụp hoặc chọn **ảnh xe** và **ảnh biển số**. Tài xế xe cứu hộ thấy ảnh ngay ở đơn mới và trong chuyến đang chạy, bấm để xem to.
 - **Bản 2.62.8**: Đặt xe đi lại: nút **Khứ hồi** (chữ nhấp nháy) nằm cạnh Đi ngay ở mục Chọn xe; bỏ mục Tuỳ chọn thêm, gồm cả ô ghi chú cho tài xế. Đặt xe dài ngày, cứu hộ và giao hàng giữ nguyên.
