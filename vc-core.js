@@ -74,7 +74,7 @@ const MEDIA_K=['vc_orders','vc_users','vc_tickets'];
 const save=(k,v)=>store.set(k,MEDIA_K.includes(k)?mPack(v):v);
 const K={orders:'vc_orders',users:'vc_users',sess:'vc_session',promos:'vc_promos',drivers:'vc_drivers',tickets:'vc_tickets',set:'vc_settings',seen:'vc_seen',dev:'vc_dev',dsess:'vc_driver_session'};
 const FEE=0.2; // VC giữ 20% phí giao, tài xế nhận 80% và 100% tiền bo (số MẪU)
-const VERSION='2.63.4';
+const VERSION='2.64.0';
 
 // Trạng thái đơn
 const STEPS=['Đang tìm tài xế','Tài xế đang đến lấy hàng','Đã lấy hàng','Đang giao','Giao thành công'];
@@ -387,8 +387,8 @@ function routeOpt(o){if(!geoOk(o)||o.drops.length<2)return null;const cur=seqOf(
   else{const L=rest.slice(),S=[];let p=pre.length?o.gp[pre[pre.length-1]+1]:o.gp[0];while(L.length){L.sort((a,b)=>hav(p,o.gp[a+1])-hav(p,o.gp[b+1]));const k=L.shift();S.push(k);p=o.gp[k+1]}tryS([...pre,...S])}
   const ck=routeKm(o,cur);return {...best,cur:ck,save:round1(ck-best.km),same:best.seq.join()===cur.join()}}
 // Cứu hộ: tài xế nhập phí BOT theo vé thực tế; tài xế hưởng đủ, không tính hoa hồng. Khách trả qua app thì trả phí BOT bằng tiền mặt.
-function addBot(id,v){v=Math.round(+v);if(!(v>0&&v<=2e6))return false;let ok=false;updOrder(id,o=>{const s=stage(o);if(!isTow(o)||s<2||s>3)return;o.bot=(o.bot||0)+v;o.total+=v;o.lines=[...(o.lines||[]),['Phí BOT (theo vé)',v]];
-  o.chat=[...(o.chat||[]),{f:'d',x:`Tài xế đã thêm phí BOT ${fmt(v)} theo vé thực tế.${isCash(o)?` Tổng mới ${fmt(o.total)}.`:' Bạn trả khoản này bằng tiền mặt cho tài xế.'}`,t:Date.now()}];ok=true});return ok}
+function addBot(id,v){v=Math.round(+v);if(!(v>0&&v<=2e6))return false;let ok=false;updOrder(id,o=>{const s=stage(o);if(!isTow(o)||s<2||s>3)return;if(o.pay==='Chuyển khoản'&&!o.paid)o.botCk=1;o.bot=(o.bot||0)+v;o.total+=v;o.lines=[...(o.lines||[]),['Phí BOT (theo vé)',v]];
+  o.chat=[...(o.chat||[]),{f:'d',x:`Tài xế đã thêm phí BOT ${fmt(v)} theo vé thực tế.${isCash(o)||o.botCk?` Tổng mới ${fmt(o.total)}.`:' Bạn trả khoản này bằng tiền mặt cho tài xế.'}`,t:Date.now()}];ok=true});return ok}
 function setSeq(id,seq){let ok=false;updOrder(id,o=>{const n=(o.drops||[]).length;if(Array.isArray(seq)&&seq.length===n&&[...seq].sort((a,b)=>a-b).every((v,i)=>v===i)){o.seq=seq.slice();ok=true}});return ok}
 // Giờ dự kiến tới từng điểm theo thứ tự giao: xe máy 25 km/giờ, xe khác 20 km/giờ, 5 phút mỗi điểm; chưa bắt đầu giao thì cộng 20 phút lấy hàng.
 function stopEta(o,now){now=now||Date.now();if(!o||(o.drops||[]).length<2)return null;const s=stage(o),seq=seqOf(o),v=o.vid==='bike'?25:20,g=geoOk(o);
@@ -526,7 +526,7 @@ const earn=o=>money(o).inc; // tài xế nhận theo giá trước khuyến mãi
 // Mỗi đơn: net = tiền tài xế cầm − thu nhập tài xế. net > 0: tài xế nộp lại công ty. net < 0: công ty trả tài xế.
 const CASH_PAY=['Tiền mặt','Người nhận trả'];
 const isCash=o=>CASH_PAY.includes(o.pay);
-function money(o){const cf=o.codFee||0,cd=o.codDrv??cf,rf=o.ret&&o.ret.done?o.ret.fee||0:0,pf=pickPaid(o)?o.pickFee:0,W=o.wait&&o.wait.fee||0,wf=vnd(W*(1-FEE)),bt=o.bot||0,fee=vnd((o.total+(o.disc||0)-(o.hmTx||0)-cf-pf-bt)*(1-FEE))+pickShare(o)+vnd(rf*(1-FEE))+wf+bt,tip=(o.rate&&o.rate.tip)||0,cl=o.claim&&o.claim.st==='Đã bồi thường'?o.claim.drv||0:0,L2=o.lan2&&o.lan2.st==='ok'?o.lan2:{},cash=(isCash(o)?o.total-(L2.how==='vi'?L2.fee:0):bt+(L2.how==='mat'?L2.fee:0))+rf+(W&&o.wait.cash?W:0),cod=o.cod||0;
+function money(o){const cf=o.codFee||0,cd=o.codDrv??cf,rf=o.ret&&o.ret.done?o.ret.fee||0:0,pf=pickPaid(o)?o.pickFee:0,W=o.wait&&o.wait.fee||0,wf=vnd(W*(1-FEE)),bt=o.bot||0,fee=vnd((o.total+(o.disc||0)-(o.hmTx||0)-cf-pf-bt)*(1-FEE))+pickShare(o)+vnd(rf*(1-FEE))+wf+bt,tip=(o.rate&&o.rate.tip)||0,cl=o.claim&&o.claim.st==='Đã bồi thường'?o.claim.drv||0:0,L2=o.lan2&&o.lan2.st==='ok'?o.lan2:{},cash=(isCash(o)?o.total-(L2.how==='vi'?L2.fee:0):(o.botCk?0:bt)+(L2.how==='mat'?L2.fee:0))+rf+(W&&o.wait.cash?W:0),cod=o.cod||0;
   return {fee,tip,cd,rf,wf,cl,inc:fee+tip+cd-cl,cash,cod,hold:cash,net:cash-fee-tip-cd+cl}}
 // Giá theo nhu cầu (› nhuCau): đơn chờ tài xế so với tài xế rảnh đang nhận đơn. Quản trị bật tay được (mưa, sự kiện) tới một giờ nhất định.
 // Trả về {p: % tăng, auto, man, why, until, w: đơn chờ, f: tài xế rảnh, r: tỉ lệ}. Đơn hẹn giờ quá 30 phút không tính.

@@ -363,7 +363,7 @@ function app0(){
        <div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">${VC.isTow(o)?'Xe hỏng ở':VC.isRide(o)?'Đón khách':'Lấy hàng'}</small>${esc(o.from)}</span><i style="background:#d9480f"></i><span><small class="cap">${VC.isTow(o)?'Gara':VC.isRide(o)?'Đến':'Giao đến'}</small>${esc(o.to)}</span></div>
        <div class="what">${VC.isTow(o)?'🚙':VC.isRide(o)?'👤':'📦'} ${esc(o.what)}${o.bv?' · bê vác '+esc(o.bv):''}${o.note?` <span class="mute">· ${esc(o.note)}</span>`:''}</div>${VC.isRide(o)?towPic(o)+rideExtras(o)+choNote(o):''}
        ${o.cod?`<div class="note">💵 <b>Thu hộ ${fmt(o.cod)}</b>: bạn ứng trước tiền mặt cho người gửi lúc lấy hàng, rồi thu lại của người nhận. Phí thu hộ <b>+${fmt(money(o).cd)}</b> cho bạn.</div>${VC.thu?VC.thu.rk(o):''}`:''}${VC.tx.cod(o)}
-       <span class="tag ${isCash(o)?'cash':'online'}">${isCash(o)?`💵 Thu tiền mặt ${fmt(o.total)}${VC.isRide(o)?' khi khách xuống xe':o.pay==='Người nhận trả'?' của người nhận':''}`:'✅ Khách trả qua app'}</span>
+       <span class="tag ${isCash(o)?'cash':'online'}">${isCash(o)?`💵 Thu tiền mặt ${fmt(o.total)}${VC.isRide(o)?' khi khách xuống xe':o.pay==='Người nhận trả'?' của người nhận':''}`:VC.ckCho(o)?'🏦 Khách chuyển khoản cho NVC':'✅ Khách trả qua app'}</span>
        <div class="g2" style="margin-top:10px"><button class="btn2" data-${forMe(o)?'nowant':'skip'}="${esc(o.id)}">${forMe(o)?'Không nhận được':'Bỏ qua'}</button>${busy?`<button class="btn1" disabled style="min-height:44px;font-size:15px">Đang chở khách</button>`:`<button class="btn1" data-take="${esc(o.id)}" style="min-height:44px;font-size:16px"${offNet()?' disabled':''}>${forMe(o)&&o.at?'Xác nhận lịch':'Nhận đơn'}</button>`}</div></div>`).join('')
      :`<div class="card" style="text-align:center"><h2>Chưa có đơn mới</h2><p class="mute">Đơn ${esc(VN[d.veh]||d.veh)} sẽ hiện ở đây ngay khi khách đặt.</p>
        ${sim?'<div class="note">App khách đang bật <b>Tài xế mô phỏng</b> nên đơn tự chạy, không về đây. Tắt ở app khách: Tài khoản › Cài đặt › Chạy thử.</div>':''}</div>`)+restNote(d)+(VC.gi?VC.gi.card():'')+VC.ch.road(d,all)+VC.tx.rest()+(busy||!VC.dw?'':VC.dw.mapCard(d))+goalCard(d);
@@ -485,8 +485,15 @@ function pickupCash(o){
   const d=o.cod-o.total;
   return d>=0?cashBox('out','💸','Đưa người gửi trước khi đi',d,`= ứng tiền hàng ${fmt(o.cod)} − cước ${fmt(o.total)} người gửi phải trả`)
     :cashBox('in','💵','Thu của người gửi khi lấy hàng',-d,`= cước ${fmt(o.total)} − ứng tiền hàng ${fmt(o.cod)}`)}
+// Đơn chuyển khoản mà NVC chưa thấy tiền: khách đưa tiền mặt thì tài xế bấm xác nhận
+VC.cashIf=o=>VC.money({...o,pay:'Tiền mặt'}).cash;
+VC.cashIn=function cashIn(id,by){let r=0;VC.updOrder(id,o=>{if(!VC.ckCho(o)||!o.dId)return;o.pay='Tiền mặt';const t=Date.now();r=VC.cashDue(o);o.cashIn={t,a:r};if(o.cashAsk&&!o.cashOk)o.cashOk={t,by:by||'Tài xế'}});return r};
+const ckNote=(o,s)=>cashBox('none','🏦','Khách chuyển khoản cho NVC',fmt(VC.cashIf(o)),'Chưa thấy tiền về')+(s>=1?`<button class="btn2" data-cashin="${esc(o.id)}" style="width:100%;margin-top:8px">💵 Khách trả tiền mặt</button>`:'');
+function cashInSheet(id){const o=VC.orders().find(z=>z.id===id);if(!o||!VC.ckCho(o)){app();return}
+  sheet(`<h2>Đã nhận đủ tiền mặt?</h2><div style="text-align:center;font-size:34px;font-weight:800;margin:8px 0" class="ok">${fmt(VC.cashIf(o))}</div><p class="mute" style="margin:0 0 12px">Đếm đủ tiền rồi mới xác nhận. Bạn giữ tiền mặt, phần của NVC cộng vào số bạn nợ NVC.</p><div class="g2"><button class="btn2" id="n">Chưa nhận</button><button class="btn1" id="y">Đã nhận đủ</button></div>`,r=>{r.querySelector('#n').onclick=closeSheet;r.querySelector('#y').onclick=()=>{const a=VC.cashIn(id);closeSheet();toast(a?'✅ Đã nhận đủ tiền chuyến '+id:'NVC đã nhận chuyển khoản của đơn này, không thu tiền mặt nữa.',3500);app()}})}
 // Ô cước trên thẻ chuyến, theo người trả và theo bước
 function fareNote(o,s){
+  if(VC.ckCho(o))return ckNote(o,s);
   if(!isCash(o))return cashBox('none','✅','Khách đã trả qua app','Không thu tiền cước',esc(o.pay));
   if(o.pay==='Người nhận trả')return cashBox('in','💵','Thu của người nhận khi giao',o.total+(o.cod&&!(o.drops&&o.drops.length>1)?o.cod:0),o.cod&&!(o.drops&&o.drops.length>1)?`= cước ${fmt(o.total)} + tiền hàng thu hộ ${fmt(o.cod)}`:'Tiền mặt, tiền cước chuyến');
   if(s>=2)return cashBox('none','✅',`Đã thu cước ${fmt(o.total-(o.lan2&&o.lan2.fee||0))} lúc lấy hàng`,'Không thu cước người nhận','');
@@ -542,7 +549,7 @@ let qU=null;const quen=o=>{const d=meD();if(!d)return '';if(!qU){qU=VC.users();q
 const pickNote=o=>{const d=meD();if(d&&o.want&&o.want!==d.id&&o.dId===d.id)return `<div class="note" style="margin:10px 0 0">🔄 Khách đã chọn tài xế ${esc(o.wantN||'khác')} nhưng tài xế đó bận, bạn nhận thay. Gọi chào khách sớm để khách yên tâm.</div>`;return pickNote0(o)};
 const pickNote0=o=>chosen(o)?`<div class="pickb" style="margin:10px 0 0">⭐ <b>Khách đã chọn bạn</b><small>${o.at&&o.at>Date.now()?`✅ Bạn đã xác nhận lịch ${esc(when(o.at))}. `:''}${o.pickDisc?`🎁 Khách quen được NVC giảm ${fmt(o.pickDisc)} phí chọn, bạn vẫn hưởng đủ. `:''}${o.pickFee?`Khách trả thêm ${fmt(o.pickFee)} để được bạn phục vụ (bạn nhận ${fmt(VC.vnd(o.pickFee*(1-VC.pickCut(o))))}, NVC giữ ${Math.round(VC.pickCut(o)*100)}%). `:''}Phục vụ chu đáo để khách đánh giá 5★ và chọn bạn lần sau.</small></div>`:'';
 // Ô tiền chuyến chở khách: khách trả tiền mặt khi xuống xe
-function cashNote(o,s){if(!isCash(o))return cashBox('none','✅','Khách đã trả qua app','Không thu tiền',esc(o.pay));
+function cashNote(o,s){if(VC.ckCho(o))return ckNote(o,s);if(o.cashIn)return cashBox('none','✅','Đã nhận tiền mặt',fmt(o.cashIn.a),'');if(!isCash(o))return cashBox('none','✅','Khách đã trả qua app','Không thu tiền',esc(o.pay));
   return cashBox('in','💵',s>=3?'Thu của khách khi xuống xe':'Khách trả tiền mặt khi xuống xe',o.total,'Tiền mặt, tiền chuyến đi')}
 // Thẻ một chuyến đang chạy
 // Báo khẩn cấp (chuyến chở khách): NVC thấy ngay trên trang quản trị
@@ -641,7 +648,14 @@ const bt=$('fvGo');if(bt){bt.disabled=true;bt.textContent='Đang kiểm tra ản
     VC.shrink(f,360).then(async pic=>{const c=await VC.faceCheck(pic),R=VC.faceSubmit(d.id,pic,c.ok,c.why);fvErr=c.ok?'':c.why||'Ảnh chưa đạt';
       toast(R.off?'✅ Đã kết thúc ca, tắt nhận đơn':R.ok?'✅ Đã xác thực khuôn mặt':R.lock?'Ảnh chưa đạt '+VC.EX.xacThuc.thuLai+' lần. Tạm dừng nhận đơn, chờ NVC kiểm tra.':`${fvErr}. Còn ${R.left} lần thử.`,4000);if(R.lock)delete sessionStorage.vc_fv_lo;app();if(R.off&&sessionStorage.vc_fv_lo)logOut()},()=>{toast('Không đọc được ảnh, chụp lại');app()})}}
 // ===== "Đã nhận đủ tiền?" sau chuyến có thu tiền mặt =====
-function cashCard(o){const x=VC.money(o),W=o.wait&&o.wait.cash&&o.wait.fee||0,rf=x.rf||0,bt=o.bot||0,base=x.cash-W-rf-(VC.isCash(o)?0:bt);
+function ckCard(o){const y=VC.money(o).cash;return `<div class="card cashq" id="cq_${esc(o.id)}" style="border:2px solid var(--ok)"><h2 style="text-align:center;margin:0 0 4px">Khách trả tiền thế nào?</h2>
+   <p class="mute" style="text-align:center;margin:0">${VC.isTow(o)?'Đơn cứu hộ':VC.isRide(o)?'Chuyến':'Đơn'} ${esc(o.id)} · ${esc(o.rn||o.sn||'')}</p>
+   <div style="text-align:center;font-size:34px;font-weight:800;margin:8px 0" class="ok">${fmt(VC.cashIf(o))}</div>
+   ${y>0?`<div class="note" style="margin:0 0 8px">Khách chuyển khoản tiền cước thì vẫn thu tiền mặt <b>${fmt(y)}</b> phí phát sinh.</div>`:''}
+   <button class="btn1" data-cashin="${esc(o.id)}" style="width:100%">💵 Đã nhận tiền mặt</button>
+   <button class="btn2" data-cashck="${esc(o.id)}" style="width:100%;margin-top:8px">🏦 Khách chuyển khoản cho NVC</button>
+   ${o.cashRep?`<div class="note" style="margin-top:8px">⏳ Đã báo NVC lúc ${esc(when(o.cashRep.t).slice(0,5))}. NVC kiểm tra rồi xác nhận thay bạn.</div>`:`<button class="link" data-cashrep="${esc(o.id)}" style="margin-top:8px">⚑ Báo sự cố về tiền cho NVC</button>`}</div>`}
+function cashCard(o){if(VC.ckCho(o))return ckCard(o);const x=VC.money(o),W=o.wait&&o.wait.cash&&o.wait.fee||0,rf=x.rf||0,bt=o.botCk?0:o.bot||0,base=x.cash-W-rf-(VC.isCash(o)?0:bt);
   const L=[[VC.isCash(o)?(VC.isRide(o)?'Tiền chuyến':'Tiền cước'):'',VC.isCash(o)?base:0],[W?'Phí chờ':'',W],[bt&&!VC.isCash(o)?'Phí BOT':'',bt&&!VC.isCash(o)?bt:0],[!VC.isCash(o)&&lan2M(o)?'Phí giao lại':'',lan2M(o)],[rf?'Cước chiều về hoàn hàng':'',rf]].filter(l=>l[0]&&l[1]>0);
   return `<div class="card cashq" id="cq_${esc(o.id)}" style="border:2px solid var(--ok)"><h2 style="text-align:center;margin:0 0 4px">💵 Đã nhận đủ tiền?</h2>
    <p class="mute" style="text-align:center;margin:0">${VC.isTow(o)?'Đơn cứu hộ':VC.isRide(o)?'Chuyến':'Đơn'} ${esc(o.id)} · ${esc(o.rn||o.sn||'')}</p>
@@ -695,6 +709,8 @@ $('main').addEventListener('click',e=>{
   if(x.pay){ttP().then(()=>TT.pay(d),()=>toast('Không tải được. Kiểm tra mạng rồi thử lại.'));return}
   if(x.wd){wdSheet(d);return}
   if(x.cashok){if(VC.cashOkSet(x.cashok,'Tài xế'))toast('✅ Đã nhận đủ tiền chuyến '+x.cashok);app();return}
+  if(x.cashin){cashInSheet(x.cashin);return}
+  if(x.cashck){if(VC.cashOkSet(x.cashck,'Tài xế','Khách chuyển khoản'))toast('Đã ghi: khách chuyển khoản cho NVC');app();return}
   if(x.cashrep){cashRepSheet(x.cashrep);return}
   if(b.id==='fvGo'){const i=$('fvIn');i.onchange=fvPick;i.click();return}
   if(b.id==='fvBack'){delete sessionStorage.vc_fv_lo;VC.faceOutCancel(meD().id);app();return}
