@@ -113,12 +113,13 @@ label[for=from] span,label[for=to] span,#rEdit,#rtB:not(.on) span{animation:nhay
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.chips:empty{display:none}
 .chip{border:1.5px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;min-height:40px;font-size:14px}
 .chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
-.veh{display:grid;gap:10px}
-.v{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;border:2px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--card);text-align:left;width:100%}
-.v.on{border-color:var(--brand);background:var(--brand2)}
-.v .ic{width:56px;height:40px}
-.v .n{font-weight:600}.v .d{font-size:13px;color:var(--mute)}
-.v .p{font-weight:700;font-size:17px;text-align:right}
+/* Ô chọn xe: hai cột, chỉ tên và giá; sức chở, giờ tới nằm trong Chi tiết xe và giá */
+.veh{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.v{display:grid;grid-template-columns:40px minmax(0,1fr);gap:0 8px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--card);text-align:left;width:100%}
+.v.on{border-color:var(--brand);background:var(--brand2)}.v:only-child{grid-column:1/-1;grid-template-columns:40px minmax(0,1fr) auto}
+.v .ic{width:40px;height:29px}
+.v .n{font-size:15px;font-weight:600;line-height:1.2}
+.v .p{grid-column:1/-1;font-weight:800;font-size:19px;line-height:1.25;text-align:right;white-space:nowrap}.v:only-child .p{grid-column:auto}
 .tag{display:inline-block;background:var(--brand);color:#fff;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;margin-left:6px}
 .smart{background:var(--brand2);border-radius:14px;padding:12px 14px;font-size:15px;display:flex;gap:10px;align-items:flex-start;margin-top:10px}
 .smart svg{flex:none;margin-top:3px}
@@ -260,8 +261,6 @@ label.addBtn{display:grid;place-items:center;cursor:pointer}
 .rqv button:active{transform:scale(.97)}
 #vBook.ride .goods,#vBook:not(.ride) .rideonly,#vBook.ride:not(.lich):not(.tow) .noride{display:none!important}
 .v:disabled{opacity:.45;cursor:not-allowed}
-.v .cap{display:inline-block;font-size:12px;font-weight:700;color:var(--acc);background:var(--brand2);border-radius:6px;padding:1px 7px;margin-left:6px;white-space:nowrap}
-.v.on .cap{background:var(--card)}
 .otpbig{font-size:44px;font-weight:800;letter-spacing:12px;color:var(--acc);text-align:center;margin:4px 0}
 /* Mục Chi phí gọn: ô mã chỉ hiện khi bấm Nhập mã hoặc khách có mã riêng */
 #costCard{padding:12px 16px}#costCard h2.st{margin-bottom:6px}#pmB{margin-left:auto;font-size:15px;min-height:44px;margin-block:-7px}#costCard .btn2{white-space:nowrap}#costCard .chips{margin:6px 0}
@@ -430,7 +429,7 @@ label[for=from] span,label[for=to] span,#rEdit,#rtB:not(.on) span{animation:nhay
     <div class="chips nolich" id="mode" style="margin:0 0 10px"><button class="chip on" data-m="now"><span class="goods">Giao ngay</span><span class="rideonly">Đi ngay</span></button><button class="chip goods" data-m="pool">Ghép đơn · rẻ hơn 30%</button><button class="chip rideonly notow" id="rtB" aria-pressed="false"><span>Khứ hồi</span></button></div>
     <div class="smart hide" id="poolNote" style="margin:0 0 10px"></div>
     <div class="veh" id="veh"></div>
-    <button type="button" id="howB" aria-expanded="false" aria-controls="howP" class="hide" style="background:none;border:0;color:var(--ink);font:inherit;font-size:14px;padding:8px 0;min-height:44px;cursor:pointer;text-decoration:underline">ⓘ Cách tính giá</button><div class="smart hide" id="howP" style="display:block"></div>
+    <button type="button" id="howB" aria-expanded="false" aria-controls="howP" class="hide" style="background:none;border:0;color:var(--ink);font:inherit;font-size:14px;padding:8px 0;min-height:44px;cursor:pointer;text-decoration:underline">ⓘ Chi tiết xe và giá</button><div class="smart hide" id="howP" style="display:block"></div>
     <div class="smart hide" id="peak"></div><div class="smart hide" id="surgeN" role="status"></div>
   </div>
 
@@ -659,14 +658,10 @@ function suggest(){
 }
 
 function render(){if(VC.kh)VC.kh.rn();if(lich())lkUI();
-  const sug=suggest(),k=km(),d=k?k.d:0;
+  suggest();const k=km(),d=k?k.d:0;
   if(!VEH.find(v=>v.id===st.veh))st.veh=VEH[0].id;
   $('dist').textContent=k?`· ${String(d).replace('.',',')} km${k.est?' (ước tính)':''}`:'';
-  const DR=st.when==='now'?VC.drivers():null;
-  $('veh').innerHTML=VEH.map(v=>{const ne=DR&&nearEta(v.id,DR);return `<button class="v${st.veh===v.id?' on':''}" data-id="${v.id}" aria-pressed="${st.veh===v.id}">
-    <svg class="ic" viewBox="0 0 56 40">${icon(v.id)}</svg>
-    <span><span class="n">${v.n}${ride()&&!tow()?`<span class="cap">👤 ${v.cap}</span>`:''}${sug===v.id&&!tow()?'<span class="tag">Hợp nhất</span>':''}</span><span class="d" style="display:block">${lich()?`<span>${v.d}</span>${choOn()?` · <b>chờ ${fmt(choGia(v.id))}/ngày</b>`:''}`:`${v.d} · ${ne?`tài xế gần nhất đến ~${ne} phút`:`tài xế đến ~${v.eta} phút`}`}</span></span>
-    <span class="p">${k?fmt(giaXe(v,d)):'–'}</span></button>`}).join('');
+  $('veh').innerHTML=VEH.map(v=>`<button class="v${st.veh===v.id?' on':''}" data-id="${v.id}" aria-pressed="${st.veh===v.id}"><svg class="ic" viewBox="0 0 56 40" aria-hidden="true">${icon(v.id)}</svg><span class="n">${v.n}</span><span class="p">${k?fmt(giaXe(v,d)):'–'}</span></button>`).join('');
   const truck=st.veh!=='bike';
   $('rtB').classList.toggle('on',!!st.opt.rt);$('rtB').setAttribute('aria-pressed',!!st.opt.rt);
   $('opts').innerHTML=OPTS.filter(o=>!o.svc&&!ride()&&(!o.truck||truck)&&!(o.id==='fast'&&st.mode!=='now')).map(o=>`<label class="opt" style="margin:0;color:inherit"><span>${o.n}<small>${esc(typeof o.s==='function'?o.s():o.s)}</small></span><input type="checkbox" data-o="${o.id}"${st.opt[o.id]?' checked':''}></label>`).join('');
@@ -700,7 +695,7 @@ function howP(d){const v=VEH.find(v=>v.id===st.veh),el=$('howP');if(!v){el.class
   if(WKP()){const w=WKP();L.push([`${new Date(atTime()||Date.now()).getDay()===6?'Thứ 7':'Chủ nhật'} +${pc(w)}`,'+'+f(p*w/100)]);p*=1+w/100}
   if(SG()){L.push([`Đang đông khách +${pc(SG())}`,'+'+f(p*SG()/100)]);p*=1+SG()/100}
   if(st.mode==='pool'){const g=CFG.ghepDon.giamPhanTram;L.push([`Ghép đơn −${pc(g)}`,'−'+f(p*g/100)]);p*=1-g/100}
-  el.innerHTML=`<b>${esc(v.n)} · ${k} km</b><table id="howT" style="width:100%;border-collapse:collapse;margin-top:6px;font-size:14px">${L.map(([a,b])=>`<tr><td style="padding:3px 0">${a}</td><td style="text-align:right;white-space:nowrap">${b}</td></tr>`).join('')}<tr style="border-top:1px solid var(--line)"><td style="padding:4px 0"><b>${choOn()?'Cước chiều đi':'Cước'}</b></td><td style="text-align:right"><b>${f(price(v,d))}</b></td></tr></table><small class="mute">Tuỳ chọn thêm, phí bê vác, mã giảm giá tính riêng ở phần chi phí.</small>`;
+  const ne=!lich()&&st.when==='now'&&nearEta(v.id,VC.drivers());el.innerHTML=`<b>${esc(v.n)} · ${k} km</b><div class="mute" id="howD" style="font-size:14px">${lich()?v.d:`${v.d} · ${ne?`tài xế gần nhất đến ~${ne} phút`:`tài xế đến ~${v.eta} phút`}`}</div><table id="howT" style="width:100%;border-collapse:collapse;margin-top:6px;font-size:14px">${L.map(([a,b])=>`<tr><td style="padding:3px 0">${a}</td><td style="text-align:right;white-space:nowrap">${b}</td></tr>`).join('')}<tr style="border-top:1px solid var(--line)"><td style="padding:4px 0"><b>${choOn()?'Cước chiều đi':'Cước'}</b></td><td style="text-align:right"><b>${f(price(v,d))}</b></td></tr></table><small class="mute">Tuỳ chọn thêm, phí bê vác, mã giảm giá tính riêng ở phần chi phí.</small>`;
   el.classList.remove('hide')}
 $('howB').addEventListener('click',()=>{const b=$('howB'),on=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',on);const k=km();if(on&&k)howP(k.d);else $('howP').classList.add('hide')});
 // Chọn tài xế: chỉ hiện cho chuyến từ VC.PICK_KM km (không áp dụng ghép đơn)
