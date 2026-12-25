@@ -170,6 +170,11 @@ label.addBtn{display:grid;place-items:center;cursor:pointer}
 .row.t{font-weight:800;font-size:18px;border-top:1px dashed var(--line);margin-top:6px;padding-top:10px}
 .row.disc span:last-child{color:var(--ok);font-weight:700}
 .mute{color:var(--mute);font-size:14px}
+#stD summary,#qrD summary{cursor:pointer;list-style:none;min-height:44px}#stD summary::-webkit-details-marker,#qrD summary::-webkit-details-marker{display:none}
+#stD summary{padding-top:12px}#stD.cx summary{display:none}.sbar{display:flex;gap:4px}.sbar i{flex:1;height:7px;border-radius:9px;background:var(--line)}.sbar i.done{background:var(--ok)}.sbar i.now{background:var(--brand)}
+.stN{display:block;margin-top:8px;font-size:15px}.stN::after,#qrD summary::after{content:'▾';margin-left:6px}#stD[open] .stN::after,#qrD[open] summary::after{content:'▴'}
+#qrD summary{display:flex;align-items:center;justify-content:space-between}#qrD summary h2{margin:0}
+.tch{display:flex;align-items:flex-start;gap:8px}.tch h2{flex:1}.tdoc{flex:none;width:44px;height:44px;border:0;border-radius:12px;background:var(--brand2);font-size:20px;cursor:pointer}
 .steps{list-style:none;margin:8px 0 0;padding:0}
 .steps li{position:relative;padding:0 0 18px 30px;color:var(--mute);font-size:16px}
 .steps li::before{content:"";position:absolute;left:6px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--line)}
@@ -472,12 +477,12 @@ label[for=from] span,label[for=to] span,#rEdit,#rtB:not(.on) span,#mode .chip:no
 <section id="vTrack" class="hide">
   <div class="card hide" id="otpBox"></div><!-- mã lên xe / mã nhận hàng: trên cùng trang theo dõi -->
   <div class="card">
-    <h2 id="tCode"></h2>
+    <div class="tch"><h2 id="tCode"></h2><span id="tDoc"></span></div>
     <div id="etaBox"></div>
     <div class="track"><svg id="map" viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true"></svg></div>
     <div id="rmap" class="rmap hide"></div>
     <div class="driver hide" id="drv"></div>
-    <ol class="steps" id="steps"></ol>
+    <details id="stD"><summary><span class="sbar" id="stB" aria-hidden="true"></span><span class="stN" id="stN"></span></summary><ol class="steps" id="steps"></ol></details>
   </div>
   <div class="card hide" id="retBox"></div>
   <div class="card hide" id="qrBox"></div>
@@ -1166,7 +1171,7 @@ function paint(){
   if(cur&&cur.want&&cur.pickFee&&!cur.pickRef&&VC.pickSweep()){orders=VC.orders();cur=orders.find(x=>x.id===cur.id)||cur;paintKey=''}
   const o=cur;if(!o)return;const s=stage(o);
   const R=VC.isRide(o),SS=VC.stepsOf(o);
-  $('tCode').textContent=`${R?'Chuyến':'Đơn'} ${o.id} · ${label(o)}`;
+  $('tCode').textContent=`${R?'Chuyến':'Đơn'} ${o.id} · ${label(o,1)}`;
   let prog;
   if(o.manual)prog=[0,0,.25,.6,1][Math.max(0,s)]||0;
   else prog=Math.max(0,Math.min(1,(Date.now()-(o.at||o.t))/(SIM*(STEPS.length-1))));
@@ -1179,9 +1184,12 @@ function paint(){
   if(key===paintKey)return;paintKey=key;
   {const rm=$('rmap'),real=VC.geoOk(o)&&s!==-2;rm.classList.toggle('hide',!real);document.querySelector('#vTrack .track').classList.toggle('hide',real);
    if(real)rm.innerHTML=VC.orderMap(o)+(s>=1&&s<4?`<p class="mute" style="font-size:12px;margin:4px 0 0">${VC.realPos(o)?'Vị trí tài xế gửi từ điện thoại, cập nhật mỗi 30 giây.':'Vị trí tài xế là ước tính, cập nhật mỗi phút.'}</p>`:'')}
-  {const h=(VC.gh&&me()&&o.uid===me().ph?VC.gh.hoi(o):'')+pushNote(s)+(VC.de?VC.de.ho(o):'')+etaHtml(VC.etaBig(o))+(VC.de?VC.de.nut(o):'')+waitNote(o,s)+safeBox(o,s)+claimNote(o),eb=$('etaBox');if(eb._h!==h||eb._id!==o.id){eb.innerHTML=h;eb._h=h;eb._id=o.id;safeBind(o)}}
+  {const h=(VC.gh&&me()&&o.uid===me().ph?VC.gh.hoi(o):'')+pushNote(s)+(VC.de?VC.de.ho(o):'')+etaHtml(VC.etaBig(o))+(VC.de&&settings().gian?VC.de.nut(o):'')+waitNote(o,s)+safeBox(o,s)+claimNote(o),eb=$('etaBox');if(eb._h!==h||eb._id!==o.id){eb.innerHTML=h;eb._h=h;eb._id=o.id;safeBind(o)}}
+  $('tDoc').innerHTML=VC.de&&!settings().gian?VC.de.nut(o,1):'';
   $('steps').innerHTML=s===-2?`<li class="cx">Đã huỷ${o.cancel.by?' bởi '+esc(o.cancel.by):''}: ${esc(o.cancel.why||'')}${o.pkKeep?`<div class="mute" style="font-weight:400">NVC giữ ${fmt(o.pkKeep)} phí chọn tài xế để bù cho tài xế ${esc(o.wantN||'')} đã ${o.at?'xác nhận lịch':'nhận đơn'}, phần còn lại đã hoàn.</div>`:''}</li>`:
     SS.map((x,i)=>`<li class="${i<s||s===STEPS.length-1?'done':i===s?'now':''}">${stepName(o,i)}${o.ts&&o.ts[i]&&i<=s?` <span class="mute">· ${when(o.ts[i]).slice(0,5)}</span>`:''}</li>`).join('');
+  {const n=SS.length,b=$('stD');b.classList.toggle('cx',s===-2);if(s===-2)b.open=true;else if(b._id!==o.id)b.open=false;b._id=o.id;const i=Math.max(0,s);
+   $('stB').innerHTML=SS.map((x,j)=>`<i class="${j<i||s===n-1?'done':j===i?'now':''}"></i>`).join('');$('stN').innerHTML=s===-2?'':`<span>Bước ${i+1}/${n}</span> · <b>${esc(label(o,1))}</b>${o.ts&&o.ts[s]?` <span>· ${when(s===1&&o.arr||o.ts[s]).slice(0,5)}</span>`:''}`}
   const d=$('drv');
   if(s>0&&o.drv){const ds=drvStats(o.drv[3],orders);d.classList.remove('hide');
     d.innerHTML=`<div class="av">${(dv=>dv&&dv.avS&&!dv.avOff?`<img src="${esc(dv.avS)}" alt="Ảnh tài xế ${esc(o.drv[0])}" style="width:100%;height:100%;object-fit:cover">`:esc(o.drv[0][0]))(VC.drivers().find(z=>z.id===o.drv[3]))}</div><div style="flex:1"><b>Tài xế ${esc(o.drv[0])}</b>${o.want&&o.drv[3]===o.want&&!o.pickRef&&s<4?'':` · ★ ${String(ds.rate).replace('.',',')}`}${o.want&&o.drv[3]===o.want&&!o.pickRef?` <span class="pill" style="background:#f5a623;color:#1b1300">⭐ Tài xế bạn chọn</span>${s<4?pickProf(o.want):''}`:''}<div class="mute">${esc(o.veh)} · ${esc(o.drv[1])}</div>${s===1?`<div class="pkpro" id="plChk">🔎 <span>Xem đúng biển số</span> <b data-raw>${esc(o.drv[1])}</b> <span>${R?'rồi mới lên xe.':'rồi mới đưa hàng.'} Không đúng thì gọi NVC.</span></div>`:''}${o.at&&o.at>Date.now()&&s<2&&o.want===o.drv[3]?`<div class="pkpro" style="color:var(--ok);font-weight:700">✅ ${esc(o.drv[0])} đã xác nhận lịch đón ${esc(when(o.at))}</div>`:''}${(n=>n?`<div class="mute pkpro">🔁 Tài xế quen: bạn đã đi ${n} chuyến cùng ${esc(o.drv[0])}</div>`:'')(VC.repeatN(o,o.drv[3],orders))}<button class="chip${favs().includes(o.drv[3])?' on':''}" data-act="fav" style="margin-top:6px">${favs().includes(o.drv[3])?'❤️ Tài xế yêu thích':'🤍 Lưu tài xế yêu thích'}</button>${o.want&&o.pickRef&&o.drv[3]!==o.want?`<div class="pkchg">Tài xế ${esc(o.wantN)} bạn chọn bận. NVC đã sắp xếp tài xế ${esc(o.drv[0])} và ${isCashO(o)?'không tính':'hoàn vào Ví NVC'} ${fmt(o.pickFee||0)} phí chọn tài xế.</div>`:''}</div>
@@ -1194,7 +1202,7 @@ function paint(){
   // Nút thao tác
   const A=[];
   if(s>=-1&&s<2)A.push(['cancel',R?'Huỷ chuyến':'Huỷ đơn','<path d="M6 6l12 12M18 6L6 18"/>','cx']);
-  if(s>=-1&&s<4&&!o.ret)A.push(['share',R?'Chia sẻ hành trình':'Gửi link người nhận','<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>']);
+  if(s>=-1&&s<4&&!o.ret&&!(R&&s>0))A.push(['share',R?'Chia sẻ hành trình':'Gửi link người nhận','<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>']);
   if(!R&&s>=-1&&s<4)A.push(['label','In nhãn','<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>']);
   if(s===4)A.push(['invoice','Hoá đơn','<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>']);
   if(s!==-2)A.push(['issue',s===4?'Khiếu nại':'Báo sự cố','<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>']);
@@ -1206,7 +1214,7 @@ function paint(){
   if(o.at&&o.at>Date.now()&&s>-2&&s<2)A.push(['cal','Thêm vào lịch','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>']);
   if(VC.tk)A.push(...VC.tk.acts(o,s));if(VC.qh&&me()&&o.uid===me().ph)A.push(...VC.qh.acts(o,s));
   $('acts').innerHTML=`${VC.tk?VC.tk.chgNote(o):''}${VC.qh?VC.qh.note(o):''}${VC.gh&&me()&&o.uid===me().ph?VC.gh.note(o):''}<div class="acts">${A.map(a=>`<button data-act="${a[0]}" class="${a[3]||''}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${a[2]}</svg>${a[1]}</button>`).join('')}</div>
-   ${s>=-1&&s<2?`<p class="mute" style="margin:10px 0 0">Huỷ miễn phí trước khi tài xế ${R?'đón':'lấy hàng'}.</p>`:''}${o.manual&&s===0?`<p class="mute" style="margin:10px 0 0">Đang chờ tài xế nhận đơn trên app tài xế (driver.html).</p>`:''}`;
+   ${s>=-1&&s<2?`<p class="mute" style="margin:10px 0 0">Huỷ miễn phí trước khi tài xế ${R?'đón':'lấy hàng'}.</p>`:''}${o.manual&&s===0?`<p class="mute" style="margin:10px 0 0">NVC đang tìm tài xế gần bạn.</p>`:''}`;
   if(R){$('tInfo').innerHTML=`<h2>Chi tiết chuyến đi</h2>${o.rp&&o.rp!==o.sp?`<div class="row"><span class="mute">Người đi</span><span>${esc(o.rn||'')} · ${esc(showPh(o.rp))}</span></div><div class="row"><span class="mute">Người đặt</span><span>${esc(o.sn||'')}</span></div>`:''}
    <div class="row"><span class="mute">Đón</span><span>${esc(o.from)}</span></div>
    ${(o.drops||[o.to]).map((a,i)=>`<div class="row"><span class="mute">Đến${o.drops&&o.drops.length>1?' '+(i+1):''}</span><span>${esc(a)}</span></div>`).join('')}
@@ -1240,7 +1248,8 @@ function paint(){
      ${VC.codBack(o)?`<div class="note">Trả lại tài xế <b>${fmt(o.cod)}</b> tiền hàng tài xế đã ứng cho bạn lúc lấy hàng.</div>`:''}`}
   else rb.classList.add('hide');
   const qb=$('qrBox'),b=CTY().nganHang;
-  if(o.pay==='Chuyển khoản'&&s!==-2&&!o.paid){qb.classList.remove('hide');qb.innerHTML=`<h2>Chuyển khoản ${fmt(o.total)}</h2>${o.pre?'<div class="note">NVC nhận được tiền rồi mới tìm tài xế cho đơn này.</div>':''}
+  if(o.pay==='Chuyển khoản'&&s!==-2&&!o.paid){qb.classList.remove('hide');const qk=o.id+'|'+s,qd=$('qrD'),qo=qd&&qb._k===qk?qd.open:!!o.pre||s===4;qb._k=qk; // chưa tới nơi thì thu gọn, khách mở ra thì giữ nguyên
+    qb.innerHTML=`<details id="qrD"${qo?' open':''}><summary><h2>Chuyển khoản ${fmt(o.total)}</h2></summary>${o.pre?'<div class="note">NVC nhận được tiền rồi mới tìm tài xế cho đơn này.</div>':''}
     <p class="mute" style="margin:0 0 8px">Quét mã bằng app ngân hàng. Tiền chuyển vào tài khoản <b>công ty</b>, không chuyển cho tài xế.</p>
     <img src="${esc(qrUrl(o))}" alt="Mã QR chuyển khoản đơn ${esc(o.id)}" style="display:block;width:100%%;max-width:280px;margin:0 auto 8px;border-radius:12px;background:#fff">
     <div class="row"><span class="mute">Ngân hàng</span><span>${esc(b.ten)}</span></div>
@@ -1248,7 +1257,7 @@ function paint(){
     <div class="row"><span class="mute">Chủ tài khoản</span><span>${esc(b.chuTk)}</span></div>
     <div class="row"><span class="mute">Số tiền</span><span><b>${fmt(o.total)}</b></span></div>
     <div class="row"><span class="mute">Nội dung</span><span><b>${esc(o.id)}</b> <button class="link" data-copy="${esc(o.id)}">Sao chép</button></span></div>
-    <p class="mute" style="margin:8px 0 0">Ghi đúng nội dung <b>${esc(o.id)}</b> để hệ thống khớp tiền với đơn.</p>${o.pre?'':'<p class="note" style="margin:8px 0 0">💵 Muốn trả tiền mặt thì đưa tài xế, tài xế xác nhận đã nhận là xong.</p>'}${o.ckBao?'<p class="note" style="margin:8px 0 0">✓ Bạn đã báo chuyển khoản. NVC đang đối chiếu với sao kê.</p>':ckNo(o)?'<button class="btn2" id="ckB3" style="width:100%;margin-top:8px">Tôi đã chuyển</button>':''}`;{const z=$('ckB3');if(z)z.onclick=()=>ckBao(o.id)}
+    <p class="mute" style="margin:8px 0 0">Ghi đúng nội dung <b>${esc(o.id)}</b> để hệ thống khớp tiền với đơn.</p>${o.pre?'':'<p class="note" style="margin:8px 0 0">💵 Muốn trả tiền mặt thì đưa tài xế, tài xế xác nhận đã nhận là xong.</p>'}${o.ckBao?'<p class="note" style="margin:8px 0 0">✓ Bạn đã báo chuyển khoản. NVC đang đối chiếu với sao kê.</p>':ckNo(o)?'<button class="btn2" id="ckB3" style="width:100%;margin-top:8px">Tôi đã chuyển</button>':''}</details>`;{const z=$('ckB3');if(z)z.onclick=()=>ckBao(o.id)}
     qb.querySelectorAll('[data-copy]').forEach(x=>x.onclick=async()=>{try{await navigator.clipboard.writeText(x.dataset.copy);toast('Đã sao chép '+x.dataset.copy)}catch(e){toast(x.dataset.copy)}})}
   else qb.classList.add('hide');
   const ob=$('otpBox');
@@ -1302,11 +1311,11 @@ function cancelSheet(o){
    <textarea id="crT" placeholder="Ghi thêm (không bắt buộc)" aria-label="Ghi thêm lý do"></textarea>
    ${(pc=>pc.keep?`<div class="note" style="background:color-mix(in srgb,#f08c00 16%,transparent)">⭐ Tài xế ${esc(o.wantN||'bạn chọn')} đã ${o.at?'xác nhận lịch':'nhận'} ${VC.isRide(o)?'chuyến':'đơn'} này. Huỷ bây giờ NVC hoàn ${VC.pickCfg().huyHoanPhanTram}% phí chọn tài xế (${fmt(pc.back)}), giữ lại ${fmt(pc.keep)} để bù cho tài xế đã giữ lịch cho bạn.</div>`:o.want&&o.pickFee&&!o.pickRef?`<div class="note">Tài xế ${esc(o.wantN||'bạn chọn')} chưa nhận nên phí chọn tài xế được hoàn đủ.</div>`:'')(VC.pickCancel(o))}
    ${o.pay==='Ví NVC'?`<div class="note">${fmt(o.total-VC.pickCancel(o).keep)} sẽ được hoàn vào Ví NVC.</div>`:''}
-   <div class="g3" style="margin-top:12px"><button class="btn2" id="crN">Giữ đơn</button><button class="btnx" id="crY">Huỷ đơn</button></div>`,r=>{
+   <div class="g3" style="margin-top:12px"><button class="btn2" id="crN">${VC.isRide(o)?'Giữ chuyến':'Giữ đơn'}</button><button class="btnx" id="crY">${VC.isRide(o)?'Huỷ chuyến':'Huỷ đơn'}</button></div>`,r=>{
     r.querySelector('#crN').onclick=()=>closeSheet();
     r.querySelector('#crY').onclick=()=>{const why=r.querySelector('input[name=cr]:checked').value+(r.querySelector('#crT').value.trim()?': '+r.querySelector('#crT').value.trim():'');
-      if(stage(VC.orders().find(x=>x.id===o.id))>=2){toast('Tài xế đã lấy hàng, không huỷ được nữa. Dùng Báo sự cố.');closeSheet(true);return}
-      const pk=VC.pickCancel(VC.orders().find(x=>x.id===o.id)).keep;orders=updOrder(o.id,x=>{x.cancel={t:Date.now(),why,by:'Khách'};if(pk)x.pkKeep=pk});refund(o,pk);closeSheet(true);cur=orders.find(x=>x.id===o.id);paintKey='';paint();toast('Đã huỷ đơn '+o.id)}});
+      if(stage(VC.orders().find(x=>x.id===o.id))>=2){toast(VC.isRide(o)?'Bạn đã lên xe, không huỷ được nữa. Dùng Báo sự cố.':'Tài xế đã lấy hàng, không huỷ được nữa. Dùng Báo sự cố.');closeSheet(true);return}
+      const pk=VC.pickCancel(VC.orders().find(x=>x.id===o.id)).keep;orders=updOrder(o.id,x=>{x.cancel={t:Date.now(),why,by:'Khách'};if(pk)x.pkKeep=pk});refund(o,pk);closeSheet(true);cur=orders.find(x=>x.id===o.id);paintKey='';paint();toast((VC.isRide(o)?'Đã huỷ chuyến ':'Đã huỷ đơn ')+o.id)}});
 }
 // Hoàn tiền ví và trả lại mã riêng khi đơn bị huỷ
 function refund(o,keep=0){
@@ -1458,7 +1467,7 @@ function list(){
   const A=seg==='his'&&VC.kho?VC.kho.byUser(u.ph).filter(o=>!VC.kh||VC.kh.hf(o)):[];
   if(A.length)el.insertAdjacentHTML('beforeend',`<div class="kho"><button class="btn2" id="khoT" aria-expanded="${khoOpen}" style="width:100%">📦 ${khoOpen?'Ẩn':'Xem'} ${A.length} đơn cũ hơn ${VC.EX.luuTru.catThang} tháng</button>
    ${khoOpen?A.map(o=>{const s=stage(o);return `<div class="order old"><b>${tagOf(o)} <span class="mute" style="font-weight:400">· ${esc(o.id)}</span></b><span>${fmt(o.total)}</span>
-    <span class="mute">${esc(o.from)} → ${esc(o.to)}</span><span class="st ${s===-2?'cx':''}">${esc(label(o))}</span><span class="mute" style="grid-column:1/-1;font-size:13px">${day(o.t)} · ${esc(o.veh)}</span></div>`}).join(''):''}</div>`);
+    <span class="mute">${esc(o.from)} → ${esc(o.to)}</span><span class="st ${s===-2?'cx':''}">${esc(label(o,1))}</span><span class="mute" style="grid-column:1/-1;font-size:13px">${day(o.t)} · ${esc(o.veh)}</span></div>`}).join(''):''}</div>`);
   else if(seg==='his'&&VC.kho&&!VC.kho.cache.length&&!khoWait){khoWait=1;VC.kho.ready().then(n=>{if(n&&view==='vOrders')list()})}
 }
 $('oSeg').addEventListener('click',e=>{const b=e.target.closest('[data-seg]');if(b){seg=b.dataset.seg;list()}});

@@ -74,7 +74,7 @@ const MEDIA_K=['vc_orders','vc_users','vc_tickets'];
 const save=(k,v)=>store.set(k,MEDIA_K.includes(k)?mPack(v):v);
 const K={orders:'vc_orders',users:'vc_users',sess:'vc_session',promos:'vc_promos',drivers:'vc_drivers',tickets:'vc_tickets',set:'vc_settings',seen:'vc_seen',dev:'vc_dev',dsess:'vc_driver_session'};
 const FEE=0.2; // VC giữ 20% phí giao, tài xế nhận 80% và 100% tiền bo (số MẪU)
-const VERSION='2.67.0';
+const VERSION='2.68.0';
 
 // Trạng thái đơn
 const STEPS=['Đang tìm tài xế','Tài xế đang đến lấy hàng','Đã lấy hàng','Đang giao','Giao thành công'];
@@ -123,7 +123,7 @@ const retFeeOf=o=>o.retFee??vnd(((o.lines&&o.lines[0]&&o.lines[0][1])||o.total))
 const delivered=o=>stage(o)===4&&(!o.ret||!!o.ret.part); // giao thành công (đơn hoàn cả đơn không tính, hoàn một phần vẫn tính)
 // Người gửi trả lại tài xế tiền thu hộ đã ứng khi điểm thu hộ (điểm giao 1) không nhận hàng
 const codBack=o=>!!(o.cod&&o.ret&&(!o.ret.part||(o.nok&&o.nok[0])));
-const label=o=>{const s=stage(o);return s===-2?'Đã huỷ':s<0?(isRide(o)?'Đã đặt lịch đón lúc ':'Đã hẹn lấy lúc ')+when(o.at):stepName(o,s)};
+const label=(o,k)=>{const s=stage(o);return k&&s===1&&o.arr?(isTow(o)?'Xe cứu hộ đã đến':isRide(o)?'Tài xế đã đến, mời bạn ra xe':'Tài xế đã đến điểm lấy hàng'):s===-2?'Đã huỷ':s<0?(isRide(o)?'Đã đặt lịch đón lúc ':'Đã hẹn lấy lúc ')+when(o.at):stepName(o,s)};
 
 // Đổi tên thương hiệu VC → NVC: dữ liệu cũ lưu "Ví VC" được đổi một lần sang "Ví NVC"
 try{for(const k of [K.orders,K.users]){const v=localStorage.getItem(k);if(v&&v.includes('Ví VC'))localStorage.setItem(k,v.split('Ví VC').join('Ví NVC'))}}catch(e){}
