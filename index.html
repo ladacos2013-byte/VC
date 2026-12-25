@@ -263,6 +263,10 @@ label.addBtn{display:grid;place-items:center;cursor:pointer}
 .v .cap{display:inline-block;font-size:12px;font-weight:700;color:var(--acc);background:var(--brand2);border-radius:6px;padding:1px 7px;margin-left:6px;white-space:nowrap}
 .v.on .cap{background:var(--card)}
 .otpbig{font-size:44px;font-weight:800;letter-spacing:12px;color:var(--acc);text-align:center;margin:4px 0}
+/* Mục Chi phí gọn: ô mã chỉ hiện khi bấm Nhập mã hoặc khách có mã riêng */
+#costCard{padding:12px 16px}#costCard h2.st{margin-bottom:6px}#pmB{margin-left:auto;font-size:15px;min-height:44px;margin-block:-7px}#costCard .btn2{white-space:nowrap}#costCard .chips{margin:6px 0}
+#bill .row{padding:2px 0}#bill .row.t{margin-top:4px;padding-top:6px}#bill .row.t:first-child{border-top:0;margin-top:0;padding-top:2px}
+#bill .etab{padding:6px 12px;gap:10px;margin:6px 0;border-width:1px;border-radius:12px}#bill .etab .ei{width:26px;height:26px}#bill .etab .ei svg{width:16px;height:16px}#bill .etab>div{flex:1;display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px}#bill .etab .lb{margin-right:auto}#bill .etab .big{font-size:22px}#bill .etab .day{font-size:14px;margin:0}
 .promise{display:grid;gap:6px;margin-top:10px;font-size:14px}.promise div{display:flex;gap:8px;align-items:flex-start;background:var(--brand2);border-radius:12px;padding:8px 10px}
 .promise svg{flex:none;margin-top:2px;color:var(--acc)}
 .eta{display:flex;gap:8px;align-items:center;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:15px;font-weight:600;background:var(--brand2)}
@@ -448,13 +452,12 @@ label[for=from] span,label[for=to] span,#rEdit,#rtB:not(.on) span{animation:nhay
     <select id="pay" class="hide" aria-hidden="true" tabindex="-1"></select>
   </div>
 
-  <div class="card">
-    <h2 class="st">Chi phí</h2>
-    <label for="promo" style="margin-top:0">Mã khuyến mãi</label>
-    <div class="inrow"><input id="promo" placeholder="Nhập mã, ví dụ VCMOI" autocomplete="off" style="text-transform:uppercase"><button class="btn2" id="promoGo">Áp dụng</button></div>
+  <div class="card" id="costCard">
+    <h2 class="st">Chi phí <button type="button" class="link" id="pmB" aria-expanded="false">Nhập mã</button></h2>
+    <div class="inrow hide"><input id="promo" aria-label="Mã khuyến mãi" placeholder="Nhập mã, ví dụ VCMOI" autocomplete="off" style="text-transform:uppercase"><button class="btn2" id="promoGo">Áp dụng</button></div>
     <div class="err" id="promoErr"></div>
     <div class="chips" id="promoChips"></div>
-    <div id="bill" style="margin-top:12px"></div>
+    <div id="bill"></div>
   </div>
 
   <div class="card" id="payCard">
@@ -797,23 +800,22 @@ function bill(){
   if(st.payMulti!==multiDrop()+'|'+st.svc)payOpts();codUI();const c=calc(),ok=c&&$('from').value.trim()&&$('to').value.trim()&&!(st.when==='later'&&!atTime())&&!atBad();
   {const t=atTime(),g=$('whG');g.classList.toggle('hide',!t);g.innerHTML=t?`⏰ Hẹn lấy hàng lúc <b>${esc(when(t))}</b> <button class="link" type="button" id="whN">Lấy ngay</button>`:''}
   $('at').min=local(Date.now()+AT_MIN*60000);$('atErr').textContent=atBad()?lich()&&atTime()>Date.now()+864e5?`Chỉ đặt lịch trước tối đa ${LICH_MAX} ngày.`:`Giờ hẹn phải sau bây giờ ít nhất ${AT_MIN} phút (từ ${local(Date.now()+AT_MIN*60000).slice(11)}).`:'';
-  $('bill').innerHTML=c?c.lines.map(l=>`<div class="row${l[1]<0?' disc':''}"><span>${esc(l[0])}</span><span>${vnd(l[1])===0?'Miễn phí':fmt(l[1])}</span></div>`).join('')+
+  $('bill').innerHTML=c?(c.lines.length>1||c.cf?c.lines:[]).map(l=>`<div class="row${l[1]<0?' disc':''}"><span>${esc(l[0])}</span><span>${vnd(l[1])===0?'Miễn phí':fmt(l[1])}</span></div>`).join('')+
    (c.cf?`<div class="row mute"><span>Tài xế ứng trước cho bạn, thu lại của người nhận${multiDrop()?` ở điểm giao 1${(n=>n?' ('+esc(n)+')':'')((st.rcv[0]||{}).n)}`:''}</span><span>${fmt(c.cod)}</span></div>`:'')+
    `<div class="row t"><span>${ride()?'Tổng tiền chuyến':'Tổng phí giao'}</span><span>${fmt(c.total)}</span></div>
-   <p class="mute" style="margin:4px 0 0;font-size:13px">${ride()?`Huỷ miễn phí trước khi tài xế đón.${st.opt.rt?' Khứ hồi: tài xế chờ tối đa '+DX().tuyChon.phutChoKhuHoi+' phút ở điểm đến.':''}${choOn()?` Giá đã gồm hai chiều và ${st.ng} ngày xe chờ.`:''}`:(r=>multiDrop()?`Nếu có điểm không nhận hàng, tài xế giao tiếp các điểm còn lại rồi mang hàng về. Bạn trả cước chiều về ${fmt(r.fee)} (${String(r.km).replace('.',',')} km từ điểm giao cuối về điểm lấy), một lần cho cả đơn.`:`Nếu người nhận không nhận hàng, tài xế mang hàng về và bạn trả cước chiều về ${fmt(r.fee)}.`)(retCalc(c))}</p>
-   ${(e=>e?`<div style="margin-top:12px">${etaHtml({kind:'wait',lb:st.mode==='pool'?'Hạn giao ghép đơn':ride()?'Đến nơi trước':'Giao trước',big:when(e).slice(0,5),day:VC.dueTxt(e).slice(5).trim()})}</div>`:'')(etaPromise(c))}
-   <div class="promise"><div>${ICK}<span><b>Giá đã chốt, không phát sinh</b> khi kẹt xe, đi đường vòng hay chờ đèn đỏ.</span></div></div>`:`<p class="mute" style="margin:0">${ride()?'Nhập điểm đón và điểm đến để xem giá.':'Nhập điểm lấy và điểm giao để xem giá.'}</p>`;
+   ${(e=>e?`${etaHtml({kind:'wait',lb:st.mode==='pool'?'Hạn giao ghép đơn':ride()?'Đến nơi trước':'Giao trước',big:when(e).slice(0,5),day:VC.dueTxt(e).slice(5).trim()})}`:'')(etaPromise(c))}
+   <p class="mute" style="margin:0;font-size:13px"><b>Giá đã chốt, không phát sinh</b> · <span>${ride()?`Huỷ miễn phí trước khi tài xế đón.${st.opt.rt?' Khứ hồi: tài xế chờ tối đa '+DX().tuyChon.phutChoKhuHoi+' phút ở điểm đến.':''}${choOn()?` Giá đã gồm hai chiều và ${st.ng} ngày xe chờ.`:''}`:(r=>multiDrop()?`Nếu có điểm không nhận hàng, tài xế giao tiếp các điểm còn lại rồi mang hàng về. Bạn trả cước chiều về ${fmt(r.fee)} (${String(r.km).replace('.',',')} km từ điểm giao cuối về điểm lấy), một lần cho cả đơn.`:`Nếu người nhận không nhận hàng, tài xế mang hàng về và bạn trả cước chiều về ${fmt(r.fee)}.`)(retCalc(c))}</span></p>`:`<p class="mute" style="margin:0">${ride()?'Nhập điểm đón và điểm đến để xem giá.':'Nhập điểm lấy và điểm giao để xem giá.'}</p>`;
   if(c&&VC.ks)VC.ks.dem('gia'); // đếm ẩn danh, mỗi máy một lần mỗi ngày
   $('promoErr').textContent=c&&c.perr?c.perr:'';
   $('promoGo').textContent=st.promo&&c&&!c.perr?'Bỏ mã':'Áp dụng';
   $('promo').value=st.promo||$('promo').value;payRender(c?c.total:0);
   $('go').disabled=!ok;$('goP').textContent=c?fmt(c.total):'0 đ';$('go').firstElementChild.textContent=st.when==='later'?(ride()?'Đặt lịch':'Hẹn giao'):'Đặt xe';
 }
-// Mã gợi ý: mã riêng của khách + mã chung đang chạy
+// Chỉ gợi ý mã cấp riêng cho khách; mã chung thì khách bấm Nhập mã
 function promoChips(){
-  const u=me(),mine=(u?.vouchers||[]).filter(v=>!v.used).map(v=>v.code),pub=promos().filter(p=>p.on!==false&&!VC.promoWin(p)).map(p=>p.code);
-  const all=[...new Set([...mine,...pub])].slice(0,6);
-  $('promoChips').innerHTML=all.map(c=>`<button class="chip${st.promo===c?' on':''}" data-pc="${esc(c)}">${esc(c)}</button>`).join('');
+  const u=me(),mine=(u?.vouchers||[]).filter(v=>!v.used).map(v=>v.code),all=[...new Set(mine)].slice(0,6);
+  $('promoChips').innerHTML=all.map(c=>`<button class="chip${st.promo===c?' on':''}" data-pc="${esc(c)}" aria-pressed="${st.promo===c}">🎁 <span data-raw>${esc(c)}</span></button>`).join('');
+  const mo=!!(st.pmO||st.promo&&!all.includes(st.promo));$('promo').closest('.inrow').classList.toggle('hide',!mo);$('pmB').setAttribute('aria-expanded',mo);
 }
 function chips(){if((me()?.kho||[]).length)setTimeout(()=>khoLd().catch(()=>{}));
   $('saved').innerHTML=(me()?.kho||[]).map(k=>`<button class="chip" data-kho="chip" data-id="${esc(k.id)}">🏬 <span data-raw>${esc(k.n)}</span></button>`).join('');
@@ -1038,7 +1040,7 @@ function mBar(){const m=VC.srv&&VC.srv.maint,el=$('mtBar');if(!m){if(el)el.remov
 const tatOn=()=>(VC.srv&&VC.srv.tat)||{},TATN={goods:'Giao hàng',ride:'Đặt xe đi lại, dài ngày',tow:'Cứu hộ ô tô',later:'Đặt hẹn giờ',pick:'Chọn tài xế',promo:'Mã giảm giá',bulk:'Đặt đơn hàng loạt'},
   tatMsg=k=>toast(tatOn()[k]===-1?`${TATN[k]} đang mở thử cho một số khách. NVC sẽ sớm mở cho mọi người.`:`${TATN[k]} đang tạm ngưng. Bạn thử lại sau.`,4000);
 function tatUI(){const T=tatOn(),f=(el,k)=>{if(!el||!!el.dataset.tat===!!T[k])return;if(T[k])el.dataset.tat=k;else delete el.dataset.tat};
-  document.querySelectorAll('#svc [data-svc]').forEach(b=>{if(b.dataset.svc==='lich'){delete b.dataset.tat;f(b,T.ride?'ride':'later')}else f(b,b.dataset.svc)});f(document.querySelector('#when [data-w="later"]'),'later');f($('promo').closest('.inrow'),'promo')}
+  document.querySelectorAll('#svc [data-svc]').forEach(b=>{if(b.dataset.svc==='lich'){delete b.dataset.tat;f(b,T.ride?'ride':'later')}else f(b,b.dataset.svc)});f(document.querySelector('#when [data-w="later"]'),'later');f($('promo').closest('.inrow'),'promo');f($('pmB'),'promo')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tat]');if(b&&tatOn()[b.dataset.tat]){e.stopPropagation();e.preventDefault();tatMsg(b.dataset.tat)}},true);
 const tatOf=()=>{const T=tatOn();const s=lich()?'ride':st.svc;return T[s]?s:T.later&&st.when==='later'?'later':T.promo&&st.promo?'promo':T.pick&&st.want?'pick':''};
 addEventListener('vc-maint',()=>{mBar();tatUI()});setTimeout(()=>{mBar();tatUI()},300);
@@ -1092,7 +1094,7 @@ function confirmBook(u){{const k=tatOf();if(k){tatMsg(k);return}}
     if(c.pr&&c.pr.vi!=null&&x.vouchers[c.pr.vi])x.vouchers[c.pr.vi].used=o.id});
   {const ct=HOLD?cfgT0:VC.srv&&VC.srv.cfgT?VC.srv.cfgT():null;if(ct!=null)o.cfgT=ct} // bảng giá đã dùng tính cước đơn này (mốc giờ lưu trên máy chủ, 0 = file gia-cuoc.json)
   const a=VC.orders();a.unshift(o);saveOrders(a);orders=a;if(HOLD)setTimeout(()=>holdEnd(true),0);
-  st.want='';st.pics=[];st.tp={};st.promo='';$('promo').value='';if(VC.kh)VC.kh.done(o);thumbs();payOpts();promoChips();bill();rcvRender();stopsRender();
+  st.want='';st.pics=[];st.tp={};st.promo='';st.pmO=0;$('promo').value='';if(VC.kh)VC.kh.done(o);thumbs();payOpts();promoChips();bill();rcvRender();stopsRender();
   if(VC.ks)VC.ks.dem('dat');
   track(o.id,'vBook');toast(tow()?'Đã gọi xe cứu hộ '+o.id:ride()?(o.at?'Đã đặt lịch chuyến '+o.id:'Đã đặt chuyến '+o.id):o.at?'Đã hẹn đơn '+o.id:'Đã đặt đơn '+o.id);
 }
@@ -1872,6 +1874,7 @@ $('at').addEventListener('input',render);
 $('peak').addEventListener('click',e=>{const b=e.target.closest('[data-wait]');if(!b)return;if(st.svc==='ride')setSvc('lich');setWhen('later',+b.dataset.wait);render();toast(ride()?'Đã đặt lịch đón sau giờ cao điểm, giá đã giảm':'Đã hẹn lấy hàng sau giờ cao điểm, giá đã giảm');$(ride()?'at':'whG').scrollIntoView({block:'center',behavior:'smooth'})});
 $('val').addEventListener('input',bill);$('ins').addEventListener('change',bill);
 $('pay').addEventListener('change',()=>{$('pay').dataset.touched='1'});
+$('pmB').addEventListener('click',()=>{st.pmO=$('pmB').getAttribute('aria-expanded')!=='true';promoChips();if(st.pmO)$('promo').focus()});
 $('promoGo').addEventListener('click',()=>{const c=calc();if(st.promo&&c&&!c.perr){st.promo='';$('promo').value='';bill();promoChips();return}
   const v=$('promo').value.trim().toUpperCase();if(!v){toast('Nhập mã khuyến mãi');return}st.promo=v;bill();promoChips();const c2=calc();if(c2&&!c2.perr)toast(`Đã áp dụng mã ${v}, giảm ${fmt(c2.disc)}`)});
 $('promo').addEventListener('input',()=>{if(st.promo){st.promo='';bill();promoChips()}$('promoErr').textContent=''});
