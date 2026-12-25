@@ -33,4 +33,10 @@ module.exports=x=>{const {S,P,J,db,row,recOf,now,limit,store,audit,viewer,pushTo
     if(b.op==='tat'){put('ckc',{...c,on:0,h:'',tail:''});audit(who,'Tắt nhận tiền tự động','');return out()}
     if(b.op==='acc'){const a=String(b.acc||'').replace(/\D/g,'');if(a&&(a.length<5||a.length>24))return [400,{err:'acc'}];put('ckc',{...c,acc:a});audit(who,'Đổi tài khoản nhận tiền tự động',a?'…'+a.slice(-4):'mọi tài khoản');return out()}
     return [400,{err:'op'}]}
-  return {hook,api,doc}};
+  // Nhắc khách chưa chuyển khoản: chuyến xong được 30 phút, rồi sau 1 ngày, 8–21 giờ. Khách đã báo chuyển thì thôi; tài xế chưa trả lời câu hỏi tiền mặt thì đợi
+  function nhac(t){const h=new Date(t+7*36e5).getUTCHours();if(h<8||h>=21)return 0;const M=kv('ckn')||{};let n=0;for(const k of Object.keys(M))if(t-M[k][0]>5*DAY)delete M[k];
+    for(const w of S.dhT.all(t-10*DAY)){const o=P(w.rec);if(!o||!o.uid||!o.manual||o.cancel||o.ret||o.paid||o.ckBao||o.pay!=='Chuyển khoản'||(o.s||0)<4)continue;const e=+(o.ts||[])[4]||0,m=M[w.key]||[0,0];
+      if(!e||t-e<18e5||t-e>3*DAY||m[1]>=2||m[1]===1&&t-m[0]<DAY||o.cashAsk&&!o.cashOk&&t-e<DAY)continue;M[w.key]=[t,m[1]+1];n++;
+      pushTo('c:'+o.uid,{title:`NVC chưa nhận được ${fm(+o.total||0)} của ${o.kind==='ride'?'chuyến':'đơn'} ${o.id}`,body:'Mở app để quét mã QR. Đã chuyển rồi thì bấm Tôi đã chuyển.',url:'index.html?o='+encodeURIComponent(o.id),tag:'ckn'+o.id,icon:ic})}
+    put('ckn',M);return n}
+  return {hook,api,doc,nhac}};
