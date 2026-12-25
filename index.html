@@ -395,7 +395,7 @@ details p{margin:0 0 8px;color:var(--mute)}
     <input id="carP" placeholder="Ví dụ: 51H-123.45" autocomplete="off" style="text-transform:uppercase">
     <label for="carS">Tình trạng xe</label>
     <select id="carS"><option>Không nổ máy</option><option>Hỏng lốp, không đi được</option><option>Va chạm, tai nạn</option><option>Ngập nước</option><option>Hỏng khác</option></select>
-    <label id="tpL">Ảnh xe và biển số</label>
+    <label id="tpL">Ảnh xe và biển số (bắt buộc)</label>
     <div class="tpg" id="tp" role="group" aria-labelledby="tpL"></div>
     <p class="mute" style="font-size:13px;margin:4px 0 0">Tài xế xem ảnh để tìm đúng xe và mang đúng dụng cụ.</p>
     <p class="mute" style="font-size:13px;margin:8px 0 0">Giá tính theo quãng đường từ vị trí xe hỏng đến gara: phí mở cửa đã gồm 10 km đầu, cộng giá mỗi km tiếp theo. Phí trạm BOT tính theo vé thực tế, tài xế báo trong lúc chở.</p>
@@ -1046,10 +1046,8 @@ function book(){
   const c=calc();if(!c)return;
   if(tow()&&!$('carP').value.trim()){toast('Nhập biển số xe cần cứu hộ');$('carP').focus();return}
   if(ride()){if(st.rOv&&(!st.rOv.n.trim()||!validPh(st.rOv.p))){toast('Nhập đủ tên và số điện thoại người đi');$('rdn')?.focus();return}
-    const go=()=>auth(u=>confirmBook(u),'Đăng nhập để đặt xe. Thông tin bạn đã nhập vẫn được giữ nguyên.');
-    if(tow()&&!(st.tp.x&&st.tp.b)){sheet(`<h2>Chụp ảnh xe và biển số</h2><p class="mute">Tài xế xem ảnh để tìm đúng xe và mang đúng dụng cụ.</p><button class="btn1" id="tpGo">Chụp ảnh</button><button class="btn2" id="tpNo" style="width:100%;margin-top:8px">Đặt không có ảnh</button>`,r=>{
-      r.querySelector('#tpGo').onclick=()=>{closeSheet(true);$('tpL').scrollIntoView({block:'center',behavior:'smooth'})};r.querySelector('#tpNo').onclick=()=>{closeSheet(true);go()}});return}
-    go();return}
+    if(tow()){const k=['x','b'].find(k=>!st.tp[k]);if(k){toast(k==='x'?'Chụp ảnh xe để đặt cứu hộ':'Chụp ảnh biển số để đặt cứu hộ',4000);$('tpL').scrollIntoView({block:'center',behavior:'smooth'});$('tp_'+k).focus({preventScroll:true});return}}
+    auth(u=>confirmBook(u),'Đăng nhập để đặt xe. Thông tin bạn đã nhập vẫn được giữ nguyên.');return}
   const dl=dropList();
   for(let i=0;i<dl.length;i++){const d=dl[i],idx=i===0?0:st.stops.indexOf(d.a)+1;
     const box=$('rbox'+idx);
