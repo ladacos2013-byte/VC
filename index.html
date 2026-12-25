@@ -375,7 +375,7 @@ label[for=from] span,label[for=to] span,#rEdit,#rtB:not(.on) span{animation:nhay
         <div id="rcv0" class="goods"></div></div>
     </div>
     <div class="addr" id="stops"></div>
-    <div class="ad2"><button class="addBtn notow" id="addStop"><span class="goods">+ Thêm điểm giao</span><span class="rideonly">+ Thêm điểm đến</span></button><button class="addBtn" id="mapPickB" type="button">🗺️ Mở bản đồ</button></div>
+    <div class="ad2"><button class="addBtn notow" id="addStop"><span class="goods">+ Thêm điểm giao</span><span class="rideonly">+ Thêm điểm đến</span></button><button class="addBtn" id="mapPickB" type="button">🗺️ Mở bản đồ</button></div><div id="pinB" role="status"></div>
     <datalist id="places"></datalist>
     <div class="chips" id="saved"></div>
     <div class="note goods hide" id="whG" role="status" style="margin-top:12px"></div>
@@ -595,16 +595,22 @@ const pts=u=>Math.max(0,Math.floor(orders.filter(o=>o.uid===u.ph&&stage(o)===4).
 const unread=u=>(u?.inbox||[]).filter(x=>!x.rd).length;
 
 // ====== Vị trí, quãng đường, giá ======
-// Vị trí khách ghim trên bản đồ (theo chữ trong ô địa chỉ), dùng thay cho vị trí đoán từ địa chỉ
-const PINS={};
+// Vị trí của địa chỉ: khách đã ghim (nhớ trên máy), hoặc lấy từ đơn cũ của chính khách, hoặc địa điểm có sẵn. Không biết thì trả null: chưa có giá, khách phải ghim. Không đoán vị trí
+let PINS=load('vc_pins',{}),DP={},dpK=0,dpS='';
+const aK=s=>String(s||'').normalize('NFC').toLowerCase().replace(/\b(q|quận)[. ]*(?=\d)/g,'quận ').replace(/\b(p|phường)[. ]*(?=\d)/g,'phường ').replace(/[\s,;.]+/g,' ').trim(),aN=s=>aK(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');
+const PLK={};for(const p of PLACES){PLK[aN(p[0])]=p;PLK[aN(p[0].split(',')[0])]=p}
+function pinSet(a,p){PINS[aK(a)]=[p[0],p[1],Date.now()];const L=Object.entries(PINS);if(L.length>80)PINS=Object.fromEntries(L.sort((x,y)=>y[1][2]-x[1][2]).slice(0,80));save('vc_pins',PINS)}
+const pinClr=()=>{PINS={};localStorage.removeItem('vc_pins')};
+// Đơn có gx: mọi điểm đều đã biết chắc vị trí. Đơn cũ hơn có thể mang vị trí đoán nên không dùng
+function donPin(){const u=load(K.sess,'')||'';if(dpK===orders&&dpS===u)return DP;dpK=orders;dpS=u;DP={};if(u)for(const o of orders)if(o.uid===u&&o.gx&&VC.geoOk(o))[o.from,...o.drops].forEach((a,i)=>{const k=aK(a);if(!DP[k])DP[k]=o.gp[i]});return DP}
 function place(s){
-  s=s.trim().toLowerCase(); if(!s) return null;
-  if(PINS[s]) return {...PINS[s],known:true};
-  const p=PLACES.find(p=>p[0].toLowerCase()===s)||PLACES.find(p=>p[0].toLowerCase().includes(s)||s.includes(p[0].toLowerCase().split(',')[0]));
-  if(p) return {lat:p[1],lng:p[2],known:true};
-  let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0; // địa chỉ lạ: vị trí giả để thử
-  return {lat:10.72+(h%1000)/8000,lng:106.62+((h>>10)%1000)/7000,known:false};
+  s=String(s||'').trim();if(!s)return null;
+  const c=/^📍 ?(-?\d+\.\d+), ?(-?\d+\.\d+)/.exec(s);if(c)return {lat:+c[1],lng:+c[2],known:true};
+  const k=aK(s),q=PINS[k]||donPin()[k];if(q)return {lat:q[0],lng:q[1],known:true,pin:true};
+  const p=PLK[aN(s)];return p?{lat:p[1],lng:p[2],known:true}:null;
 }
+// Ô đã nhập địa chỉ mà chưa biết vị trí: 'from', 'to', 's0'…
+const miss=()=>[['from',$('from').value],['to',$('to').value],...st.stops.map((a,i)=>['s'+i,a])].filter(([,a])=>(a||'').trim().length>3&&!place(a)).map(x=>x[0]);
 // Danh sách điểm giao kèm người nhận (bỏ qua ô địa chỉ trống)
 const dropList=()=>[{a:$('to').value,...st.rcv[0]},...st.stops.map((a,i)=>({a,...st.rcv[i+1]}))].map(d=>({a:(d.a||'').trim(),n:(d.n||'').trim(),p:(d.p||'').trim(),note:(d.note||'').trim()})).filter(d=>d.a);
 const drops=()=>dropList().map(d=>d.a);
@@ -613,10 +619,10 @@ function leg(a,b){
   const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dg/2)**2;
   return 2*R*Math.asin(Math.sqrt(h))*1.35; // đường đi thực ~ 1,35 lần đường chim bay
 }
-function km(){
-  const pts=[$('from').value,...drops()].map(place).filter(Boolean);if(pts.length<2) return null;
-  let d=0;for(let i=1;i<pts.length;i++)d+=leg(pts[i-1],pts[i]);
-  return {d:Math.max(1,Math.round(d*10)/10),est:pts.some(p=>!p.known),n:pts.length-1};
+function km(){ // thiếu vị trí của bất kỳ điểm nào thì chưa có quãng đường, chưa có giá
+  const D=drops(),P=[$('from').value,...D].map(place);if(!D.length||P.some(p=>!p))return null;
+  let d=0;for(let i=1;i<P.length;i++)d+=leg(P[i-1],P[i]);
+  return {d:Math.max(1,Math.round(d*10)/10),n:P.length-1};
 }
 const AT_MIN=15; // giờ hẹn lấy sớm nhất: sau lúc đặt 15 phút
 const atBad=()=>{const t=atTime();return st.when==='later'&&t!=null&&(t<Date.now()+(AT_MIN-1)*60000||(lich()&&t>Date.now()+LICH_MAX*864e5))};
@@ -665,7 +671,7 @@ function veRn(){const h=VEH.map(v=>{const g=giaO(v);return `<button class="v${st
 function render(){if(VC.kh)VC.kh.rn();if(lich())lkUI();
   suggest();const k=km(),d=k?k.d:0;
   if(!VEH.find(v=>v.id===st.veh))st.veh=VEH[0].id;
-  $('dist').textContent=k?`· ${String(d).replace('.',',')} km${k.est?' (ước tính)':''}`:'';
+  $('dist').textContent=k?`· ${String(d).replace('.',',')} km`:'';
   const truck=st.veh!=='bike';
   $('rtB').classList.toggle('on',!!st.opt.rt);$('rtB').setAttribute('aria-pressed',!!st.opt.rt);
   $('opts').innerHTML=OPTS.filter(o=>!o.svc&&!ride()&&(!o.truck||truck)&&!(o.id==='fast'&&st.mode!=='now')).map(o=>`<label class="opt" style="margin:0;color:inherit"><span>${o.n}<small>${esc(typeof o.s==='function'?o.s():o.s)}</small></span><input type="checkbox" data-o="${o.id}"${st.opt[o.id]?' checked':''}></label>`).join('');
@@ -808,7 +814,7 @@ function bill(){veRn();ctRn();
   $('promoErr').textContent=c&&c.perr?c.perr:'';
   $('promoGo').textContent=st.promo&&c&&!c.perr?'Bỏ mã':'Áp dụng';{const d=c&&c.disc&&st.promo,e=$('promoOk');e.classList.toggle('hide',!d);e.innerHTML=d?`<span>Đã giảm</span> ${fmt(c.disc)}`:''}
   $('promo').value=st.promo||$('promo').value;payRender(c?c.total:0);
-  $('go').disabled=!ok;$('goP').textContent=c?fmt(c.total):'';$('goP').parentElement.classList.toggle('hide',!c);$('go').firstElementChild.textContent=!c?'Nhập địa chỉ để xem giá':st.when==='later'?(ride()?'Đặt lịch':'Hẹn giao'):'Đặt xe';
+  $('go').disabled=!ok;$('goP').textContent=c?fmt(c.total):'';$('goP').parentElement.classList.toggle('hide',!c);$('go').firstElementChild.textContent=!c?'Nhập địa chỉ để xem giá':st.when==='later'?(ride()?'Đặt lịch':'Hẹn giao'):'Đặt xe';if(VC.gv)VC.gv.rn();
 }
 // Chỉ gợi ý mã cấp riêng cho khách; mã chung thì khách tự gõ
 function promoChips(){
@@ -1024,7 +1030,7 @@ function loginDone(ph,isNew){
 }
 function logout(){
   const u=me();if(u)updUser(u.ph,x=>{x.devices=(x.devices||[]).filter(d=>d.id!==DEV)});
-  localStorage.removeItem(K.sess);if(VC.kh)VC.kh.drop();st.promo='';st.sOv=null;$('pay').dataset.touched='';refreshAll();show('vMe');toast('Đã đăng xuất');
+  localStorage.removeItem(K.sess);pinClr();if(VC.kh)VC.kh.drop();st.promo='';st.sOv=null;$('pay').dataset.touched='';refreshAll();show('vMe');toast('Đã đăng xuất');
   if(VC.srv&&VC.srv.on)VC.srv.logout('c').then(()=>{orders=VC.orders();refreshAll()});
 }
 function refreshAll(){rcvRender();stopsRender();chips();senderRender();payOpts();promoChips();render();badges();if(view==='vMe')meRender();if(view==='vOrders')list()}
@@ -1046,6 +1052,7 @@ const tatOf=()=>{const T=tatOn();const s=lich()?'ride':st.svc;return T[s]?s:T.la
 addEventListener('vc-maint',()=>{mBar();tatUI()});setTimeout(()=>{mBar();tatUI()},300);
 function book(){
   if(VC.srv&&VC.srv.maint){mBar();toast('NVC đang bảo trì, tạm chưa nhận đơn mới. Bạn thử lại sau ít phút.',5000);return}
+  if(!km()){if(VC.gv)VC.gv.next();return}
   {const k=tatOf();if(k){tatMsg(k);return}}if(VC.kh&&!VC.kh.ok())return;
   const c=calc();if(!c)return;
   if(tow()&&!$('carP').value.trim()){toast('Nhập biển số xe cần cứu hộ');$('carP').focus();return}
@@ -1082,7 +1089,7 @@ function confirmBook(u){{const k=tatOf();if(k){tatMsg(k);return}}
     pool:st.mode==='pool'?poolDay():'',bv:(BV()[+$('bv').value]||[''])[0],
     geo:(a=>a&&{a:[a.lat,a.lng],b:(z=>[z.lat,z.lng])(place(dl[dl.length-1].a))})(place($('from').value)),
     gp:[$('from').value,...dl.map(d=>d.a)].map(place).map(p=>p?[p.lat,p.lng]:null),
-    gk:(p=>p&&p.known?1:0)(place(dl[dl.length-1].a)),eta:etaPromise(c),manual,want:want?want.id:'',wantN:want?want.n:'',pickFee:want?c.pf:0,...(want?{pickCut:VC.pickCfg().hoaHongPhanTram/100,wantMin:VC.pickHoldMin(atTime()),wantT:Date.now(),...(c.pdisc?{pickDisc:c.pdisc}:{})}:{}),s:0,ts:[Date.now()],drv:manual?null:[pick.n,pick.plate,pick.ph,pick.id],chat:[]};
+    gk:1,gx:1,eta:etaPromise(c),manual,want:want?want.id:'',wantN:want?want.n:'',pickFee:want?c.pf:0,...(want?{pickCut:VC.pickCfg().hoaHongPhanTram/100,wantMin:VC.pickHoldMin(atTime()),wantT:Date.now(),...(c.pdisc?{pickDisc:c.pdisc}:{})}:{}),s:0,ts:[Date.now()],drv:manual?null:[pick.n,pick.plate,pick.ph,pick.id],chat:[]};
   if(ride()){const R=st.rOv?{n:st.rOv.n.trim(),p:normPh(st.rOv.p)}:{n:u.n,p:u.ph};
     Object.assign(o,{kind:'ride',rn:R.n,rp:R.p,rcv:[],otp:[String(1000+Math.floor(Math.random()*9000))],pics:[],val:0,ins:false,
       what:'Chở khách',cod:0,codFee:0,codDrv:0,bv:'',pool:'',retFee:0,sn:u.n,sp:u.ph});
@@ -1405,7 +1412,7 @@ function again(o){
 $('vTrack').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!cur)return;const o=cur,a=b.dataset.act;
   if(VC.tk&&VC.tk.act(a,o)||VC.qh&&VC.qh.act(a,o)||VC.gh&&VC.gh.act(a,o))return;if((a==='back'||a==='cal')&&VC.kh){VC.kh[a](o);return}if(a==='claim'){claimSheet(o);return}if(a==='blk'){blkToggle(o);return}
   if(a==='label'){VC.printDoc('labelHtml',[o]);return}if(a==='clAdd'){clAddSheet(o);return}if(a==='clAp'){clApSheet(o);return}
-  if(a==='recur'){RC={tpl:VC.recurTpl(o),src:o.id};show('vMe');pg(pgRecur);scrollTo(0,0);return}
+  if(a==='recur'){if(!o.gx&&![o.from,...(o.drops||[])].every(place)){toast('Đơn này có địa chỉ chưa ghim vị trí nên giá có thể sai. Đặt lại đơn và ghim vị trí trước nhé.',5000);return}RC={tpl:VC.recurTpl(o),src:o.id};show('vMe');pg(pgRecur);scrollTo(0,0);return}
   if(a==='chat')chatSheet(o.id);else if(a==='cancel')cancelSheet(o);else if(a==='share')shareTrip(o);else if(a==='issue')issueSheet(o);else if(a==='invoice')invoiceSheet(o);else if(a==='again')again(o);else if(a==='fav')favToggle(o.drv[3],o.drv[0]);else if(a==='repick')repickSheet(o)});
 function rvSheet(id){const d=VC.drivers().find(z=>z.id===id);if(!d)return;const L=VC.drvReviews(id,20,orders),v=VC.pickRv(id,orders);
   sheet(`<h2>Đánh giá tài xế ${esc(d.n)}</h2><p class="mute" style="margin:0 0 8px">${L.length} đánh giá gần nhất${v.n?` · khách chọn riêng chấm ★ ${v.txt}${v.hi?' · 🏅 Đánh giá cao':''}`:''}</p>
@@ -1697,7 +1704,7 @@ $('vSub').addEventListener('click',async e=>{
   else if(p==='myexport'){await VC.need('vc-ops.js');const d=VC.userExport(u.ph);await VC.media.ready();dlFile(`nvc-du-lieu-${VC.dKey(Date.now())}.json`,VC.media.inline(JSON.stringify(d,null,2)),'application/json');toast('Đã tải dữ liệu của bạn')}
   else if(p==='notitest'){VC.sysNotify('NVC: thử thông báo','Thông báo trên máy đã hoạt động.','index.html',true);toast('Đã gửi thông báo thử')}
   else if(p==='notiperm'){const r=await Notification.requestPermission();rePg();if(r==='granted')toast('Đã bật thông báo')}
-  else if(p==='locperm')locate(true);
+  else if(p==='locperm')locate();
   else if(p==='chgph')changePhone();
   else if(p==='rmdevs'){updUser(u.ph,x=>{x.devices=x.devices.filter(z=>z.id===DEV)});rePg();toast('Đã đăng xuất mọi thiết bị khác')}
   else if(p==='clrcache'){try{if(window.caches)for(const k of await caches.keys())await caches.delete(k);if(navigator.serviceWorker)for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister()}catch(er){}location.reload()}
@@ -1716,14 +1723,10 @@ $('vSub').addEventListener('change',async e=>{const t=e.target,k=t.dataset.set;
   if(k==='defVeh'&&t.value!=='auto'){st.veh=t.value;st.auto=false;render()}else if(k==='defVeh'){st.auto=true;render()}
   if(k==='docTo'||k==='lite'||k==='notiOrder'||k==='notiPromo'||k==='sound'||k==='sim'||k==='quiet')toast('Đã lưu');
 });
-// Vị trí: chọn địa điểm mẫu gần nhất (bản thật dùng bản đồ và tìm địa chỉ)
-function locate(onlyCheck){
+// Cài đặt › quyền vị trí. Nút Vị trí của tôi: VC.gv.here
+function locate(){
   if(!navigator.geolocation){toast('Máy không hỗ trợ định vị. Nhập địa chỉ bằng tay giúp NVC.');return}
-  navigator.geolocation.getCurrentPosition(p=>{
-    if(onlyCheck){const el=$('permLoc');if(el)el.textContent='Đã cho phép';toast('Đã cho phép vị trí');return}
-    const here={lat:p.coords.latitude,lng:p.coords.longitude};let best=PLACES[0],bd=1e9;for(const x of PLACES){const d=leg(here,{lat:x[1],lng:x[2]});if(d<bd){bd=d;best=x}}
-    $('from').value=best[0];render();toast(bd>50?'Bạn ở ngoài khu vực mẫu (TP.HCM), đã chọn điểm mẫu gần nhất':'Đã chọn điểm gần bạn nhất');
-  },()=>{const el=$('permLoc');if(el)el.textContent='Chưa cho phép: bật trong cài đặt trình duyệt';toast('Chưa cho phép vị trí. Bật trong cài đặt trình duyệt.')},{timeout:10000,maximumAge:60000});
+  navigator.geolocation.getCurrentPosition(()=>{const el=$('permLoc');if(el)el.textContent='Đã cho phép';toast('Đã cho phép vị trí')},()=>{const el=$('permLoc');if(el)el.textContent='Chưa cho phép: bật trong cài đặt trình duyệt';toast('Chưa cho phép vị trí. Bật trong cài đặt trình duyệt.')},{timeout:10000,maximumAge:60000});
 }
 
 // ====== Thông báo khi trạng thái đơn thay đổi ======
@@ -1852,18 +1855,9 @@ $('addrCard').addEventListener('click',async e=>{const b=e.target.closest('[data
   if(b.dataset.rec!=null){rcvFill(+b.dataset.rec,b.dataset.n,b.dataset.p);return}
   try{const [c]=await navigator.contacts.select(['name','tel'],{multiple:false});if(c)rcvFill(+b.dataset.ct,(c.name||[''])[0],normPh((c.tel||[''])[0]))}catch(er){toast('Không mở được danh bạ')}});
 $('sender').addEventListener('click',e=>{if(e.target.id==='sEdit'){st.sOv={n:'',p:''};senderRender();$('sn').focus()}if(e.target.id==='sMe'){st.sOv=null;senderRender()}});
-$('myLoc').addEventListener('click',()=>locate(false));
-// Chọn điểm trên bản đồ: chạm để ghim cho điểm đi hoặc từng điểm đến; ô địa chỉ trống thì điền toạ độ đã ghim
-function mpSheet(){const F=[['from','Điểm đi (lấy hàng, đón)'],['to',st.stops.length?'Điểm đến 1':'Điểm đến'],...st.stops.map((_,i)=>['s'+i,'Điểm đến '+(i+2)])];let f='from',pt=null;
-  const val=id=>(($(id)||{}).value||'').trim(),start=id=>{const p=place(val(id))||place(val('from'))||place(val('to'));return p?[p.lat,p.lng]:[10.7769,106.7009]};
-  sheet(`<h2>Chọn điểm trên bản đồ</h2><label for="mpF">Ghim cho</label><select id="mpF">${F.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select><div id="mpM" style="margin-top:8px"></div>
-   <p class="mute" id="mpT" role="status" style="font-size:13px;margin:6px 0 0">Chạm vào bản đồ để ghim. Kéo để di chuyển, nút + / − để phóng to.</p><button class="btn1" id="mpOk" style="margin-top:10px" disabled>Dùng vị trí này</button>`,r=>{
-    const ok=r.querySelector('#mpOk'),show=()=>{pt=null;ok.disabled=true;r.querySelector('#mpT').textContent='Chạm vào bản đồ để ghim. Kéo để di chuyển, nút + / − để phóng to.';
-      VC.need('vc-map.js').then(()=>VC.mapPick(r.querySelector('#mpM'),start(f),p=>{pt=p;ok.disabled=false;r.querySelector('#mpT').textContent=`Đã ghim ${p[0].toFixed(5)}, ${p[1].toFixed(5)}`})).catch(()=>{r.querySelector('#mpT').textContent='Không tải được bản đồ. Kiểm tra mạng rồi thử lại.'})};
-    r.querySelector('#mpF').onchange=e=>{f=e.target.value;show()};show();
-    ok.onclick=()=>{const el=$(f);if(!pt||!el)return;const cur=val(f),txt=!cur||/^📍 /.test(cur)?`📍 ${pt[0].toFixed(5)}, ${pt[1].toFixed(5)}`:cur;
-      PINS[txt.toLowerCase()]={lat:pt[0],lng:pt[1]};el.value=txt;if(f[0]==='s')st.stops[+f.slice(1)]=txt;el.dispatchEvent(new Event('input',{bubbles:true}));closeSheet();toast('Đã ghim vị trí')}})}
-$('mapPickB').addEventListener('click',mpSheet);
+// Ghim vị trí trên bản đồ, lấy vị trí máy: vc-gv.js
+const gvLd=()=>VC.need('vc-gv.js').then(()=>{if(!gvOk){gvOk=1;VC.gv.init({st,$,sheet,closeSheet,toast,render,place,miss,pinSet,tow})}}),gvGo=k=>gvLd().then(()=>VC.gv[k]()).catch(()=>toast('Không tải được bản đồ. Kiểm tra mạng rồi thử lại.'));let gvOk=0;
+$('myLoc').addEventListener('click',()=>gvGo('here'));$('mapPickB').addEventListener('click',()=>gvGo('open'));
 $('when').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;setWhen(b.dataset.w,$('at').value?0:henMacDinh());render()});
 const henMacDinh=()=>Math.ceil((Date.now()+3600000)/1800000)*1800000;
 $('lk').addEventListener('click',e=>{const b=e.target.closest('[data-lk]');if(b){st.lk=+b.dataset.lk;render()}});
@@ -1922,14 +1916,14 @@ let HOLD=null,cfgT0=null;const HOLD_MS=6e5;VC.custHold=()=>HOLD&&{until:HOLD.unt
 const holdEnd=quiet=>{if(!HOLD)return;const h=HOLD;HOLD=null;clearTimeout(h.tm);$('cfgHold').classList.add('hide');cfgT0=h.t;if(useCfg(h.j)&&!quiet&&!$('vBook').classList.contains('hide'))toast('Cước đã tính theo bảng giá mới',3500)};
 addEventListener('vc-cfgnew',e=>getCfg().then(j=>{if(!(j&&j.xe))return;const d=e.detail||{};
   if(HOLD){HOLD.j=j;HOLD.t=d.t;return} // đổi tiếp trong lúc giữ: giữ nguyên hạn, lúc hết hạn dùng bản mới nhất
-  if(!$('vBook').classList.contains('hide')&&!$('go').disabled){cfgT0=d.old??cfgT0;HOLD={j,t:d.t,until:Date.now()+HOLD_MS};HOLD.tm=setTimeout(()=>holdEnd(),HOLD_MS);
+  if(!$('vBook').classList.contains('hide')&&!$('go').disabled&&km()){cfgT0=d.old??cfgT0;HOLD={j,t:d.t,until:Date.now()+HOLD_MS};HOLD.tm=setTimeout(()=>holdEnd(),HOLD_MS);
     const el=$('cfgHold');el.textContent=`Bảng giá vừa cập nhật. Giá đang báo được giữ tới ${when(HOLD.until).slice(0,5)}; đặt sau đó thì tính theo giá mới.`;el.classList.remove('hide');return}
   cfgT0=d.t;if(useCfg(j)&&!$('vBook').classList.contains('hide'))toast('Bảng giá vừa cập nhật, cước đã tính lại',3500)}));
 // Service worker, phiên bản mới, cài app, mất mạng: vc-pwa.js
 addEventListener('vc-install',()=>{if(curPg===pgSettings)rePg()});
 if(/[?&]go=tuan/.test(location.search))khoLd().catch(()=>{});VC.need('vc-de.js').then(()=>{VC.de.init({sheet,me,st,ct:ctRn,rider:riderRender});riderRender();if(cur){paintKey='';paint()}}).catch(()=>{});VC.need('vc-moi.js').then(()=>{if(view==='vMe')meRender()}).catch(()=>{});VC.need('vc-tb.js').catch(()=>{});VC.need('vc-gh.js').then(()=>{VC.gh.init({toast,me,paint:()=>{paintKey='';paint()}});if(cur){paintKey='';paint()}}).catch(()=>{});VC.need('vc-at.js').then(()=>VC.at.init({cur:()=>view==='vTrack'?cur:null,redraw:()=>{paintKey='';paint()}})).catch(()=>{});VC.need('vc-gl.js').then(()=>{VC.gl.init({bill:()=>{payOpts();bill()}});payOpts()}).catch(()=>{});VC.need('vc-do.js').catch(()=>{});VC.need('vc-ks.js').then(()=>{if(cur&&cur.rate&&!$('rate').classList.contains('hide'))VC.ks.rn($('rate'))}).catch(()=>{});VC.need('vc-tk.js').then(()=>VC.tk.init({st,me,myOrders,rcvFill,rcvRender,stopsRender,render,ride,tow,calc,place,leg,kmCost,toast,sheet,closeSheet,rePg,watch,vehs:()=>[...VEHG,...VEHR],paint:()=>{paintKey='';if(cur)cur=orders.find(o=>o.id===cur.id)||cur;paint()},priceAt:t=>{AT0=t;try{const c=calc();return c&&c.total}finally{AT0=0}},later:t=>{st.when='later';document.querySelectorAll('#when .chip').forEach(c=>c.classList.toggle('on',c.dataset.w==='later'));const e=$('at');e.classList.remove('hide');e.min=local(Date.now()+15*6e4);e.value=local(t);render();toast('Đã hẹn lúc '+when(t));e.scrollIntoView({block:'center'})}})).catch(()=>{});VC.need('vc-qh.js').then(()=>{VC.qh.init({me,sheet,closeSheet,toast,fac:t=>{AT0=t;try{return (peak()?PK():1)*(1+WKP()/100)}finally{AT0=0}},paint:()=>{paintKey='';orders=VC.orders();if(cur)cur=orders.find(o=>o.id===cur.id)||cur;paint()}});if(cur){paintKey='';paint()}}).catch(()=>{});VC.need('vc-shop.js').then(()=>VC.shop.init({me,rePg})).catch(()=>{});
-VC.need('vc-kh.js').then(()=>VC.kh.init({st,$,render,setSvc,stopsRender,rcvRender,senderRender,place,ride,tow,drops,me,again,book,toast,confirmBox,list,myOrders,after:()=>{if(view==='vOrders')list()}})).catch(()=>{});
-VC.tkx={esc,fmt,BIZST,pad,users,showPh,TH,normPh,validPh,vnd,codFee,when,tatOn,tatMsg,toast,settings,drivers,RETP,saveOrders,updUser,day,$,khoNo,rePg,tickets,CTY,save,K,saveTickets,get VEH(){return VEH},get orders(){return orders},set orders(z){orders=z},get RC(){return RC},set RC(z){RC=z}};
+gvLd().catch(()=>{});VC.need('vc-kh.js').then(()=>VC.kh.init({st,$,render,setSvc,stopsRender,rcvRender,senderRender,place,ride,tow,drops,me,again,book,toast,confirmBox,list,myOrders,after:()=>{if(view==='vOrders')list()}})).catch(()=>{});
+VC.tkx={pinClr,esc,fmt,BIZST,pad,users,showPh,TH,normPh,validPh,vnd,codFee,when,tatOn,tatMsg,toast,settings,drivers,RETP,saveOrders,updUser,day,$,khoNo,rePg,tickets,CTY,save,K,saveTickets,get VEH(){return VEH},get orders(){return orders},set orders(z){orders=z},get RC(){return RC},set RC(z){RC=z}};
 }
 </script>
 </body>
