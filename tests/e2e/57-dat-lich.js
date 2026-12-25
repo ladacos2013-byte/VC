@@ -17,7 +17,7 @@ module.exports=async T=>{const {nc,page,ok,phone,until,see,SH}=T;
   ok(await c.textContent('#ngN')==='3 ngày'&&await vis('#lkN'),'chọn số ngày xe chờ');
   const ve=await dong(/^Cước chiều về/),cho=await dong(/^Xe chờ 3 ngày/),tong=await dong(/^Tổng tiền/);
   ok(ve===di&&cho===3*DX.choNgay.c7&&tong===di+ve+cho,'đi về: cước hai chiều + tiền chờ 3 ngày',{di,ve,cho,tong});
-  ok(so(await c.locator('#veh .v[data-id="c7"] .p').innerText())===tong&&/chờ 700\.000 đ\/ngày/.test(await c.locator('#veh .v[data-id="c7"]').innerText()),'thẻ xe ghi giá trọn gói và tiền chờ mỗi ngày');
+  ok(so(await c.locator('#veh .v[data-id="c7"] .p').innerText())===tong,'ô xe ghi giá trọn gói');
   const vd=await c.evaluate(t=>VC.day(t+3*864e5),at);ok((await c.textContent('#ngV')).includes('Về ngày '+vd),'ghi rõ ngày về');
   if(SH)await c.screenshot({path:SH+'/57-dat-lich.png',fullPage:true});
   for(let i=0;i<3;i++)if(!await c.locator('[data-ng="-1"]').isDisabled())await c.click('[data-ng="-1"]');ok(await c.textContent('#ngN')==='1 ngày'&&await c.locator('[data-ng="-1"]').isDisabled(),'ít nhất 1 ngày');for(let i=0;i<2;i++)await c.click('[data-ng="1"]');

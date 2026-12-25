@@ -11,8 +11,10 @@ module.exports=async({nc,page,phone,ok,until,see,T,U})=>{
     VC.saveOrders(L);const D=VC.drivers();D.forEach(d=>{d.on=false});const b=D.find(d=>d.veh==='bike');b.on=true;b.idleP={p:[10.776,106.700],t:Date.now()};VC.saveDrivers(D)});
   await c.reload();await c.waitForTimeout(1200);
   await c.fill('#from','Chợ Bến Thành, Quận 1');await c.fill('#to','Thảo Điền, Thủ Đức');await c.locator('#to').blur();await c.waitForTimeout(400);
-  ok(/tài xế gần nhất đến ~\d+ phút/.test(await c.locator('#veh .v[data-id="bike"]').innerText()),'app khách: xe máy ghi phút tới theo tài xế rảnh gần nhất',await c.locator('#veh .v[data-id="bike"]').innerText());
-  ok(/tài xế đến ~\d+ phút/.test(await c.locator('#veh .v[data-id="t2"]').innerText())&&!/gần nhất/.test(await c.locator('#veh .v[data-id="t2"]').innerText()),'loại xe không có ai rảnh: ghi phút như bảng giá');
+  const ct=async id=>{await c.click('#veh .v[data-id="'+id+'"]');return c.locator('#howD').innerText()};await c.click('#howB');const xm=await ct('bike'),t2=await ct('t2');
+  ok(/Tối đa 30 kg.*tài xế gần nhất đến ~\d+ phút/.test(xm),'chi tiết xe máy: sức chở, phút tới theo tài xế rảnh gần nhất',xm);
+  ok(/tài xế đến ~\d+ phút/.test(t2)&&!/gần nhất/.test(t2),'loại xe không có ai rảnh: ghi phút như bảng giá',t2);
+  await c.click('#veh .v[data-id="bike"]');await c.click('#howB');
   // Đặt 3 lần cùng địa chỉ: không hỏi lưu (bỏ từ bản 2.61.1)
   await c.waitForTimeout(300);ok(!/Lưu là|Lưu lại để lần sau/.test(await c.locator('#vBook').innerText()),'đặt 3 lần cùng một địa chỉ: không hỏi lưu thành Nhà / Công ty');
   await c.close();
