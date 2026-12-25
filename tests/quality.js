@@ -69,7 +69,8 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
    await c2.addInitScript(()=>{try{for(const k of ['vc_tour_c','vc_tour_d'])localStorage.setItem(k,'1')}catch(e){}});
    await p.goto(U+'index.html');await p.waitForTimeout(1200);await axe(p,'app khách: chế độ tối');
    // Bản đồ chọn điểm (nạp vc-map.js khi mở) ở chế độ tối
-   await p.click('#mapPickB');await p.waitForSelector('#mpM svg.mpk');await axe(p,'app khách: bản đồ chọn điểm, chế độ tối');
+   await p.click('#mapPickB');await p.waitForSelector('#mpM svg.mpk');await p.waitForFunction(()=>!document.getAnimations().some(x=>x.animationName==='up'&&x.playState==='running')); // đợi bảng hiện dần xong, đo giữa chừng thì chữ còn mờ
+   await axe(p,'app khách: bản đồ chọn điểm, chế độ tối');
    // Tab Tiền của tài xế (thẻ thuế) ở chế độ tối
    const d=await c2.newPage();d.on('pageerror',e=>ERR.push('dark driver: '+e.message));await d.goto(U+'driver.html');await d.waitForSelector('#ph');
    for(let i=0;i<3&&!(await d.locator('#demoOtp').count());i++){await d.fill('#ph','0901000001');await d.click('#go');await d.waitForTimeout(600)}await d.fill('#otp',await d.textContent('#demoOtp'));
