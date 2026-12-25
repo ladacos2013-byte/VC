@@ -6,7 +6,7 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,seed,T,U,SH,ERR})=>{
    const d=await page(ctx,'driver.html');await d.fill('#ph','0901000010');await d.click('#go');await d.waitForTimeout(300);await d.fill('#otp',await d.textContent('#demoOtp'));await d.waitForTimeout(1500);
    await d.click('[data-t="new"]');await d.waitForTimeout(300);
    const job=T(await d.locator('.job',{has:d.locator('[data-take="VC400007"]')}).first().innerText().catch(()=>''));
-   await d.locator('.job',{has:d.locator('[data-take="VC400007"]')}).first().scrollIntoViewIfNeeded();await shot(d,'3-xac-nhan-lich');ok(/Khách đặt lịch/.test(job)&&/Xác nhận lịch/.test(job),'đơn đặt trước có nút Xác nhận lịch',job.slice(0,160));
+   await d.locator('.job',{has:d.locator('[data-take="VC400007"]')}).first().evaluate(e=>e.scrollIntoView({block:'center'}));await shot(d,'3-xac-nhan-lich');ok(/Khách đặt lịch/.test(job)&&/Xác nhận lịch/.test(job),'đơn đặt trước có nút Xác nhận lịch',job.slice(0,160));
    ok(/Khách quen/.test(T(await d.locator('.job').first().innerText())),'nhãn khách quen');
    await d.click('[data-nowant="VC400005"]');await d.waitForTimeout(300);await d.click('#shBody [data-why="0"]');await d.waitForTimeout(500);
    const o5=await d.evaluate(()=>VC.orders().find(x=>x.id==='VC400005'));
@@ -36,7 +36,7 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,seed,T,U,SH,ERR})=>{
     ok(off===true&&await d.evaluate(()=>!VC.drivers().find(x=>x.id==='D10').avOff),'tài xế tắt / bật "hiện ảnh của tôi cho khách" ở tab Tôi')}
    await d.fill('#pkAreas','Vũng Tàu; Phan Thiết');await d.click('#pkSave');await d.waitForTimeout(400);
    ok(await d.evaluate(()=>VC.drivers().find(x=>x.id==='D10').areas)==='Vũng Tàu, Phan Thiết','lưu khu vực hay chạy');
-   await d.locator('.pkset').scrollIntoViewIfNeeded();await shot(d,'10-tat-nhan');
+   await d.locator('.pkset').evaluate(e=>e.scrollIntoView({block:'center'}));await shot(d,'10-tat-nhan');
    await d.check('#pkOn');await d.waitForTimeout(300);
    ok(await d.evaluate(()=>!VC.drivers().find(x=>x.id==='D10').pkOff),'bật lại nhận khách chọn');
    await ctx.close()}

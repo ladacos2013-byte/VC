@@ -12,7 +12,7 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,seed,T,U,SH,ERR})=>{
    ok(/Lý do tài xế không nhận/.test(dash),'thống kê lý do không nhận');
    ok(/Tài xế đang tắt nhận khách chọn riêng \(1\)/.test(dash)&&/Quang \(D5/.test(dash),'danh sách tài xế tắt nhận khách chọn',dash.match(/Tài xế đang tắt.{0,80}/)?.[0]);
    await a.click('[data-tab="drv"]');await a.waitForTimeout(400);
-   await a.locator('[data-pkrf="VC400006"]').first().scrollIntoViewIfNeeded();await shot(a,'6-duyet-hoan');ok(await a.locator('[data-rph="VC400006"]').count()===1,'danh sách câu trả lời của tài xế');
+   await a.locator('[data-pkrf="VC400006"]').first().evaluate(e=>e.scrollIntoView({block:'center'}));await shot(a,'6-duyet-hoan');ok(await a.locator('[data-rph="VC400006"]').count()===1,'danh sách câu trả lời của tài xế');
    await a.click('[data-rph="VC400006"]');await a.waitForTimeout(300);
    ok(await a.evaluate(()=>VC.orders().find(x=>x.id==='VC400006').rate.reply.st)==='Đã ẩn','ẩn câu trả lời');
    a.once('dialog',dl=>dl.accept('NVC xin lỗi'));await a.click('[data-pkrf="VC400006"][data-v="1"]');await a.waitForTimeout(400);

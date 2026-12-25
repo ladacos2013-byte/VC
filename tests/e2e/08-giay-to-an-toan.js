@@ -51,7 +51,7 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,seed,T,U,SH,ERR})=>{
    ok(/Tạm khoá nhận đơn/.test(await d.locator('#main').innerText())&&await d.locator('[data-take]').count()===0,'tài xế giấy tờ hết hạn bị tạm khoá nhận đơn');
    await d.click('[data-t="me"]');await d.waitForTimeout(400);const dc=T(await d.locator('#docs').innerText());
    ok(/Bằng lái xe/.test(dc)&&/Hết hạn 2 ngày/.test(dc)&&/Còn 5 ngày/.test(dc),'tab Tôi có giấy tờ xe và số ngày còn lại',dc.slice(0,200));
-   await d.locator('#docs').scrollIntoViewIfNeeded();await shot(d,'19-giay-to');
+   await d.locator('#docs').evaluate(e=>e.scrollIntoView({block:'center'}));await shot(d,'19-giay-to');
    await d.click('[data-doc="bl"]');await d.fill('#dNo','B2-999');await d.fill('#dExp','2031-05-20');await d.click('#dGo');await d.waitForTimeout(400);
    ok(await d.evaluate(()=>VC.drivers().find(x=>x.id==='D5').docReq?.bl?.exp)==='2031-05-20','tài xế gửi giấy tờ mới chờ duyệt');
    // Tài xế Khoa (D10) báo khẩn cấp chuyến VC400008
