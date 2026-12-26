@@ -35,7 +35,7 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
   const axe=async(p,name)=>{await p.evaluate(AXE+';0'); // nạp qua trình gỡ lỗi: trang giới thiệu có CSP cấm script viết thẳng trong trang
     const r=await p.evaluate(async()=>{
       // Chữ nhấp nháy (nhay): dừng ở từng màu chính rồi đo, đủ cả hai màu; không đo nhịp mờ chớp qua
-      const N=document.getAnimations().filter(a=>/^nhayO?$/.test(a.animationName)),dung=t=>N.forEach(a=>{a.pause();a.currentTime=t});dung(0);const x=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']},resultTypes:['violations']});if(N.length){dung(1200);x.violations.push(...(await axe.run({include:[['label[for=from]'],['label[for=to]'],['#rider'],['#mode']]},{runOnly:['color-contrast'],resultTypes:['violations']})).violations);N.forEach(a=>a.play())}
+      const N=document.getAnimations().filter(a=>/^nhayO?$/.test(a.animationName)),dung=t=>N.forEach(a=>{a.pause();a.currentTime=t});dung(0);const x=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']},resultTypes:['violations']});if(N.length){dung(1200);x.violations.push(...(await axe.run({include:[['label[for=from]'],['label[for=to]'],['.rnh'],['#rider'],['#mode']]},{runOnly:['color-contrast'],resultTypes:['violations']})).violations);N.forEach(a=>a.play())}
       return x.violations.map(v=>({id:v.id,impact:v.impact,help:v.help,n:v.nodes.length,at:v.nodes.slice(0,3).map(n=>n.target.join(' '))}))});
     const bad=r.filter(v=>v.impact==='critical'||v.impact==='serious');
     r.filter(v=>!bad.includes(v)).forEach(v=>warn.push(`${name}: [${v.impact}] ${v.id} (${v.n}) ${v.help}`));
