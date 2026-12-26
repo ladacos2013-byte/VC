@@ -19,6 +19,7 @@ const D={
   // Khách
   'Mở app NVC để xem chi tiết.':'Open the NVC app for details.','Tài xế đang đến lấy hàng.':'The driver is on the way to pick up your parcel.','NVC đang tìm tài xế khác cho bạn.':'NVC is finding you another driver.',
   'Ra gặp tài xế giúp NVC nhé.':'Please come out to meet the driver.','Chuyến đi đã kết thúc':'Your trip has ended','Đã giao xe tới gara':'Your vehicle has reached the garage','Cảm ơn bạn. Chấm điểm tài xế trong app.':'Thank you. Rate your driver in the app.',
+  '🟢 Bạn còn nhận đơn không?':'🟢 Still taking orders?','Bấm Còn nhận hoặc mở app để online tiếp. Không trả lời trong 15 phút thì máy chủ tắt nhận đơn.':'Tap Still online or open the app to stay online. With no reply in 15 minutes, you will be taken offline.','Còn nhận':'Still online','✅ Bạn đang online':'✅ You are online','Có đơn là máy báo. Không chạy nữa thì mở app tắt nhận đơn.':'You will be alerted to new orders. Open the app to go offline when you stop.',
   '📍 Mở app NVC để khách thấy xe':'📍 Open the NVC app so your customer can see you','🔔 Thông báo NVC đang hoạt động':'🔔 NVC notifications are working','Tin thử từ máy chủ. Bạn thấy tin này khi tắt màn hình là được.':'Test message from the server. If you see it with the screen off, all is well.',
   '📷 Đã gửi ảnh':'📷 Photo sent','📍 Đã gửi vị trí':'📍 Location sent','Tôi ra ngay':"I'm coming out now",'Bạn tới đâu rồi?':'Where are you now?','Tôi đang ở cổng chính':"I'm at the main gate",'Chờ tôi 2 phút':'Wait 2 minutes for me','Tôi đang đến':'I am on my way','Em tới điểm đón rồi, anh chị ra xe giúp em':'I am at the pickup point, please come out','Anh chị đứng ở đâu ạ?':'Where are you standing?','Kẹt xe, tới trễ 10 phút':'Stuck in traffic, 10 minutes late','Đơn đang trên đường giao.':'Your parcel is on its way.','Người nhận chuẩn bị nhận hàng.':'The recipient should get ready to receive it.'};
 const P=[
@@ -29,7 +30,7 @@ const P=[
   [/^(Bạn chuẩn bị ra xe|Xe cứu hộ còn cách khoảng 500 m|Bạn chuẩn bị sẵn hàng)\.(?: Xe (.+?)\.)?(?: Mã lên xe: (\S+))?$/,(m,a,x,c)=>({B:/hàng/.test(a)?'Please have the parcel ready.':'Please get ready to come out.',X:'The rescue vehicle is about 500 m away.'})[a[0]]+(x?` Vehicle ${x}.`:'')+(c?' Boarding code: '+c:'')],
   [/^💬 (.+) nhắn bạn$/,(m,n)=>`💬 ${n==='Khách'?'Your customer':nm(n)} sent you a message`],
   [/^⭐ Khách chọn bạn cho (chuyến|đơn) xa$/,(m,w)=>`⭐ A customer chose you for a long-distance ${W(w)}`],
-  [/^(Bạn đang chở khách: chỉ để biết\. )?(.*) → (.*?)( · ([\d,.]+) km)?$/s,(m,b,x,y,k,n)=>`${b?'You have a passenger: for information only. ':''}${x} → ${y}${k?` · ${n.replace(',','.')} km`:''}`],
+  [/^(Bạn đang chở khách: chỉ để biết\. |Chưa ai nhận\. )?(.*) → (.*?)( · ([\d,.]+) km)?$/s,(m,b,x,y,k,n)=>`${b?b[0]==='C'?'Not taken yet. ':'You have a passenger: for information only. ':''}${x} → ${y}${k?` · ${n.replace(',','.')} km`:''}`],
   [/^📍 NVC mời bạn tới khu (.+)$/,'📍 NVC invites you to $1'],
   [/^🏠 Tới giờ về nhà \((.+)\)$/,'🏠 Time to head home ($1)'],
   [/^Mở app để bật nhận cuốc về (.+), đỡ chạy xe không\.$/,(m,a)=>`Open the app and turn on jobs towards ${a==='nhà'?'home':a}, so you don't drive back empty.`],
