@@ -193,3 +193,4 @@ VCEN&&Object.assign(VCEN.D,{"Báo sớm khi mã giảm giá đã dùng ở tài 
 VCEN&&(VCEN.D["Hiện nền bản đồ"]="Show map background");
 VCEN&&VCEN.P.unshift([/^🕒 Tài xế giao lại lúc (.+)$/,'🕒 The driver tries again at $1'],[/^Phí giao lại (.+), trả tài xế khi nhận hàng$/,'Second attempt fee $1, pay the driver on delivery']);
 VCEN&&(Object.assign(VCEN.D,{"Đang đi, xe chờ rồi đưa về":"On the trip, the car waits and brings you back","Đã đưa về, xong chuyến":"Back home, trip finished","Kiểu chuyến":"Trip type","Đã về tới nơi":"Back home","Đang đi, có xe chờ":"On the trip, car waiting"}),VCEN.P.unshift([/^Đi về, xe chờ (\d+) ngày · về ngày (.+)$/,'Round trip, car waits $1 day(s) · back on $2'],[/^Cước chiều về \((.+)\)$/,'Return fare ($1)'],[/^Xe chờ (\d+) ngày × (.+)$/,'Car waiting $1 day(s) × $2']));
+VCEN&&VCEN.P.unshift([/^Vị trí tài xế lúc (\d\d:\d\d)(\. Đang chờ vị trí mới\.)?$/,(m,h,w)=>`Driver's location at ${h}${w?'. Waiting for an update.':''}`]);

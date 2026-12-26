@@ -21,6 +21,8 @@ const D={
   'Ra gặp tài xế giúp NVC nhé.':'Please come out to meet the driver.','Chuyến đi đã kết thúc':'Your trip has ended','Đã giao xe tới gara':'Your vehicle has reached the garage','Cảm ơn bạn. Chấm điểm tài xế trong app.':'Thank you. Rate your driver in the app.',
   '📷 Đã gửi ảnh':'📷 Photo sent','📍 Đã gửi vị trí':'📍 Location sent','Tôi ra ngay':"I'm coming out now",'Bạn tới đâu rồi?':'Where are you now?','Tôi đang ở cổng chính':"I'm at the main gate",'Chờ tôi 2 phút':'Wait 2 minutes for me','Tôi đang đến':'I am on my way','Em tới điểm đón rồi, anh chị ra xe giúp em':'I am at the pickup point, please come out','Anh chị đứng ở đâu ạ?':'Where are you standing?','Kẹt xe, tới trễ 10 phút':'Stuck in traffic, 10 minutes late','Đơn đang trên đường giao.':'Your parcel is on its way.','Người nhận chuẩn bị nhận hàng.':'The recipient should get ready to receive it.'};
 const P=[
+  [/^(.+) sắp tới (?:điểm đón|điểm lấy hàng)$/,(m,n)=>nm(n)+' is almost at the pickup point'],
+  [/^(Bạn chuẩn bị ra xe|Xe cứu hộ còn cách khoảng 500 m|Bạn chuẩn bị sẵn hàng)\.(?: Xe (.+?)\.)?(?: Mã lên xe: (\S+))?$/,(m,a,x,c)=>({B:/hàng/.test(a)?'Please have the parcel ready.':'Please get ready to come out.',X:'The rescue vehicle is about 500 m away.'})[a[0]]+(x?` Vehicle ${x}.`:'')+(c?' Boarding code: '+c:'')],
   [/^💬 (.+) nhắn bạn$/,(m,n)=>`💬 ${n==='Khách'?'Your customer':nm(n)} sent you a message`],
   [/^⭐ Khách chọn bạn cho (chuyến|đơn) xa$/,(m,w)=>`⭐ A customer chose you for a long-distance ${W(w)}`],
   [/^(Bạn đang chở khách: chỉ để biết\. )?(.*) → (.*?)( · ([\d,.]+) km)?$/s,(m,b,x,y,k,n)=>`${b?'You have a passenger: for information only. ':''}${x} → ${y}${k?` · ${n.replace(',','.')} km`:''}`],

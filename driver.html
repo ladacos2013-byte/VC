@@ -826,7 +826,7 @@ async function wake(on){try{if(on){if('wakeLock' in navigator&&!dvLock){dvLock=a
 document.addEventListener('visibilitychange',()=>{if(dvOn&&document.visibilityState==='visible')wake(true)});
 // Việc kế tiếp của một chuyến: {t: tiêu đề, a: địa chỉ, who, ph, note, cash, nav, act: 'step'|'code'|null, k}
 function dvTask(o){const s=stage(o),R=VC.isRide(o);
-  if(s===1)return {t:R?'Đến đón khách':'Đến lấy hàng',a:o.from,who:R?(o.rn||o.sn):o.sn,ph:R?(o.rp||o.sp):o.sp,cash:o.cod&&!R?`Ứng trước ${fmt(o.cod)} tiền hàng thu hộ`:'',nav:navLink(o.from,(o.gp||[])[0]),act:'step',btn:R?'Đã đón khách':(o.cod?'Đã lấy hàng và ứng tiền':'Đã lấy hàng')};
+  if(s===1)return {t:R?(o.arr?'Chờ khách ra xe':'Đến đón khách'):o.arr?'Lấy hàng':'Đến lấy hàng',arr:o.arr?0:1,a:o.from,who:R?(o.rn||o.sn):o.sn,ph:R?(o.rp||o.sp):o.sp,cash:o.cod&&!R?`Ứng trước ${fmt(o.cod)} tiền hàng thu hộ`:'',nav:navLink(o.from,(o.gp||[])[0]),act:!R?'step':o.arr?'code':null,k:R?'b':undefined,lb:'Mã lên xe 4 số của khách',btn:R?(VC.isTow(o)?'Bắt đầu cứu hộ':'Đón khách'):(o.cod?'Đã lấy hàng và ứng tiền':'Đã lấy hàng')};
   if(s===2)return {t:R?'Bắt đầu chở khách':'Bắt đầu giao',a:(o.drops||[o.to])[0],act:'step',btn:R?'Bắt đầu đi':'Bắt đầu giao',nav:navLink((o.drops||[o.to])[0],(o.gp||[])[1])};
   if(s===3&&R)return {t:o.cho?'Đưa khách đi, chờ rồi đưa về':'Đưa khách đến nơi',a:o.to,who:o.rn||o.sn,ph:o.rp||o.sp,nav:navLink(o.to,(o.gp||[])[1]),act:'step',btn:o.cho?'Đã đưa khách về':'Đã đến nơi'};
   if(s===3){const ok=o.okd||[],nok=o.nok||[],k=VC.seqOf(o).find(k=>!ok[k]&&!nok[k]);
@@ -838,14 +838,16 @@ function dvList(){const d=meD();return d?VC.orders().filter(o=>o.dId===d.id&&sta
 function dvSay(o,x){const t=s=>{if(!VC.enOn()||!window.VCEN)return s;const v=VCEN.t(s);return v==null?s:v.trim()};
   const parts=[t(x.t),x.a&&(t('Địa chỉ')+': '+x.a),x.who&&((x.act==='code'?t('Người nhận')+': ':'')+x.who),x.note&&(t('Ghi chú')+': '+x.note),x.cash&&t(x.cash)].filter(Boolean);speak(parts.join('. '))}
 function dvDraw(){const el=$('drive');if(!el||!dvOn)return;const L=dvList();if(dvIdx>=L.length)dvIdx=0;const o=L[dvIdx],x=o&&dvTask(o);
-  const key=o?o.id+'|'+stage(o)+'|'+(x&&x.k)+'|'+(x&&x.btn):'none';
-  el.querySelector('#dvBody').innerHTML=!o||!x?`<h2 id="dvT" class="dvh">Không còn chuyến đang chạy</h2><p class="dvs">Nhận đơn mới ở tab Đơn mới.</p>`:
+  const key=o?o.id+'|'+stage(o)+'|'+(x&&x.k)+'|'+(x&&x.btn)+'|'+(x&&x.arr):'none';
+  // Chỉ vẽ lại khi có gì đổi: vẽ lại mỗi 1,5 giây sẽ xoá mất mã tài xế đang gõ
+  const h=!o||!x?`<h2 id="dvT" class="dvh">Không còn chuyến đang chạy</h2><p class="dvs">Nhận đơn mới ở tab Đơn mới.</p>`:
    `${L.length>1?`<div class="dvs" style="display:flex;justify-content:space-between;align-items:center"><span>Chuyến ${dvIdx+1} / ${L.length} · ${esc(o.id)}</span><button class="dvb2" data-dv="next">Chuyến khác ›</button></div>`:`<div class="dvs">${esc(o.id)}</div>`}
     <h2 id="dvT" class="dvh">${esc(x.t)}</h2>${x.a?`<p class="dva">${esc(x.a)}</p>`:''}
     ${x.who?`<p class="dvs">${esc(x.who)}${x.ph?' · '+esc(showPh(x.ph)):''}</p>`:''}${x.note?`<p class="dvn">📝 ${esc(x.note)}</p>`:''}${x.cash?`<p class="dvc">💵 ${esc(x.cash)}</p>`:''}
     <div class="dvg">${x.nav?`<a class="dvb2" href="${esc(x.nav)}" target="_blank" rel="noopener">🧭 Chỉ đường</a>`:''}${x.ph?`<a class="dvb2" href="tel:${esc(x.ph)}">📞 Gọi</a>`:''}</div>
-    ${x.act==='code'?`<label for="dvCode" class="dvs">Mã nhận hàng 4 số của người nhận</label><input id="dvCode" class="dvin" inputmode="numeric" maxlength="4" autocomplete="off"><button class="dvb" data-dv="code">Xác nhận mã, đã giao</button><p class="dvs" id="dvErr" role="alert"></p>`
-     :x.act==='step'?`<button class="dvb" data-dv="step">${esc(x.btn)}</button>`:''}`;
+    ${x.arr?`<button class="dvb" data-dv="arr">📍 Đã đến ${VC.isRide(o)?'điểm đón':'điểm lấy hàng'}</button>`:o.arr&&stage(o)===1?'<p class="dvs" id="dvWait"></p>':''}${x.act==='code'?`<label for="dvCode" class="dvs">${x.lb||'Mã nhận hàng 4 số của người nhận'}</label><input id="dvCode" class="dvin" inputmode="numeric" maxlength="4" autocomplete="off"><button class="dvb" data-dv="code">${x.k==='b'?esc(x.btn):'Xác nhận mã, đã giao'}</button><p class="dvs" id="dvErr" role="alert"></p>`
+     :x.act==='step'?`<button class="${x.arr?'dvb2':'dvb'}" data-dv="step">${esc(x.btn)}</button>`:''}`;
+  {const b=el.querySelector('#dvBody');if(b._h!==h){b.innerHTML=h;b._h=h}const w=b.querySelector('#dvWait'),f=w&&VC.waitFee(o),z=w&&`⏱ Đã báo khách lúc ${when(o.arr).slice(0,5)} · chờ ${f.used} phút${f.fee?' · phí chờ '+fmt(f.fee):''}`;if(w&&w._z!==z){w.textContent=z;w._z=z}}
   el.querySelector('#dvWake').textContent=dvLock?'☀️ Màn hình luôn sáng':'Màn hình có thể tắt theo máy';
   el.querySelector('[data-dv="voice"]').textContent=dvVoice()?'🔊 Đọc to: bật':'🔇 Đọc to: tắt';el.querySelector('[data-dv="voice"]').setAttribute('aria-pressed',String(dvVoice()));
   if(key!==dvKey){const first=!dvKey;dvKey=key;if(o&&x)dvSay(o,x);if(!first)el.querySelector('#dvT')?.focus()}}
@@ -860,9 +862,12 @@ function driveOpen(){if(dvOn)return;dvOn=true;dvKey='';tab='run';app();let el=$(
       if(k==='again'){if(o){dvSay(o,dvTask(o))}return}
       if(!o)return;const card=document.getElementById('tr_'+o.id);if(!card){tab='run';app()}
       const c2=document.getElementById('tr_'+o.id);if(!c2)return;
+      if(k==='arr'){c2.querySelector('[data-arr]')?.click();dvDraw()}
       if(k==='step'){const sb=c2.querySelector('[data-step]');if(sb&&!sb.disabled)sb.click();else if(c2.querySelector('[data-retgo]'))c2.querySelector('[data-retgo]').click()}
       if(k==='code'){const x=dvTask(o),v=(el.querySelector('#dvCode').value||'').trim(),inp=document.getElementById(`c_${o.id}_${x.k}`),cb=c2.querySelector(`[data-chk="${o.id}"][data-k="${x.k}"]`);
-        if(!/^\d{4}$/.test(v)){el.querySelector('#dvErr').textContent='Nhập đủ 4 số';return}if(inp&&cb){inp.value=v;cb.click()}
+        if(!/^\d{4}$/.test(v)){el.querySelector('#dvErr').textContent='Nhập đủ 4 số';return}
+        if(x.k==='b'){if(v!==(o.otp||[])[0]){el.querySelector('#dvErr').textContent='Mã chưa đúng, hỏi lại khách';el.querySelector('#dvCode').select();return}boardT=Date.now();stepOrder(o.id,{});setTimeout(dvDraw,350);return}
+        if(inp&&cb){inp.value=v;cb.click()}
         setTimeout(()=>{const o2=VC.orders().find(z=>z.id===o.id);if(o2&&!(o2.okd||[])[x.k]){const e2=el.querySelector('#dvErr');if(e2)e2.textContent='Mã chưa đúng, hỏi lại người nhận'}},300)}
       setTimeout(dvDraw,350)});
     el.addEventListener('keydown',e=>{if(e.key==='Escape')driveClose();if(e.key==='Enter'&&e.target.id==='dvCode')el.querySelector('[data-dv="code"]')?.click()})}

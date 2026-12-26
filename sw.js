@@ -1,5 +1,5 @@
 // Giúp app mở được cả khi mạng yếu: lưu sẵn các file chính của app.
-const CACHE = 'vc-v210';
+const CACHE = 'vc-v211';
 const FILES = ['./', './index.html', './vc-core.js', './en.js', './en-d.js', './vc-print.js','./vc-map.js','./vc-gv.js','./vc-tour.js', './vc-ops.js', './vc-acc.js', './vc-dx.js', './vc-gh.js', './vc-xt.js', './vc-tt.js', './vc-kn.js', './vc-gi.js', './vc-gap.js', './vc-tkh.js', './vc-tkd.js', './vc-home.js', './vc-dw.js', './vc-tx.js', './vc-ch.js', './vc-kh.js', './vc-tk.js', './vc-qh.js', './vc-ks.js', './vc-do.js', './vc-dn.js', './vc-at.js', './vc-gps.js', './vc-vi.js', './vc-gl.js', './vc-thu.js', './vc-tn.js', './vc-moi.js', './vc-shop.js', './vc-kho.js', './vc-de.js', './vc-bg.js', './vc-tb.js', './vc-hl.js','./vc-cfgchk.js', './vc-data.js', './vc-srv.js', './vc-pwa.js', './vc-reg.js', './vc-ring.js', './vc-hs.js', './vc-fv.js', './vc-pk.js', './en-c.js', './en-p.js', './driver.html', './track.html', './manifest.webmanifest', './manifest-driver.webmanifest', './icon-192.png', './icon-512.png', './icon-d-192.png', './apple-touch-icon-d.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
