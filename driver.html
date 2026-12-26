@@ -100,6 +100,7 @@ nav button.on{color:var(--acc);font-weight:700}
 .sr{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 .toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#0b1024;color:#fff;padding:12px 18px;border-radius:14px;font-size:15px;font-weight:600;box-shadow:0 8px 24px rgb(0 0 0/.3);animation:tIn .25s ease;z-index:30;max-width:90vw}
 @keyframes tIn{from{opacity:0;transform:translate(-50%,-12px)}}
+body:has(#drive:not(.hide)) .sheet{z-index:90!important}.dvq{display:grid;gap:8px;margin:8px 0}#dvMsg:empty{display:none}
 .sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheet .bg{position:absolute;inset:0;background:rgb(0 0 0/.45)}
 .sheet .in{position:relative;background:var(--card);width:100%;max-width:520px;max-height:90vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px))}
@@ -527,7 +528,7 @@ $('main').addEventListener('click',e=>{const b=e.target.closest('[data-tpic]');i
 // Tên bước theo lời nói với tài xế; hàng nút hay dùng nằm trên cùng thẻ chuyến
 const dLabel=o=>stage(o)!==1?label(o):VC.isTow(o)?(o.arr?'Bạn đã đến chỗ xe hỏng':'Bạn đang đến chỗ xe hỏng'):VC.isRide(o)?(o.arr?'Bạn đã đến điểm đón, chờ khách ra xe':'Bạn đang đến đón khách'):o.arr?'Bạn đã đến điểm lấy hàng':'Bạn đang đến lấy hàng';
 const quick=(o,s,ph)=>{const k=s===1?0:o.drops.length===1&&s<4&&!o.ret?1:-1;
-  return `<div class="g3 quick" style="margin:10px 0">${k<0?'':`<a class="btn1" href="${navLink(k?o.drops[0]:o.from,(o.gp||[])[k])}" target="_blank" rel="noopener">Chỉ đường</a>`}<a class="btn2" href="tel:${esc(ph)}">Gọi khách</a><button class="btn2" data-chat="${esc(o.id)}">Nhắn${(o.chat||[]).length?' ('+o.chat.length+')':''}</button></div>${(m=>m&&m.f==='c'&&s<4?`<button class="note cmsg" data-chat="${esc(o.id)}" aria-label="Trả lời tin nhắn của khách">💬 <b data-raw>${esc(o.rn||o.sn||'')}</b> <span>${esc(VC.gap?VC.gap.tt(m.x):m.x)}</span></button>`:'')((o.chat||[]).slice(-1)[0])}${s===1?waitBox(o,s):''}`};
+  return `<div class="g3 quick" style="margin:10px 0">${k<0?'':`<a class="btn1" href="${navLink(k?o.drops[0]:o.from,(o.gp||[])[k])}" target="_blank" rel="noopener">Chỉ đường</a>`}<a class="btn2" href="tel:${esc(ph)}">Gọi khách</a><button class="btn2" data-chat="${esc(o.id)}">Nhắn${(o.chat||[]).length?' ('+o.chat.length+')':''}</button></div>${(m=>m&&m.f==='c'&&s<4?`<button class="note cmsg" data-chat="${esc(o.id)}" aria-label="Trả lời tin nhắn của khách">💬 <b data-raw>${esc(o.rn||o.sn||'')}</b> <span>${esc(VC.gap?VC.gap.tt(m.x):m.x)}</span></button>`:'')((o.chat||[]).slice(-1)[0])}${s===1?waitBox(o,s)+(VC.lx?VC.lx.nut(o):''):''}`};
 // Mã lên xe: gõ đủ 4 số đúng thì đón khách luôn. Bỏ qua cú bấm liền sau đó, kẻo trúng nút Bắt đầu chuyến đi vừa hiện ra cùng chỗ
 let boardT=0;function boardGo(id){const o=VC.orders().find(z=>z.id===id),e=$('bd_'+id);if(!o||!e||stage(o)!==1)return;
   if(e.value.trim()!==(o.otp||[])[0]){toast('Mã chưa đúng, hỏi lại khách');e.select();return}
@@ -740,7 +741,7 @@ $('main').addEventListener('click',e=>{
     const hm=VC.home&&d.home&&d.home.on?VC.home.match(d,cur,VC.orders()):null; // nhận cuốc về nhà: ghi lại để báo cáo chạy xe không
     updOrder(x.take,o=>{o.dId=d.id;o.drv=[d.n,d.plate,d.ph,d.id];o.s=1;o.ts=[o.ts?.[0]||o.t,Date.now()];if(hm){o.hm=Math.round(hm.left*10)/10;if(VC.home.disc)VC.home.disc(o)}});tab='run';toast(cur.at&&cur.want===d.id?`Đã xác nhận lịch ${when(cur.at)}. NVC nhắc bạn trước giờ đón 1 tiếng.`:'Đã nhận đơn '+x.take);app();return}
   if(x.step){if(Date.now()-boardT>1200)stepOrder(x.step,{});return}
-  if(x.arr){updOrder(x.arr,z=>{if(!z.arr)z.arr=Date.now()});toast(`Đã báo khách bạn đã đến. Miễn phí chờ ${VC.EX.phiCho.mienPhut} phút đầu.`);app();return}
+  if(x.arr){const ok=()=>{updOrder(x.arr,z=>{if(!z.arr)z.arr=Date.now()});toast(`Đã báo khách bạn đã đến. Miễn phí chờ ${VC.EX.phiCho.mienPhut} phút đầu.`);app()};VC.lx?VC.lx.den(x.arr,ok):ok();return}
   if(x.board){boardGo(x.board);return}
   if(x.refuse){VC.ch.fail(x.refuse);return}
   if(x.nok){VC.ch.fail(x.nok,+x.k);return}
@@ -819,9 +820,9 @@ function inbox(){const d=meD();if(!d)return;const L=load(ibK(d.id),[]);
 $('bell').onclick=inbox;
 // ===== Chế độ lái xe: màn hình gọn, nút to, mỗi lúc một việc; đọc to điểm đến kế tiếp; giữ màn hình sáng =====
 // Các nút ở đây bấm hộ nút tương ứng trên thẻ chuyến (tab Chuyến đang chạy) nên cùng một cách xử lý.
-let dvOn=false,dvIdx=0,dvKey='',dvLock=null,dvRel=null,dvT=null;
+let dvMt=0,dvOn=false,dvIdx=0,dvKey='',dvLock=null,dvRel=null,dvT=null;
 const dvVoice=()=>VC.settings().drvVoice!==false;
-function speak(t){try{if(!dvVoice()||!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=VC.enOn()?'en-US':'vi-VN';u.rate=1;speechSynthesis.speak(u);window.__spoke=t}catch(e){}}
+function speak(t,noi){try{if(!dvVoice()||!('speechSynthesis' in window))return;if(!noi)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=VC.enOn()?'en-US':'vi-VN';u.rate=1;speechSynthesis.speak(u);window.__spoke=t}catch(e){}}
 async function wake(on){try{if(on){if('wakeLock' in navigator&&!dvLock){dvLock=await navigator.wakeLock.request('screen');dvLock.addEventListener('release',()=>{dvLock=null;dvDraw()})}}else if(dvLock){await dvLock.release();dvLock=null}}catch(e){dvLock=null}dvDraw()}
 document.addEventListener('visibilitychange',()=>{if(dvOn&&document.visibilityState==='visible')wake(true)});
 // Việc kế tiếp của một chuyến: {t: tiêu đề, a: địa chỉ, who, ph, note, cash, nav, act: 'step'|'code'|null, k}
@@ -845,21 +846,23 @@ function dvDraw(){const el=$('drive');if(!el||!dvOn)return;const L=dvList();if(d
     <h2 id="dvT" class="dvh">${esc(x.t)}</h2>${x.a?`<p class="dva">${esc(x.a)}</p>`:''}
     ${x.who?`<p class="dvs">${esc(x.who)}${x.ph?' · '+esc(showPh(x.ph)):''}</p>`:''}${x.note?`<p class="dvn">📝 ${esc(x.note)}</p>`:''}${x.cash?`<p class="dvc">💵 ${esc(x.cash)}</p>`:''}
     <div class="dvg">${x.nav?`<a class="dvb2" href="${esc(x.nav)}" target="_blank" rel="noopener">🧭 Chỉ đường</a>`:''}${x.ph?`<a class="dvb2" href="tel:${esc(x.ph)}">📞 Gọi</a>`:''}</div>
-    ${x.arr?`<button class="dvb" data-dv="arr">📍 Đã đến ${VC.isRide(o)?'điểm đón':'điểm lấy hàng'}</button>`:o.arr&&stage(o)===1?'<p class="dvs" id="dvWait"></p>':''}${x.act==='code'?`<label for="dvCode" class="dvs">${x.lb||'Mã nhận hàng 4 số của người nhận'}</label><input id="dvCode" class="dvin" inputmode="numeric" maxlength="4" autocomplete="off"><button class="dvb" data-dv="code">${x.k==='b'?esc(x.btn):'Xác nhận mã, đã giao'}</button><p class="dvs" id="dvErr" role="alert"></p>`
+    ${VC.lx&&VC.lx.cho(o)?`<button class="dvb2" data-lx="ra" data-id="${esc(o.id)}" style="order:9">🚷 Khách không ra xe</button>`:''}${x.arr?`<button class="dvb" data-dv="arr">📍 Đã đến ${VC.isRide(o)?'điểm đón':'điểm lấy hàng'}</button>`:o.arr&&stage(o)===1?'<p class="dvs" id="dvWait"></p>':''}${x.act==='code'?`<label for="dvCode" class="dvs">${x.lb||'Mã nhận hàng 4 số của người nhận'}</label><input id="dvCode" class="dvin" inputmode="numeric" maxlength="4" autocomplete="off"><button class="dvb" data-dv="code">${x.k==='b'?esc(x.btn):'Xác nhận mã, đã giao'}</button><p class="dvs" id="dvErr" role="alert"></p>`
      :x.act==='step'?`<button class="${x.arr?'dvb2':'dvb'}" data-dv="step">${esc(x.btn)}</button>`:''}`;
   {const b=el.querySelector('#dvBody');if(b._h!==h){b.innerHTML=h;b._h=h}const w=b.querySelector('#dvWait'),f=w&&VC.waitFee(o),z=w&&`⏱ Đã báo khách lúc ${when(o.arr).slice(0,5)} · chờ ${f.used} phút${f.fee?' · phí chờ '+fmt(f.fee):''}`;if(w&&w._z!==z){w.textContent=z;w._z=z}}
   el.querySelector('#dvWake').textContent=dvLock?'☀️ Màn hình luôn sáng':'Màn hình có thể tắt theo máy';
   el.querySelector('[data-dv="voice"]').textContent=dvVoice()?'🔊 Đọc to: bật':'🔇 Đọc to: tắt';el.querySelector('[data-dv="voice"]').setAttribute('aria-pressed',String(dvVoice()));
-  if(key!==dvKey){const first=!dvKey;dvKey=key;if(o&&x)dvSay(o,x);if(!first)el.querySelector('#dvT')?.focus()}}
+  const mm=VC.lx?VC.lx.tin(L,o):null;{const b=el.querySelector('#dvMsg'),z=mm?mm.html:'';if(b._h!==z){b.innerHTML=z;b._h=z}}
+  if(key!==dvKey){const first=!dvKey;dvKey=key;if(o&&x)dvSay(o,x);if(!first)el.querySelector('#dvT')?.focus()}
+  if(mm&&mm.t!==dvMt){dvMt=mm.t;speak(mm.say,1)}}
 function driveOpen(){if(dvOn)return;dvOn=true;dvKey='';tab='run';app();let el=$('drive');
   if(!el){el=document.createElement('div');el.id='drive';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','dvT');
-    el.innerHTML=`<div class="dvtop"><b>🚗 Chế độ lái xe</b><button class="dvb2" data-dv="close">Thoát</button></div><div id="dvBody"></div>
+    el.innerHTML=`<div class="dvtop"><b>🚗 Chế độ lái xe</b><button class="dvb2" data-dv="close">Thoát</button></div><div id="dvMsg" role="status"></div><div id="dvBody"></div>
      <div class="dvfoot"><button class="dvb2" data-dv="again">🔁 Đọc lại</button><button class="dvb2" data-dv="voice" aria-pressed="true">🔊 Đọc to: bật</button><span class="dvs" id="dvWake"></span></div>`;
     document.body.appendChild(el);
     el.addEventListener('click',e=>{const b=e.target.closest('[data-dv]');if(!b)return;const k=b.dataset.dv,L=dvList(),o=L[dvIdx];
       if(k==='close')return driveClose();if(k==='next'){dvIdx=(dvIdx+1)%Math.max(1,L.length);dvDraw();return}
       if(k==='voice'){VC.setSetting('drvVoice',!dvVoice());if(!dvVoice())try{speechSynthesis.cancel()}catch(e){}dvDraw();return}
-      if(k==='again'){if(o){dvSay(o,dvTask(o))}return}
+      if(k==='again'){if(o)dvSay(o,dvTask(o));const m=VC.lx&&VC.lx.tin(L,o);if(m)speak(m.say,1);return}
       if(!o)return;const card=document.getElementById('tr_'+o.id);if(!card){tab='run';app()}
       const c2=document.getElementById('tr_'+o.id);if(!c2)return;
       if(k==='arr'){c2.querySelector('[data-arr]')?.click();dvDraw()}
@@ -913,7 +916,7 @@ function dwatch(){const d=meD();if(!d)return;const all=VC.orders(),first=!localS
     const cm=(o.chat||[]).filter(m=>m.f==='c').length;
     once('c'+o.id,cm,had=>{if(had&&chatId!==o.id&&cm){const m=o.chat.filter(m=>m.f==='c').pop();dnotify(d,`Tin nhắn từ khách · đơn ${o.id}`,VC.gap?VC.gap.tt(m.x):m.x,'chat:'+o.id,'msg')}});
     // Khách huỷ đơn đang chạy
-    if(o.cancel)once('x'+o.id,1,()=>dnotify(d,`Khách đã huỷ đơn ${o.id}`,(o.cancel.why||'Bạn không cần đi lấy hàng nữa.')+(o.pkKeep&&o.dId===d.id?` NVC bù bạn ${fmt(VC.pkKeepShare(o))} vì bạn đã ${o.at?'xác nhận lịch':'nhận đơn'} khách chọn.`:''),'run'));
+    if(o.cancel&&!o.cancel.ra)once('x'+o.id,1,()=>dnotify(d,`Khách đã huỷ đơn ${o.id}`,(o.cancel.why||'Bạn không cần đi lấy hàng nữa.')+(o.pkKeep&&o.dId===d.id?` NVC bù bạn ${fmt(VC.pkKeepShare(o))} vì bạn đã ${o.at?'xác nhận lịch':'nhận đơn'} khách chọn.`:''),'run'));
     // Đánh giá
     if(o.rate)once('r'+o.id,1,()=>{const r=o.rate;const pk=o.want===d.id;r.star>=4?dnotify(d,`${pk?'Khách chọn bạn':'Khách'} vừa khen bạn ${'★'.repeat(r.star)}`,`Đơn ${o.id}${r.tags?.length?': '+r.tags.join(', '):''}${r.tip?' · bo '+fmt(r.tip):''}${pk?' · giúp bạn được chọn nhiều hơn':''}`,'me')
       :dnotify(d,pk?`Khách chọn bạn chấm ${r.star} sao · đơn ${o.id}`:`Đơn ${o.id} nhận ${r.star} sao.`,pk?'Khách đã trả thêm tiền để chọn bạn nên NVC xem kỹ đánh giá này. Kháng cáo ở tab Tôi nếu chưa đúng.':'Xem và kháng cáo ở tab Tôi nếu chưa đúng.','me')});
@@ -927,7 +930,7 @@ function dwatch(){const d=meD();if(!d)return;const all=VC.orders(),first=!localS
 }
 VC.ch.init({sheet,closeSheet,app,meD});
 // Tệp nào tải xong thì bật phần đó ngay, không chờ nhau: mạng chậm hoặc hỏng một tệp thì các nút khác vẫn bấm được
-addEventListener('load',()=>{const T={sheet,closeSheet,app},I={'vc-gi.js':()=>VC.gi.init({on:()=>tab==='new'&&!!meD()}),'vc-qh.js':()=>VC.qh.init({app}),'vc-do.js':0,'vc-moi.js':0,'vc-tb.js':0,'vc-tn.js':()=>VC.tn.init({...T,meD,tab:()=>tab}),'vc-gps.js':()=>VC.gps.init({meD}),'vc-thu.js':()=>VC.thu.init(T),'vc-gh.js':()=>VC.gh.init(T),'vc-gap.js':()=>VC.gap.init({send:chatSend})};
+addEventListener('load',()=>{const T={sheet,closeSheet,app},I={'vc-gi.js':()=>VC.gi.init({on:()=>tab==='new'&&!!meD()}),'vc-qh.js':()=>VC.qh.init({app}),'vc-do.js':0,'vc-moi.js':0,'vc-tb.js':0,'vc-tn.js':()=>VC.tn.init({...T,meD,tab:()=>tab}),'vc-gps.js':()=>VC.gps.init({meD}),'vc-thu.js':()=>VC.thu.init(T),'vc-gh.js':()=>VC.gh.init(T),'vc-gap.js':()=>VC.gap.init({send:chatSend}),'vc-lx.js':()=>VC.lx.init({...T,send:chatSend,chat,dong:driveClose,ve:dvDraw,xong:()=>{if(!dvOn)tab='new';app();dvDraw()}})};
   Promise.all(Object.keys(I).map(f=>VC.need(f).then(()=>{I[f]&&I[f]()}).catch(()=>{}))).then(()=>{if(['me','earn'].includes(tab)&&!$('main').contains(document.activeElement))app()})});setInterval(dwatch,1500);
 setInterval(()=>{const k=localStorage.getItem(K.orders)+localStorage.getItem(K.drivers);if(k!==last){last=k;if(!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)&&!$('main').querySelector('.regv')&&(meD()||!$('nav').classList.contains('hide')||!$('main').querySelector('input')))app();if(chatId)chatDraw()}},1500);
 last=localStorage.getItem(K.orders)+localStorage.getItem(K.drivers);

@@ -13,5 +13,9 @@ const card=r=>on(r)?`<div class="card" id="tbCard"><h2>Máy đang đăng nhập<
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-tbx]');if(!b)return;const r=b.closest('[data-tb]').dataset.tb,all=b.dataset.tbx==='all';
   if(all&&!confirm('Đăng xuất khỏi mọi máy khác? Máy này vẫn giữ đăng nhập.'))return;b.disabled=true;
   const x=await VC.srv.sess({role:r,del:b.dataset.tbx}).catch(()=>({}));VC.toast(x.ok?'Đã đăng xuất máy khác':'Chưa đăng xuất được, thử lại');if(!x.ok){b.disabled=false;return}load(r)});
-VC.tb={html,card,load};
+// Thử thông báo: máy chủ gửi sau 10 giây để kịp tắt màn hình. Chạy không có máy chủ thì báo ngay trên máy
+async function thu(r){if(!on(r)){VC.sysNotify(r==='d'?'NVC Tài xế: thử thông báo':'NVC: thử thông báo','Thông báo trên máy đã hoạt động.',r==='d'?'driver.html':'index.html',true);VC.toast('Đã gửi thông báo thử');return}
+  const x=await VC.srv.pushTest(r).catch(()=>({}));VC.toast(x.ok?'Tắt màn hình ngay. Máy chủ gửi tin thử sau 10 giây.':x.err==='none'?'Máy chưa đăng ký nhận thông báo. Đóng hẳn app, mở lại rồi thử.':x.err==='wait'?'Bạn thử nhiều lần quá. Chờ 10 phút rồi thử lại.':'Chưa gửi được. Kiểm tra mạng rồi thử lại.',6000)}
+if(window.VCEN)Object.assign(VCEN.D,{'Tắt màn hình ngay. Máy chủ gửi tin thử sau 10 giây.':'Turn off your screen now. The server sends a test in 10 seconds.','Máy chưa đăng ký nhận thông báo. Đóng hẳn app, mở lại rồi thử.':'This device is not registered for notifications. Close the app fully, reopen it and try again.','Bạn thử nhiều lần quá. Chờ 10 phút rồi thử lại.':'Too many tests. Wait 10 minutes and try again.','Chưa gửi được. Kiểm tra mạng rồi thử lại.':'Could not send. Check your connection and try again.'});
+VC.tb={html,card,load,thu};
 })();

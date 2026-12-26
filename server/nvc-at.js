@@ -41,9 +41,14 @@ module.exports=x=>{const {S,P,J,row,recOf,now,limit,audit,viewer,pushTo,pushAdm,
     return [200,{ok:true}]}
   // Đơn đang chạy mà quá 5 phút không nhận được vị trí. RUN: mã đơn đang chạy, đọc kho một lần rồi cập nhật theo từng lần lưu
   let RUN=null;const chay=o=>!!o&&!o.cancel&&!o.demo&&!!o.dId&&(o.s|0)>=1&&(o.s|0)<=3;
+  const mat=o=>{const g=kv('gps:'+o.id),z=g&&g.d===o.dId?g.L[g.L.length-1]:null;return {z,b:Math.max(z?z[0]:0,+(o.ts||[])[1]||0,+(o.hand&&o.hand.t)||0,(o.s|0)===1&&o.at?o.at-60*MIN:0)}};
   function im(t){if(!RUN){RUN=new Set();for(const r of S.tbl.all('orders')){const o=P(r.rec);if(chay(o))RUN.add(o.id)}}const L=[];
-    for(const id of RUN){const o=ord(id);if(!chay(o)){RUN.delete(id);continue}if(o.cho&&(o.s|0)===3)continue;const g=kv('gps:'+id),z=g&&g.d===o.dId?g.L[g.L.length-1]:null,b=Math.max(z?z[0]:0,+(o.ts||[])[1]||0,+(o.hand&&o.hand.t)||0,(o.s|0)===1&&o.at?o.at-60*MIN:0);if(b&&t-b>5*MIN&&t-b<DAY)L.push({id,b,t:z?z[0]:0,p:z?[z[1],z[2]]:null})}
+    for(const id of RUN){const o=ord(id);if(!chay(o)){RUN.delete(id);continue}if(o.cho&&(o.s|0)===3)continue;const {z,b}=mat(o);if(b&&t-b>5*MIN&&t-b<DAY)L.push({id,b,t:z?z[0]:0,p:z?[z[1],z[2]]:null})}
     return L.sort((a,b)=>a.b-b.b).slice(0,30)}
+  // Đang chạy đơn mà 3 phút không gửi vị trí: nhắc tài xế mở lại app. Mỗi lần mất chỉ nhắc một lần, cách nhau ít nhất 10 phút, tối đa 3 lần một đơn
+  const NH=new Map();function nhacGps(t){im(t);for(const [k,n] of NH)if(t-n.t>DAY)NH.delete(k);
+    for(const id of RUN){const o=ord(id);if(!chay(o)||o.cho&&(o.s|0)===3||o.arr&&(o.s|0)===1)continue;const {b}=mat(o),k=t-b,n=NH.get(o.dId),c=n&&n.id===id?n.c:0;if(!b||k<=3*MIN||k>15*MIN||n&&(t-n.t<10*MIN||n.id===id&&n.b===b)||c>=3)continue;
+      NH.set(o.dId,{t,id,b,c:c+1});pushTo(o.dId,{title:'📍 Mở app NVC để khách thấy xe',body:`Máy bạn ngừng gửi vị trí ${Math.floor(k/MIN)} phút rồi. Đơn ${id} đang chạy.`,url:'driver.html?go=run',tag:'gps',icon:'icon-d-192.png'})}}
   // Khách: cảnh báo đang chờ trả lời, vị trí xe. Quản trị: danh sách, hồ sơ
   function at(b){const {v}=viewer(b&&b.toks);b=b||{};const t=now();
     if(v.a){if(b.op==='xong'){const L=open(),a=L.find(z=>z.key===b.key);if(!a)return [404,{err:'none'}];a.done=t;a.by=v.a.u;a.note=String(b.note||'').slice(0,300);save(L);audit('a:'+v.a.u,'Xử lý cảnh báo an toàn',a.id+(a.note?' · '+a.note:''));return [200,{ok:true}]}
@@ -59,7 +64,7 @@ module.exports=x=>{const {S,P,J,row,recOf,now,limit,audit,viewer,pushTo,pushAdm,
     const has=new Set(S.pAll.all().map(r=>r.did)),ok=[],no=[],D=o.drv||[];for(const z of u.trust.slice(0,3)){const w='c:'+z.ph;if(!has.has(w)){no.push(z.n);continue}ok.push(z.n);pushTo(w,{title:`${u.n||'Người thân của bạn'} đang đi xe NVC`,body:`Tài xế ${D[0]||''} · ${D[1]||''}. Bấm để theo dõi chuyến ${o.id}.`,url:`track.html?id=${encodeURIComponent(o.id)}&d=0&k=${sig(o.id)}`,tag:'an'+o.id,icon:'icon-192.png'})}
     put(key,{t:now(),ok,no});pushTo('c:'+o.uid,no.length?{title:'Nhắn chuyến đi cho người thân',body:`Chưa tự gửi được cho ${no.join(', ')}. Mở chuyến, bấm Chia sẻ để nhắn tin.`,url:'index.html?o='+encodeURIComponent(o.id),tag:'an'+o.id,icon:'icon-192.png'}:{title:'Đã gửi chuyến đi cho người thân',body:`${ok.join(', ')} đang theo dõi được chuyến ${o.id}.`,url:'index.html?o='+encodeURIComponent(o.id),tag:'an'+o.id,icon:'icon-192.png'})}
   // 3 phút khách không trả lời: báo quản trị gọi hỏi thăm. Mỗi giờ dọn vị trí cũ
-  let cl=0;function sweep(t=now()){const L=open();let ch=false,n=0;for(const a of L){if(a.done||a.told||t-a.t<3*MIN)continue;const o=ord(a.id);a.told=t;ch=true;if(!o||endT(o)){a.done=t;continue}n++;pushAdm({title:`🚨 ${TXT[a.k]} · ${a.id}`,body:`Khách ${o.rn||o.sn||''} chưa trả lời sau 3 phút. Gọi hỏi thăm khách và tài xế.`,url:'admin.html?tab=dash',tag:'at'+a.id})}
+  let cl=0;function sweep(t=now()){nhacGps(t);const L=open();let ch=false,n=0;for(const a of L){if(a.done||a.told||t-a.t<3*MIN)continue;const o=ord(a.id);a.told=t;ch=true;if(!o||endT(o)){a.done=t;continue}n++;pushAdm({title:`🚨 ${TXT[a.k]} · ${a.id}`,body:`Khách ${o.rn||o.sn||''} chưa trả lời sau 3 phút. Gọi hỏi thăm khách và tài xế.`,url:'admin.html?tab=dash',tag:'at'+a.id})}
     if(ch)save(L);if(t-cl>36e5){cl=t;for(const {k} of S.kvLike.all('gps:%')){const id=k.slice(4),o=ord(id),e=o?endT(o)||o.t:0,keep=o&&((o.sos||[]).length||kv('sc:'+id)||L.some(a=>a.id===id))?90:7;if(t-e>keep*DAY)S.kvDel.run(k)}for(const {k} of S.kvLike.all('an:%')){const z=kv(k);if(!z||t-z.t>7*DAY)S.kvDel.run(k)}}return n}
   return {theo,gps,at,changed,sweep,sig}};
 Object.assign(module.exports,{away,lech,dung,night});

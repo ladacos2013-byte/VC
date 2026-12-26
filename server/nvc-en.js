@@ -19,8 +19,12 @@ const D={
   // Khách
   'Mở app NVC để xem chi tiết.':'Open the NVC app for details.','Tài xế đang đến lấy hàng.':'The driver is on the way to pick up your parcel.','NVC đang tìm tài xế khác cho bạn.':'NVC is finding you another driver.',
   'Ra gặp tài xế giúp NVC nhé.':'Please come out to meet the driver.','Chuyến đi đã kết thúc':'Your trip has ended','Đã giao xe tới gara':'Your vehicle has reached the garage','Cảm ơn bạn. Chấm điểm tài xế trong app.':'Thank you. Rate your driver in the app.',
+  '📍 Mở app NVC để khách thấy xe':'📍 Open the NVC app so your customer can see you','🔔 Thông báo NVC đang hoạt động':'🔔 NVC notifications are working','Tin thử từ máy chủ. Bạn thấy tin này khi tắt màn hình là được.':'Test message from the server. If you see it with the screen off, all is well.',
   '📷 Đã gửi ảnh':'📷 Photo sent','📍 Đã gửi vị trí':'📍 Location sent','Tôi ra ngay':"I'm coming out now",'Bạn tới đâu rồi?':'Where are you now?','Tôi đang ở cổng chính':"I'm at the main gate",'Chờ tôi 2 phút':'Wait 2 minutes for me','Tôi đang đến':'I am on my way','Em tới điểm đón rồi, anh chị ra xe giúp em':'I am at the pickup point, please come out','Anh chị đứng ở đâu ạ?':'Where are you standing?','Kẹt xe, tới trễ 10 phút':'Stuck in traffic, 10 minutes late','Đơn đang trên đường giao.':'Your parcel is on its way.','Người nhận chuẩn bị nhận hàng.':'The recipient should get ready to receive it.'};
 const P=[
+  [/^Tài xế đã chờ bạn (\d+) phút$/,'Your driver waited $1 minutes'],
+  [/^Chuyến (\S+) đã đóng vì bạn chưa ra xe\. NVC không thu tiền\. Cần xe thì bạn đặt lại\.$/,'Trip $1 was closed because you did not come out. You are not charged. Book again if you still need a ride.'],
+  [/^Máy bạn ngừng gửi vị trí (\d+) phút rồi\. Đơn (\S+) đang chạy\.$/,'Your phone stopped sending its location $1 minutes ago. Order $2 is in progress.'],
   [/^(.+) sắp tới (?:điểm đón|điểm lấy hàng)$/,(m,n)=>nm(n)+' is almost at the pickup point'],
   [/^(Bạn chuẩn bị ra xe|Xe cứu hộ còn cách khoảng 500 m|Bạn chuẩn bị sẵn hàng)\.(?: Xe (.+?)\.)?(?: Mã lên xe: (\S+))?$/,(m,a,x,c)=>({B:/hàng/.test(a)?'Please have the parcel ready.':'Please get ready to come out.',X:'The rescue vehicle is about 500 m away.'})[a[0]]+(x?` Vehicle ${x}.`:'')+(c?' Boarding code: '+c:'')],
   [/^💬 (.+) nhắn bạn$/,(m,n)=>`💬 ${n==='Khách'?'Your customer':nm(n)} sent you a message`],
