@@ -920,7 +920,10 @@ function dwatch(){const d=meD();if(!d)return;const all=VC.orders(),first=!localS
     dnotify(d,x.st==='Đã xác nhận'?(x.a>0?`Công ty đã xác nhận bạn nộp ${fmt(x.a)}`:x.a<0?`Công ty đã trả bạn ${fmt(-x.a)}`:'NVC đã chốt bảng kê tuần'):`Khoản ${fmt(Math.abs(x.a))} bị từ chối`,x.note||x.how||'','earn')});
   if(ch||first)save(evK(d.id),ev);
 }
-VC.ch.init({sheet,closeSheet,app,meD});addEventListener('load',()=>Promise.all(['vc-gi.js','vc-qh.js','vc-do.js','vc-moi.js','vc-tb.js','vc-tn.js','vc-gps.js','vc-thu.js','vc-gh.js','vc-gap.js'].map(f=>VC.need(f))).then(()=>{VC.gps.init({meD});VC.gap.init({send:chatSend});VC.gi.init({on:()=>tab==='new'&&!!meD()});VC.qh.init({app});VC.gh.init({sheet,closeSheet,app});VC.thu.init({sheet,closeSheet,app});VC.tn.init({sheet,closeSheet,app,meD,tab:()=>tab});if(['me','earn'].includes(tab)&&!$('main').contains(document.activeElement))app()},()=>{}));setInterval(dwatch,1500);
+VC.ch.init({sheet,closeSheet,app,meD});
+// Tệp nào tải xong thì bật phần đó ngay, không chờ nhau: mạng chậm hoặc hỏng một tệp thì các nút khác vẫn bấm được
+addEventListener('load',()=>{const T={sheet,closeSheet,app},I={'vc-gi.js':()=>VC.gi.init({on:()=>tab==='new'&&!!meD()}),'vc-qh.js':()=>VC.qh.init({app}),'vc-do.js':0,'vc-moi.js':0,'vc-tb.js':0,'vc-tn.js':()=>VC.tn.init({...T,meD,tab:()=>tab}),'vc-gps.js':()=>VC.gps.init({meD}),'vc-thu.js':()=>VC.thu.init(T),'vc-gh.js':()=>VC.gh.init(T),'vc-gap.js':()=>VC.gap.init({send:chatSend})};
+  Promise.all(Object.keys(I).map(f=>VC.need(f).then(()=>{I[f]&&I[f]()}).catch(()=>{}))).then(()=>{if(['me','earn'].includes(tab)&&!$('main').contains(document.activeElement))app()})});setInterval(dwatch,1500);
 setInterval(()=>{const k=localStorage.getItem(K.orders)+localStorage.getItem(K.drivers);if(k!==last){last=k;if(!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)&&!$('main').querySelector('.regv')&&(meD()||!$('nav').classList.contains('hide')||!$('main').querySelector('input')))app();if(chatId)chatDraw()}},1500);
 last=localStorage.getItem(K.orders)+localStorage.getItem(K.drivers);
 {const q=new URLSearchParams(location.search),g=q.get('go'),a=q.get('act'),id=q.get('oid');if(g&&meD())goTo(g);else app()
