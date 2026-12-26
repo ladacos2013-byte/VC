@@ -132,10 +132,10 @@ function draw(){
 // Bản đồ: điểm lấy, điểm giao của bạn và vị trí ước tính của tài xế (vẽ lại mỗi phút hoặc khi đổi trạng thái)
 let mapK='';function drawMap(){const o=ordOf(),el=$('mapC');const R=o?VC.isRide(o):snap.kind==='ride';let P=null,L=null,s=o?stage(o):0;
   if(o&&VC.geoOk(o)&&s!==-2){const g=o.gp[d+1]||o.gp[o.gp.length-1];P=[{p:o.gp[0],k:'a',t:R?'Đ':'L',title:R?'Điểm đón':'Điểm lấy hàng'},{p:g,k:'b',t:R?'Đ':'G',title:R?'Điểm đến':'Điểm giao của bạn'}];L=[o.gp[0],g];
-    const v=s>=1&&s<4&&!(o.okd||[])[d]?VC.livePos(o):null;if(v)P.push({p:v,k:'d',t:VC.isRide(o)?'🚗':'🛵',title:VC.realPos(o)?'Vị trí tài xế':'Tài xế (vị trí ước tính)'})}
+    const v=s>=1&&s<4&&!(o.okd||[])[d]?VC.livePos(o):null;if(v)P.push({p:v,k:'d',t:VC.isRide(o)?'🚗':'🛵',title:VC.posTi(o),cu:!!VC.lastPos(o)})}
   else if((!o||(o===RM&&s!==-2))&&snap.g)P=[{p:snap.g[0],k:'a',t:R?'Đ':'L',title:R?'Điểm đón':'Điểm lấy hàng'},{p:snap.g[1],k:'b',t:R?'Đ':'G',title:R?'Điểm đến':'Điểm giao của bạn'}],L=snap.g;
-  const k=P?JSON.stringify([s,Math.floor(Date.now()/60000),P.length,VC.realPos(o)]):'';if(k===mapK)return;mapK=k;
-  el.innerHTML=P?`<div class="card" id="tMap" style="padding:10px">${VC.mapSvg(P,{line:L,label:'Bản đồ đơn hàng'})}${P.length>2?`<p class="mute" style="margin:6px 4px 0;font-size:12px"><span aria-hidden="true">${R?'🚗':'🛵'}</span> <span>${VC.realPos(o)?'Vị trí tài xế gửi từ điện thoại, cập nhật mỗi 30 giây.':'Vị trí tài xế là ước tính, cập nhật mỗi phút.'}</span></p>`:''}</div>`:''}
+  const k=P?JSON.stringify([s,Math.floor(Date.now()/60000),P.length,VC.realPos(o)||VC.lastPos(o)]):'';if(k===mapK)return;mapK=k;
+  el.innerHTML=P?`<div class="card" id="tMap" style="padding:10px">${VC.mapSvg(P,{line:L,label:'Bản đồ đơn hàng'})}${P.length>2?`<p class="mute" style="margin:6px 4px 0;font-size:12px"><span aria-hidden="true">${R?'🚗':'🛵'}</span> <span>${VC.posTxt(o)}</span></p>`:''}</div>`:''}
 VC.applyTheme(); // chữ to, giảm chuyển động theo cài đặt trên máy này
 wait_=key?1:0;draw();drawMap();theo();setInterval(theo,15e3);document.addEventListener('visibilitychange',theo);setTimeout(()=>{if(wait_){wait_=0;draw()}},8e3);setInterval(()=>{draw();drawMap()},2000);addEventListener('storage',()=>{draw();drawMap()});
 }
