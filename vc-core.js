@@ -74,7 +74,7 @@ const MEDIA_K=['vc_orders','vc_users','vc_tickets'];
 const save=(k,v)=>store.set(k,MEDIA_K.includes(k)?mPack(v):v);
 const K={orders:'vc_orders',users:'vc_users',sess:'vc_session',promos:'vc_promos',drivers:'vc_drivers',tickets:'vc_tickets',set:'vc_settings',seen:'vc_seen',dev:'vc_dev',dsess:'vc_driver_session'};
 const FEE=0.2; // VC giữ 20% phí giao, tài xế nhận 80% và 100% tiền bo (số MẪU)
-const VERSION='2.76.0';
+const VERSION='2.77.0';
 
 // Trạng thái đơn
 const STEPS=['Đang tìm tài xế','Tài xế đang đến lấy hàng','Đã lấy hàng','Đang giao','Giao thành công'];
@@ -101,7 +101,9 @@ const TSTEPS=['Đang tìm xe cứu hộ','Xe cứu hộ đang đến','Đang đ�
 const isTow=o=>!!(o&&o.tow);
 // Đặt lịch xe đi về có chờ (o.cho = {n: số ngày xe chờ, g: tiền chờ mỗi ngày}): xe đi cùng khách tới khi đưa về, chuyến kết thúc lúc về tới nơi
 const CSTEPS=['Đang tìm tài xế','Tài xế đang đến đón','Đã đón khách','Đang đi, xe chờ rồi đưa về','Đã đưa về, xong chuyến'];
-const stepsOf=o=>isTow(o)?TSTEPS:isRide(o)?(o.cho?CSTEPS:RSTEPS):STEPS;
+// Đơn món ăn (o.fd, quy tắc ở vc-da-kt.js): o.total là phí giao, tiền món ở o.fd.tien, khách trả cả hai
+const FSTEPS=['Đang tìm tài xế','Tài xế đang đến quán','Tài xế đã lấy món','Đang giao món','Đã giao món'],due=o=>(o.total||0)+(o.fd?o.fd.tien:0);
+const stepsOf=o=>o.fd?FSTEPS:isTow(o)?TSTEPS:isRide(o)?(o.cho?CSTEPS:RSTEPS):STEPS;
 const choVe=o=>o&&o.cho?(o.at||o.t)+o.cho.n*864e5:0,choTxt=o=>o&&o.cho?`Đi về, xe chờ ${o.cho.n} ngày · về ngày ${day(choVe(o)).slice(0,5)}`:'';
 // Chuyến chở người (đi xe, cứu hộ có khách đi cùng): mỗi khách chỉ 1 chuyến chưa xong (kể cả chuyến hẹn giờ);
 // tài xế đang chạy chuyến (từ lúc nhận tới khi kết thúc) thì không nhận thêm cuốc nào. Chuyến hẹn còn xa (quá AT_SOON phút) chưa tính là đang chạy.
@@ -114,7 +116,7 @@ const noDrop=o=>isRide(o)&&(!!o.arr||stage(o)>=2);
 const RIDE_VEH=['xm','c4','c5','c7','c16','c29'];
 const VEHN={bike:'Xe máy',van:'Xe van',t1:'Xe tải 1 tấn',t2:'Xe tải 2 tấn',xm:'Xe máy',c4:'Ô tô 4 chỗ',c5:'Ô tô 5 chỗ',c7:'Ô tô 7 chỗ',c16:'Xe 16 chỗ',c29:'Xe 29 chỗ',tow:'Xe cứu hộ sàn trượt'};
 const canTake=(d,o)=>o.vid===d.veh||(o.vid==='xm'&&d.veh==='bike');
-const stepName=(o,i)=>isRide(o)?(i===1&&o.at?pickName(o):stepsOf(o)[i]):o.pool&&i===0?'Đang ghép với đơn cùng hướng':i===1&&o.at?pickName(o):o.ret&&i===3?'Đang hoàn hàng về người gửi':o.ret&&i===4?(o.ret.part?'Giao xong, đã hoàn hàng điểm không nhận':'Đã hoàn hàng cho người gửi'):STEPS[i];
+const stepName=(o,i)=>o.fd&&!o.ret?(i===0&&!o.dId?o.fd.st==='cho'?'Chờ quán nhận đơn':!o.paid?'Quán đã nhận, chờ chuyển khoản':FSTEPS[0]:FSTEPS[i]):isRide(o)?(i===1&&o.at?pickName(o):stepsOf(o)[i]):o.pool&&i===0?'Đang ghép với đơn cùng hướng':i===1&&o.at?pickName(o):o.ret&&i===3?'Đang hoàn hàng về người gửi':o.ret&&i===4?(o.ret.part?'Giao xong, đã hoàn hàng điểm không nhận':'Đã hoàn hàng cho người gửi'):STEPS[i];
 // Hoàn hàng: người nhận không nhận → tài xế mang hàng về, người gửi trả cước chiều về (o.ret.fee) bằng tiền mặt cho tài xế.
 // Đơn 'Người nhận trả' bị hoàn: người gửi trả luôn cước chiều đi. Thu hộ: người gửi trả lại tài xế số tiền đã ứng.
 const retFeeOf=o=>o.retFee??vnd(((o.lines&&o.lines[0]&&o.lines[0][1])||o.total));
@@ -123,7 +125,7 @@ const retFeeOf=o=>o.retFee??vnd(((o.lines&&o.lines[0]&&o.lines[0][1])||o.total))
 const delivered=o=>stage(o)===4&&(!o.ret||!!o.ret.part); // giao thành công (đơn hoàn cả đơn không tính, hoàn một phần vẫn tính)
 // Người gửi trả lại tài xế tiền thu hộ đã ứng khi điểm thu hộ (điểm giao 1) không nhận hàng
 const codBack=o=>!!(o.cod&&o.ret&&(!o.ret.part||(o.nok&&o.nok[0])));
-const label=(o,k)=>{const s=stage(o);return k&&s===1&&o.arr?(isTow(o)?'Xe cứu hộ đã đến':isRide(o)?'Tài xế đã đến, mời bạn ra xe':'Tài xế đã đến điểm lấy hàng'):s===-2?'Đã huỷ':s<0?(isRide(o)?'Đã đặt lịch đón lúc ':'Đã hẹn lấy lúc ')+when(o.at):stepName(o,s)};
+const label=(o,k)=>{const s=stage(o);return k&&s===1&&o.arr?(isTow(o)?'Xe cứu hộ đã đến':isRide(o)?'Tài xế đã đến, mời bạn ra xe':o.fd?'Tài xế đã đến quán':'Tài xế đã đến điểm lấy hàng'):s===-2?'Đã huỷ':s<0?(isRide(o)?'Đã đặt lịch đón lúc ':'Đã hẹn lấy lúc ')+when(o.at):stepName(o,s)};
 
 // Đổi tên thương hiệu VC → NVC: dữ liệu cũ lưu "Ví VC" được đổi một lần sang "Ví NVC"
 try{for(const k of [K.orders,K.users]){const v=localStorage.getItem(k);if(v&&v.includes('Ví VC'))localStorage.setItem(k,v.split('Ví VC').join('Ví NVC'))}}catch(e){}
@@ -211,10 +213,10 @@ function surOf(t){const d=new Date(t||Date.now()),P=EX.phuPhi,h=d.getHours(),p2=
   return {night,hol,pn:night?P.demPhanTram:0,ph:hol?P.lePhanTram:0}}
 // Phí chờ: tài xế bấm "Đã đến" (o.arr). Miễn mienPhut phút đầu, sau đó tính theo từng moiPhut phút. Chốt lúc lấy hàng / đón khách (o.wait).
 const waitRate=o=>(o.vid==='bike'||o.vid==='xm')?EX.phiCho.xeMay:EX.phiCho.xeKhac;
-function waitFee(o,now){if(o.wait)return o.wait;if(!o.arr)return null;const end=(o.ts&&o.ts[2])||now||Date.now(),used=Math.max(0,(end-o.arr)/60000),C=EX.phiCho,over=Math.max(0,used-C.mienPhut),b=Math.ceil(over/C.moiPhut);
+function waitFee(o,now){if(o.wait)return o.wait;if(!o.arr||o.fd)return null;const end=(o.ts&&o.ts[2])||now||Date.now(),used=Math.max(0,(end-o.arr)/60000),C=EX.phiCho,over=Math.max(0,used-C.mienPhut),b=Math.ceil(over/C.moiPhut);
   return {used:Math.floor(used),free:C.mienPhut,blocks:b,m:b*C.moiPhut,fee:b*waitRate(o),rate:waitRate(o),per:C.moiPhut}}
 // Chốt phí chờ khi tài xế lấy hàng / đón khách. Khách trả qua Ví NVC và ví đủ tiền thì trừ ví; còn lại khách trả tiền mặt cho tài xế (o.wait.cash).
-function waitClose(id){const a=orders(),o=a.find(x=>x.id===id);if(!o||!o.arr||o.wait)return null;const w=waitFee(o,Date.now());w.t=Date.now();
+function waitClose(id){const a=orders(),o=a.find(x=>x.id===id);if(!o||!o.arr||o.wait||o.fd)return null;const w=waitFee(o,Date.now());w.t=Date.now();
   if(w.fee>0){const u=o.uid&&users()[o.uid],bal=(u&&u.pays&&u.pays.wallet)||0;
     if(o.pay==='Ví NVC'&&bal>=w.fee){w.cash=false;updUser(o.uid,x=>{x.pays.wallet-=w.fee;x.pays.tx=[{t:Date.now(),x:`Phí chờ ${w.m} phút đơn ${o.id}`,a:-w.fee},...(x.pays.tx||[])]})}else w.cash=true}
   o.wait=w;saveOrders(a);return w}
@@ -491,7 +493,7 @@ const repeatN=(o,id,list)=>{id=id||o.dId||o.want;if(!id||!o.uid)return 0;return 
 // Lý do tài xế không nhận đơn khách chọn
 const PICK_WHY=['Đang chạy chuyến khác','Quá xa điểm đón','Đã nghỉ, không chạy nữa','Lý do khác'];
 const wantLeft=o=>o.want&&!o.wantNo&&!o.dId?Math.ceil(((o.wantT||o.t)+(o.wantMin||PK.giuPhut)*60000-Date.now())/60000):0; // phút còn giữ đơn cho tài xế được chọn
-const canSee=(d,o)=>canTake(d,o)&&(wantLeft(o)<=0||o.want===d.id)&&!qLocked(d)&&!blkOf(o.uid).includes(d.id)&&!(d.blkU||[]).includes(o.uid);
+const canSee=(d,o)=>canTake(d,o)&&!(o.fd&&(!o.paid||o.fd.st==='cho'))&&(wantLeft(o)<=0||o.want===d.id)&&!qLocked(d)&&!blkOf(o.uid).includes(d.id)&&!(d.blkU||[]).includes(o.uid);
 // Phí chọn tài xế (gia-cuoc.json › chonTaiXe.phi, mặc định 500.000 đ) cộng vào cước, lưu ở o.pickFee.
 // Tài xế khác nhận đơn (tài xế được chọn bận hoặc hết giờ giữ đơn) → bỏ khoản phí này: trừ khỏi cước, khách trả qua app thì hoàn vào Ví NVC.
 const PICK_FEE0=500000,PICK_LINE='Phí chọn tài xế';
@@ -767,5 +769,5 @@ function devName(){const u=navigator.userAgent;
   return os+' · '+br}
 
 return {lite,store,media,surge,csvQ,ordersAll:hist,say,sayStages,SH_DAYS,shBlocks,shPeak,dKey,shT,shTrips,shState,shBonus,shReg,doneT,round1,CR_TAGS,custScore,custRate,custRateOpen,AUD,audit,auditLog,tour,trap,RET_CODES,retainSweep,retainStats,hav,geoOk,seqOf,stopDone,routeKm,routeOpt,setSeq,stopEta,routeLink,enOn,loadEn,pathKm,newId,bizDueAt,bizDue,bizLock,bizRemind,LOT_ST,lotSt,lotStats,lotCsv,RECUR_F,DOW_VI,recurTxt,recurNext,recurTpl,recurSweep,recurUpcoming,qrOrderId,need,printDoc,workDays,claimAge,claimLate,claimSweep,mapSvg,along,livePos,orderMap,claimAsk,claimAdd,claimExplain,claimCanAppeal,claimAppeal,claimStats,CLAIM_OPEN,quietNow,sysNotify,openHtml,drvLog,qLocked,qScore,blkOf,repCust,repN,claimCap,claimOpen,claimDone,memOn,memDisc,memBuy,memSweep,offRanges,offOf,offDisc,refSweep,DOCS,DOC_WARN,docState,docBlocked,docTxt,docReq,docOk,sosAdd,sosDone,rideNeed,rideLate,bizOf,mKey,bizOrders,bizMonths,bizSpent,setPos,lastPos,posTi,posTxt,realPos,bizCsv,STORE_MAX,ARCH,storeUse,archive,archiveOld,EX,setEx,exCfg,holidays,surOf,waitFee,waitClose,waitRate,bonusFor,bonusNext,pickCancel,pkKeepShare,areasOf,areaHit,weekOf,pickRfd,tripsWith,pickDiscFor,pickHoldMin,drvReviews,pickRefund,pickClash,setPick,pickCfg,pickRv,pickHiTxt,pickCut,pickPaid,pickShare,repeatN,PICK_WHY,pickAgain,PICK_FEE0,PICK_LINE,pickMiss,pickSweep,get PICK_KM(){return PK.tuKm},get PICK_MIN(){return PK.giuPhut},PICK_SORT,drvProfile,pickList,wantLeft,canSee,RSTEPS,TSTEPS,isTow,addBot,isRide,rideOpen,custRide,drvBusy,noDrop,RIDE_VEH,VEHN,canTake,doneAt,etaNote,etaBig,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,srvOn,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
-  stepsOf,choVe,choTxt,drivers,saveDrivers,drvStats,earn,retFeeOf,delivered,codBack,CASH_PAY,isCash,money,drvDone,ledger,addSettle,setSettle,CTY0,qrPay,promos,savePromos,findPromo,promoDisc,promoWin,DOWN,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
+  due,stepsOf,choVe,choTxt,drivers,saveDrivers,drvStats,earn,retFeeOf,delivered,codBack,CASH_PAY,isCash,money,drvDone,ledger,addSettle,setSettle,CTY0,qrPay,promos,savePromos,findPromo,promoDisc,promoWin,DOWN,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
 })();

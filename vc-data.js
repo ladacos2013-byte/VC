@@ -77,6 +77,8 @@ async function send(body){const u=String(cfg().url||'').replace(/\/+$/,'');if(!u
 // Chỉ một tab gửi (các tab cùng trình duyệt dùng chung hàng đợi)
 const ME=Math.random().toString(36).slice(2);
 function lead(){const x=rd('vc_sync_lead',null),n=Date.now();if(x&&x.id!==ME&&n-x.t<12000)return false;put('vc_sync_lead',{id:ME,t:n});return true}
+// Tải lại hoặc đóng trang: nhường quyền gửi ngay, trang mới khỏi phải chờ 12 giây mới đẩy được dữ liệu
+if(typeof addEventListener==='function')addEventListener('pagehide',()=>{const x=rd('vc_sync_lead',null);if(x&&x.id===ME)try{localStorage.removeItem('vc_sync_lead')}catch(e){}});
 let busy=null;
 function now_(){if(busy)return busy;busy=run().finally(()=>{busy=null});return busy}
 async function run(){if(!on())return {off:true};if(!lead())return {follower:true};
