@@ -2,7 +2,7 @@
 // mã giảm giá dùng lại theo máy, giá thấp bất thường, vị trí tài xế nhảy, khách hay huỷ sát giờ, nhân viên cộng tiền nhiều.
 // kv: gl = việc cần xem · glc = mức cảnh báo · nv:<ngày> = tiền nhân viên cộng cho khách trong ngày. Máy chủ chỉ báo, người quyết định.
 'use strict';
-const DAY=864e5,VN=7*36e5,DEF={codTu:2e6,huyLan:3,huyNgay:30,nvNgay:2e6},LOCK3=['paid','rk','pre'],LOCK=[...LOCK3,'hmWal','hmOff'];
+const DAY=864e5,VN=7*36e5,DEF={codTu:2e6,huyLan:3,huyNgay:30,nvNgay:2e6},LOCK3=['paid','rk','pre','fd'],LOCK=[...LOCK3,'hmWal','hmOff'];
 const rad=d=>d*Math.PI/180,dist=(a,b)=>{const h=Math.sin(rad(b[0]-a[0])/2)**2+Math.cos(rad(a[0]))*Math.cos(rad(b[0]))*Math.sin(rad(b[1]-a[1])/2)**2;return 12742*Math.asin(Math.sqrt(h))};
 module.exports=x=>{const {S,P,J,row,recOf,now,store,audit,viewer,exGet,pushTo,pushAdm,pushChu,hit}=x,kv=k=>P((S.kvGet.get(k)||{}).v)||null,put=(k,v)=>S.kvPut.run(k,J(v)),tx=(s,n)=>String(s??'').replace(/[<>]/g,'').trim().slice(0,n),fm=n=>Math.round(n).toLocaleString('vi-VN')+' đ',
   cfg=()=>({...DEF,...(kv('glc')||{})}),usr=ph=>recOf(row('users',ph)),day=t=>new Date(t+VN).toISOString().slice(0,10),done=o=>o&&!o.cancel&&(o.s|0)===4&&!(o.ret&&!o.ret.part);

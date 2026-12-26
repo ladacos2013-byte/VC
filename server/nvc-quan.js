@@ -22,4 +22,4 @@ module.exports=x=>{const {S,P,J,db,now,limit,audit,viewer,mHash,pushAdm,pushTo}=
     if(!v.q)return [401,{err:'login'}];const w={q:v.q};if(b.op!=='xem'&&limit('qop:'+v.q,300,6e5))return [429,{err:'wait'}];return KT.quan(kho(w),w,b)}
   // Ảnh công khai, trả về đúng dạng ảnh để trình duyệt giữ lại
   function anh(k){if(!pub().has(k))return null;const m=/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(doc(k));return m?{type:m[1],buf:Buffer.from(m[2],'base64')}:null}
-  return {api,anh,keys}};
+  const K0=kho({q:'may'});return {api,anh,keys,all:K0.all,get:K0.get,put:K0.put}};

@@ -1,7 +1,7 @@
 // Khách doanh nghiệp: ai được ghi nợ vào công ty nào, hạn mức nhân viên, khoá API tạo đơn, webhook báo trạng thái.
 // nvc-server.js nạp tệp này và truyền các hàm dùng chung vào (x). Dữ liệu nằm trong kv: api:<chủ>, apik:<băm khoá>, aref:<chủ>:<mã của shop>, whq (hàng đợi).
 'use strict';
-const crypto=require('crypto'),net=require('net');
+const crypto=require('crypto'),net=require('net'),DAK=require('../vc-da-kt.js');
 const VN=7*36e5,DAY=864e5,DEBT='Công nợ doanh nghiệp',vnd=n=>Math.round(n/1000)*1000;
 // ---- Địa chỉ mạng nội bộ: webhook không được gọi vào (chặn dò máy trong mạng của VPS)
 const BL=new net.BlockList();for(const [a,p] of [['0.0.0.0',8],['10.0.0.0',8],['100.64.0.0',10],['127.0.0.0',8],['169.254.0.0',16],['172.16.0.0',12],['192.0.0.0',24],['192.168.0.0',16],['198.18.0.0',15],['224.0.0.0',3]])BL.addSubnet(a,p,'ipv4');
@@ -37,11 +37,8 @@ module.exports=x=>{const {S,P,J,row,recOf,now,limit,store,audit,viewer,normPh,ex
   // ---- Tính cước trên máy chủ (đơn qua API): cùng công thức với app, không gồm mã giảm giá, giảm giờ vắng, giá tăng khi thiếu xe
   function quote(b){const C=exGet(),v=(C.xe||{})[String(b.vehicle||'bike')];if(!v||!Object.hasOwn(C.xe,String(b.vehicle||'bike')))return {err:'vehicle phải là '+Object.keys(C.xe||{}).join(', ')};
     const pt=(q,n)=>{const a=q&&typeof q==='object'?q:{},lat=+a.lat,lng=+a.lng,s=String(a.address||'').replace(/[<>]/g,'').trim().slice(0,200);return s.length<4?{err:n+'.address còn thiếu'}:a.lat==null||a.lng==null||!(lat>=8&&lat<=24&&lng>=102&&lng<=118)?{err:n+'.lat, '+n+'.lng còn thiếu hoặc nằm ngoài Việt Nam'}:{s,lat,lng}},A=pt(b.from,'from'),B=pt(b.to,'to');if(A.err||B.err)return A.err?A:B;
-    const R=d=>d*Math.PI/180,h=Math.sin(R(B.lat-A.lat)/2)**2+Math.cos(R(A.lat))*Math.cos(R(B.lat))*Math.sin(R(B.lng-A.lng)/2)**2,km=Math.max(1,Math.round(2*6371*Math.asin(Math.sqrt(h))*1.35*10)/10);if(km>500)return {err:'Quãng đường quá 500 km'};
-    let p=+v.giaMoCua,f=+v.kmMoCua;if(km>f){const T=v.bacKm||[];if(!T.length)p+=(km-f)*v.giaMoiKm;else for(const t of T){const to=t.denKm>0?t.denKm:Infinity;if(to<=f)continue;p+=(Math.min(km,to)-f)*t.gia;f=to;if(km<=to)break}}
-    const d=new Date(now()+VN),H=d.getUTCHours(),g=C.gioCaoDiem||{},w=C.cuoiTuan||{},F=C.phuPhi||{},dy=d.getUTCDay();if((H>=g.sangTu&&H<g.sangDen)||(H>=g.chieuTu&&H<g.chieuDen))p*=1+(+g.tangPhanTram||0)/100;p*=1+((dy===6?+w.t7PhanTram:dy===0?+w.cnPhanTram:0)||0)/100;
-    const L=[[`Cước ${String(v.ten).toLowerCase()} (${String(km).replace('.',',')} km)`,vnd(p)]];if(F.demPhanTram>0&&(F.demTu>F.demDen?H>=F.demTu||H<F.demDen:H>=F.demTu&&H<F.demDen))L.push([`Phụ phí ban đêm (+${F.demPhanTram}%)`,vnd(p*F.demPhanTram/100)]);
-    const y=d.toISOString().slice(0,10);if(F.lePhanTram>0&&String(F.ngayLe||'').split(/[,;\s]+/).some(s=>s&&(s===y||s===y.slice(5))))L.push([`Phụ phí ngày lễ, Tết (+${F.lePhanTram}%)`,vnd(p*F.lePhanTram/100)]);
+    const km=DAK.kmOf([A.lat,A.lng],[B.lat,B.lng]);if(km>500)return {err:'Quãng đường quá 500 km'};
+    const L=DAK.cuoc(C,v,km,now());
     const cod=Math.round(+b.cod||0),TH=C.thuHo||{},Z=TH.bac||[];let cf=0;if(cod<0||cod>(+TH.toiDa||0))return {err:'cod từ 0 đến '+(+TH.toiDa||0)};if(cod){cf=(Z.find(z=>cod<=z.den)||Z[Z.length-1]||{phi:0}).phi;L.push([`Phí thu hộ (${cod.toLocaleString('vi-VN')} đ)`,cf])}
     return {A,B,km,v,vid:String(b.vehicle||'bike'),L,cod,cf,total:L.reduce((s,l)=>s+l[1],0),C}}
   const view=o=>{const s=stOf(o);return {id:o.id,ref:o.ref||null,status:ST[s][0],status_text:ST[s][1],total:o.total,km:o.km,driver:s>=1&&s<=4&&o.drv?{name:o.drv[0],plate:o.drv[1]}:null}};

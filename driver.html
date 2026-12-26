@@ -363,7 +363,7 @@ function app0(){
        ${VC.home?VC.home.tag(d,o,all,VC.home.sort.P):''}${quen(o)}${custPill(o,all)}${VC.isRide(o)?`<span class="pill ride">${VC.isTow(o)?'🚨 Cứu hộ ô tô':'🚗 Chở khách'}</span> `:''}${o.at?atBadge(o):''}${o.pool?' <span class="pill">Ghép đơn</span>':''}
        ${o.eta?etaHtml(drvEta(o),1):''}${o.pool?wayNote(o,pool,act):''}
        <div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">${VC.isTow(o)?'Xe hỏng ở':VC.isRide(o)?'Đón khách':'Lấy hàng'}</small>${esc(o.from)}</span><i style="background:#d9480f"></i><span><small class="cap">${VC.isTow(o)?'Gara':VC.isRide(o)?'Đến':'Giao đến'}</small>${esc(o.to)}</span></div>
-       <div class="what">${VC.isTow(o)?'🚙':VC.isRide(o)?'👤':'📦'} ${esc(o.what)}${o.bv?' · bê vác '+esc(o.bv):''}${o.note?` <span class="mute">· ${esc(o.note)}</span>`:''}</div>${VC.isRide(o)?towPic(o)+rideExtras(o)+choNote(o):''}
+       <div class="what${o.fd?' hide':''}">${VC.isTow(o)?'🚙':VC.isRide(o)?'👤':'📦'} ${esc(o.what)}${o.bv?' · bê vác '+esc(o.bv):''}${o.note?` <span class="mute">· ${esc(o.note)}</span>`:''}</div>${VC.isRide(o)?towPic(o)+rideExtras(o)+choNote(o):fdBox(o,0)}
        ${o.cod?`<div class="note">💵 <b>Thu hộ ${fmt(o.cod)}</b>: bạn ứng trước tiền mặt cho người gửi lúc lấy hàng, rồi thu lại của người nhận. Phí thu hộ <b>+${fmt(money(o).cd)}</b> cho bạn.</div>${VC.thu?VC.thu.rk(o):''}`:''}${VC.tx.cod(o)}
        <span class="tag ${isCash(o)?'cash':'online'}">${isCash(o)?`💵 Thu tiền mặt ${fmt(o.total)}${VC.isRide(o)?' khi khách xuống xe':o.pay==='Người nhận trả'?' của người nhận':''}`:VC.ckCho(o)?'🏦 Khách chuyển khoản cho NVC':'✅ Khách trả qua app'}</span>
        <div class="g2" style="margin-top:10px"><button class="btn2" data-${forMe(o)?'nowant':'skip'}="${esc(o.id)}">${forMe(o)?'Không nhận được':'Bỏ qua'}</button>${busy?`<button class="btn1" disabled style="min-height:44px;font-size:15px">Đang chở khách</button>`:`<button class="btn1" data-take="${esc(o.id)}" style="min-height:44px;font-size:16px"${offNet()?' disabled':''}>${forMe(o)&&o.at?'Xác nhận lịch':'Nhận đơn'}</button>`}</div></div>`).join('')+(pool.length>JN?`<button class="btn2" id="jobM" style="width:100%;margin:0 0 12px">Xem thêm ${pool.length-JN} đơn</button>`:'')
@@ -588,6 +588,8 @@ function routeBox(o){const seq=VC.seqOf(o),op=VC.routeOpt(o),L=VC.routeLink(o),n
    ${L?`<a class="btn2" id="rl_${esc(o.id)}" href="${esc(L)}" target="_blank" rel="noopener" style="width:100%;margin-top:8px">🗺️ Chỉ đường cả tuyến</a>`:''}</div>`}
 function mapBtn(o){if(!VC.geoOk(o))return '';const on=mapOpen.has(o.id);
   return `<button class="btn2" data-map="${esc(o.id)}" aria-expanded="${on}" style="width:100%;margin-top:8px">${on?'Ẩn bản đồ':'🗺️ Xem bản đồ'}</button>${on?`<div style="margin-top:8px" id="mp_${esc(o.id)}">${VC.orderMap(o)}<p class="mute" style="font-size:12px;margin:4px 0 0">Vị trí của bạn trên bản đồ là ước tính.</p></div>`:''}`}
+// Đơn đồ ăn: đọc mã cho quán, xem món đã xong chưa
+const fdBox=(o,f=1)=>!o.fd?'':`<div class="note" data-fd="${esc(o.id)}">🍜 <b data-raw>${esc(o.fd.n)}</b> · <span>${o.fd.st==='xong'?'Món đã xong':o.fd.phut?`Món xong khoảng ${when(Math.max(o.fd.nT||0,+o.paid||0)+o.fd.phut*6e4).slice(0,5)}`:'Đang làm món'}</span>${f?`<br><span>Đọc mã cho quán:</span> <b data-raw style="font-size:22px">${esc(o.fd.ma)}</b>`:''}<br>${o.fd.mon.map(m=>`<b>${m.sl}×</b> <span data-raw>${esc(m.n)}</span>`).join('<br>')}${f?`<br><span class="mute">Khách đã trả tiền món cho NVC. Bạn không ứng, không thu tiền.</span>`:''}</div>`;
 function trip(o){
   if(VC.isRide(o))return rideTrip(o);
   const s=stage(o),i=o.drops.length,ok=o.okd||[],nok=o.nok||[],multi=i>1;
@@ -607,13 +609,13 @@ function trip(o){
       <p class="mute" style="margin:6px 0 0">${nN} điểm không nhận. Mang ${nN>1?'các gói':'gói'} hàng đó về trả người gửi.</p>`
       :`<button class="btn1" data-step="${esc(o.id)}" style="margin-top:8px"${left?' disabled':''}>Hoàn tất đơn</button>
       ${left?`<p class="mute" style="margin:6px 0 0">${multi?`Còn ${left} điểm. Hỏi mã 4 số, hoặc bấm "Không nhận" nếu người nhận không lấy hàng.`:'Hỏi người nhận mã 4 số để hoàn tất.'}</p>`:''}`}
-      ${multi?'':`<button class="btnx" data-refuse="${esc(o.id)}" style="width:100%;margin-top:10px">Người nhận không nhận hàng</button>`}`;
+      ${o.fd?`<button class="btnx" data-vang="${esc(o.id)}" style="width:100%;margin-top:10px">Không gặp được khách</button>`:multi?'':`<button class="btnx" data-refuse="${esc(o.id)}" style="width:100%;margin-top:10px">Người nhận không nhận hàng</button>`}`;
   const ret=o.ret&&s===3?retAct(o):null,rb=multi&&s>=1&&s<4&&!o.ret?routeBox(o):'';
   return `<div class="card" id="tr_${esc(o.id)}"${scanAttr(o)}><div class="row" style="flex-wrap:wrap;gap:4px 8px"><h2 style="margin:0">${esc(o.id)}${pendPill(o)}</h2><b class="ok">+${fmt(earn(o))}</b></div>${quick(o,s,o.sp||'')}
    <div class="steps">${[1,2,3,4].map(k=>`<span class="${s>=k?'on':''}"></span>`).join('')}</div><b class="stt">${esc(dLabel(o))}</b>${(q=>q?`<div style="margin-top:6px">${q}</div>`:'')(quen(o))}${pickNote(o)}
    <div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">Lấy hàng</small>${esc(o.from)}<br><span class="mute">${esc(o.sn||'')} · ${esc(showPh(o.sp||''))}</span></span><i style="background:#d9480f"></i><span><small class="cap">Giao đến</small>${esc(o.to)}</span></div>
-   <div class="what">📦 ${esc(o.what)}${o.bv?' · bê vác '+esc(o.bv):''}${o.note?` <span class="mute">· Ghi chú: ${esc(o.note)}</span>`:''}</div>
-   ${VC.thu?VC.thu.hand(o):''}${o.at&&s===1?atNote(o):''}${s===1?'':waitBox(o,s)}${s<4&&!o.ret?etaHtml(drvEta(o)):''}
+   <div class="what${o.fd?' hide':''}">📦 ${esc(o.what)}${o.bv?' · bê vác '+esc(o.bv):''}${o.note?` <span class="mute">· Ghi chú: ${esc(o.note)}</span>`:''}</div>
+   ${s<4?fdBox(o):''}${VC.thu?VC.thu.hand(o):''}${o.at&&s===1?atNote(o):''}${s===1?'':waitBox(o,s)}${s<4&&!o.ret?etaHtml(drvEta(o)):''}
    ${o.ret?'':fareNote(o,s)}
    ${o.pics&&o.pics.length?`<div class="thumbs">${o.pics.map((p,k)=>`<img src="${esc(p)}" alt="Ảnh hàng ${k+1}">`).join('')}</div>`:''}
    ${VC.ch.way(o)}${VC.ch.addr(o)}${mapBtn(o)}${rb}${ret||act}${repRow(o,s)}${s===1?`<button class="btnx" data-drop="${esc(o.id)}" style="width:100%;margin-top:10px">Trả đơn</button>`:''}</div>`;
@@ -747,6 +749,8 @@ $('main').addEventListener('click',e=>{
   if(x.arr){const ok=()=>{updOrder(x.arr,z=>{if(!z.arr)z.arr=Date.now()});toast(`Đã báo khách bạn đã đến. Miễn phí chờ ${VC.EX.phiCho.mienPhut} phút đầu.`);app()};VC.lx?VC.lx.den(x.arr,ok):ok();return}
   if(x.board){boardGo(x.board);return}
   if(x.refuse){VC.ch.fail(x.refuse);return}
+  if(x.vang){const o=VC.orders().find(z=>z.id===x.vang);if(!o)return;if(!o.dp){toast('Gọi khách, chờ ít nhất 10 phút, rồi chụp ảnh chỗ để món trước khi bấm nút này.',6000);return}
+    if(!confirm('Bạn đã gọi khách và chờ ít nhất 10 phút? Đơn sẽ kết thúc và NVC xem lại ảnh.'))return;updOrder(o.id,z=>{z.okd=[true];z.vang=Date.now()});app();document.querySelector(`[data-step="${CSS.escape(o.id)}"]`)?.click();return}
   if(x.nok){VC.ch.fail(x.nok,+x.k);return}
   if(x.nokx){updOrder(x.nokx,z=>{if(z.nok)z.nok[+x.k]=null});toast('Đã hoàn tác');app();return}
   if(x.retgo){retGo(x.retgo);return}
