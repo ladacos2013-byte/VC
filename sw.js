@@ -1,6 +1,6 @@
 // Giúp app mở được cả khi mạng yếu: lưu sẵn các file chính của app.
-const CACHE = 'vc-v215';
-const FILES = ['./', './index.html', './vc-core.js', './en.js', './en-d.js', './vc-print.js','./vc-map.js','./vc-gv.js','./vc-tour.js', './vc-ops.js', './vc-acc.js', './vc-dx.js', './vc-gh.js', './vc-xt.js', './vc-tt.js', './vc-kn.js', './vc-gi.js', './vc-gap.js', './vc-lx.js', './vc-on.js', './vc-tkh.js', './vc-tkd.js', './vc-home.js', './vc-dw.js', './vc-tx.js', './vc-ch.js', './vc-kh.js', './vc-tk.js', './vc-qh.js', './vc-ks.js', './vc-do.js', './vc-dn.js', './vc-at.js', './vc-gps.js', './vc-vi.js', './vc-gl.js', './vc-thu.js', './vc-tn.js', './vc-moi.js', './vc-shop.js', './vc-kho.js', './vc-de.js', './vc-bg.js', './vc-tb.js', './vc-hl.js','./vc-cfgchk.js', './vc-data.js', './vc-srv.js', './vc-pwa.js', './vc-reg.js', './vc-ring.js', './vc-hs.js', './vc-fv.js', './vc-pk.js', './en-c.js', './en-p.js', './driver.html', './track.html', './manifest.webmanifest', './manifest-driver.webmanifest', './icon-192.png', './icon-512.png', './icon-d-192.png', './apple-touch-icon-d.png'];
+const CACHE = 'vc-v216';
+const FILES = ['./', './index.html', './vc-core.js', './en.js', './en-d.js', './vc-print.js','./vc-map.js','./vc-gv.js','./vc-tour.js', './vc-ops.js', './vc-acc.js', './vc-dx.js', './vc-gh.js', './vc-xt.js', './vc-tt.js', './vc-kn.js', './vc-gi.js', './vc-gap.js', './vc-lx.js', './vc-on.js', './vc-tkh.js', './vc-tkd.js', './vc-home.js', './vc-dw.js', './vc-tx.js', './vc-ch.js', './vc-kh.js', './vc-tk.js', './vc-qh.js', './vc-ks.js', './vc-do.js', './vc-dn.js', './vc-at.js', './vc-gps.js', './vc-vi.js', './vc-gl.js', './vc-thu.js', './vc-tn.js', './vc-moi.js', './vc-shop.js', './vc-kho.js', './vc-de.js', './vc-bg.js', './vc-tb.js', './vc-hl.js','./vc-cfgchk.js', './vc-data.js', './vc-srv.js', './vc-pwa.js', './vc-reg.js', './vc-ring.js', './vc-hs.js', './vc-fv.js', './vc-pk.js', './en-c.js', './en-p.js', './driver.html', './track.html', './manifest.webmanifest', './quan.html', './vc-quan.js', './vc-quan-kt.js', './en-q.js', './manifest-driver.webmanifest', './manifest-quan.webmanifest', './icon-192.png', './icon-512.png', './icon-d-192.png', './apple-touch-icon-d.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
   // Lần đầu cài thì dùng ngay; có bản cũ đang chạy thì chờ người dùng bấm "Tải lại" (vc-pwa.js gửi {t:'skip'})
@@ -13,6 +13,11 @@ self.addEventListener('activate', e => {
 // Ưu tiên bản mới trên mạng; mất mạng thì dùng bản đã lưu.
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  // Ảnh quán, ảnh món (/api/anh/<mã>): mã đổi theo nội dung nên ảnh đã tải thì dùng lại, khỏi tải lần nữa
+  if (new URL(e.request.url).pathname.includes('/api/anh/')) {
+    e.respondWith(caches.open(CACHE).then(c => c.match(e.request).then(m => m || fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; }))));
+    return;
+  }
   if (new URL(e.request.url).pathname.includes('/api/')) return; // máy chủ NVC: luôn hỏi trực tiếp, không lưu sẵn
   e.respondWith(
     fetch(e.request).then(r => {

@@ -51,7 +51,7 @@ function pdf(id){const d=VC.drivers().find(x=>x.id===id);if(!d)return;const P=d.
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rgpdf]');if(b)pdf(b.dataset.rgpdf)});
 VC.drvPdf=pdf;
 // ---- Mã đăng nhập đang chờ (máy chủ không gửi mã về app). Chờ quá 2 phút: tô đỏ và báo lại.
-let last='';const RL={c:'Khách',d:'Tài xế',r:'Đăng ký tài xế'},told=new Set();
+let last='';const RL={c:'Khách',d:'Tài xế',r:'Đăng ký tài xế',q:'Quán ăn'},told=new Set();
 async function tick(){const V=VC.srv,P=$('pDash');if(!V||!V.on||!V.has('a')||V.showOtp||!P||document.hidden)return;
   const L=await V.desk();if(!L)return;const t=Date.now(),late=x=>t-x.t>120000;
   for(const x of L)if(late(x)&&!told.has(x.ph+x.t)){told.add(x.ph+x.t);VC.toast(`⏰ ${VC.showPh(x.ph)} chờ mã đã 2 phút`);if(!V.pushFor('a'))VC.sysNotify(`⏰ ${VC.showPh(x.ph)} chờ mã đã 2 phút`,`Mã ${x.code}. Nhắn Zalo hoặc gọi báo mã ngay.`,'admin.html?tab=dash',false,null,'otp'+x.ph)}

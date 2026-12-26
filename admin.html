@@ -179,7 +179,7 @@ details summary{cursor:pointer;color:light-dark(var(--brand),#4fa8f0);font-weigh
    <ul class="qsL hide" id="qsL" role="listbox" aria-label="Kết quả tìm nhanh"></ul></div>
   <div class="tabs hide" id="tabs" role="tablist">
     <button role="tab" data-tab="dash" class="on">Tổng quan<span class="n hide" id="nSos"></span></button><button role="tab" data-tab="ord">Đơn hàng</button><button role="tab" data-tab="disp">🎯 Điều phối<span class="n hide" id="nDisp"></span></button><button role="tab" data-tab="drv">Tài xế<span class="n hide" id="nAp"></span></button>
-    <button role="tab" data-tab="cus">Khách hàng<span class="n hide" id="nCus"></span></button><button role="tab" data-tab="pro">Khuyến mãi</button>
+    <button role="tab" data-tab="cus">Khách hàng<span class="n hide" id="nCus"></span></button><button role="tab" data-tab="quan">🍜 Quán ăn<span class="n hide" id="nQuan"></span></button><button role="tab" data-tab="pro">Khuyến mãi</button>
     <button role="tab" data-tab="tk">Khiếu nại<span class="n hide" id="nTk"></span></button><button role="tab" data-tab="price">Bảng giá</button><button role="tab" data-tab="rep">📊 Báo cáo</button><button role="tab" data-tab="bak">💾 Sao lưu<span class="n hide" id="nBak">!</span></button><button role="tab" data-tab="log">📜 Nhật ký</button><button role="tab" data-tab="sec">🔐 Bảo mật<span class="n hide" id="nSec">!</span></button>
   </div>
 </header>
@@ -190,6 +190,7 @@ details summary{cursor:pointer;color:light-dark(var(--brand),#4fa8f0);font-weigh
 <main id="pOrd" class="hide"></main>
 <main id="pDrv" class="hide"></main>
 <main id="pCus" class="hide"></main>
+<main id="pQuan" class="hide"></main>
 <main id="pPro" class="hide"></main>
 <main id="pTk" class="hide"></main>
 <main id="pSec" class="hide"></main>
@@ -239,7 +240,7 @@ details summary{cursor:pointer;color:light-dark(var(--brand),#4fa8f0);font-weigh
 <script src="vc-acc.js"></script>
 <script src="vc-reg.js"></script><script src="vc-hs.js"></script><script src="vc-fv.js"></script><script src="vc-st.js"></script><script src="vc-sec.js"></script><script src="vc-sec2.js"></script><script src="vc-xd.js"></script><script src="vc-ng.js"></script>
 <script src="vc-hl.js"></script><script src="vc-qt.js"></script>
-<script src="vc-cfgchk.js"></script><script>addEventListener('load',()=>{VC.need('vc-qh.js').catch(()=>{});VC.need('vc-xt.js').catch(()=>{});VC.need('vc-gi.js').then(()=>VC.gi.init({})).catch(()=>{});VC.need('vc-do.js').catch(()=>{});VC.need('vc-cfgtool.js').catch(()=>{});VC.need('vc-so.js').then(()=>VC.so.init()).catch(()=>{});VC.need('vc-qx.js').then(()=>VC.qx.init()).catch(()=>{});VC.need('vc-moi.js').then(()=>{const m=document.getElementById('moiA');if(m)m.outerHTML=VC.moi.card('a')}).catch(()=>{})})</script>
+<script src="vc-cfgchk.js"></script><script>addEventListener('load',()=>{VC.need('vc-qh.js').catch(()=>{});VC.need('vc-xt.js').catch(()=>{});VC.need('vc-quan-kt.js').then(()=>VC.need('vc-quan-ql.js')).catch(()=>{});VC.need('vc-gi.js').then(()=>VC.gi.init({})).catch(()=>{});VC.need('vc-do.js').catch(()=>{});VC.need('vc-cfgtool.js').catch(()=>{});VC.need('vc-so.js').then(()=>VC.so.init()).catch(()=>{});VC.need('vc-qx.js').then(()=>VC.qx.init()).catch(()=>{});VC.need('vc-moi.js').then(()=>{const m=document.getElementById('moiA');if(m)m.outerHTML=VC.moi.card('a')}).catch(()=>{})})</script>
 <script>
 {
 const {$,esc,fmt,vnd,load,save,K,FEE,stage,when,day,label,showPh,normPh,validPh,updOrder,users,updUser,drivers,saveDrivers,drvStats,earn,promos,savePromos,tickets,saveTickets,toast,applyTheme,pad}=VC;
@@ -297,12 +298,12 @@ async function recRead(R){
 function recMerge(x){const R=x._old;delete x._old;if(R){if(!x.ah){x.ah=R.ah;x.as=R.as||R.s}if(!x.ph){x.ph=R.ph;x.ps=R.ps||R.s}}
   if(!x.as)x.as=x.s;if(!x.ps)x.ps=x.s;delete x.s;return x}
 // ===== Phân quyền: chủ tài khoản thấy mọi tab; nhân viên chỉ thấy các tab của vai trò. Nhân viên lưu trong vc_admin.staff =====
-const ROLES={owner:{n:'Chủ',tabs:null},kt:{n:'Kế toán',tabs:['dash','drv','cus','rep','log'],d:'Đối soát tiền tài xế, công nợ doanh nghiệp, hoá đơn VAT, báo cáo'},
-  cs:{n:'Chăm sóc khách',tabs:['dash','ord','cus','tk'],d:'Khiếu nại, bồi thường, SOS, khách hàng, đơn hàng'},dp:{n:'Điều phối',tabs:['dash','ord','disp','drv','rep'],d:'Đơn hàng, bảng điều phối, gán và đổi tài xế, ca trực'}};
+const ROLES={owner:{n:'Chủ',tabs:null},kt:{n:'Kế toán',tabs:['dash','drv','cus','quan','rep','log'],d:'Đối soát tiền tài xế, công nợ doanh nghiệp, hoá đơn VAT, báo cáo'},
+  cs:{n:'Chăm sóc khách',tabs:['dash','ord','cus','quan','tk'],d:'Khiếu nại, bồi thường, SOS, khách hàng, đơn hàng'},dp:{n:'Điều phối',tabs:['dash','ord','disp','drv','rep'],d:'Đơn hàng, bảng điều phối, gán và đổi tài xế, ca trực'}};
 const whoA=()=>{try{return JSON.parse(sessionStorage.getItem('vc_adm_who')||'null')}catch(e){return null}};
 const setWho=w=>sessionStorage.setItem('vc_adm_who',JSON.stringify(w));
 const myRole=()=>{const w=whoA();if(!w||w.id==='owner')return 'owner';if(w.srv)return ROLES[w.role]?w.role:null;const x=(load('vc_admin',null)?.staff||[]).find(z=>z.id===w.id);return x&&!x.off&&ROLES[x.role]?x.role:null};
-const can=t=>{const r=myRole();return r==='owner'||!!(r&&ROLES[r].tabs.includes(t))};
+const can=t=>{const r=myRole();return r==='owner'||!!(r&&ROLES[r].tabs.includes(t))};VC.quyen={can,role:myRole,who:whoA};
 // Máy chủ thật: đăng nhập bằng tài khoản quản trị trên máy chủ (tạo bằng lệnh node server/nvc-server.js quan-tri <tên>)
 const SRVR={chu:'owner',kt:'kt',cs:'cs',dp:'dp'};
 function srvGate(){
@@ -461,8 +462,8 @@ $('logout').onclick=()=>{sessionStorage.removeItem('vc_adm_ok');sessionStorage.r
 
 // ===== Chuyển tab =====
 const TT={disp:['Điều phối','Đơn chờ lâu chưa có tài xế, đơn sắp trễ hoặc đã trễ, tài xế rảnh gần điểm lấy. Gán hoặc đổi tài xế ngay tại đây.'],log:['Nhật ký thao tác','Ai đã làm gì, lúc nào, giá trị trước và sau. Dùng để đối soát khi có tranh chấp.'],dash:['Tổng quan','Số liệu từ dữ liệu trên trình duyệt này (bản chạy thử chưa có máy chủ).'],ord:['Đơn hàng','Theo dõi, gán tài xế, huỷ đơn.'],drv:['Tài xế','Thêm, khoá tài xế, xem thu nhập và đánh giá.'],
-  cus:['Khách hàng','Duyệt tài khoản doanh nghiệp, khoá tài khoản.'],pro:['Khuyến mãi','Tạo và tắt mã giảm giá.'],tk:['Khiếu nại','Trả lời khách và cập nhật trạng thái.'],price:['Bảng giá cước','Sửa giá, xem thử, rồi lưu lên GitHub.'],sec:['Bảo mật','Mật khẩu quản trị và cách lấy lại khi quên.'],rep:['Báo cáo','Doanh thu, số đơn theo giờ, tuyến, lý do huỷ, tài xế nổi bật trong 30 ngày.'],bak:['Sao lưu dữ liệu','Tải bản sao lưu toàn bộ dữ liệu về máy và khôi phục khi cần.']};
-const PAGES={dash:'pDash',ord:'pOrd',drv:'pDrv',cus:'pCus',pro:'pPro',tk:'pTk',price:'pPrice',sec:'pSec',rep:'pRep',bak:'pBak',log:'pLog',disp:'pDisp'};
+  cus:['Khách hàng','Duyệt tài khoản doanh nghiệp, khoá tài khoản.'],quan:['Quán ăn','Duyệt quán đăng ký, xem thực đơn, đặt phần trăm NVC giữ.'],pro:['Khuyến mãi','Tạo và tắt mã giảm giá.'],tk:['Khiếu nại','Trả lời khách và cập nhật trạng thái.'],price:['Bảng giá cước','Sửa giá, xem thử, rồi lưu lên GitHub.'],sec:['Bảo mật','Mật khẩu quản trị và cách lấy lại khi quên.'],rep:['Báo cáo','Doanh thu, số đơn theo giờ, tuyến, lý do huỷ, tài xế nổi bật trong 30 ngày.'],bak:['Sao lưu dữ liệu','Tải bản sao lưu toàn bộ dữ liệu về máy và khôi phục khi cần.']};
+const PAGES={dash:'pDash',ord:'pOrd',drv:'pDrv',cus:'pCus',quan:'pQuan',pro:'pPro',tk:'pTk',price:'pPrice',sec:'pSec',rep:'pRep',bak:'pBak',log:'pLog',disp:'pDisp'};
 const BK_T='vc_backup_t';
 const bkDays=()=>{const t=load(BK_T,0);return t?Math.floor((Date.now()-t)/864e5):Infinity};
 const bakDue=()=>(VC.orders().length>0&&bkDays()>=7)||VC.storeUse().pct>=80;
@@ -549,7 +550,7 @@ function draw(){
    if(dq){$('nAp').classList.remove('hide');$('nAp').textContent=(+$('nAp').textContent||0)*!$('nAp').classList.contains('hide')+dq}
    if(vt){const c=$('nCus'),n0=c.classList.contains('hide')?0:+c.textContent||0;c.classList.remove('hide');c.textContent=n0+vt}}
   {const B=VC.dispatchBoard(Date.now()),n=B.wait.length+B.late.filter(x=>x.kind==='late').length;$('nDisp').classList.toggle('hide',!n);$('nDisp').textContent=n}
-  ({dash,ord,disp:dispPage,drv,cus,pro,tk:tks,price:()=>{},sec:secPage,rep:repPage,bak:bakPage,log:logPage})[tab]();
+  ({dash,ord,disp:dispPage,drv,cus,quan:()=>VC.quanQl&&VC.quanQl.tab(),pro,tk:tks,price:()=>{},sec:secPage,rep:repPage,bak:bakPage,log:logPage})[tab]();
 }
 // Khu sắp đông mà không có tài xế rảnh trong 3 km: giờ tới khu đó thường có từ 3 đơn (14 ngày qua), kèm tài xế rảnh gần nhất để gọi điều tới
 function busySoon(O,now=Date.now()){const hr=(new Date(now).getHours()+1)%24,C={};

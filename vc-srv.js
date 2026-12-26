@@ -53,7 +53,7 @@ const u8=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.sli
 const canPush=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 // Mỗi vai trò đang đăng nhập trên máy (tài xế, khách, quản trị) đăng ký nhận thông báo của mình; trang chưa có service worker thì đăng ký luôn
 const pushR=()=>({...(cfg().push&&!cfg().pushR?{d:cfg().push}:{}),...(cfg().pushR||{})});
-async function pushSub(){try{const T=toks(),pk=cfg().pk,R=['d','c','a'].filter(r=>T[r]);if(!on()||!pk||!R.length||!canPush()||Notification.permission!=='granted')return false;
+async function pushSub(){try{const T=toks(),pk=cfg().pk,R=['d','c','a','q'].filter(r=>T[r]);if(!on()||!pk||!R.length||!canPush()||Notification.permission!=='granted')return false;
   const W=navigator.serviceWorker;if(!(await W.getRegistration()))await W.register('sw.js');const reg=await W.ready;let s=await reg.pushManager.getSubscription();
   if(s&&cfg().pk0&&cfg().pk0!==pk){await s.unsubscribe();s=null} // máy chủ đổi khoá: đăng ký lại
   s=s||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(pk)});
@@ -72,7 +72,7 @@ const admin=(u,pw,totp)=>login({role:'a',u,pw,totp,dev:VC.devName?VC.devName():'
 async function logout(role){const tok=toks()[role];if(!tok)return;try{await VC.sync.now()}catch(e){}
   {const P=pushR();if(P[role]){call('push',{toks:{[role]:tok},role,off:P[role]},5000);delete P[role];set({push:null,pushR:P})}}
   const T={...toks()};delete T[role];set({toks:T});call('logout',{tok},5000);wipe();VC.sync.restart();VC.sync.now()}
-VC.srv={get mk(){return cfg().mk||''},get on(){return on()},api:API,old,otp,verify,apply,waitTxt,desk,stor:()=>call('stor',{toks:{a:toks().a}},8000),adm:(p,b)=>call(p,{...b,toks:{a:toks().a}},15000),drv:(p,b)=>call(p,{...b,toks:{d:toks().d}},15000),cu:(p,b)=>call(p,{...b,toks:{c:toks().c}},15000),sess:b=>call('msess',{...b,toks:{[b.role]:toks()[b.role]}}),atok:()=>toks().a,regSt:ph=>call('regst',{ph},8000),pk:(p,b)=>call(p,{...b,toks:{d:toks().d}}),pkLogin:(b,p)=>login(b,p||'pklogin'),get maint(){return cfg().maint||null},get tat(){return cfg().tat||{}},admin,logout,detect,pushSub,has:r=>!!toks()[r],get showOtp(){return cfg().otp!=='log'},
+VC.srv={get mk(){return cfg().mk||''},get on(){return on()},api:API,old,otp,verify,apply,waitTxt,desk,stor:()=>call('stor',{toks:{a:toks().a}},8000),adm:(p,b)=>call(p,{...b,toks:{a:toks().a}},15000),drv:(p,b)=>call(p,{...b,toks:{d:toks().d}},15000),cu:(p,b)=>call(p,{...b,toks:{c:toks().c}},15000),qn:b=>call('quan',{...b,toks:{q:toks().q}},30000),sess:b=>call('msess',{...b,toks:{[b.role]:toks()[b.role]}}),atok:()=>toks().a,regSt:ph=>call('regst',{ph},8000),pk:(p,b)=>call(p,{...b,toks:{d:toks().d}}),pkLogin:(b,p)=>login(b,p||'pklogin'),get maint(){return cfg().maint||null},get tat(){return cfg().tat||{}},admin,logout,detect,pushSub,has:r=>!!toks()[r],get showOtp(){return cfg().otp!=='log'},
   pushTest:async r=>{await pushSub();return call('push',{toks:{[r]:toks()[r]},role:r,thu:1})},get pushOn(){return pushFor('d')},pushFor,canPush};
 function pushFor(r){return !!pushR()[r]&&canPush()&&Notification.permission==='granted'}
 detect();

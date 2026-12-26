@@ -1,0 +1,17 @@
+{
+  "id": "./quan.html",
+  "name": "NVC quán ăn",
+  "short_name": "NVC quán ăn",
+  "description": "Nhập món, giá, giờ mở cửa cho quán ăn trên NVC",
+  "lang": "vi",
+  "start_url": "./quan.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b3a63",
+  "theme_color": "#0b3a63",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

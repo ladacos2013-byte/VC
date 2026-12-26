@@ -1,5 +1,6 @@
 User-agent: *
 Disallow: /admin.html
 Disallow: /track.html
+Disallow: /quan.html
 Disallow: /api/
 Sitemap: https://nvc68.com/sitemap.xml
