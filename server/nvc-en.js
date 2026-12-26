@@ -23,7 +23,7 @@ const D={
   '📷 Đã gửi ảnh':'📷 Photo sent','📍 Đã gửi vị trí':'📍 Location sent','Tôi ra ngay':"I'm coming out now",'Bạn tới đâu rồi?':'Where are you now?','Tôi đang ở cổng chính':"I'm at the main gate",'Chờ tôi 2 phút':'Wait 2 minutes for me','Tôi đang đến':'I am on my way','Em tới điểm đón rồi, anh chị ra xe giúp em':'I am at the pickup point, please come out','Anh chị đứng ở đâu ạ?':'Where are you standing?','Kẹt xe, tới trễ 10 phút':'Stuck in traffic, 10 minutes late','Đơn đang trên đường giao.':'Your parcel is on its way.','Người nhận chuẩn bị nhận hàng.':'The recipient should get ready to receive it.'};
 const P=[
   [/^Tài xế đã chờ bạn (\d+) phút$/,'Your driver waited $1 minutes'],
-  [/^Chuyến (\S+) đã đóng vì bạn chưa ra xe\. NVC không thu tiền\. Cần xe thì bạn đặt lại\.$/,'Trip $1 was closed because you did not come out. You are not charged. Book again if you still need a ride.'],
+  [/^(Chuyến|Đơn) (\S+) đã đóng vì (?:bạn chưa ra xe|tài xế không lấy được hàng)\. (?:NVC không thu tiền|NVC giữ ([\d.]+ đ) phí chọn tài xế để bù cho tài xế, phần còn lại hoàn cho bạn)\. Khi cần thì bạn đặt lại\.$/,(m,a,b,k)=>`${a==='Đơn'?`Order ${b} was closed because the driver could not pick up the goods.`:`Trip ${b} was closed because you did not come out.`} ${k?`NVC keeps ${k} of the driver choice fee to pay the driver and refunds the rest.`:'You are not charged.'} Book again when you need to.`],
   [/^Máy bạn ngừng gửi vị trí (\d+) phút rồi\. Đơn (\S+) đang chạy\.$/,'Your phone stopped sending its location $1 minutes ago. Order $2 is in progress.'],
   [/^(.+) sắp tới (?:điểm đón|điểm lấy hàng)$/,(m,n)=>nm(n)+' is almost at the pickup point'],
   [/^(Bạn chuẩn bị ra xe|Xe cứu hộ còn cách khoảng 500 m|Bạn chuẩn bị sẵn hàng)\.(?: Xe (.+?)\.)?(?: Mã lên xe: (\S+))?$/,(m,a,x,c)=>({B:/hàng/.test(a)?'Please have the parcel ready.':'Please get ready to come out.',X:'The rescue vehicle is about 500 m away.'})[a[0]]+(x?` Vehicle ${x}.`:'')+(c?' Boarding code: '+c:'')],
@@ -45,7 +45,7 @@ const P=[
   [/^Tài xế đã trả (chuyến|đơn) (\S+)$/,(m,w,id)=>`The driver gave up ${W(w)} ${id}`],
   [/^(.+) (?:đã đến điểm đón|đã đến điểm lấy hàng)$/,(m,n)=>nm(n)+' has arrived at the pickup point'],
   [/^Đơn tới cần chuyển khoản trước$/,'Your next orders must be prepaid'],
-  [/^Bạn đã huỷ (\d+) đơn sau khi tài xế nhận trong (\d+) ngày\. Trong 30 ngày tới, NVC nhận được chuyển khoản rồi mới tìm tài xế\.$/,(m,a,b)=>`You cancelled ${a} orders after a driver accepted within ${b} days. For the next 30 days, NVC looks for a driver once your bank transfer arrives.`],
+  [/^Bạn đã huỷ(?: hoặc để tài xế chờ)? (\d+) đơn sau khi tài xế nhận trong (\d+) ngày\. Trong 30 ngày tới, NVC nhận được chuyển khoản rồi mới tìm tài xế\.$/,(m,a,b)=>`You ${/chờ/.test(m)?'cancelled or missed':'cancelled'} ${a} orders after a driver accepted within ${b} days. For the next 30 days, NVC looks for a driver once your bank transfer arrives.`],
   [/^(Chuyến|Đơn) (\S+) đổi sang tài xế (.+)$/,(m,w,i,n)=>`${n} is your new driver (${w==='Chuyến'?'trip':'order'} ${i})`],
   [/^Xe (.+)\. Mở app NVC để xem chi tiết\.$/,(m,a)=>`Vehicle ${a}. Open the NVC app for details.`],
   [/^NVC (chuyển|gán) (chuyến|đơn) (\S+) cho bạn$/,(m,k,w,i)=>`NVC ${k==='gán'?'assigned':'moved'} ${w==='chuyến'?'trip':'order'} ${i} to you`],
