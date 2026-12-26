@@ -21,7 +21,7 @@ ${d.delNo&&!d.delReq?`<div class="note" style="margin-bottom:8px">NVC chưa xoá
     m.querySelectorAll('[data-dset]').forEach(el=>el.onchange=()=>{const k=el.dataset.dset;VC.setSetting(k,el.type==='checkbox'?el.checked:el.value);if(k==='lang'){location.reload();return}if(k==='big'||k==='still')applyTheme();toast('Đã lưu')});
     $('tuB')&&($('tuB').onclick=()=>VC.need('vc-de.js').then(()=>{VC.de.init({sheet});VC.de.tu('*')},()=>toast('Không tải được. Kiểm tra mạng rồi thử lại.')));
     $('dPerm')&&($('dPerm').onclick=askPerm);
-    $('dTest')&&($('dTest').onclick=()=>{VC.sysNotify('NVC Tài xế: thử thông báo','Thông báo trên máy đã hoạt động.','driver.html',true);toast('Đã gửi thông báo thử')});
+    $('dTest')&&($('dTest').onclick=()=>VC.need('vc-tb.js').then(()=>VC.tb.thu('d')));
     const setD=fn=>{const A=drivers(),x=A.find(y=>y.id===d.id);if(x){fn(x);saveDrivers(A)}};
     $('pkOn').onchange=e=>{const on=e.target.checked;setD(x=>{x.pkOff=!on;x.pkOffT=Date.now()});toast(on?'Đã bật nhận khách chọn riêng':'Đã tắt: khách không chọn bạn được nữa');app()};
     $('pkSave').onclick=()=>{const v=$('pkAreas').value.split(/[,;]/).map(x=>x.trim()).filter(Boolean).join(', ');setD(x=>{x.areas=v});toast(v?'Đã lưu khu vực hay chạy':'Đã xoá khu vực hay chạy');app()};

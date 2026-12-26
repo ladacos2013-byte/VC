@@ -1727,7 +1727,7 @@ $('vSub').addEventListener('click',async e=>{
   else if(p==='install'){const r=await VC.pwa.install.go();if(r==='ios')sheet(`<h2>Cài app trên iPhone, iPad</h2><ol style="padding-left:20px;line-height:1.6"><li>Bấm nút Chia sẻ <span aria-hidden="true">⬆️</span> ở thanh dưới của Safari</li><li>Chọn <b>Thêm vào MH chính</b></li><li>Bấm <b>Thêm</b>. Biểu tượng NVC hiện trên màn hình chính</li></ol><button class="btn2" id="iosX" style="width:100%">Đã hiểu</button>`,r=>{r.querySelector('#iosX').onclick=()=>closeSheet()});else if(r==='accepted')toast('Đã cài app lên màn hình chính');rePg()}
   else if(p==='delacc')VC.need('vc-ops.js').then(delAccount,()=>toast('Không tải được. Kiểm tra mạng rồi thử lại.'));
   else if(p==='myexport'){await VC.need('vc-ops.js');const d=VC.userExport(u.ph);await VC.media.ready();dlFile(`nvc-du-lieu-${VC.dKey(Date.now())}.json`,VC.media.inline(JSON.stringify(d,null,2)),'application/json');toast('Đã tải dữ liệu của bạn')}
-  else if(p==='notitest'){VC.sysNotify('NVC: thử thông báo','Thông báo trên máy đã hoạt động.','index.html',true);toast('Đã gửi thông báo thử')}
+  else if(p==='notitest')VC.need('vc-tb.js').then(()=>VC.tb.thu('c'))
   else if(p==='notiperm'){const r=await Notification.requestPermission();rePg();if(r==='granted')toast('Đã bật thông báo')}
   else if(p==='locperm')locate();
   else if(p==='chgph')changePhone();

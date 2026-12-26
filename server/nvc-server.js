@@ -271,6 +271,8 @@ function makeServer(o={}){
   function pushSub(b){const {v}=viewer(b&&b.toks),role=b&&b.role||'d',who=role==='d'?v.d:role==='c'?(v.c&&'c:'+v.c):role==='a'?(v.a&&'a:'+v.a.u):null;
     if(!who)return [401,{err:'login'}];
     if(b.off){const off=String(b.off);for(const r of S.pAll.all())if(r.did===who&&(r.ep===off||r.ep===who+' '+off))S.pDel.run(r.ep);return [200,{ok:true}]}
+    // Thử thông báo: gửi sau 10 giây để người dùng kịp tắt màn hình
+    if(b.thu){if(!S.pOf.all(who).length)return [404,{err:'none'}];if(limit('thu:'+who,5,6e5))return [429,{err:'wait'}];const h=setTimeout(()=>{try{toP(who,{title:'🔔 Thông báo NVC đang hoạt động',body:'Tin thử từ máy chủ. Bạn thấy tin này khi tắt màn hình là được.',url:role==='d'?'driver.html':role==='a'?'admin.html':'index.html',tag:'thu',icon:role==='d'?'icon-d-192.png':'icon-192.png'})}catch(e){}},o.thuMs??1e4);if(h.unref)h.unref();return [200,{ok:true}]}
     if(!PUSH.okSub(b.sub))return [400,{err:'sub'}];
     const ep=String(b.sub.endpoint),key=who+' '+ep,old=S.pAll.all().find(x=>x.ep===key);
     {const leg=S.pAll.all().find(x=>x.ep===ep);if(leg&&leg.did===who)S.pDel.run(ep)} // bản cũ lưu theo địa chỉ máy
@@ -283,6 +285,7 @@ function makeServer(o={}){
   // Báo khách khi đơn đổi trạng thái do người khác (tài xế, quản trị) làm
   const mid=m=>{m.k='mid';return m}; // tin giữa chừng, khách tắt được
   function custMsg(a,b){const R=b.kind==='ride',T=b.tow,W=R?'chuyến':'đơn',nm=(b.drv&&b.drv[0])||'Tài xế',code=(b.otp||[])[0],s0=a.s||0,s1=b.s||0;
+    if(b.cancel&&!a.cancel&&b.cancel.ra)return null; // khách không ra xe: nvc-qh.js báo
     if(b.cancel&&!a.cancel)return [`${R?'Chuyến':'Đơn'} ${b.id} đã huỷ`,'Mở app NVC để xem chi tiết.'];
     if(b.dId&&!a.dId)return [`${nm} đã nhận ${W} ${b.id}`,R?`${b.drv&&b.drv[1]?'Xe '+b.drv[1]+'. ':''}Tài xế đang đến đón bạn.${code?' Mã lên xe: '+code:''}`:'Tài xế đang đến lấy hàng.'];
     if(b.dId&&a.dId&&b.dId!==a.dId&&s1<4)return [`${R?'Chuyến':'Đơn'} ${b.id} đổi sang tài xế ${nm}`,`${b.drv&&b.drv[1]?'Xe '+b.drv[1]+'. ':''}Mở app NVC để xem chi tiết.`];
@@ -940,7 +943,7 @@ function makeServer(o={}){
   const GL=require('./nvc-gl.js')({S,P,J,row,recOf,now,store,audit,viewer,exGet,pushAdm,pushChu,hit:TI.hit,pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d)}});
   const GI=require('./nvc-gi.js')({S,P,J,now,row,store,audit,viewer,ntOk,pushNew,isOpen,pushAdm:d=>{pushAdm(d);if(o.onPush)o.onPush('adm',d)},pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
   const CHG=require('./nvc-ch.js')({S,P,J,ntOk,pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
-  const QH=require('./nvc-qh.js')({S,P,J,row,now,store,audit,pushAdm:d=>{pushAdm(d)},pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
+  const QH=require('./nvc-qh.js')({S,P,J,row,now,exGet,store,audit,pushAdm:d=>{pushAdm(d)},pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
   const GHF=require('./nvc-gh.js')({row,recOf,now,exGet,credit:TI.credit,pushTo:toP});
   const DP=require('./nvc-dp.js')({S,P,J,audit,viewer,pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
   const AT=require('./nvc-at.js')({nhay:GL.nhay,S,P,J,row,recOf,now,limit,audit,viewer,pushAdm,ntOk,pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
