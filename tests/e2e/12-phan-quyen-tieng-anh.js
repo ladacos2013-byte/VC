@@ -64,7 +64,7 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,seed,T,U,SH,ERR})=>{
    await a.fill('#pu','lan.kt');await a.fill('#pw','sai12345');await a.click('#pgo');ok(await see(a.locator('#pe'),/Tên đăng nhập hoặc mật khẩu chưa đúng/),'nhân viên nhập sai mật khẩu bị từ chối');
    await a.fill('#pw','matkhau9');await a.click('#pgo');await a.waitForSelector('#tabs:not(.hide)');
    const tabs=await a.evaluate(()=>[...document.querySelectorAll('#tabs [data-tab]')].filter(b=>!b.classList.contains('hide')).map(b=>b.dataset.tab).join());
-   ok(tabs==='dash,drv,cus,rep,log','Kế toán chỉ thấy tab Tổng quan, Tài xế, Khách, Báo cáo, Nhật ký',tabs);
+   ok(tabs==='dash,drv,cus,quan,rep,log','Kế toán chỉ thấy tab Tổng quan, Tài xế, Khách, Quán ăn, Báo cáo, Nhật ký',tabs);
    ok(/Lan · Kế toán/.test(await a.locator('#whoAmI').innerText()),'góc trên ghi tên và vai trò nhân viên');
    await a.evaluate(()=>show('price'));ok(await a.evaluate(()=>document.querySelector('#tabs button.on')?.dataset.tab==='dash'&&!document.querySelector('#tabs [data-tab="price"]:not(.hide)')),'Kế toán không mở được Bảng giá (chuyển về Tổng quan)');
    await a.click('[data-tab="drv"]');await a.locator('[data-lock="D5"]').first().click();await until(a,()=>VC.drivers().find(d=>d.id==='D5').lock);
