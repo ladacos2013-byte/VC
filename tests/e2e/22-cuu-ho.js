@@ -43,7 +43,7 @@ module.exports=async({nc,page,phone,ok,see,until,T,SH})=>{
    ok(await st()===1&&/Bắt đầu cứu hộ/.test(await d.locator(`[data-board="${o.id}"]`).innerText()),'tài xế nhận đơn, hỏi mã khách để bắt đầu cứu hộ');
    ok(await d.locator(`#tr_${o.id} .tpic img`).count()===2,'đang chạy: thẻ chuyến vẫn có ảnh');
    const otp=await d.evaluate(id=>VC.orders().find(x=>x.id===id).otp[0],o.id);
-   await d.fill(`#bd_${o.id}`,otp);await d.click(`[data-board="${o.id}"]`);await d.waitForTimeout(400);
+   await d.fill(`#bd_${o.id}`,otp);await d.waitForTimeout(1300);
    ok(await st()===2&&/Đã đưa xe lên sàn/.test(await d.locator(`[data-step="${o.id}"]`).innerText()),'đúng mã: bước đưa xe lên sàn');
    const t0=await d.evaluate(id=>VC.orders().find(x=>x.id===id).total,o.id),m0=await d.evaluate(id=>VC.money(VC.orders().find(x=>x.id===id)).inc,o.id);
    await d.fill(`#bt_${o.id}`,'35.000');await d.click(`[data-bot="${o.id}"]`);await d.waitForTimeout(400);

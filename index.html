@@ -494,7 +494,7 @@ label[for=from] span,label[for=to] span,#rEdit,#rtB:not(.on) span,#mode .chip:no
 <!-- ĐƠN HÀNG -->
 <section id="vOrders" class="hide">
   <div class="card">
-    <div class="seg" id="oSeg"><button class="on" data-seg="run">Đang giao</button><button data-seg="his">Lịch sử</button></div>
+    <div class="seg" id="oSeg"><button class="on" data-seg="run">Đang chạy</button><button data-seg="his">Lịch sử</button></div>
     <div id="list"></div>
   </div>
 </section>
@@ -1458,7 +1458,7 @@ function list(){
   if(!u){el.innerHTML=`<div class="empty">Đăng nhập để xem đơn của bạn.<br><button class="btn1" id="lsLogin" style="margin-top:12px;max-width:260px">Đăng nhập / Đăng ký</button></div>`;return}
   const L=myOrders().filter(o=>{const s=stage(o);return seg==='run'?(s>=-1&&s<4):(s===4||s===-2)&&(!VC.kh||VC.kh.hf(o))});
   el.innerHTML=(seg==='his'&&VC.kh?VC.kh.bar():'')+(L.length?L.map(o=>{const s=stage(o);return `<div class="order" data-o="${esc(o.id)}"><b>${tagOf(o)} <span class="mute" style="font-weight:400">· ${esc(o.id)}</span></b><span>${fmt(o.total)}</span>
-   <span class="mute">${esc(o.from)} → ${esc(o.to)}</span><span class="st ${s===-2?'cx':s<4?'run':''}">${esc(label(o))}</span>
+   <span class="mute">${esc(o.from)} → ${esc(o.to)}</span><span class="st ${s===-2?'cx':s<4?'run':''}">${esc(label(o,1))}</span>
    <span class="mute" style="grid-column:1/-1;font-size:13px">${day(o.t)} ${when(o.t).slice(0,5)} · ${esc(o.veh)}${o.want?` · ⭐ ${o.pickRef?'đã hoàn phí chọn tài xế':'chọn tài xế '+esc(o.wantN||'')}`:''}${o.rate?` · ${'★'.repeat(o.rate.star)}`:''}</span>
    ${seg==='run'?etaHtml(VC.etaBig(o),1):''}
    ${seg==='his'?`<span class="ob">${s===4?`<button class="btn2" data-inv="${esc(o.id)}">Hoá đơn</button><button class="btn2" data-iss="${esc(o.id)}">Khiếu nại</button>`:''}<button class="btn2" data-again="${esc(o.id)}">${o.drv&&s===4?'Đặt lại với '+esc(o.drv[0]):'Đặt lại'}</button></span>`:''}</div>`}).join(''):
@@ -1818,8 +1818,8 @@ function watch(){
 }
 // Tài xế đã nhận chuyến, khách đang chờ đón: luôn hiện mã lên xe và lời nhắc đừng huỷ ở đầu mọi trang (trang theo dõi chuyến đó đã có sẵn)
 function rideBar(){const el=$('rideBar'),u=me(),x=u&&VC.custRide(u.ph),s=x?stage(x):-9,on=!!x&&!!x.dId&&x.otp&&s>=-1&&s<2&&!(view==='vTrack'&&cur&&cur.id===x.id);
-  el.classList.toggle('hide',!on);if(!on){el.dataset.k='';return}const k=x.id+x.otp[0]+s;if(el.dataset.k===k)return;el.dataset.k=k;
-  el.innerHTML=`<div class="rt">🛡️ Vì sự an toàn của bạn đừng hủy chuyến, cảm ơn.<br><span style="font-weight:400">${esc(stepName(x,Math.max(0,s)))} · Xem chuyến ›</span></div><div class="rc"><small>Mã lên xe</small><b>${esc(x.otp[0])}</b></div>`;
+  el.classList.toggle('hide',!on);if(!on){el.dataset.k='';return}const k=x.id+x.otp[0]+s+!!x.arr;if(el.dataset.k===k)return;el.dataset.k=k;
+  el.innerHTML=`<div class="rt">🛡️ Vì sự an toàn của bạn đừng hủy chuyến, cảm ơn.<br><span style="font-weight:400">${esc(s>0?VC.label(x,1):stepName(x,Math.max(0,s)))} · Xem chuyến ›</span></div><div class="rc"><small>Mã lên xe</small><b>${esc(x.otp[0])}</b></div>`;
   el.onclick=()=>track(x.id)}
 // Chuyến đã xong mà NVC chưa nhận được chuyển khoản: nhắc ở đầu mọi trang tới khi khách bấm Tôi đã chuyển hoặc tiền về (trong 30 ngày)
 const ck0=o=>o.pay==='Chuyển khoản'&&!o.paid&&!o.cancel,ckNo=o=>ck0(o)&&o.manual&&stage(o)===4&&!o.ret&&Date.now()-(+(o.ts||[])[4]||o.t)<30*864e5,ckBao=id=>{VC.updOrder(id,o=>{if(ck0(o))o.ckBao=Date.now()});orders=VC.orders();if(cur&&cur.id===id){cur=orders.find(x=>x.id===id)||cur;paintKey='';if(view==='vTrack')paint()}ckBar();toast('Cảm ơn bạn. NVC sẽ đối chiếu với sao kê.')};
