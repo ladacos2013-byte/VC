@@ -380,7 +380,7 @@ label[for=from] span,label[for=to] span,.rnh,#rEdit,#rtB:not(.on) span,#mode .ch
     <button data-svc="ride" role="tab" aria-selected="false"><span class="si" aria-hidden="true">🚗</span><span><b>Đặt xe đi lại</b><small>Xe máy, 4–7 chỗ</small></span></button>
     <button data-svc="lich" role="tab" aria-selected="false"><span class="new">MỚI</span><span class="si" aria-hidden="true">📅</span><span><b>Đặt xe dài ngày</b><small>Hẹn giờ, xe chờ</small></span></button>
     <button data-svc="tow" role="tab" aria-selected="false"><span class="si" aria-hidden="true">🚨</span><span><b>Cứu hộ ô tô</b><small>Xe sàn trượt 24/7</small></span></button>
-    <button data-svc="food" class="hide" role="tab" aria-selected="false"><span class="si" aria-hidden="true">🍜</span><span><b>Đồ ăn</b><small>Quán gần bạn, giao tận nơi</small></span></button>
+    <button data-svc="food" role="tab" aria-selected="false"><span class="si" aria-hidden="true">🍜</span><span><b>Đồ ăn</b><small>Quán gần bạn, giao tận nơi</small></span></button>
   </div>
   <div id="daB"></div>
   <div class="card" id="addrCard">
@@ -1864,7 +1864,7 @@ function setMode(m){st.mode=m;document.querySelectorAll('#mode [data-m]').forEac
 const daOn=()=>{if(VC.srv&&VC.srv.on)return !!VC.srv.da;const c=load('vc_quan',{});return !!(c.cfg&&c.cfg.kh)},daDang=()=>$('vBook').classList.contains('food'),daNo=()=>toast('Không tải được. Kiểm tra mạng rồi thử lại.');
 let daP=null;const daLd=()=>daP||(daP=VC.need('vc-quan-kt.js').then(()=>VC.need('vc-da.js')).then(()=>VC.da.init({me,auth,place,pinSet,sheet,closeSheet,don:myOrders,xem:(id,k)=>{orders=VC.orders();if(k){cur=orders.find(x=>x.id===id)||cur;paintKey='';paint()}else track(id)}}),e=>{daP=null;throw e}));
 function doAn(on){$('vBook').classList.toggle('food',on);document.querySelectorAll('#svc [data-svc]').forEach(b=>{const k=on?b.dataset.svc==='food':b.dataset.svc===st.svc;b.classList.toggle('on',k);b.setAttribute('aria-selected',k)});if(view==='vBook'){$('bar').classList.toggle('hide',on);if(on)$('hTitle').textContent='Đồ ăn'}if(on)daLd().then(()=>VC.da.mo($('daB'))).catch(daNo)}
-function daUI(){const on=daOn();document.querySelector('#svc [data-svc=food]').classList.toggle('hide',!on);if(!on&&daDang()){doAn(false);setSvc(st.svc)}}
+let daC=null;function daUI(){const on=daOn();if(daC!==null&&daC!==on&&daDang()&&VC.da)VC.da.mo($('daB'));daC=on} // ô Đồ ăn luôn hiện; chủ vừa bật hay tắt thì vẽ lại trang đang mở
 function setSvc(s){if(daDang())doAn(false);
   if(st.svc!==s){st.vk[st.svc]=st.veh;st.svc=s;st.opt={};st.veh=s==='tow'?'tow':st.vk[s]||(s==='ride'||s==='lich'?'c4':st.veh);st.auto=s==='ride'?!st.vk.ride:s==='goods'&&st.auto;if(s==='tow')st.stops=[];if(s!=='lich')setWhen('now')}
   if(s==='lich'&&st.when!=='later')setWhen('later',henMacDinh());
