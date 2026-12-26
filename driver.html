@@ -62,7 +62,7 @@ input:focus,input:focus-within,select:focus,textarea:focus{border-color:var(--bl
 .goal .gw{margin-top:10px;font-size:13px}.goal .bar.sm{height:6px;margin:4px 0 0}
 .rnote{margin-top:6px;padding:6px 8px;border-radius:8px;background:light-dark(#fff4d6,#3a2c05);color:light-dark(#5c3d00,#ffe3a3);font-weight:600}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.g3 .btn2{font-size:14px;padding:0 6px;white-space:nowrap}.quick .btn1{display:grid;place-items:center;text-decoration:none;min-height:44px;font-size:15px;padding:0 6px;border-radius:12px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cmsg{display:block;width:100%;text-align:left;border:0;font:inherit;color:inherit;margin:0 0 10px;min-height:44px;cursor:pointer;overflow-wrap:anywhere}.g3 .btn2{font-size:14px;padding:0 6px;white-space:nowrap}.quick .btn1{display:grid;place-items:center;text-decoration:none;min-height:44px;font-size:15px;padding:0 6px;border-radius:12px}
 .sw{appearance:none;-webkit-appearance:none;width:50px;height:30px;min-height:0;padding:0;border-radius:99px;background:rgb(255 255 255/.3);position:relative;border:0;cursor:pointer;flex:none}
 .sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
 .sw::before{content:"";position:absolute;inset:-9px -6px}.sw:checked{background:#3ccf7a}.sw:checked::after{left:23px}
@@ -527,7 +527,7 @@ $('main').addEventListener('click',e=>{const b=e.target.closest('[data-tpic]');i
 // Tên bước theo lời nói với tài xế; hàng nút hay dùng nằm trên cùng thẻ chuyến
 const dLabel=o=>stage(o)!==1?label(o):VC.isTow(o)?(o.arr?'Bạn đã đến chỗ xe hỏng':'Bạn đang đến chỗ xe hỏng'):VC.isRide(o)?(o.arr?'Bạn đã đến điểm đón, chờ khách ra xe':'Bạn đang đến đón khách'):o.arr?'Bạn đã đến điểm lấy hàng':'Bạn đang đến lấy hàng';
 const quick=(o,s,ph)=>{const k=s===1?0:o.drops.length===1&&s<4&&!o.ret?1:-1;
-  return `<div class="g3 quick" style="margin:10px 0">${k<0?'':`<a class="btn1" href="${navLink(k?o.drops[0]:o.from,(o.gp||[])[k])}" target="_blank" rel="noopener">Chỉ đường</a>`}<a class="btn2" href="tel:${esc(ph)}">Gọi khách</a><button class="btn2" data-chat="${esc(o.id)}">Nhắn${(o.chat||[]).length?' ('+o.chat.length+')':''}</button></div>${s===1?waitBox(o,s):''}`};
+  return `<div class="g3 quick" style="margin:10px 0">${k<0?'':`<a class="btn1" href="${navLink(k?o.drops[0]:o.from,(o.gp||[])[k])}" target="_blank" rel="noopener">Chỉ đường</a>`}<a class="btn2" href="tel:${esc(ph)}">Gọi khách</a><button class="btn2" data-chat="${esc(o.id)}">Nhắn${(o.chat||[]).length?' ('+o.chat.length+')':''}</button></div>${(m=>m&&m.f==='c'&&s<4?`<button class="note cmsg" data-chat="${esc(o.id)}" aria-label="Trả lời tin nhắn của khách">💬 <b data-raw>${esc(o.rn||o.sn||'')}</b> <span>${esc(VC.gap?VC.gap.tt(m.x):m.x)}</span></button>`:'')((o.chat||[]).slice(-1)[0])}${s===1?waitBox(o,s):''}`};
 // Mã lên xe: gõ đủ 4 số đúng thì đón khách luôn. Bỏ qua cú bấm liền sau đó, kẻo trúng nút Bắt đầu chuyến đi vừa hiện ra cùng chỗ
 let boardT=0;function boardGo(id){const o=VC.orders().find(z=>z.id===id),e=$('bd_'+id);if(!o||!e||stage(o)!==1)return;
   if(e.value.trim()!==(o.otp||[])[0]){toast('Mã chưa đúng, hỏi lại khách');e.select();return}
@@ -764,11 +764,12 @@ $('main').addEventListener('click',e=>{
 $('main').addEventListener('change',async e=>{const t=e.target,id=t.dataset.pp||t.dataset.dp;if(!id||!t.files[0])return;
   const img=await shrink(t.files[0],360);if(!img)return;updOrder(id,o=>{o[t.dataset.pp?'pp':'dp']=img});app()});
 
+const mTx=x=>VC.gap?VC.gap.tx(x):esc(x);
 function chat(id){
   chatId=id;const draw=()=>{const o=VC.orders().find(z=>z.id===id),box=$('shBody').querySelector('.chat');if(!o||!box)return;
-    box.innerHTML=(o.chat||[]).map(m=>`<div class="msg${m.f==='d'?' me':''}">${esc(m.x)}</div>`).join('')||'<p class="mute">Chưa có tin nhắn.</p>';box.scrollTop=box.scrollHeight};
+    box.innerHTML=(o.chat||[]).map(m=>`<div class="msg${m.f==='d'?' me':''}">${mTx(m.x)}</div>`).join('')||'<p class="mute">Chưa có tin nhắn.</p>';box.scrollTop=box.scrollHeight};
   sheet(`<h2>Nhắn khách đơn ${esc(id)}</h2><div class="chat"></div>
-   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${['Tôi đang đến','Tôi đã tới nơi','Kẹt xe, tới trễ 10 phút','Anh chị ra nhận hàng giúp em'].map(q=>`<button class="btn2" data-q="${q}" style="min-height:38px;font-size:14px">${q}</button>`).join('')}</div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${(VC.gap?VC.gap.cauD(VC.orders().find(z=>z.id===id)||{}):['Tôi đang đến','Tôi đã tới nơi','Kẹt xe, tới trễ 10 phút']).map(q=>`<button class="btn2" data-q="${q}" style="min-height:38px;font-size:14px">${q}</button>`).join('')}</div>
    <div class="inrow"><input id="ci" placeholder="Nhập tin nhắn"><button class="btn2" id="cs">Gửi</button></div>`,r=>{
     const send=v=>{v=v.trim();if(!v)return;updOrder(id,o=>{o.chat=[...(o.chat||[]),{f:'d',x:v,t:Date.now()}]});r.querySelector('#ci').value='';draw()};
     r.querySelector('#cs').onclick=()=>send(r.querySelector('#ci').value);r.querySelector('#ci').onkeydown=e=>{if(e.key==='Enter')send(e.target.value)};
@@ -903,7 +904,7 @@ function dwatch(){const d=meD();if(!d)return;const all=VC.orders(),first=!localS
     if(o.pkRf)once('rf'+o.id,o.pkRf.st,()=>dnotify(d,o.pkRf.st==='Chờ duyệt'?`Khách yêu cầu hoàn phí chọn tài xế · đơn ${o.id}`:o.pkRf.st==='Đã hoàn'?`NVC đã hoàn phí chọn tài xế cho khách · đơn ${o.id}`:`NVC giữ nguyên phí chọn tài xế · đơn ${o.id}`,o.pkRf.st==='Chờ duyệt'?'Giải trình với NVC ở tab Tôi.':o.pkRf.reply||'','me'));
     // Khách nhắn tin
     const cm=(o.chat||[]).filter(m=>m.f==='c').length;
-    once('c'+o.id,cm,had=>{if(had&&chatId!==o.id&&cm){const m=o.chat.filter(m=>m.f==='c').pop();dnotify(d,`Tin nhắn từ khách · đơn ${o.id}`,m.x,'chat:'+o.id,'msg')}});
+    once('c'+o.id,cm,had=>{if(had&&chatId!==o.id&&cm){const m=o.chat.filter(m=>m.f==='c').pop();dnotify(d,`Tin nhắn từ khách · đơn ${o.id}`,VC.gap?VC.gap.tt(m.x):m.x,'chat:'+o.id,'msg')}});
     // Khách huỷ đơn đang chạy
     if(o.cancel)once('x'+o.id,1,()=>dnotify(d,`Khách đã huỷ đơn ${o.id}`,(o.cancel.why||'Bạn không cần đi lấy hàng nữa.')+(o.pkKeep&&o.dId===d.id?` NVC bù bạn ${fmt(VC.pkKeepShare(o))} vì bạn đã ${o.at?'xác nhận lịch':'nhận đơn'} khách chọn.`:''),'run'));
     // Đánh giá
@@ -917,8 +918,8 @@ function dwatch(){const d=meD();if(!d)return;const all=VC.orders(),first=!localS
     dnotify(d,x.st==='Đã xác nhận'?(x.a>0?`Công ty đã xác nhận bạn nộp ${fmt(x.a)}`:x.a<0?`Công ty đã trả bạn ${fmt(-x.a)}`:'NVC đã chốt bảng kê tuần'):`Khoản ${fmt(Math.abs(x.a))} bị từ chối`,x.note||x.how||'','earn')});
   if(ch||first)save(evK(d.id),ev);
 }
-VC.ch.init({sheet,closeSheet,app,meD});addEventListener('load',()=>Promise.all(['vc-gi.js','vc-qh.js','vc-do.js','vc-moi.js','vc-tb.js','vc-tn.js','vc-gps.js','vc-thu.js','vc-gh.js'].map(f=>VC.need(f))).then(()=>{VC.gps.init({meD});VC.gi.init({on:()=>tab==='new'&&!!meD()});VC.qh.init({app});VC.gh.init({sheet,closeSheet,app});VC.thu.init({sheet,closeSheet,app});VC.tn.init({sheet,closeSheet,app,meD,tab:()=>tab});if(['me','earn'].includes(tab)&&!$('main').contains(document.activeElement))app()},()=>{}));setInterval(dwatch,1500);
-setInterval(()=>{const k=localStorage.getItem(K.orders)+localStorage.getItem(K.drivers);if(k!==last){last=k;if(!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)&&!$('main').querySelector('.regv')&&(meD()||!$('nav').classList.contains('hide')||!$('main').querySelector('input')))app();if(chatId){const id=chatId;const box=$('shBody').querySelector('.chat');const o=VC.orders().find(z=>z.id===id);if(box&&o){box.innerHTML=(o.chat||[]).map(m=>`<div class="msg${m.f==='d'?' me':''}">${esc(m.x)}</div>`).join('');box.scrollTop=box.scrollHeight}}}},1500);
+VC.ch.init({sheet,closeSheet,app,meD});addEventListener('load',()=>Promise.all(['vc-gi.js','vc-qh.js','vc-do.js','vc-moi.js','vc-tb.js','vc-tn.js','vc-gps.js','vc-thu.js','vc-gh.js','vc-gap.js'].map(f=>VC.need(f))).then(()=>{VC.gps.init({meD});VC.gi.init({on:()=>tab==='new'&&!!meD()});VC.qh.init({app});VC.gh.init({sheet,closeSheet,app});VC.thu.init({sheet,closeSheet,app});VC.tn.init({sheet,closeSheet,app,meD,tab:()=>tab});if(['me','earn'].includes(tab)&&!$('main').contains(document.activeElement))app()},()=>{}));setInterval(dwatch,1500);
+setInterval(()=>{const k=localStorage.getItem(K.orders)+localStorage.getItem(K.drivers);if(k!==last){last=k;if(!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)&&!$('main').querySelector('.regv')&&(meD()||!$('nav').classList.contains('hide')||!$('main').querySelector('input')))app();if(chatId){const id=chatId;const box=$('shBody').querySelector('.chat');const o=VC.orders().find(z=>z.id===id);if(box&&o){box.innerHTML=(o.chat||[]).map(m=>`<div class="msg${m.f==='d'?' me':''}">${mTx(m.x)}</div>`).join('');box.scrollTop=box.scrollHeight}}}},1500);
 last=localStorage.getItem(K.orders)+localStorage.getItem(K.drivers);
 {const q=new URLSearchParams(location.search),g=q.get('go'),a=q.get('act'),id=q.get('oid');if(g&&meD())goTo(g);else app()
   if(a&&id&&meD()){history.replaceState(null,'','driver.html');cfgP.then(()=>{const A=ordAct(id);if(!A)toast('Đơn này đã có tài xế khác nhận hoặc đã huỷ');else if(A.busy)toast('Bạn đang chạy chuyến chở khách. Kết thúc chuyến rồi mới nhận được cuốc tiếp theo.',4000);else if(a==='take'||a===A.no)doAct(a,id)})}}
