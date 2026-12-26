@@ -332,10 +332,15 @@ details p{margin:0 0 8px;color:var(--mute)}
 .sheet .shx{position:absolute;top:8px;right:8px}
 .sheet h2{margin:0 40px 6px 0;font-size:20px}
 @keyframes up{from{transform:translateY(30px);opacity:0}}
+/* Khách bấm một trong 4 mục chính: mục đang chọn nhấp nháy cả chữ và viền */
+@keyframes nhayV{0%,45%{border-color:var(--v1,#fff)}75%,100%{border-color:var(--v2,#ffe600)}}
+.svc button[data-svc=goods]{--v1:var(--brand);--v2:var(--bad)}
+.svc.nh button.on{animation:nhayV 1.2s ease-in-out infinite alternate}.svc.nh button.on b{animation:nhayO 1.2s ease-in-out infinite alternate}.svc.nh button[data-svc=goods].on b{animation-name:nhay}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}
 @keyframes nhay2{0%,49.9%{color:var(--nh,var(--ink))}50%,100%{color:var(--bad)}}
 label[for=from] span,label[for=to] span,.rnh,#rEdit,#rtB:not(.on) span,#mode .chip:not(.on) .nhg{animation:nhay2 1.8s linear infinite!important}
-@keyframes nhayO2{0%,49.9%{color:#fff}50%,100%{color:#ffe600}}#mode .on .nhg{animation:nhayO2 1.8s linear infinite!important}}
+@keyframes nhayO2{0%,49.9%{color:#fff}50%,100%{color:#ffe600}}#mode .on .nhg,.svc.nh button.on b{animation:nhayO2 1.8s linear infinite!important}.svc.nh button[data-svc=goods].on b{animation-name:nhay2!important}
+@keyframes nhayV2{0%,49.9%{border-color:var(--v1,#fff)}50%,100%{border-color:var(--v2,#ffe600)}}.svc.nh button.on{animation:nhayV2 1.8s linear infinite!important}}
 @media print{.app,nav,.bar,.sheet .bg,.sheet .shx,.noprint{display:none!important}.sheet{position:static;display:block}.sheet .in{max-height:none;box-shadow:none;border-radius:0;max-width:none}body{background:#fff;color:#000}}
 .kho{margin-top:12px}.kho .order.old{margin-top:8px;cursor:default}
 .skip{position:fixed;left:8px;top:-80px;z-index:99999;background:#0b1024;color:#fff;padding:12px 16px;border-radius:10px;font-weight:700;text-decoration:none;outline:3px solid #ffb020}.skip:focus{top:8px}
@@ -1855,7 +1860,7 @@ function setSvc(s){
   $('note').placeholder=T?'Ví dụ: xe đỗ sát lề phải, bật đèn khẩn cấp':R?'Ví dụ: đón ở cổng số 2, mặc áo xanh':'Ví dụ: gọi trước khi đến';$('at').setAttribute('aria-label',T?'Giờ hẹn xe cứu hộ đến':'Giờ hẹn đón');
   if(view==='vBook')$('hTitle').textContent=T?'Cứu hộ ô tô':s==='lich'?'Đặt xe dài ngày':R?'Bạn muốn đi đâu?':TITLES.vBook;
   stopsRender();payOpts();render()}
-$('svc').addEventListener('click',e=>{const b=e.target.closest('[data-svc]');if(b&&b.dataset.svc!==st.svc){setSvc(b.dataset.svc);$('addrCard').scrollIntoView({block:'nearest',behavior:'smooth'})}});
+$('svc').addEventListener('click',e=>{const b=e.target.closest('[data-svc]');if(b)$('svc').classList.add('nh');if(b&&b.dataset.svc!==st.svc){setSvc(b.dataset.svc);$('addrCard').scrollIntoView({block:'nearest',behavior:'smooth'})}});
 $('rider').addEventListener('click',e=>{if(e.target.id==='rEdit'){st.rOv={n:'',p:''};riderRender();$('rdn').focus()}if(e.target.id==='rMe'){st.rOv=null;riderRender()}});
 
 // ====== Sự kiện màn hình đặt đơn ======

@@ -153,7 +153,7 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
     await p.click('[data-t="me"]');await p.waitForTimeout(300);
     const ms=await p.evaluate(async()=>{const t0=performance.now();document.querySelector('[data-t="new"]').click();await new Promise(r=>requestAnimationFrame(()=>setTimeout(r)));return Math.round(performance.now()-t0)});
     const n=await p.evaluate(()=>document.querySelectorAll('#homeBar').length+':'+document.querySelectorAll('.job').length);
-    ok(ms<=BUDGET.bigTabMs&&n.startsWith('1:'),`driver.html, tab Đơn mới khi đang về nhà với 500 cuốc chờ: vẽ xong sau ${ms} ms (ngân sách ${BUDGET.bigTabMs} ms)`,n);await p.close()}
+    ok(ms<=BUDGET.bigTabMs&&n==='1:30',`driver.html, tab Đơn mới khi đang về nhà với 500 cuốc chờ: vẽ xong sau ${ms} ms (ngân sách ${BUDGET.bigTabMs} ms)`,n);await p.close()}
    await c3.close()}
   // Bàn phím ở app khách và app tài xế: nhấn Tab đi hết từng màn. Chỗ đang chọn phải nhìn thấy được (không lọt vào khung đã đóng, phần bị ẩn) và có viền
   for(const dark of [false,true]){const L=dark?', chế độ tối':'',ctx=await b.newContext({viewport:{width:390,height:844},colorScheme:dark?'dark':'light'});
