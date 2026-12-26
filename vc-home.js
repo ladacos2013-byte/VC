@@ -114,7 +114,7 @@ const disc=o=>{const X=VC.EX.veNha,p=+X.giamPhanTram||0;if(!p||o.hmOff||!(o.tota
   const x=Math.min(VC.vnd(o.total*p/100),+X.giamToiDa||Infinity,o.total);if(x<=0)return 0;o.hmOff=x;o.hmT=Date.now();o.total-=x;o.disc=(o.disc||0)+x;o.hmTx=VC.vnd(x*Math.min(100,+X.taiXeChiuPhanTram||0)/100);if(!VC.isCash(o))o.hmWal=x;
   o.lines=[...(o.lines||[]),['🏠 Giảm cuốc thuận đường',-x]];return x};
 // Nợ sắp chạm hạn mức (từ 80%): nhắc trước khi bị tạm dừng nhận đơn
-const near=d=>{const l=+VC.EX.taiKhoan.hanMuc||0;if(!l)return '';const S=VC.debtState(d),b=S.bal-Math.max(0,S.wait);if(S.lock||b<l*.8)return '';
+const near=d=>{const S=VC.debtState(d),l=S.lim;if(!l)return '';const b=S.bal-Math.max(0,S.wait);if(S.lock||b<l*.8)return '';
   return `<div class="note" id="debtNear" role="status" style="margin:0 0 12px">⚠️ Bạn đang nợ NVC <b>${VC.fmt(b)}</b>, sắp chạm hạn mức ${VC.fmt(l)}. Trả trước để không bị tạm dừng nhận đơn. <button class="btn2" data-pay="1" style="margin-top:8px;width:100%">Chuyển khoản trả nợ</button></div>`};
 // Vừa bấm đã giao: máy đang ở cách điểm giao bao xa (chỉ khi đã cho phép vị trí và điểm giao có toạ độ thật). Chỉ lưu số km, không lưu vị trí
 function far(o){const p=o.gk&&Array.isArray(o.gp)?o.gp[VC.seqOf(o).slice(-1)[0]+1]:null;if(!p||!navigator.geolocation||!navigator.permissions)return;

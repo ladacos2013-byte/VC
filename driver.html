@@ -365,7 +365,7 @@ function app0(){
        <div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">${VC.isTow(o)?'Xe hỏng ở':VC.isRide(o)?'Đón khách':'Lấy hàng'}</small>${esc(o.from)}</span><i style="background:#d9480f"></i><span><small class="cap">${VC.isTow(o)?'Gara':VC.isRide(o)?'Đến':'Giao đến'}</small>${esc(o.to)}</span></div>
        <div class="what${o.fd?' hide':''}">${VC.isTow(o)?'🚙':VC.isRide(o)?'👤':'📦'} ${esc(o.what)}${o.bv?' · bê vác '+esc(o.bv):''}${o.note?` <span class="mute">· ${esc(o.note)}</span>`:''}</div>${VC.isRide(o)?towPic(o)+rideExtras(o)+choNote(o):fdBox(o,0)}
        ${o.cod?`<div class="note">💵 <b>Thu hộ ${fmt(o.cod)}</b>: bạn ứng trước tiền mặt cho người gửi lúc lấy hàng, rồi thu lại của người nhận. Phí thu hộ <b>+${fmt(money(o).cd)}</b> cho bạn.</div>${VC.thu?VC.thu.rk(o):''}`:''}${VC.tx.cod(o)}
-       <span class="tag ${isCash(o)?'cash':'online'}">${isCash(o)?`💵 Thu tiền mặt ${fmt(o.total)}${VC.isRide(o)?' khi khách xuống xe':o.pay==='Người nhận trả'?' của người nhận':''}`:VC.ckCho(o)?'🏦 Khách chuyển khoản cho NVC':'✅ Khách trả qua app'}</span>
+       <span class="tag ${isCash(o)?'cash':'online'}">${isCash(o)?`💵 Thu tiền mặt ${fmt(VC.due(o))}${VC.isRide(o)?' khi khách xuống xe':o.pay==='Người nhận trả'?' của người nhận':''}`:VC.ckCho(o)?'🏦 Khách chuyển khoản cho NVC':'✅ Khách trả qua app'}</span>
        <div class="g2" style="margin-top:10px"><button class="btn2" data-${forMe(o)?'nowant':'skip'}="${esc(o.id)}">${forMe(o)?'Không nhận được':'Bỏ qua'}</button>${busy?`<button class="btn1" disabled style="min-height:44px;font-size:15px">Đang chở khách</button>`:`<button class="btn1" data-take="${esc(o.id)}" style="min-height:44px;font-size:16px"${offNet()?' disabled':''}>${forMe(o)&&o.at?'Xác nhận lịch':'Nhận đơn'}</button>`}</div></div>`).join('')+(pool.length>JN?`<button class="btn2" id="jobM" style="width:100%;margin:0 0 12px">Xem thêm ${pool.length-JN} đơn</button>`:'')
      :`<div class="card" style="text-align:center"><h2>Chưa có đơn mới</h2><p class="mute">Đơn ${esc(VN[d.veh]||d.veh)} sẽ hiện ở đây ngay khi khách đặt.</p>
        ${sim?'<div class="note">App khách đang bật <b>Tài xế mô phỏng</b> nên đơn tự chạy, không về đây. Tắt ở app khách: Tài khoản › Cài đặt › Chạy thử.</div>':''}</div>`)+restNote(d)+(VC.gi?VC.gi.card():'')+VC.ch.road(d,all)+VC.tx.rest()+(busy||!VC.dw?'':VC.dw.mapCard(d))+goalCard(d);
@@ -497,6 +497,7 @@ function cashInSheet(id){const o=VC.orders().find(z=>z.id===id);if(!o||!VC.ckCho
 function fareNote(o,s){
   if(VC.ckCho(o))return ckNote(o,s);
   if(!isCash(o))return cashBox('none','✅','Khách đã trả qua app','Không thu tiền cước',esc(o.pay));
+  if(o.fd)return cashBox('in','💵','Thu của khách khi giao',VC.due(o),`= tiền món ${fmt(o.fd.tien)} + phí giao ${fmt(o.total)}`);
   if(o.pay==='Người nhận trả')return cashBox('in','💵','Thu của người nhận khi giao',o.total+(o.cod&&!(o.drops&&o.drops.length>1)?o.cod:0),o.cod&&!(o.drops&&o.drops.length>1)?`= cước ${fmt(o.total)} + tiền hàng thu hộ ${fmt(o.cod)}`:'Tiền mặt, tiền cước chuyến');
   if(s>=2)return cashBox('none','✅',`Đã thu cước ${fmt(o.total-(o.lan2&&o.lan2.fee||0))} lúc lấy hàng`,'Không thu cước người nhận','');
   return o.cod?'':cashBox('in','💵','Thu của người gửi khi lấy hàng',o.total,'Tiền mặt, tiền cước chuyến')}
@@ -750,7 +751,7 @@ $('main').addEventListener('click',e=>{
   if(x.board){boardGo(x.board);return}
   if(x.refuse){VC.ch.fail(x.refuse);return}
   if(x.vang){const o=VC.orders().find(z=>z.id===x.vang);if(!o)return;if(!o.dp){toast('Gọi khách, chờ ít nhất 10 phút, rồi chụp ảnh chỗ để món trước khi bấm nút này.',6000);return}
-    if(!confirm('Bạn đã gọi khách và chờ ít nhất 10 phút? Đơn sẽ kết thúc và NVC xem lại ảnh.'))return;updOrder(o.id,z=>{z.okd=[true];z.vang=Date.now()});app();document.querySelector(`[data-step="${CSS.escape(o.id)}"]`)?.click();return}
+    if(!confirm(o.fd&&o.fd.tm?'Bạn đã gọi khách và chờ ít nhất 10 phút? Chưa thu được tiền thì đừng để món lại. Đơn sẽ kết thúc và NVC xem lại ảnh.':'Bạn đã gọi khách và chờ ít nhất 10 phút? Đơn sẽ kết thúc và NVC xem lại ảnh.'))return;updOrder(o.id,z=>{z.okd=[true];z.vang=Date.now()});app();document.querySelector(`[data-step="${CSS.escape(o.id)}"]`)?.click();return}
   if(x.nok){VC.ch.fail(x.nok,+x.k);return}
   if(x.nokx){updOrder(x.nokx,z=>{if(z.nok)z.nok[+x.k]=null});toast('Đã hoàn tác');app();return}
   if(x.retgo){retGo(x.retgo);return}

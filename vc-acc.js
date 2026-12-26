@@ -5,7 +5,7 @@
 const {drivers,saveDrivers,ledger,ordersAll,stage,doneT,dKey,EX,audit,media,fmt}=VC;
 // Mặc định; gia-cuoc.json ghi đè
 EX.xacThuc={bat:1,ngauNhien:7,toiDa:30,thuLai:3,giuAnh:20,...(EX.xacThuc||{})};
-EX.taiKhoan={hanMuc:200000,khoaQuaNgay:1,rutToiThieu:50000,...(EX.taiKhoan||{})};
+EX.taiKhoan={hanMuc:200000,hanMucMon:1000000,khoaQuaNgay:1,rutToiThieu:50000,...(EX.taiKhoan||{})};
 const ex=j=>{if(!j)return;let ch=0;for(const k of ['xacThuc','taiKhoan'])if(j[k]&&typeof j[k]==='object')for(const f in EX[k]){const v=j[k][f];if(typeof v==='number'&&isFinite(v)&&EX[k][f]!==v){EX[k][f]=v;ch=1}}
   if(ch)try{dispatchEvent(new Event('vc-ex'))}catch(e){}};
 try{fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(ex).catch(()=>{})}catch(e){}
@@ -102,10 +102,12 @@ function faceReview(id,ok,note){return upd(id,d=>{if(!d.fvLock)return false;cons
 // H: danh sách đơn đã đọc sẵn (trang quản lý tính cho nhiều tài xế một lượt, khỏi đọc lại 5.000 đơn mỗi người)
 function debtState(d,now,H){const C=EX.taiKhoan;H=H||ordersAll();const L=ledger(d.id,H),t0=day0(now);
   const L0=ledger(d.id,H.filter(o=>stage(o)!==4||doneT(o)<t0)),old=Math.max(0,L0.bal),bal=L.bal;
-  const over=C.hanMuc>0&&bal>C.hanMuc,stale=!!C.khoaQuaNgay&&old>=1000&&bal>0,lock=over||stale;
-  const pay=lock?Math.min(bal,Math.max(over?bal-C.hanMuc:0,stale?old:0)):0;
+  // Tiền món thu hộ quán hôm nay (đơn trả tiền mặt) tính hạn mức riêng, không lấn vào hạn mức nợ thường
+  const mon=L.done.reduce((s,o)=>s+(o.fd&&o.fd.tm&&!o.vang&&doneT(o)>=t0?o.fd.tien:0),0),lim=C.hanMuc>0?mon>C.hanMucMon?C.hanMucMon:C.hanMuc+mon:0;
+  const over=lim>0&&bal>lim,stale=!!C.khoaQuaNgay&&old>=1000&&bal>0,lock=over||stale;
+  const pay=lock?Math.min(bal,Math.max(over?bal-lim:0,stale?old:0)):0;
   const wd=(d.settle||[]).filter(x=>x.st==='Chờ duyệt rút').reduce((s,x)=>s-x.a,0);
-  return {bal,lim:C.hanMuc,old,over,stale,lock,pay,wait:L.wait,wd,avail:Math.max(0,-bal-wd)}}
+  return {bal,lim,old,over,stale,lock,pay,wait:L.wait,wd,avail:Math.max(0,-bal-wd)}}
 const debtBlocked=d=>debtState(d).lock;
 function wdReq(id,a,bank){const C=EX.taiKhoan,d=drivers().find(x=>x.id===id);if(!d)return 'Không tìm thấy tài xế';const S=debtState(d);a=Math.round(+a||0);
   if(!bank||!bank.ten||!/^\d{6,20}$/.test(bank.soTk||'')||!bank.chuTk)return 'Nhập đủ ngân hàng, số tài khoản và tên chủ tài khoản';
