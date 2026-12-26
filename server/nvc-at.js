@@ -35,17 +35,22 @@ module.exports=x=>{const {S,P,J,row,recOf,now,limit,audit,viewer,pushTo,pushAdm,
     if(l&&x.nhay)x.nhay(o,g,l,[t,+p[0],+p[1]]);g.L.push([t,+(+p[0]).toFixed(5),+(+p[1]).toFixed(5)]);if(g.L.length>900)g.L=g.L.filter((_,i)=>i%2||i>600);put(K,g);
     if(o.kind==='ride'&&o.s===3&&!o.cho&&!(o.sos||[]).some(s=>s.st==='Mới')){const T=(o.ts||[])[3]||0,L=g.L.filter(q=>q[0]>=T),G=(o.gp||[]).filter(Array.isArray);if(o.gk===1&&G.length>1&&lech(L,G))raise(o,'lech',p);if(dung(L,t))raise(o,'dung',p)}
     return [200,{ok:true}]}
+  // Đơn đang chạy mà quá 5 phút không nhận được vị trí. RUN: mã đơn đang chạy, đọc kho một lần rồi cập nhật theo từng lần lưu
+  let RUN=null;const chay=o=>!!o&&!o.cancel&&!o.demo&&!!o.dId&&(o.s|0)>=1&&(o.s|0)<=3;
+  function im(t){if(!RUN){RUN=new Set();for(const r of S.tbl.all('orders')){const o=P(r.rec);if(chay(o))RUN.add(o.id)}}const L=[];
+    for(const id of RUN){const o=ord(id);if(!chay(o)){RUN.delete(id);continue}if(o.cho&&(o.s|0)===3)continue;const g=kv('gps:'+id),z=g&&g.d===o.dId?g.L[g.L.length-1]:null,b=Math.max(z?z[0]:0,+(o.ts||[])[1]||0,+(o.hand&&o.hand.t)||0,(o.s|0)===1&&o.at?o.at-60*MIN:0);if(b&&t-b>5*MIN&&t-b<DAY)L.push({id,b,t:z?z[0]:0,p:z?[z[1],z[2]]:null})}
+    return L.sort((a,b)=>a.b-b.b).slice(0,30)}
   // Khách: cảnh báo đang chờ trả lời, vị trí xe. Quản trị: danh sách, hồ sơ
   function at(b){const {v}=viewer(b&&b.toks);b=b||{};const t=now();
     if(v.a){if(b.op==='xong'){const L=open(),a=L.find(z=>z.key===b.key);if(!a)return [404,{err:'none'}];a.done=t;a.by=v.a.u;a.note=String(b.note||'').slice(0,300);save(L);audit('a:'+v.a.u,'Xử lý cảnh báo an toàn',a.id+(a.note?' · '+a.note:''));return [200,{ok:true}]}
       if(b.op==='ghi'){const o=ord(b.id),s=String(b.x||'').trim().slice(0,1000);if(!o||!s)return [400,{err:'none'}];const L=kv('sc:'+o.id)||[];if(L.length>=200)return [400,{err:'full'}];L.push({t,by:v.a.u,x:s});put('sc:'+o.id,L);audit('a:'+v.a.u,'Ghi hồ sơ sự cố',o.id);return [200,{ok:true,log:L}]}
       if(b.op==='hs'){const o=ord(b.id);if(!o)return [404,{err:'none'}];audit('a:'+v.a.u,'Mở hồ sơ sự cố',o.id);return [200,{gps:(kv('gps:'+o.id)||{L:[]}).L,al:open().filter(a=>a.id===o.id),log:kv('sc:'+o.id)||[]}]}
-      return [200,{al:open().filter(a=>!a.done&&t-a.t<DAY)}]}
+      return [200,{al:open().filter(a=>!a.done&&t-a.t<DAY),im:im(t)}]}
     if(!v.c)return [401,{err:'login'}];const o=ord(b.id);if(!o||o.uid!==v.c)return [404,{err:'none'}];const L=open(),M=L.filter(a=>a.id===o.id&&!a.done&&!a.help);
     if(b.op==='on'){for(const a of M){a.done=t;a.by='khách';a.note='Khách báo vẫn ổn'}save(L);return [200,{ok:true,al:[]}]}
     const g=(o.s|0)>=1&&(o.s|0)<4&&!o.cancel?kv('gps:'+o.id):null,z=g&&g.d===o.dId&&g.L[g.L.length-1];return [200,{al:M.map(a=>({k:a.k,t:a.t})),pos:z&&t-z[0]<3*MIN?{t:z[0],p:[z[1],z[2]]}:null}]}
   // Đơn đổi trạng thái: khách đã lên xe ban đêm thì gửi link cho người thân có app NVC và đang bật thông báo (khách tự bật ở mục An toàn)
-  function changed(o,old){if(!o)return;const s=o.s|0;if(endT(o)){const L=open();if(L.some(a=>a.id===o.id&&!a.done)){for(const a of L)if(a.id===o.id&&!a.done){a.done=now();a.by='máy chủ';a.note='Chuyến đã kết thúc'}save(L)}return}
+  function changed(o,old){if(!o)return;if(RUN)chay(o)?RUN.add(o.id):RUN.delete(o.id);const s=o.s|0;if(endT(o)){const L=open();if(L.some(a=>a.id===o.id&&!a.done)){for(const a of L)if(a.id===o.id&&!a.done){a.done=now();a.by='máy chủ';a.note='Chuyến đã kết thúc'}save(L)}return}
     if(o.kind!=='ride'||o.tow||o.demo||s<2||(old&&(old.s|0)>=2)||!night(now()))return;const u=recOf(row('users',o.uid));if(!u||!u.autoN||!(u.trust||[]).length)return;const key='an:'+o.id;if(kv(key))return;
     const has=new Set(S.pAll.all().map(r=>r.did)),ok=[],no=[],D=o.drv||[];for(const z of u.trust.slice(0,3)){const w='c:'+z.ph;if(!has.has(w)){no.push(z.n);continue}ok.push(z.n);pushTo(w,{title:`${u.n||'Người thân của bạn'} đang đi xe NVC`,body:`Tài xế ${D[0]||''} · ${D[1]||''}. Bấm để theo dõi chuyến ${o.id}.`,url:`track.html?id=${encodeURIComponent(o.id)}&d=0&k=${sig(o.id)}`,tag:'an'+o.id,icon:'icon-192.png'})}
     put(key,{t:now(),ok,no});pushTo('c:'+o.uid,no.length?{title:'Nhắn chuyến đi cho người thân',body:`Chưa tự gửi được cho ${no.join(', ')}. Mở chuyến, bấm Chia sẻ để nhắn tin.`,url:'index.html?o='+encodeURIComponent(o.id),tag:'an'+o.id,icon:'icon-192.png'}:{title:'Đã gửi chuyến đi cho người thân',body:`${ok.join(', ')} đang theo dõi được chuyến ${o.id}.`,url:'index.html?o='+encodeURIComponent(o.id),tag:'an'+o.id,icon:'icon-192.png'})}

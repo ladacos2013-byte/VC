@@ -19,7 +19,7 @@ module.exports=x=>{const {S,P,J,ntOk,pushTo}=x,DAY=864e5,VN=7*36e5,kv=k=>P((S.kv
     for(const A of G.values()){if(A.length<2){R.push(...A);continue}const b=A[0][1];if(ntOk(b.uid,'mid'))pushTo('c:'+b.uid,{title:`Tài xế đã nhận ${A.length} đơn của bạn`,body:'Các đơn đang trên đường giao.',url:'index.html',tag:'bg'+b.bg.t,icon:ic})}return R}
   // Tin nhắn mới giữa khách và tài xế lúc đang chạy: đẩy tới máy bên kia, tắt màn hình vẫn biết. Vị trí thì không ghi toạ độ ra thông báo
   function tin(r,b){if(!r||!b||r.cancel||!r.dId||r.dId!==b.dId||(r.s|0)<1||(r.s|0)>3)return;const A=r.chat||[],n=(b.chat||[]).length;if(!Array.isArray(A)||A.length<=n)return;const m=A[A.length-1];if(!m||!m.x)return;
-    const s=String(m.x),x=/google\.com\/maps\?q=/.test(s)?'📍 Đã gửi vị trí':s.replace(/[<>]/g,'').slice(0,140),id=encodeURIComponent(r.id);
+    const s=String(m.x),x=m.img?'📷 Đã gửi ảnh':/google\.com\/maps\?q=/.test(s)?'📍 Đã gửi vị trí':s.replace(/[<>]/g,'').slice(0,140),id=encodeURIComponent(r.id);
     if(m.f==='c')pushTo(r.dId,{title:`💬 ${tx(r.rn||r.sn)||'Khách'} nhắn bạn`,body:x,url:'driver.html?go=chat:'+id,tag:'m'+r.id,icon:'icon-d-192.png'});
     else if(r.uid)pushTo('c:'+r.uid,{title:`💬 ${tx(r.drv&&r.drv[0])||'Tài xế'} nhắn bạn`,body:x,url:'index.html?o='+id,tag:'m'+r.id,icon:ic})}
   return {user,sweep:t=>nhac(t)+tuan(t),gop,tin}};

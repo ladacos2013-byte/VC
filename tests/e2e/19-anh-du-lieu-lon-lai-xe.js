@@ -14,7 +14,7 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,seed,T,U,SH,ERR})=>{
   {const ctx=await nc(phone),c=await page(ctx,'index.html');
    await c.evaluate(()=>{localStorage.vc_settings=JSON.stringify({sim:false})});await c.reload();await c.waitForTimeout(1500);
    ok(await c.locator('[data-paste],[data-me],[data-qn],[data-hear],#quick').count()===0,'form giao hàng gọn: không còn nút dán tin nhắn, Tôi nhận, ghi chú nhanh, nói địa chỉ, gợi ý hàng');
-   await c.fill('#rn0','Trần Thị B');await c.fill('#rp0','0987654321');await c.fill('#to','12/3 Lê Văn Sỹ, Phường 13, Quận 3, TP.HCM');await c.fill('#rnote0','Hàng dễ vỡ');
+   await c.fill('#rn0','Trần Thị B');await c.fill('#rp0','0987654321');await c.fill('#to','12/3 Lê Văn Sỹ, Phường 13, Quận 3, TP.HCM');await c.click('[data-nto="0"]');await c.fill('#rnote0','Hàng dễ vỡ');
    {const L=await layout(c);ok(!L.length,'bố cục ô người nhận',L)}
    if(SH)await c.locator('#rbox0').screenshot({path:SH+'/73-ghi-chu-tai-xe.png'});
    await c.click('#go');await c.waitForTimeout(400);

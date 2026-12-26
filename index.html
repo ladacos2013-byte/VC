@@ -110,6 +110,7 @@ label[for=from] span,label[for=to] span,.rnh,#rEdit,#rtB:not(.on) span,#mode .ch
 /* Giao ngay, Ghép đơn: ô đang chọn nền xanh nên nháy trắng – vàng, nền đậm hơn để cả hai màu đều rõ */
 #mode .chip.on{background:#005a9e;border-color:#005a9e}#mode .on .nhg{animation:nhayO 1.2s ease-in-out infinite alternate}
 @keyframes nhayO{0%,45%{color:#fff;opacity:1}60%{color:#ffe600;opacity:.25}75%,100%{color:#ffe600;opacity:1}}
+.snl{display:flex;align-items:center;gap:8px;justify-content:space-between}.snl>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.snl .link{flex:none}.ntw:has(:placeholder-shown):not(.on),.rbox:has(.ntw.on) .ntB,.rbox:has(.ntw input:not(:placeholder-shown)) .ntB{display:none}
 .rcv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:6px}
 .rcv input{min-height:42px;padding:8px 10px;font-size:15px}
 .sender{font-size:14px;color:var(--mute);margin:2px 0 0}
@@ -844,7 +845,7 @@ function riderRender(){
 function senderRender(){riderRender();
   const u=me(),el=$('sender');
   if(st.sOv){el.innerHTML=`<div class="rcv"><input id="sn" placeholder="Tên người gửi" value="${esc(st.sOv.n)}" aria-label="Tên người gửi"><input id="sp" type="tel" inputmode="tel" placeholder="SĐT người gửi" value="${esc(st.sOv.p)}" aria-label="Số điện thoại người gửi"></div><button class="link" id="sMe">Dùng thông tin của tôi</button>`;return}
-  el.innerHTML=u?`Người gửi: <b>${esc(u.n)}</b> · ${esc(showPh(u.ph))} · <button class="link" id="sEdit">Gửi hộ người khác</button>`:`Người gửi: thông tin tài khoản của bạn. <button class="link" id="sEdit">Gửi hộ người khác</button>`;
+  el.innerHTML=u?`<span class="snl"><span>Người gửi: <b data-raw>${esc(u.n)}</b></span><button class="link" id="sEdit">Gửi hộ</button></span>`:`Người gửi: thông tin tài khoản của bạn. <button class="link" id="sEdit">Gửi hộ người khác</button>`;
 }
 // Nhãn hiển thị: ghi rõ ai trả cước (giá trị lưu trong đơn giữ nguyên)
 // Thông tin công ty (gia-cuoc.json › congTy ghi đè được)
@@ -903,12 +904,12 @@ function rcvHtml(i){
   const r=st.rcv[i]||{},ok=rcvState(i),multi=st.stops.length>0;
   return `<div class="rbox${ok?' ok':''}" id="rbox${i}"><div class="rhead"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>
     <b class="rnh">Người nhận${multi?' điểm '+(i+1):''}</b><span class="req" aria-hidden="true">*</span><span class="rok" id="rok${i}">${ok?'✓ Đủ thông tin':''}</span></div>
-   <div class="rcv"><div><label for="rn${i}">Họ tên</label><input id="rn${i}" data-r="${i}" data-k="n" placeholder="Ví dụ: Trần Thị B" autocomplete="off" value="${esc(r.n||'')}" required aria-required="true"></div>
-    <div><label for="rp${i}">Số điện thoại</label><input id="rp${i}" data-r="${i}" data-k="p" type="tel" inputmode="tel" placeholder="09xx xxx xxx" value="${esc(r.p||'')}" required aria-required="true" aria-describedby="re${i}"></div></div>
+   <div class="rcv"><div><label class="sr" for="rn${i}">Họ tên</label><input id="rn${i}" data-r="${i}" data-k="n" placeholder="Họ tên" autocomplete="off" value="${esc(r.n||'')}" required aria-required="true"></div>
+    <div><label class="sr" for="rp${i}">Số điện thoại</label><input id="rp${i}" data-r="${i}" data-k="p" type="tel" inputmode="tel" placeholder="Số điện thoại" value="${esc(r.p||'')}" required aria-required="true" aria-describedby="re${i}"></div></div>
    <div class="err" id="re${i}" role="alert"></div>
-   <div class="chips">${recents().map(x=>`<button class="chip" data-rec="${i}" data-n="${esc(x.n)}" data-p="${esc(x.p)}">${esc(x.n)}</button>`).join('')}${HAS_CONTACTS?`<button class="chip" data-ct="${i}">Danh bạ</button>`:''}</div><div class="chips" id="tkC${i}"></div>
-   <p class="mute" style="font-size:12px;margin:6px 0 0">Tài xế gọi số này khi tới nơi. Người nhận cũng nhận link theo dõi và mã nhận hàng.</p>
-   <label for="rnote${i}">Ghi chú cho tài xế (không bắt buộc)</label><input id="rnote${i}" data-r="${i}" data-k="note" maxlength="120" placeholder="Ví dụ: gọi trước 10 phút" value="${esc(r.note||'')}"></div>`;
+   <div class="chips">${recents().map(x=>`<button class="chip" data-rec="${i}" data-n="${esc(x.n)}" data-p="${esc(x.p)}">${esc(x.n)}</button>`).join('')}${HAS_CONTACTS?`<button class="chip" data-ct="${i}">Danh bạ</button>`:''}<button class="chip ntB" data-nto="${i}">+ Ghi chú</button></div><div class="chips" id="tkC${i}"></div>
+   <p class="mute" style="font-size:12px;margin:6px 0 0">Người nhận có link theo dõi và mã nhận hàng.</p>
+   <div class="ntw"><label for="rnote${i}">Ghi chú cho tài xế (không bắt buộc)</label><input id="rnote${i}" data-r="${i}" data-k="note" maxlength="120" placeholder="Ví dụ: gọi trước 10 phút" value="${esc(r.note||'')}"></div></div>`;
 }
 function rcvRender(){$('rcv0').innerHTML=rcvHtml(0)}
 function rcvCheck(i,showErr){const r=st.rcv[i]||{},box=$('rbox'+i);if(!box)return;const ok=rcvState(i);
@@ -1180,7 +1181,7 @@ function paint(){
    <circle cx="20" cy="95" r="8" fill="#0078d4"/><circle cx="280" cy="25" r="8" fill="#d9480f"/>
    ${s===-2?'':`<g transform="translate(${20+vp*260} ${95-vp*70})"><circle r="11" fill="#fff" stroke="#0078d4" stroke-width="2.5"/><text y="2.5" font-size="6" font-weight="800" text-anchor="middle" fill="#0078d4" textLength="17" lengthAdjust="spacingAndGlyphs">NVC68</text></g>`}`;
   const dmsg=(o.chat||[]).filter(m=>m.f==='d').length,seen=load(K.seen,{})['c'+o.id]||0;
-  const key=[o.id,s,o.ret?(o.ret.done?2:1):0,o.hs||0,o.cancel?1:0,o.rate?1:0,dmsg-seen,o.drv&&o.drv[0],(o.ts||[]).length,o.lateGift||'',o.wantNo?1:0,o.pickRef?1:0,o.arr||0,o.wait?1:0,o.paid?1:0,o.pay,o.pre||0,o.claim?o.claim.st+(o.claim.ap?'a':'')+((o.claim.add||[]).length):'',(me()?.blk||[]).length,(o.sos||[]).map(x=>x.st).join(),o.shared||0,o.chg?o.chg.st:'',o.lan2?o.lan2.st+o.lan2.t:'',Math.floor(Date.now()/60000)].join('|');
+  const key=[o.id,s,o.ret?(o.ret.done?2:1):0,o.hs||0,o.cancel?1:0,o.rate?1:0,dmsg-seen,o.drv&&o.drv[0],(o.ts||[]).length,o.lateGift||'',o.wantNo?1:0,o.pickRef?1:0,o.arr||0,o.rdD||0,o.wait?1:0,o.paid?1:0,o.pay,o.pre||0,o.claim?o.claim.st+(o.claim.ap?'a':'')+((o.claim.add||[]).length):'',(me()?.blk||[]).length,(o.sos||[]).map(x=>x.st).join(),o.shared||0,o.chg?o.chg.st:'',o.lan2?o.lan2.st+o.lan2.t:'',Math.floor(Date.now()/60000)].join('|');
   if(key===paintKey)return;paintKey=key;
   {const rm=$('rmap'),real=VC.geoOk(o)&&s!==-2;rm.classList.toggle('hide',!real);document.querySelector('#vTrack .track').classList.toggle('hide',real);
    if(real)rm.innerHTML=s===1&&VC.gap&&o.drv?VC.gap.map(o):VC.orderMap(o)+(s>=1&&s<4?`<p class="mute" style="font-size:12px;margin:4px 0 0">${VC.realPos(o)?'Vị trí tài xế gửi từ điện thoại, cập nhật mỗi 30 giây.':'Vị trí tài xế là ước tính, cập nhật mỗi phút.'}</p>`:'')}
@@ -1288,23 +1289,22 @@ function rateRender(){
    <button class="cta" id="rateGo" style="margin-top:14px;justify-content:center"${rs.star?'':' disabled'}>Gửi đánh giá</button>`;
 }
 // Nhắn tin với tài xế
-const mTx=x=>VC.gap?VC.gap.tx(x):esc(x),chatSeen=o=>{const sn=load(K.seen,{}),n=(o.chat||[]).filter(m=>m.f==='d').length;if(sn['c'+o.id]===n)return;sn['c'+o.id]=n;save(K.seen,sn);paintKey=''};
-function chatSend(id,x,draw){orders=updOrder(id,o=>{o.chat=[...(o.chat||[]),{f:'c',x,t:Date.now()}]});const ve=()=>{if(cur&&cur.id===id){cur=orders.find(z=>z.id===id)||cur;paintKey='';if(view==='vTrack')paint()}if(draw)draw()};ve();
-  if(!orders.find(z=>z.id===id).manual)setTimeout(()=>{orders=updOrder(id,z=>{z.chat=[...(z.chat||[]),{f:'d',x:DTEXT[(z.chat||[]).length%DTEXT.length],t:Date.now()}]});ve()},1500)}
+const chL=o=>VC.gap?VC.gap.msgs(o,'c'):(o.chat||[]).map(m=>`<div class="msg${m.f==='c'?' me':''}">${esc(m.x)}</div>`).join(''),chatSeen=o=>{if(VC.gap&&(view==='vTrack'||chatOpen===o.id)&&VC.gap.mark(o,'c')){orders=VC.orders();if(cur&&cur.id===o.id)cur=orders.find(z=>z.id===o.id)||cur}const sn=load(K.seen,{}),n=(o.chat||[]).filter(m=>m.f==='d').length;if(sn['c'+o.id]===n)return;sn['c'+o.id]=n;save(K.seen,sn);paintKey=''};
+function chatSend(id,x,img){orders=updOrder(id,o=>{o.chat=[...(o.chat||[]),{f:'c',x,t:Date.now(),...(img?{img}:{})}]});const ve=()=>{if(cur&&cur.id===id){cur=orders.find(z=>z.id===id)||cur;paintKey='';if(view==='vTrack')paint()}if(chatOpen===id)chatDraw()};ve();
+  if(!orders.find(z=>z.id===id).manual)setTimeout(()=>{orders=updOrder(id,z=>{z.rdD=(z.chat||[]).reduce((a,m)=>m.f==='c'?m.t:a,0);z.chat=[...(z.chat||[]),{f:'d',x:DTEXT[(z.chat||[]).length%DTEXT.length],t:Date.now()}]});ve()},1500)}
+function chatDraw(){const o=orders.find(x=>x.id===chatOpen);if(!o)return;const box=$('shBody').querySelector('.chat');if(!box)return;
+    box.innerHTML=chL(o)||'<p class="mute" style="text-align:center">Chưa có tin nhắn. Hỏi tài xế bất cứ điều gì về đơn hàng.</p>';
+    box.scrollTop=box.scrollHeight;chatSeen(o)}
 function chatSheet(id){
-  chatOpen=id;
-  const draw=()=>{const o=orders.find(x=>x.id===id);if(!o)return;const box=$('shBody').querySelector('.chat');if(!box)return;
-    box.innerHTML=(o.chat||[]).length?o.chat.map(m=>`<div class="msg${m.f==='c'?' me':''}">${mTx(m.x)}<small>${when(m.t).slice(0,5)}</small></div>`).join(''):'<p class="mute" style="text-align:center">Chưa có tin nhắn. Hỏi tài xế bất cứ điều gì về đơn hàng.</p>';
-    box.scrollTop=box.scrollHeight;chatSeen(o)};
-  const o=orders.find(x=>x.id===id);
+  chatOpen=id;const o=orders.find(x=>x.id===id);
   sheet(`<h2 id="shT">Nhắn tài xế ${esc(o.drv?o.drv[0]:'')}</h2><div class="chat"></div>
    <div class="chips" id="qmsg">${(VC.gap?VC.gap.cau(o):['Tôi ra ngay','Gọi tôi khi tới nhé']).map(q=>`<button class="chip" data-q="${q}">${q}</button>`).join('')}</div>
-   <div class="inrow" style="margin-top:8px"><input id="chIn" placeholder="Nhập tin nhắn" autocomplete="off"><button class="btn2" id="chGo">Gửi</button></div>`,r=>{
-    const send=x=>{x=x.trim();if(!x)return;r.querySelector('#chIn').value='';chatSend(id,x,()=>{if(chatOpen===id)draw()})};
+   <div class="inrow" style="margin-top:8px"><input id="chIn" placeholder="Nhập tin nhắn" autocomplete="off"><button class="btn2" id="chGo">Gửi</button></div>${VC.gap?`<div style="margin-top:8px">${VC.gap.cam(id)}</div>`:''}`,r=>{
+    const send=x=>{x=x.trim();if(!x)return;r.querySelector('#chIn').value='';chatSend(id,x)};
     r.querySelector('#chGo').onclick=()=>send(r.querySelector('#chIn').value);
     r.querySelector('#chIn').onkeydown=e=>{if(e.key==='Enter')send(e.target.value)};
     r.querySelector('#qmsg').onclick=e=>{const b=e.target.closest('[data-q]');if(b)send(b.dataset.q)};
-    draw()});
+    chatDraw()});
 }
 function cancelSheet(o){
   const R=VC.isRide(o)?['Đổi ý, không đi nữa','Đặt sai điểm đón hoặc điểm đến','Chờ tài xế quá lâu','Tài xế yêu cầu huỷ','Lý do khác']:['Đổi ý, không cần gửi nữa','Đặt sai địa chỉ hoặc thông tin','Chờ tài xế quá lâu','Tài xế yêu cầu huỷ','Lý do khác'];
@@ -1837,7 +1837,7 @@ setInterval(watch,1500);
 // Trang khác (app tài xế, admin) đổi dữ liệu → cập nhật ngay
 addEventListener('storage',e=>{
   if(e.key===K.orders){orders=VC.orders();if(cur){cur=orders.find(x=>x.id===cur.id)||cur;if(view==='vTrack'){paintKey='';paint();const s=stage(cur);if(s>=0&&s<4||cur.manual&&s===4&&!cur.rate){clearInterval(timer);timer=setInterval(paint,500)}}}
-    if(view==='vOrders')list();if(chatOpen){const id=chatOpen;const box=$('shBody').querySelector('.chat');if(box){const o=orders.find(x=>x.id===id);box.innerHTML=(o.chat||[]).map(m=>`<div class="msg${m.f==='c'?' me':''}">${mTx(m.x)}<small>${when(m.t).slice(0,5)}</small></div>`).join('');box.scrollTop=box.scrollHeight}}}
+    if(view==='vOrders')list();if(chatOpen)chatDraw()}
   if(e.key===K.users||e.key===K.tickets||e.key===K.promos){payOpts();promoChips();senderRender();badges();if(view==='vMe')meRender();rePg()}
   if(e.key===K.set){applyTheme()}
 });
@@ -1878,7 +1878,8 @@ $('addrCard').addEventListener('input',e=>{const t=e.target;if(t.dataset.r!=null
   if(t.id==='sn'||t.id==='sp')st.sOv={n:$('sn').value,p:$('sp').value};
   if(t.id==='rdn'||t.id==='rdp')st.rOv={n:$('rdn').value,p:$('rdp').value}});
 $('addrCard').addEventListener('focusout',e=>{const t=e.target;if(t.dataset.r!=null)rcvCheck(+t.dataset.r,t.dataset.k==='p')});
-$('addrCard').addEventListener('click',async e=>{const b=e.target.closest('[data-rec],[data-ct]');if(!b)return;
+$('addrCard').addEventListener('click',async e=>{const b=e.target.closest('[data-rec],[data-ct],[data-nto]');if(!b)return;
+  if(b.dataset.nto){const n=$('rnote'+b.dataset.nto);n.parentNode.classList.add('on');n.focus();return}
   if(b.dataset.rec!=null){rcvFill(+b.dataset.rec,b.dataset.n,b.dataset.p);return}
   try{const [c]=await navigator.contacts.select(['name','tel'],{multiple:false});if(c)rcvFill(+b.dataset.ct,(c.name||[''])[0],normPh((c.tel||[''])[0]))}catch(er){toast('Không mở được danh bạ')}});
 $('sender').addEventListener('click',e=>{if(e.target.id==='sEdit'){st.sOv={n:'',p:''};senderRender();$('sn').focus()}if(e.target.id==='sMe'){st.sOv=null;senderRender()}});
