@@ -23,7 +23,7 @@ module.exports=x=>{const {S,J,on,viewer,ghi,go,drvPh,now}=x,A=new Map(),R=new Ma
   const nguoi=b=>{if(!b||!b.toks||!b.toks.a||!on())return null;const {v}=viewer(b.toks);return v.a&&v.a.role!=='chu'?v:null};
   // Số xuất hiện mới trong bản ghi: đổi ra từ số tạm thì tính là đã xem số khách đó; tự gõ thì đếm riêng (dò số bằng cách gõ thử hàng loạt)
   function dem(u,raw,re,cur){const cu=so(cur),go0=so(raw);for(const p of so(re)){if(cu.has(p)||drvPh().has(p))continue;if(go0.has(p))go(u,p);else ghi(u,p,'chuyển sang chỗ khác')}}
-  function wrap(p,b,run,cur){const v=nguoi(b);if(!v||p==='/api/xso'||p==='/api/tep'||p==='/api/otpdesk')return run(b);
+  function wrap(p,b,run,cur){const v=nguoi(b);if(!v||p==='/api/xso'||p==='/api/quan'||p==='/api/tep'||p==='/api/otpdesk')return run(b);
     // Máy còn giữ số tạm của khoá cũ: không ghi số đó vào dữ liệu, máy tự lấy lại dữ liệu mới
     const hong=[];if(p==='/api/sync'){if(Array.isArray(b.changes))b={...b,changes:b.changes.filter(c=>{if(!c||!coCu([c.key,c.rec]))return true;hong.push({tbl:c.tbl,key:String(c.key),rec:null,sv:0});return false})}}else if(coCu({...b,toks:0}))return [409,{err:'mk'}];
     const u=v.a.u,me=v.c,{toks,...b0}=b,b1={...vao(b0),toks},bo0=q=>q===me;

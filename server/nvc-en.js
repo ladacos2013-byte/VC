@@ -8,6 +8,7 @@ const W=w=>w.toLowerCase()==='chuyến'?'trip':'order',nm=n=>n==='Tài xế'?'Yo
 const D={
   // Tài xế
   'Có chuyến cứu hộ mới':'New towing job','Có chuyến chở khách mới':'New passenger trip','Có đơn mới':'New order',
+  '✅ Quán của bạn đã được duyệt':'✅ Your restaurant has been approved','Kiểm tra thực đơn và giờ mở cửa trong trang quán.':'Check your menu and opening hours on the restaurant page.','📝 Hồ sơ quán cần sửa':'📝 Your restaurant details need changes','🔒 Quán của bạn đang tạm khoá':'🔒 Your restaurant is locked for now','🔓 Quán của bạn đã được mở lại':'🔓 Your restaurant is unlocked','💰 NVC đổi phí hoặc kỳ trả tiền của quán':'💰 NVC changed your fee or payout schedule',
   'Không nhận được':"Can't take it",'Bỏ qua':'Skip','Nhận chuyến':'Accept trip','Nhận đơn':'Accept order',
   '⏰ Hôm nay bạn đã nhận đơn 9 giờ':'⏰ You have been online for 9 hours today','Nghỉ ngơi cho an toàn. Quá 10 giờ một ngày NVC sẽ nhắc bạn dừng.':'Take a rest to stay safe. After 10 hours a day NVC will ask you to stop.',
   '⛔ Đã nhận đơn quá 10 giờ hôm nay':'⛔ You have been online for over 10 hours today','App đã tắt nhận đơn. Nghỉ ngơi, mai làm tiếp nhé.':'The app has taken you offline. Rest now and continue tomorrow.','Xong chuyến này hãy nghỉ cho an toàn.':'Please rest after this trip to stay safe.',
@@ -23,6 +24,7 @@ const D={
   '📍 Mở app NVC để khách thấy xe':'📍 Open the NVC app so your customer can see you','🔔 Thông báo NVC đang hoạt động':'🔔 NVC notifications are working','Tin thử từ máy chủ. Bạn thấy tin này khi tắt màn hình là được.':'Test message from the server. If you see it with the screen off, all is well.',
   '📷 Đã gửi ảnh':'📷 Photo sent','📍 Đã gửi vị trí':'📍 Location sent','Tôi ra ngay':"I'm coming out now",'Bạn tới đâu rồi?':'Where are you now?','Tôi đang ở cổng chính':"I'm at the main gate",'Chờ tôi 2 phút':'Wait 2 minutes for me','Tôi đang đến':'I am on my way','Em tới điểm đón rồi, anh chị ra xe giúp em':'I am at the pickup point, please come out','Anh chị đứng ở đâu ạ?':'Where are you standing?','Kẹt xe, tới trễ 10 phút':'Stuck in traffic, 10 minutes late','Đơn đang trên đường giao.':'Your parcel is on its way.','Người nhận chuẩn bị nhận hàng.':'The recipient should get ready to receive it.'};
 const P=[
+  [/^Phí ([\d,]+)% tiền món · Trả tiền: Mỗi (ngày|tuần|tháng)$/,(m,p,k)=>`Fee ${p.replace(',','.')}% of the food price · Paid every ${{ngày:'day',tuần:'week',tháng:'month'}[k]}`],
   [/^Tài xế đã chờ bạn (\d+) phút$/,'Your driver waited $1 minutes'],
   [/^(Chuyến|Đơn) (\S+) đã đóng vì (?:bạn chưa ra xe|tài xế không lấy được hàng)\. (?:NVC không thu tiền|NVC giữ ([\d.]+ đ) phí chọn tài xế để bù cho tài xế, phần còn lại hoàn cho bạn)\. Khi cần thì bạn đặt lại\.$/,(m,a,b,k)=>`${a==='Đơn'?`Order ${b} was closed because the driver could not pick up the goods.`:`Trip ${b} was closed because you did not come out.`} ${k?`NVC keeps ${k} of the driver choice fee to pay the driver and refunds the rest.`:'You are not charged.'} Book again when you need to.`],
   [/^Máy bạn ngừng gửi vị trí (\d+) phút rồi\. Đơn (\S+) đang chạy\.$/,'Your phone stopped sending its location $1 minutes ago. Order $2 is in progress.'],

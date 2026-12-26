@@ -8,15 +8,17 @@ const AXE=fs.readFileSync(require.resolve('axe-core/axe.min.js'),'utf8');
 const U=process.env.VC_URL||'http://localhost:8765/';
 const ROOT=path.join(__dirname,'..');
 // Ngân sách: kích thước file (KB) và thời gian tải trên máy chạy kiểm thử (ms)
-const BUDGET={kb:{'index.html':270,'driver.html':145,'admin.html':200,'vc-gia.js':42,'vc-sl.js':19,'vc-ng.js':11,'vc-gh.js':12,'vc-xt.js':13,'vc-do.js':4,'vc-dt.js':10,'vc-tt.js':28,'vc-kn.js':14,'vc-gi.js':10,'vc-tkh.js':48,'vc-tkd.js':21,'track.html':40,'vc-core.js':100,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'vc-gv.js':14,'vc-tour.js':5,'vc-ops.js':40,'vc-acc.js':18,'vc-data.js':16,'vc-srv.js':17,'vc-sk.js':10,'vc-kho.js':22,'vc-de.js':20,'vc-gap.js':14,'vc-bg.js':9,'vc-kh.js':18,'vc-tk.js':24,'vc-tn.js':20,'vc-qx.js':8,'vc-qk.js':26,'vc-qh.js':18,'vc-bc.js':24,'vc-km.js':8,'vc-ks.js':4,'vc-dn.js':10,'vc-at.js':5,'vc-gps.js':5,'vc-lx.js':10,'vc-on.js':12,'vc-su.js':16,'vc-vi.js':10,'vc-thu.js':8,'vc-tc.js':24,'vc-gl.js':4,'vc-cg.js':14,'vc-dp.js':28,'trang.js':10,'trang.css':5,'vc-tx.js':10,'vc-ch.js':24,'vc-qt.js':18,'vc-moi.js':10,'vc-shop.js':10,'vc-tb.js':5,'vc-xd.js':12,'vc-so.js':16,'vc-pwa.js':8,'vc-reg.js':14,'vc-ring.js':4,'vc-hs.js':18,'vc-pk.js':10,'vc-fv.js':18,'vc-dx.js':12,'vc-home.js':23,'vc-hl.js':11,'vc-cfgchk.js':3,'vc-rep.js':43,'vc-st.js':14,'vc-sec.js':14,'vc-sec2.js':14,'en.js':64,'en-c.js':40,'en-d.js':88,'en-a.js':94,'en-a2.js':42,'en-a3.js':64,'en-p.js':10,'vc-cfgtool.js':8,'vc-dw.js':8},domMs:2500,loadMs:4000,reads:20,bigTabMs:1200,bigLoadMs:4000};
+const BUDGET={kb:{'index.html':270,'driver.html':145,'admin.html':200,'vc-gia.js':42,'vc-sl.js':19,'vc-ng.js':11,'vc-gh.js':12,'vc-xt.js':13,'vc-do.js':4,'vc-dt.js':10,'vc-tt.js':28,'vc-kn.js':14,'vc-gi.js':10,'vc-tkh.js':48,'vc-tkd.js':21,'track.html':40,'vc-core.js':100,'vc-print.js':25,'sw.js':5,'vc-map.js':10,'vc-gv.js':14,'vc-tour.js':5,'vc-ops.js':40,'vc-acc.js':18,'vc-data.js':16,'vc-srv.js':17,'vc-sk.js':10,'vc-kho.js':22,'vc-de.js':20,'vc-gap.js':14,'vc-bg.js':9,'vc-kh.js':18,'vc-tk.js':24,'vc-tn.js':20,'vc-qx.js':8,'vc-qk.js':26,'vc-qh.js':18,'vc-bc.js':24,'vc-km.js':8,'vc-ks.js':4,'vc-dn.js':10,'vc-at.js':5,'vc-gps.js':5,'vc-lx.js':10,'vc-on.js':12,'quan.html':10,'vc-quan.js':28,'vc-quan-kt.js':11,'vc-quan-ql.js':15,'en-q.js':16,'vc-su.js':16,'vc-vi.js':10,'vc-thu.js':8,'vc-tc.js':24,'vc-gl.js':4,'vc-cg.js':14,'vc-dp.js':28,'trang.js':10,'trang.css':5,'vc-tx.js':10,'vc-ch.js':24,'vc-qt.js':18,'vc-moi.js':10,'vc-shop.js':10,'vc-tb.js':5,'vc-xd.js':12,'vc-so.js':16,'vc-pwa.js':8,'vc-reg.js':14,'vc-ring.js':4,'vc-hs.js':18,'vc-pk.js':10,'vc-fv.js':18,'vc-dx.js':12,'vc-home.js':23,'vc-hl.js':11,'vc-cfgchk.js':3,'vc-rep.js':43,'vc-st.js':14,'vc-sec.js':14,'vc-sec2.js':14,'en.js':64,'en-c.js':40,'en-d.js':88,'en-a.js':94,'en-a2.js':42,'en-a3.js':64,'en-p.js':10,'vc-cfgtool.js':8,'vc-dw.js':8},domMs:2500,loadMs:4000,reads:20,bigTabMs:1200,bigLoadMs:4000};
 let pass=0,fail=0;const warn=[];
 const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;console.log('  ✗ '+msg+(extra!==undefined?' → '+JSON.stringify(extra):''))}};
 
+// Quán ăn mẫu đã duyệt, lưu sẵn trong bản chạy thử
+const QUAN=()=>{localStorage.vc_quan_s='0909111222';localStorage.vc_quan=JSON.stringify({L:[{id:'Q1',ph:'0909111222',n:'Cơm tấm Ba Ghiền',own:'Ba',addr:'84 Đặng Văn Ngữ, Phú Nhuận',gp:[10.79,106.67],loai:'Cơm',mota:'',hrs:[0,1,2,3,4,5,6].map(()=>[[480,1260]]),bank:{ten:'Vietcombank',so:'00710001',chu:'BA'},img:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4/+IOAAVNAqRW9JQaAAAAAElFTkSuQmCC',st:'ok',pct:15,ky:'tuan',dy:{t:1,pct:15,ky:'tuan'},t:1,menu:[{id:'M1',n:'Cơm sườn bì chả',d:'Có canh',p:55000,g:'Cơm phần'},{id:'M2',n:'Trà đá',p:5000,g:'Nước',het:-1}]}]})};
 (async()=>{
   console.log('1. Kích thước file');
   for(const [f,kb] of Object.entries(BUDGET.kb)){const n=fs.statSync(path.join(ROOT,f)).size/1024;ok(n<=kb,`${f}: ${Math.round(n)} KB (ngân sách ${kb} KB)`)}
   // Tổng tải lần đầu khi máy chủ nén gzip (trang + mọi file JS nạp ngay): đây là số byte điện thoại thật sự tải trên mạng 3G
-  {const zlib=require('zlib'),GZ={'index.html':170,'driver.html':170,'admin.html':200,'track.html':80};
+  {const zlib=require('zlib'),GZ={'index.html':170,'driver.html':170,'admin.html':200,'track.html':80,'quan.html':90};
    for(const [f,kb] of Object.entries(GZ)){const h=fs.readFileSync(path.join(ROOT,f),'utf8'),S=[...h.matchAll(/<script[^>]*\bsrc="([^"]+)"/g)].map(m=>m[1]).filter(x=>!/^https?:/.test(x));
      let n=zlib.gzipSync(h,{level:5}).length;for(const x of S)n+=zlib.gzipSync(fs.readFileSync(path.join(ROOT,x)),{level:5}).length;n/=1024;
      ok(n<=kb,`${f} tải lần đầu (nén, ${S.length} file JS): ${Math.round(n)} KB (ngân sách ${kb} KB)`)}}
@@ -52,6 +54,7 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
       if(await p.locator('#pw2').count()){await p.fill('#pw','matkhau1');await p.fill('#pw2','matkhau1');await p.fill('#ra','abc');await p.fill('#rpin','123456');await p.fill('#rph','0912345678');await p.fill('#rem','a@b.vn');await p.click('#pgo')}
       await p.waitForTimeout(1500)}],
     ['trang theo dõi đơn','track.html?id=VC1&d=0'],
+    ['trang quán: đăng nhập','quan.html'],['trang quán: đăng ký','quan.html',async p=>{await p.fill('#ph','0909111222');await p.click('#go');await p.waitForSelector('#demoOtp');await p.fill('#otp',await p.textContent('#demoOtp'));await p.waitForSelector('#f_n')}],['trang quán: thực đơn','quan.html',async p=>{await p.evaluate(QUAN);await p.reload();await p.waitForSelector('#nav:not(.hide)');await p.click('#nav [data-t="mon"]')}],
     ['trang báo giá nhanh','bao-gia.html'],['trang hỏi đáp','hoi-dap.html'],['trang tình trạng','tinh-trang.html'],['trang tiếng Trung','zh.html'],['trang tài liệu API','api.html'],
     ['app khách: hướng dẫn lần đầu','index.html',async p=>{await p.waitForSelector('#tour [role=dialog]')},1],
     ['app tài xế: hướng dẫn lần đầu','driver.html',async p=>{for(let i=0;i<3&&!(await p.locator('#demoOtp').count());i++){await p.fill('#ph','0901000001');await p.click('#go');await p.waitForTimeout(600)}await p.fill('#otp',await p.textContent('#demoOtp'));await p.waitForSelector('#tour [role=dialog]')},1],
@@ -75,6 +78,7 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
    const d=await c2.newPage();d.on('pageerror',e=>ERR.push('dark driver: '+e.message));await d.goto(U+'driver.html');await d.waitForSelector('#ph');
    for(let i=0;i<3&&!(await d.locator('#demoOtp').count());i++){await d.fill('#ph','0901000001');await d.click('#go');await d.waitForTimeout(600)}await d.fill('#otp',await d.textContent('#demoOtp'));
    await d.waitForSelector('nav [data-t="earn"]');await d.evaluate(()=>{for(const k of ['vc_tour_d'])localStorage.setItem(k,'1');document.getElementById('tour')?.remove()});await d.click('nav [data-t="earn"]');await d.waitForTimeout(500);await axe(d,'app tài xế: tab Tiền (thuế), chế độ tối');
+   const g=await c2.newPage();g.on('pageerror',e=>ERR.push('dark quan: '+e.message));await g.goto(U+'quan.html');await g.evaluate(QUAN);await g.reload();for(const t of ['quan','mon','hoso']){await g.click(`#nav [data-t="${t}"]`);await g.waitForTimeout(300);await axe(g,'trang quán: '+t+', chế độ tối')}
    // Quản trị: báo cáo thuế và ô tìm nhanh đang mở, chế độ tối
    const a=await c2.newPage();a.on('pageerror',e=>ERR.push('dark admin: '+e.message));await a.setViewportSize({width:1280,height:900});await a.goto(U+'admin.html');await a.waitForSelector('#pw');
    await a.fill('#pw','matkhau1');await a.fill('#pw2','matkhau1');await a.fill('#ra','abc');await a.fill('#rpin','123456');await a.fill('#rph','0912345678');await a.fill('#rem','a@b.vn');await a.click('#pgo');await a.waitForSelector('#tabs:not(.hide)');
@@ -180,10 +184,11 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
    for(let i=0;i<3&&!(await p.locator('#demoOtp').count());i++){await p.fill('#ph','0901000001');await p.click('#go');await p.waitForTimeout(600)}await p.fill('#otp',await p.textContent('#demoOtp'));await p.waitForTimeout(1200);
    for(const t of ['new','run','earn','me']){await p.click(`[data-t="${t}"]`);await walk('tài xế: '+t,R)}
    await p.click('#bell');await p.waitForTimeout(500);await p.keyboard.press('Escape');await walk('tài xế: sau khi đóng thông báo',R);await p.click('#help');await p.waitForTimeout(500);await p.keyboard.press('Escape');await walk('tài xế: sau khi đóng hướng dẫn',R);
+   await p.goto(U+'quan.html');await p.evaluate(QUAN);await p.reload();await p.waitForSelector('#nav:not(.hide)');for(const t of ['quan','mon','hoso']){await p.click(`#nav [data-t="${t}"]`);await walk('quán: '+t,R)}
    const u=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,[...new Set(v)].slice(0,6)]));
    // Trang quản lý: các tab nhiều ô nhập (Bảng giá, Điều phối) cũng đi Tab đúng thứ tự (chỉ chế độ sáng: chế độ tối không đổi thứ tự, đỡ 1 phút CI)
    if(!dark){const Q={n:0,hid:{},ring:{},ord:{}};await p.setViewportSize({width:1280,height:900});await p.goto(U+'admin.html');await p.waitForSelector('#pw');await p.fill('#pw','matkhau1');await p.fill('#pw2','matkhau1');await p.fill('#ra','abc');await p.fill('#rpin','123456');await p.fill('#rph','0912345678');await p.fill('#rem','a@b.vn');
-    await p.click('#pgo');await p.waitForSelector('#tabs:not(.hide)');for(const t of ['dash','ord','disp','price','drv','cus','pro','tk','sec','rep','log']){await p.click(`[data-tab="${t}"]`);await walk('quản trị: '+t,Q)}
+    await p.click('#pgo');await p.waitForSelector('#tabs:not(.hide)');for(const t of ['dash','ord','disp','price','drv','cus','quan','pro','tk','sec','rep','log']){await p.click(`[data-tab="${t}"]`);await walk('quản trị: '+t,Q)}
     ok(Q.n>40&&!Object.keys(Q.ord).length&&!Object.keys(Q.hid).length,`trang quản lý (mọi tab): nhấn Tab qua ${Q.n} chỗ, đi từ trên xuống, trái sang phải, không lọt vào phần ẩn`+L,{ord:u(Q.ord),hid:u(Q.hid)})}
    ok((R.c||{})['theo dõi đơn']>=2,'trang theo dõi đơn: nhấn Tab tới được nút Gọi tài xế, liên kết đặt xe'+L,R.c&&R.c['theo dõi đơn']);
    ok(R.n>40&&!Object.keys(R.hid).length,`app khách, tài xế, trang theo dõi đơn: nhấn Tab qua ${R.n} chỗ, không lần nào lọt vào phần bị ẩn hay khung đã đóng`+L,u(R.hid));
@@ -203,7 +208,8 @@ const ok=(c,msg,extra)=>{if(c){pass++;console.log('  ✓ '+msg)}else{fail++;cons
    await p.goto(U+'driver.html');await p.waitForTimeout(1000);await chk('tài xế: đăng nhập');
    for(let i=0;i<3&&!(await p.locator('#demoOtp').count());i++){await p.fill('#ph','0901000001');await p.click('#go');await p.waitForTimeout(600)}await p.fill('#otp',await p.textContent('#demoOtp'));await p.waitForTimeout(1200);
    for(const t of ['new','run','earn','me']){await p.click(`[data-t="${t}"]`);await chk('tài xế: '+t)}
-   ok(nB>60&&!Object.keys(bad).length,`màn hình 320 px: app khách, app tài xế không tràn ngang, ${nB} nút không lòi ra ngoài hay bị che`,bad);await ctx.close()}
+   await p.goto(U+'quan.html');await p.waitForSelector('#ph');await chk('quán: đăng nhập');await p.evaluate(QUAN);await p.reload();await p.waitForSelector('#nav:not(.hide)');for(const t of ['quan','mon','hoso']){await p.click(`#nav [data-t="${t}"]`);if(t==='hoso')await p.click('#gioR');await chk('quán: '+t)}
+   ok(nB>60&&!Object.keys(bad).length,`màn hình 320 px: app khách, app tài xế, trang quán không tràn ngang, ${nB} nút không lòi ra ngoài hay bị che`,bad);await ctx.close()}
   await b.close();
   ok(!ERR.length,'không có lỗi JavaScript',ERR);
   if(warn.length){console.log('\nLỗi nhẹ (chưa làm thất bại, nên sửa dần):');warn.forEach(w=>console.log('  • '+w))}

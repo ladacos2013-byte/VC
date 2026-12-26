@@ -50,7 +50,7 @@ const tokNew=()=>crypto.randomBytes(32).toString('base64url');
 const otp6=()=>String(crypto.randomInt(0,1e6)).padStart(6,'0');
 const normPh=p=>{p=String(p||'').replace(/\D/g,'');if(p.startsWith('84')&&p.length===11)p='0'+p.slice(2);return p};
 const validPh=p=>/^0(3|5|7|8|9)\d{8}$/.test(p);
-const DAY=864e5,TTL={c:180*DAY,d:180*DAY,a:7*DAY};
+const DAY=864e5,TTL={c:180*DAY,d:180*DAY,a:7*DAY,q:180*DAY};
 const ROLES=['chu','kt','cs','dp'];
 // Trường hồ sơ tài xế chỉ quản trị được đổi; trường khách không được thấy
 const D_ADMIN=['avS','id','ph','lock','veh','plate','own','qLock','qLockN','docs','docNote','pend','fvHist','fvAdm','fvMiss','fvMode','reg','tin']; // docs: số và hạn giấy tờ NVC đã duyệt (tài xế gửi cập nhật vào docReq)
@@ -269,12 +269,12 @@ function makeServer(o={}){
         if(m!=='30')pushAdm({title:`📄 ${d.n}: ${ti.toLowerCase()}`,body:`${d.plate||''} · ${d.ph}`,url:'admin.html?tab=drv',tag:'doc'+d.id+k})}}}
     return n}
   // Đăng ký nhận thông báo đẩy: tài xế (did = mã tài xế), khách ('c:'+SĐT), quản trị ('a:'+tên). Một máy có thể nhận cho nhiều vai trò.
-  function pushSub(b){if(b&&b.con)return ON.con(b.con);const {v}=viewer(b&&b.toks),role=b&&b.role||'d',who=role==='d'?v.d:role==='c'?(v.c&&'c:'+v.c):role==='a'?(v.a&&'a:'+v.a.u):null;
+  function pushSub(b){if(b&&b.con)return ON.con(b.con);const {v}=viewer(b&&b.toks),role=b&&b.role||'d',who=role==='d'?v.d:role==='c'?(v.c&&'c:'+v.c):role==='a'?(v.a&&'a:'+v.a.u):role==='q'?(v.q&&'q:'+v.q):null;
     if(b&&b.op==='ds')return v.a?[200,{ok:true,ds:ON.ds()}]:[401,{err:'login'}];
     if(!who)return [401,{err:'login'}];
     if(b.off){const off=String(b.off);for(const r of S.pAll.all())if(r.did===who&&(r.ep===off||r.ep===who+' '+off))S.pDel.run(r.ep);return [200,{ok:true}]}
     // Thử thông báo: gửi sau 10 giây để người dùng kịp tắt màn hình
-    if(b.thu){if(!S.pOf.all(who).length)return [404,{err:'none'}];if(limit('thu:'+who,5,6e5))return [429,{err:'wait'}];const h=setTimeout(()=>{try{toP(who,{title:'🔔 Thông báo NVC đang hoạt động',body:'Tin thử từ máy chủ. Bạn thấy tin này khi tắt màn hình là được.',url:role==='d'?'driver.html':role==='a'?'admin.html':'index.html',tag:'thu',icon:role==='d'?'icon-d-192.png':'icon-192.png'})}catch(e){}},o.thuMs??1e4);if(h.unref)h.unref();return [200,{ok:true}]}
+    if(b.thu){if(!S.pOf.all(who).length)return [404,{err:'none'}];if(limit('thu:'+who,5,6e5))return [429,{err:'wait'}];const h=setTimeout(()=>{try{toP(who,{title:'🔔 Thông báo NVC đang hoạt động',body:'Tin thử từ máy chủ. Bạn thấy tin này khi tắt màn hình là được.',url:role==='d'?'driver.html':role==='a'?'admin.html':role==='q'?'quan.html':'index.html',tag:'thu',icon:role==='d'?'icon-d-192.png':'icon-192.png'})}catch(e){}},o.thuMs??1e4);if(h.unref)h.unref();return [200,{ok:true}]}
     if(!PUSH.okSub(b.sub))return [400,{err:'sub'}];
     const ep=String(b.sub.endpoint),key=who+' '+ep,old=S.pAll.all().find(x=>x.ep===key);
     {const leg=S.pAll.all().find(x=>x.ep===ep);if(leg&&leg.did===who)S.pDel.run(ep)} // bản cũ lưu theo địa chỉ máy
@@ -341,8 +341,8 @@ function makeServer(o={}){
     S.kvPut.run(k,J([id,...L].slice(0,30)));if(!L.length)return false;audit('a:'+u,'Đăng nhập từ máy mới',id+' · '+ip);
     pushChu({title:'🔔 Đăng nhập quản trị từ máy mới',body:`Tài khoản "${u}" vừa đăng nhập trên ${id} (IP ${ip}). Không phải người của bạn: mở tab Bảo mật và đăng xuất máy đó.`,url:'admin.html?tab=sec#sessCard',tag:'adev'+u});return true}
   function sessNew(role,uid,m){const tok=tokNew(),t=now(),h=sha(tok);S.sPut.run(h,role,uid,t,t+TTL[role],t);if(m)S.sMeta.run(String(m.ip||'').slice(0,64),String(m.dev||'').replace(/[<>]/g,'').slice(0,80),h);return tok}
-  function viewer(toks,lim){const v={c:null,d:null,a:null},bad=[];if(!toks||typeof toks!=='object')return {v,bad};
-    for(const role of ['c','d','a']){const tok=toks[role];if(!tok)continue;const h=sha(tok),s=S.sGet.get(h);
+  function viewer(toks,lim){const v={c:null,d:null,a:null,q:null},bad=[];if(!toks||typeof toks!=='object')return {v,bad};
+    for(const role of ['c','d','a','q']){const tok=toks[role];if(!tok)continue;const h=sha(tok),s=S.sGet.get(h);
       if(!s||s.role!==role||s.exp<now()){bad.push(role);continue}
       if(role==='d'){const d=recOf(row('drivers',s.uid));if(!d){bad.push(role);continue}}
       if(role==='a'){const a=S.aGet.get(s.uid);if(!a||a.off){bad.push(role);continue}if(s.lim&&!lim){v.alim=a.u;continue}v.a={u:a.u,role:a.role};}
@@ -623,6 +623,7 @@ function makeServer(o={}){
     for(const r of S.tbl.all('drivers')){const d=P(r.rec);if(!d||!Array.isArray(d.fvLog))continue;const L=d.fvLog.filter(e=>e&&e.t>t-90*DAY);
       if(L.length<d.fvLog.length){fv+=d.fvLog.length-L.length;d.fvLog=L;store('drivers',r.key,d,'máy chủ',row('drivers',r.key))}}
     const U=new Set();for(const w of q('SELECT rec FROM rec WHERE rec IS NOT NULL').all())for(const m of String(w.rec).matchAll(/#m=([a-z0-9]+)/g))U.add(m[1]);
+    for(const k of QN.keys())U.add(k);
     for(const w of S.mOld.all(t-DAY))if(!U.has(w.k)){S.mDel.run(w.k);del++}
     if(fv||del)say(`[ẢNH] dọn ${fv} ảnh khuôn mặt quá 90 ngày, xoá ${del} ảnh không còn dùng`);return {fv,del}}
   // Ảnh khuôn mặt: tài xế chỉ thêm lần chụp mới, không xoá/sửa ảnh cũ; mốc bắt đầu/kết thúc ca, số lần sai chỉ đổi khi có ảnh mới đạt
@@ -766,17 +767,17 @@ function makeServer(o={}){
   // ---- Đăng nhập bằng mã OTP (khách, tài xế) hoặc tên + mật khẩu (quản trị)
   function otpSend(b,ip){
     const ph=normPh(b&&b.ph),role=b&&b.role;
-    if(role!=='c'&&role!=='d'&&role!=='r')return [400,{err:'role'}];
+    if(role!=='c'&&role!=='d'&&role!=='r'&&role!=='q')return [400,{err:'role'}];
     if(!validPh(ph))return [400,{err:'ph'}];
     if(role==='d'){const d=driverByPh(ph);if(!d)return [404,{err:'not-driver'}];if(d.pend)return [403,{err:'pending'}];if(d.lock)return [403,{err:'locked'}]}
     else if(role==='r'){if(driverByPh(ph))return [409,{err:'exists'}]} // đăng ký làm tài xế: số chưa có trong danh sách tài xế
-    else{const u=recOf(row('users',ph));if(u&&u.lock)return [403,{err:'locked'}]}
+    else if(role==='c'){const u=recOf(row('users',ph));if(u&&u.lock)return [403,{err:'locked'}]}
     {const m=phLock(ph);if(m)return [429,{err:'phlock',min:m}]}
     const o0=S.otpGet.get(ph,role),t=now();
     if(o0&&t-o0.sent<30000)return [429,{err:'wait',wait:Math.ceil((30000-(t-o0.sent))/1000)}];
     const w=limit('ph:'+ph,6,36e5)||limit('ip:'+ip,40,36e5);if(w){if(!RL.get('w:'+ph)){RL.set('w:'+ph,[t]);audit(ip,'Xin mã quá nhiều lần',ph)}return [429,{err:'wait',wait:w}]}
     const ttl=OTP==='show'?5:15,code=otp6();S.otpPut.run(ph,role,sha(ph+':'+role+':'+code),t+ttl*60000,0,t); // quản trị đọc mã thủ công: cho 15 phút
-    const who=role==='d'?'tài xế':role==='r'?'đăng ký tài xế':'khách';say(`[OTP] ${who} ${ph}: ${code}`);
+    const who=role==='d'?'tài xế':role==='r'?'đăng ký tài xế':role==='q'?'quán ăn':'khách';say(`[OTP] ${who} ${ph}: ${code}`);
     // Có SMS / Zalo thì gửi thẳng cho người đăng nhập. Gửi lỗi, hoặc xin lại mã trong 15 phút (chưa nhận được tin) thì nhân viên đọc mã như trước
     const sm=OTP!=='show'&&SMS.ready('otp'),lai=!!(o0&&t-o0.sent<9e5),desk=()=>{for(const [k,x] of DESK)if(x.exp<t)DESK.delete(k);DESK.set(ph+':'+role,{ph,role,code,t,exp:t+ttl*60000});
       try{pushAdm({title:`🔑 Mã đăng nhập ${who} ${ph}`,body:`Mã ${code} · hết hạn sau ${ttl} phút. Nhắn Zalo hoặc gọi đọc mã cho người này.`,url:'admin.html?tab=dash',tag:'otp'+ph})}catch(e){}};
@@ -809,7 +810,7 @@ function makeServer(o={}){
       const tok=sessNew('a',u,{ip,dev:b.dev}),need=!a.totp&&acfgGet().totpReq&&a.role!=='chu';if(need)S.sLim.run(1,sha(tok));
       return [200,{tok,role:'a',id:u,ar:a.role,...(need?{totpSetup:true}:{}),...(bkLeft>=0?{bk:bkLeft}:{})}]}
     const ph=normPh(b&&b.ph),role=b&&b.role,code=String((b&&b.code)||'').replace(/\D/g,'');
-    if(role!=='c'&&role!=='d')return [400,{err:'role'}];
+    if(role!=='c'&&role!=='d'&&role!=='q')return [400,{err:'role'}];
     {const m=phLock(ph);if(m)return [429,{err:'phlock',min:m}]}
     const o=S.otpGet.get(ph,role);
     if(!o||now()>o.exp)return [400,{err:'exp'}];
@@ -818,6 +819,7 @@ function makeServer(o={}){
     S.otpDel.run(ph,role);
     let id=ph;if(role==='d'){const d=driverByPh(ph);if(!d)return [404,{err:'not-driver'}];if(d.lock)return [403,{err:'locked'}];id=d.id}
     audit(role+':'+id,'Đăng nhập',ip);
+    if(role==='q')return [200,{tok:sessNew(role,id,{dev:b.dev}),role,id,own:[]}]; // số chưa có quán thì trang quán mở mẫu đăng ký
     const w=row(role==='d'?'drivers':'users',id),own=w&&w.rec!=null?[{tbl:w.tbl,key:w.key,rec:P(w.rec),sv:w.sv}]:[];
     newDevU(role,id,b);return [200,{tok:sessNew(role,id,{dev:b.dev}),role,id,own}]}
   // Đăng ký làm tài xế: xác nhận số bằng mã OTP, lưu hồ sơ chờ quản trị duyệt (chưa đăng nhập, chưa nhận đơn được)
@@ -954,6 +956,7 @@ function makeServer(o={}){
   const CK=require('./nvc-ck.js')({bao:DV.bao,S,P,J,db,row,recOf,now,limit,store,audit,viewer,pushAdm:d=>{pushAdm(d);if(o.onPush)o.onPush('adm',d)},pushNew,isOpen,TI,locked:m=>!!soGet().lock[m],pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
   let dpT=0,dpS=new Set();const drvPhs=()=>{if(now()-dpT>3e4||now()<dpT){dpS=new Set(S.tbl.all('drivers').map(r=>(P(r.rec)||{}).ph).filter(Boolean));dpT=now()}return dpS},XS=require('./nvc-xs.js')({S,J,now,viewer,on:()=>acfgGet().xso,ghi:(u,p,w)=>NH.ghi(u,p,w),go:(u,p)=>NH.go(u,p),drvPh:drvPhs});
   const TT=require('./nvc-tt.js')({S,P,J,now,audit,viewer,fetch:o.ttFetch,bao:DV.bao});
+  const QN=require('./nvc-quan.js')({S,P,J,db,now,limit,audit,viewer,mHash,pushAdm:d=>{pushAdm(d);if(o.onPush)o.onPush('adm',d)},pushTo:toP});
   const TEP=require('./nvc-tep.js')({S,P,J,now,audit,viewer,xs:()=>XS,exOk:a=>exOk(a),drvPh:drvPhs,chu:chuP,pushTo:toP});
   const maintOn=()=>{const x=P((S.kvGet.get('maint')||{}).v);return x&&x.on?x:null};
   function maintSet(on,msg,by){const x={on:!!on,msg:String(msg||'').replace(/[<>]/g,'').slice(0,200),t:now(),by};S.kvPut.run('maint',J(x));
@@ -1048,7 +1051,7 @@ function makeServer(o={}){
     try{
       if(method==='GET'&&p==='/api/health'){const m=maintOn(),T=tatAll();return [200,{...(Object.keys(T).length?{tat:T}:{}),...NH.mo(),ok:true,v:1,otp:OTP,t:now(),pk:VK.pub,...(m?{maint:{msg:m.msg,t:m.t}}:{})}]}
       if(method!=='POST')return [404,{err:'not found'}];
-      switch(p){case '/api/ck':return CK.hook(b,ip);case '/api/tt':return TT.api(b);case '/api/gi':return GI.api(b);case '/api/cka':return CK.api(b);case '/api/smsc':return SMS.api(b);case '/api/sync':return sync(b);case '/api/m':return mediaGet(b);case '/api/stor':return stor(b);case '/api/tat':return tat(b);case '/api/xso':return NH.xso(b);case '/api/tep':return TEP.api(b);case '/api/dv':return DV.api(b);case '/api/noibo':return noibo(b);case '/api/mmiss':return mediaMiss(b);case '/api/nudge':return nudge(b);case '/api/asess':return asess(b);case '/api/msess':return msess(b);case '/api/so':return soA(b);case '/api/dem':return dem(b,ip);case '/api/sv':return sv(b);case '/api/dn':return DN.api(b);case '/api/khu':return DP.khu(b);case '/api/gl':return GL.api(b);case '/api/vi':return TI.vi(b);case '/api/phieu':return TI.phieu(b);case '/api/theo':return AT.theo(b,ip);case '/api/gps':return AT.gps(b);case '/api/at':return AT.at(b);case '/api/v1/don':case '/api/v1/gia':case '/api/v1/xem':case '/api/v1/huy':return DN.v1(p.slice(8),b,ip);case '/api/qx':return qx(b);case '/api/gttx':return gttx(b);case '/api/dcghi':return dcghi(b);case '/api/duong':return duong(b);case '/api/repw':return repw(b,ip);case '/api/dout':return dout(b);case '/api/maint':return maint(b);case '/api/exlog':return exlog(b);case '/api/acfg':return acfg(b);case '/api/atotp':return atotp(b);case '/api/alog':return alog(b);case '/api/cerr':return cerr(b,ip);case '/api/cfix':return cfix(b);case '/api/old':return old(b);case '/api/autoinv':return autoInv(b);case '/api/logz':return logz(b);case '/api/cfg':return cfgPub(b);case '/api/cfgset':return cfgSet(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
+      switch(p){case '/api/ck':return CK.hook(b,ip);case '/api/tt':return TT.api(b);case '/api/gi':return GI.api(b);case '/api/quan':return QN.api(b);case '/api/cka':return CK.api(b);case '/api/smsc':return SMS.api(b);case '/api/sync':return sync(b);case '/api/m':return mediaGet(b);case '/api/stor':return stor(b);case '/api/tat':return tat(b);case '/api/xso':return NH.xso(b);case '/api/tep':return TEP.api(b);case '/api/dv':return DV.api(b);case '/api/noibo':return noibo(b);case '/api/mmiss':return mediaMiss(b);case '/api/nudge':return nudge(b);case '/api/asess':return asess(b);case '/api/msess':return msess(b);case '/api/so':return soA(b);case '/api/dem':return dem(b,ip);case '/api/sv':return sv(b);case '/api/dn':return DN.api(b);case '/api/khu':return DP.khu(b);case '/api/gl':return GL.api(b);case '/api/vi':return TI.vi(b);case '/api/phieu':return TI.phieu(b);case '/api/theo':return AT.theo(b,ip);case '/api/gps':return AT.gps(b);case '/api/at':return AT.at(b);case '/api/v1/don':case '/api/v1/gia':case '/api/v1/xem':case '/api/v1/huy':return DN.v1(p.slice(8),b,ip);case '/api/qx':return qx(b);case '/api/gttx':return gttx(b);case '/api/dcghi':return dcghi(b);case '/api/duong':return duong(b);case '/api/repw':return repw(b,ip);case '/api/dout':return dout(b);case '/api/maint':return maint(b);case '/api/exlog':return exlog(b);case '/api/acfg':return acfg(b);case '/api/atotp':return atotp(b);case '/api/alog':return alog(b);case '/api/cerr':return cerr(b,ip);case '/api/cfix':return cfix(b);case '/api/old':return old(b);case '/api/autoinv':return autoInv(b);case '/api/logz':return logz(b);case '/api/cfg':return cfgPub(b);case '/api/cfgset':return cfgSet(b);case '/api/otp':return otpSend(b,ip);case '/api/login':return login(b,ip);
         case '/api/logout':return logout(b);case '/api/me':return me(b);case '/api/push':return pushSub(b);case '/api/apply':return apply(b,ip);case '/api/otpdesk':return otpDesk(b);case '/api/regst':return regSt(b,ip);case '/api/apkregopt':case '/api/apkreg':case '/api/apklist':case '/api/apkdel':case '/api/apkopt':case '/api/apklogin':case '/api/pkregopt':case '/api/pkreg':case '/api/pklist':case '/api/pkdel':case '/api/pkopt':case '/api/pklogin':return pk(p.slice(5),b,ip)}
       return [404,{err:'not found'}]}
     catch(e){say('[LỖI] '+(e&&e.stack||e));return [500,{err:'server'}]}}
@@ -1102,7 +1105,7 @@ function makeServer(o={}){
     const B=kiemTra(c||{cron:process.env.NVC_CRON_DIR}).filter(x=>x[0]==='bad').map(x=>x[1]);if(B.length){audit('máy chủ','Kiểm tra buổi sáng có lỗi',B.join('; '));pushChu({title:`⚠️ Máy chủ có ${B.length} việc cần xem`,body:B.join('. ').slice(0,300)+'. Xem chi tiết: nvc kiem-tra',url:'admin.html?tab=sec',tag:'ktra'})}
     return B}
   const dump=()=>{const o={};for(const t of TBL)o[t]={};for(const w of q('SELECT * FROM rec').all())if(w.rec!=null)o[w.tbl][w.key]={...P(w.rec),_sv:w.sv};return {seq,tables:o}};
-  return {xs:XS,nhacDon:t=>ON.nhac(t),nghi:t=>QH.nghi(t),ckNhac:t=>CK.nhac(t),anSweep,rateSweep,chSweep:()=>CHG.sweep(now())+GI.sweep(now())+DV.sweep()+TEP.sweep(),spdAdd,slowSweep,diskSweep,logArch,kiemTra,updSweep,gkSweep,mornSweep,api,sync,hotp:(s,c)=>hotp(b32d(s),c),admSet,admOff,admList:()=>S.aAll.all(),staleCheck,invEff,drvEarnDelta,drvPriceMsg,custMsg,backup,bakOld,bakRun,runOn,cfgSweep,dnFlush:DN.flush,atSweep:AT.sweep,invSweep,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,homeSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck,certCheck,offCheck,cerrSum,offTestCheck,staleSweep,nightCheck,secWeek,secText}}
+  return {quanAnh:QN.anh,xs:XS,nhacDon:t=>ON.nhac(t),nghi:t=>QH.nghi(t),ckNhac:t=>CK.nhac(t),anSweep,rateSweep,chSweep:()=>CHG.sweep(now())+GI.sweep(now())+DV.sweep()+TEP.sweep(),spdAdd,slowSweep,diskSweep,logArch,kiemTra,updSweep,gkSweep,mornSweep,api,sync,hotp:(s,c)=>hotp(b32d(s),c),admSet,admOff,admList:()=>S.aAll.all(),staleCheck,invEff,drvEarnDelta,drvPriceMsg,custMsg,backup,bakOld,bakRun,runOn,cfgSweep,dnFlush:DN.flush,atSweep:AT.sweep,invSweep,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,homeSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck,certCheck,offCheck,cerrSum,offTestCheck,staleSweep,nightCheck,secWeek,secText}}
 
 // ---- Phát trang tĩnh khi thử trên máy (NVC_STATIC)
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};
@@ -1123,6 +1126,7 @@ function listen(o={}){
     // Trả lời lớn (đồng bộ lần đầu vài MB) thì nén gzip: nhanh hơn nhiều trên mạng 3G yếu
     const out=([c,j])=>{const H={'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff',vary:'accept-encoding'};let body=J(j);
       if(body.length>2048&&/\bgzip\b/.test(req.headers['accept-encoding']||'')){body=require('zlib').gzipSync(body,{level:5});H['content-encoding']='gzip'}res.writeHead(c,H);res.end(body)};
+    if(req.method==='GET'&&u.startsWith('/api/anh/')){const a=S.quanAnh(u.slice(9));if(!a)return out([404,{err:'not found'}]);res.writeHead(200,{'content-type':a.type,'content-length':a.buf.length,'cache-control':'public, max-age=31536000, immutable','x-content-type-options':'nosniff'});return res.end(a.buf)}
     if(req.method==='GET')return out(S.api('GET',u,null,ip));
     if(u==='/api/bak'&&S.bakFile){let B='';req.on('data',d=>{B+=d;if(B.length>1e4)req.destroy()});req.on('end',()=>{let b={};try{b=JSON.parse(B||'{}')}catch(e){}
       const [c,j]=S.bakFile(b);if(c!==200)return out([c,j]);
