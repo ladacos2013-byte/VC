@@ -106,7 +106,7 @@ nav button.on{color:var(--acc);font-weight:700}
 .x{position:absolute;top:8px;right:8px;background:none;border:0;color:var(--mute);font-size:24px;width:44px;height:44px}
 .chat{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto;margin-bottom:8px}
 .msg{max-width:82%;padding:8px 12px;border-radius:16px;background:var(--brand2);align-self:flex-start}
-.msg.me{align-self:flex-end;background:var(--blue);color:#fff}
+.msg.me{align-self:flex-end;background:var(--blue);color:#fff}.msg small{display:block;font-size:12px}
 .inrow{display:flex;gap:6px}
 .goal{background:linear-gradient(135deg,#0b3a63,#0078d4);color:#fff;border-radius:18px;padding:14px 16px;margin-bottom:14px}
 .goal .bar{height:10px;border-radius:9px;background:rgb(255 255 255/.25);overflow:hidden;margin:10px 0 6px}.goal .bar i{display:block;height:100%;background:#3ccf7a;border-radius:9px}
@@ -764,16 +764,18 @@ $('main').addEventListener('click',e=>{
 $('main').addEventListener('change',async e=>{const t=e.target,id=t.dataset.pp||t.dataset.dp;if(!id||!t.files[0])return;
   const img=await shrink(t.files[0],360);if(!img)return;updOrder(id,o=>{o[t.dataset.pp?'pp':'dp']=img});app()});
 
-const mTx=x=>VC.gap?VC.gap.tx(x):esc(x);
+// Khung tin nhắn đang mở: vẽ lại và báo khách là đã xem
+function chatDraw(){const o=VC.orders().find(z=>z.id===chatId),box=$('shBody').querySelector('.chat');if(!o||!box)return;
+  box.innerHTML=(VC.gap?VC.gap.msgs(o,'d'):(o.chat||[]).map(m=>`<div class="msg${m.f==='d'?' me':''}">${esc(m.x)}</div>`).join(''))||'<p class="mute">Chưa có tin nhắn.</p>';box.scrollTop=box.scrollHeight;if(VC.gap)VC.gap.mark(o,'d')}
+const chatSend=(id,x,img)=>{updOrder(id,o=>{o.chat=[...(o.chat||[]),{f:'d',x,t:Date.now(),...(img?{img}:{})}]});if(chatId===id)chatDraw()};
 function chat(id){
-  chatId=id;const draw=()=>{const o=VC.orders().find(z=>z.id===id),box=$('shBody').querySelector('.chat');if(!o||!box)return;
-    box.innerHTML=(o.chat||[]).map(m=>`<div class="msg${m.f==='d'?' me':''}">${mTx(m.x)}</div>`).join('')||'<p class="mute">Chưa có tin nhắn.</p>';box.scrollTop=box.scrollHeight};
+  chatId=id;
   sheet(`<h2>Nhắn khách đơn ${esc(id)}</h2><div class="chat"></div>
    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${(VC.gap?VC.gap.cauD(VC.orders().find(z=>z.id===id)||{}):['Tôi đang đến','Tôi đã tới nơi','Kẹt xe, tới trễ 10 phút']).map(q=>`<button class="btn2" data-q="${q}" style="min-height:38px;font-size:14px">${q}</button>`).join('')}</div>
-   <div class="inrow"><input id="ci" placeholder="Nhập tin nhắn"><button class="btn2" id="cs">Gửi</button></div>`,r=>{
-    const send=v=>{v=v.trim();if(!v)return;updOrder(id,o=>{o.chat=[...(o.chat||[]),{f:'d',x:v,t:Date.now()}]});r.querySelector('#ci').value='';draw()};
+   <div class="inrow"><input id="ci" placeholder="Nhập tin nhắn"><button class="btn2" id="cs">Gửi</button></div>${VC.gap?`<div style="margin-top:8px">${VC.gap.cam(id)}</div>`:''}`,r=>{
+    const send=v=>{v=v.trim();if(!v)return;r.querySelector('#ci').value='';chatSend(id,v)};
     r.querySelector('#cs').onclick=()=>send(r.querySelector('#ci').value);r.querySelector('#ci').onkeydown=e=>{if(e.key==='Enter')send(e.target.value)};
-    r.onclick=e=>{const q=e.target.closest('[data-q]');if(q)send(q.dataset.q)};draw()});
+    r.onclick=e=>{const q=e.target.closest('[data-q]');if(q)send(q.dataset.q)};chatDraw()});
 }
 
 // Dữ liệu đổi ở app khách hoặc admin → cập nhật
@@ -918,8 +920,8 @@ function dwatch(){const d=meD();if(!d)return;const all=VC.orders(),first=!localS
     dnotify(d,x.st==='Đã xác nhận'?(x.a>0?`Công ty đã xác nhận bạn nộp ${fmt(x.a)}`:x.a<0?`Công ty đã trả bạn ${fmt(-x.a)}`:'NVC đã chốt bảng kê tuần'):`Khoản ${fmt(Math.abs(x.a))} bị từ chối`,x.note||x.how||'','earn')});
   if(ch||first)save(evK(d.id),ev);
 }
-VC.ch.init({sheet,closeSheet,app,meD});addEventListener('load',()=>Promise.all(['vc-gi.js','vc-qh.js','vc-do.js','vc-moi.js','vc-tb.js','vc-tn.js','vc-gps.js','vc-thu.js','vc-gh.js','vc-gap.js'].map(f=>VC.need(f))).then(()=>{VC.gps.init({meD});VC.gi.init({on:()=>tab==='new'&&!!meD()});VC.qh.init({app});VC.gh.init({sheet,closeSheet,app});VC.thu.init({sheet,closeSheet,app});VC.tn.init({sheet,closeSheet,app,meD,tab:()=>tab});if(['me','earn'].includes(tab)&&!$('main').contains(document.activeElement))app()},()=>{}));setInterval(dwatch,1500);
-setInterval(()=>{const k=localStorage.getItem(K.orders)+localStorage.getItem(K.drivers);if(k!==last){last=k;if(!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)&&!$('main').querySelector('.regv')&&(meD()||!$('nav').classList.contains('hide')||!$('main').querySelector('input')))app();if(chatId){const id=chatId;const box=$('shBody').querySelector('.chat');const o=VC.orders().find(z=>z.id===id);if(box&&o){box.innerHTML=(o.chat||[]).map(m=>`<div class="msg${m.f==='d'?' me':''}">${mTx(m.x)}</div>`).join('');box.scrollTop=box.scrollHeight}}}},1500);
+VC.ch.init({sheet,closeSheet,app,meD});addEventListener('load',()=>Promise.all(['vc-gi.js','vc-qh.js','vc-do.js','vc-moi.js','vc-tb.js','vc-tn.js','vc-gps.js','vc-thu.js','vc-gh.js','vc-gap.js'].map(f=>VC.need(f))).then(()=>{VC.gps.init({meD});VC.gap.init({send:chatSend});VC.gi.init({on:()=>tab==='new'&&!!meD()});VC.qh.init({app});VC.gh.init({sheet,closeSheet,app});VC.thu.init({sheet,closeSheet,app});VC.tn.init({sheet,closeSheet,app,meD,tab:()=>tab});if(['me','earn'].includes(tab)&&!$('main').contains(document.activeElement))app()},()=>{}));setInterval(dwatch,1500);
+setInterval(()=>{const k=localStorage.getItem(K.orders)+localStorage.getItem(K.drivers);if(k!==last){last=k;if(!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)&&!$('main').querySelector('.regv')&&(meD()||!$('nav').classList.contains('hide')||!$('main').querySelector('input')))app();if(chatId)chatDraw()}},1500);
 last=localStorage.getItem(K.orders)+localStorage.getItem(K.drivers);
 {const q=new URLSearchParams(location.search),g=q.get('go'),a=q.get('act'),id=q.get('oid');if(g&&meD())goTo(g);else app()
   if(a&&id&&meD()){history.replaceState(null,'','driver.html');cfgP.then(()=>{const A=ordAct(id);if(!A)toast('Đơn này đã có tài xế khác nhận hoặc đã huỷ');else if(A.busy)toast('Bạn đang chạy chuyến chở khách. Kết thúc chuyến rồi mới nhận được cuốc tiếp theo.',4000);else if(a==='take'||a===A.no)doAct(a,id)})}}
