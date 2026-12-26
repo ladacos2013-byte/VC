@@ -48,7 +48,7 @@ input:focus,input:focus-within,select:focus,textarea:focus{border-color:var(--bl
 .di{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.di img,.di i{width:64px;height:64px;border-radius:12px;object-fit:cover;background:var(--brand2);display:grid;place-items:center;font-style:normal;font-size:26px}
 .di .ed{background:none;border:0;text-align:left;padding:0;display:block;width:100%;min-height:44px;overflow-wrap:anywhere}.di .ed b{display:block;line-height:1.3}.di .ed span{display:block}.di.het img,.di.het i{opacity:.4;filter:grayscale(1)}
 .tg{border:0;border-radius:99px;min-height:44px;padding:0 12px;font-weight:700;font-size:14px;background:light-dark(#e3f6ea,#123d27);color:var(--ink)}.tg.h{background:light-dark(#fde8e6,#45201c)}
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}nav .in3{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}nav button{position:relative}nav .n{position:absolute;top:6px;left:calc(50% + 14px);background:#c42b1c;color:#fff;border-radius:99px;font-size:12px;font-weight:700;min-width:20px;line-height:20px;padding:0 5px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}nav .in3{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}nav button{position:relative;white-space:nowrap;padding-left:2px;padding-right:2px;font-size:clamp(13px,3.9vw,16px)}nav .n{position:absolute;top:6px;left:calc(50% + 14px);background:#c42b1c;color:#fff;border-radius:99px;font-size:12px;font-weight:700;min-width:20px;line-height:20px;padding:0 5px}
 nav button{background:none;border:0;min-height:60px;font-size:15px;color:var(--mute)}nav button.on{color:var(--acc);font-weight:700}
 .hide{display:none!important}
 .toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#0b1024;color:#fff;padding:12px 18px;border-radius:14px;font-size:15px;font-weight:600;box-shadow:0 8px 24px rgb(0 0 0/.3);z-index:30;max-width:90vw}
@@ -66,7 +66,7 @@ summary{cursor:pointer;min-height:44px;font-weight:700;display:flex;gap:6px;alig
 <div class="app">
 <header><div class="logo"><b title="NVC68 · Người vận chuyển">NVC68</b><span id="ten">Quán ăn</span></div></header>
 <main id="main"></main>
-<nav class="hide" id="nav" aria-label="Mục chính"><div class="in3"><button data-t="quan">Quán</button><button data-t="don">Đơn<span class="n hide" id="nDon"></span></button><button data-t="mon">Thực đơn</button><button data-t="hoso">Hồ sơ</button></div></nav>
+<nav class="hide" id="nav" aria-label="Mục chính"><div class="in3"><button data-t="quan">Quán</button><button data-t="don">Đơn<span class="n hide" id="nDon"></span></button><button data-t="tien">Tiền</button><button data-t="mon">Thực đơn</button><button data-t="hoso">Hồ sơ</button></div></nav>
 </div>
 <div class="sheet hide" id="sheet"><div class="bg" id="shBg"></div><div class="in" role="dialog" aria-modal="true" aria-labelledby="shH"><button class="x" id="shX" aria-label="Đóng">×</button><div id="shB"></div></div></div>
 <script src="vc-core.js"></script>
@@ -76,6 +76,7 @@ summary{cursor:pointer;min-height:44px;font-weight:700;display:flex;gap:6px;alig
 <script src="vc-quan-kt.js"></script>
 <script src="vc-da-kt.js"></script>
 <script src="vc-quan-don.js"></script>
+<script src="vc-quan-tien.js"></script>
 <script src="vc-quan.js"></script>
 </body>
 </html>

@@ -1226,7 +1226,7 @@ function paint(){
   if((s===4||s===-2)&&!VC.isTow(o))A.push(['back','Đặt chiều ngược lại','<path d="M7 4v16M7 20l-4-4M7 20l4-4M17 20V4M17 4l-4 4M17 4l4 4"/>']);
   if(o.at&&o.at>Date.now()&&s>-2&&s<2)A.push(['cal','Thêm vào lịch','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>']);
   if(VC.tk)A.push(...VC.tk.acts(o,s));if(VC.qh&&me()&&o.uid===me().ph)A.push(...VC.qh.acts(o,s));
-  if(o.fd)for(let i=A.length;i--;)if(!['cancel','share','issue','blk','again'].includes(A[i][0])||A[i][0]==='cancel'&&o.paid)A.splice(i,1);
+  if(o.fd)for(let i=A.length;i--;)if(!['cancel','share','issue','blk','again'].includes(A[i][0])||A[i][0]==='cancel'&&(o.paid||o.fd.tm&&o.fd.st!=='cho'))A.splice(i,1);
   $('acts').innerHTML=o.fd?`<div class="acts">${acB(A)}</div>`:`${VC.tk?VC.tk.chgNote(o):''}${VC.qh?VC.qh.note(o):''}${VC.gh&&me()&&o.uid===me().ph?VC.gh.note(o):''}<div class="acts">${acB(A)}</div>
    ${s>=-1&&s<2?`<p class="mute" style="margin:10px 0 0">Huỷ miễn phí trước khi tài xế ${R?'đón':'lấy hàng'}.</p>`:''}${o.manual&&s===0?`<p class="mute" style="margin:10px 0 0">NVC đang tìm tài xế gần bạn.</p>`:''}`;
   {const b=$('daBox');b.classList.toggle('hide',!o.fd);if(o.fd){if(VC.da&&daP){b.innerHTML=VC.da.theo(o);VC.da.gan(b,o)}else daLd().then(()=>{paintKey='';if(view==='vTrack')paint()}).catch(()=>{})}}
@@ -1278,7 +1278,7 @@ function paint(){
   else qb.classList.add('hide');
   const ob=$('otpBox');
   if(R){if(o.otp&&s>=-1&&s<2){ob.classList.remove('hide');ob.innerHTML=`${o.dId?'<div class="nocx" role="note">🛡️ Vì sự an toàn của bạn đừng hủy chuyến, cảm ơn.</div>':''}<h2>Mã lên xe</h2><div class="otpbig">${esc(o.otp[0])}</div><p class="mute" style="margin:0;text-align:center">Đọc mã này cho tài xế khi lên xe. Tài xế chỉ bắt đầu chuyến khi đúng mã, giúp bạn lên đúng xe, đúng người.</p>`}else ob.classList.add('hide')}
-  else if(o.otp&&!o.ret&&!(o.fd&&!o.paid)&&s>=-1&&s<STEPS.length-1){const multi=o.drops.length>1,nd=o.drops.filter((_,i)=>o.okd?.[i]||o.nok?.[i]).length;
+  else if(o.otp&&!o.ret&&!(o.fd&&!o.paid&&!(o.fd.tm&&o.fd.st!=='cho'))&&s>=-1&&s<STEPS.length-1){const multi=o.drops.length>1,nd=o.drops.filter((_,i)=>o.okd?.[i]||o.nok?.[i]).length;
     ob.classList.remove('hide');ob.innerHTML=`<h2>${multi?`Mã nhận hàng · ${nd}/${o.drops.length} điểm xong`:'Mã nhận hàng'}</h2><p class="mute" style="margin:0 0 8px">${o.fd?'Đọc mã này cho tài xế khi nhận món.':'Gửi mã cho người nhận. Tài xế chỉ hoàn tất đơn khi người nhận đọc đúng mã, tránh giao nhầm người.'}</p>`+
     (multi&&o.seq?'<p class="mute" style="margin:0 0 6px;font-size:13px">🧭 Tài xế đã sắp xếp thứ tự giao cho đường ngắn nhất.</p>':'')+
     (E=>VC.seqOf(o).map((i,pos)=>{const d=o.drops[i],et=E&&E.find(x=>x.k===i);return `<div class="row" style="align-items:center"><span>${multi?`<b>${pos+1}.</b> `:''}${esc(d)}${o.rcv?.[i]?`<br><span class="mute">${esc(o.rcv[i].n)}</span>`:''}${multi&&i===0&&o.cod?`<br><span class="mute">Thu hộ ${fmt(o.cod)} ở điểm này</span>`:''}${multi&&et&&et.t&&s>=1&&s<4?`<br><span class="mute">🕒 Dự kiến khoảng ${new Date(et.t).toTimeString().slice(0,5)}</span>`:''}</span>${o.okd?.[i]?'<span class="pill ok">✓ Đã giao</span>':o.nok?.[i]?`<span class="pill bad" title="${esc(o.nok[i].why)}">✗ Không nhận</span>`:`<span class="otp">${esc(o.otp[i])}</span>`}</div>`}).join(''))(multi?VC.stopEta(o):null)+

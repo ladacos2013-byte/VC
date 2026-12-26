@@ -33,7 +33,7 @@ function nhapMa(p,demo,dung){let T=Date.now(),sai=0,ban=false;const ghi=d=>srv()
     else{if(sai>=5||Date.now()-T>3e5){er.textContent='Mã đã hết hạn. Bấm Gửi lại mã.';return}if(v!==dung){sai++;er.textContent='Mã chưa đúng.';return}localStorage.setItem(SK,p)}
     clearInterval(otpT);tab='quan';F=null;dau0=true;await tai()};
   $('ok').onclick=ok;$('otp').oninput=()=>{er.textContent='';if($('otp').value.replace(/\D/g,'').length===6)ok()};$('back').onclick=()=>vao(showPh(p));$('otp').focus()}
-async function tai(){if(!phien())return vao();const r=await api('xem');if(r.ok){if(Q&&Q.st==='ok'&&dau0){dau0=false;await VC.quanDon.tai();if(VC.quanDon.can()||/[?&]t=don/.test(location.search))tab='don'}return ve()}if(r.code===401){if(srv())await VC.srv.logout('q');else localStorage.removeItem(SK);return vao()}
+async function tai(){if(!phien())return vao();const r=await api('xem');if(r.ok){if(Q&&Q.st==='ok'&&dau0){dau0=false;await VC.quanDon.tai();if(VC.quanDon.can()||/[?&]t=don/.test(location.search))tab='don';else if(/[?&]t=tien/.test(location.search))tab='tien'}return ve()}if(r.code===401){if(srv())await VC.srv.logout('q');else localStorage.removeItem(SK);return vao()}
   $('main').innerHTML=`<div class="card"><h2>Chưa tải được</h2><p>${esc(loi(r))}</p><button class="btn1" id="lai">Thử lại</button></div>`;$('lai').onclick=tai}
 // ---- Mẫu hồ sơ (đăng ký và sửa dùng chung). F: giá trị đang nhập
 const F0=()=>({n:'',own:'',addr:'',loai:'',mota:'',gp:null,hrs:RD.map(()=>[[480,1260]]),bank:{ten:'',so:'',chu:''},mst:'',img:'',giay:''});
@@ -114,11 +114,11 @@ function vHoSo(){if(!F){const g=JSON.parse(JSON.stringify(Q));F=F0();for(const k
    <div class="card"><div class="row" style="border:0"><span>Số đăng nhập</span><span>${esc(showPh(Q.ph))}</span></div><label for="ng">Ngôn ngữ</label><select id="ng"><option value="vi" data-raw>Tiếng Việt</option><option value="en"${VC.enOn()?' selected':''}>English</option></select><button class="btn2" id="ra" style="width:100%;margin-top:12px">Đăng xuất</button></div>`;
   mauOn();$('ra').onclick=ra;$('ng').onchange=()=>{VC.save(VC.K.set,{...VC.settings(),lang:$('ng').value});location.replace('quan.html')};
   $('luu').onclick=()=>khoa($('luu'),async()=>{gom();const k=KT.hoSo(goi(),Q);if(k.bad)return sai({err:'form',bad:k.bad});const r=await api('luu',{x:goi()});if(!r.ok)return sai(r);F=null;if(Q.st==='no'){const g=await api('gui',{});if(g.ok){tab='quan';ve();scrollTo(0,0);return toast('Đã gửi lại hồ sơ')}}ve();scrollTo(0,0);toast('Đã lưu hồ sơ')})}
-function ve(){if(!Q)return dangKy();$('ten').textContent='Quán ăn';const k=Q.st==='khoa';if(k)tab='quan';$('nav').classList.toggle('hide',k);$('nav').querySelectorAll('button').forEach(b=>{const o=b.dataset.t===tab;b.classList.toggle('on',o);if(o)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});VC.quanDon.roi();({quan:vQuan,don:()=>VC.quanDon.ve(1),mon:vMon,hoso:vHoSo})[tab]();D0=dau()}
+function ve(){if(!Q)return dangKy();$('ten').textContent='Quán ăn';const k=Q.st==='khoa';if(k)tab='quan';$('nav').classList.toggle('hide',k);$('nav').querySelectorAll('button').forEach(b=>{const o=b.dataset.t===tab;b.classList.toggle('on',o);if(o)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});VC.quanDon.roi();({quan:vQuan,don:()=>VC.quanDon.ve(1),tien:VC.quanTien.ve,mon:vMon,hoso:vHoSo})[tab]();D0=dau()}
 function den(t){if(tab==='hoso')F=null;tab=t;ve();scrollTo(0,0)}
 $('nav').onclick=e=>{const b=e.target.closest('[data-t]');if(b)den(b.dataset.t)};
 // Trạng thái đổi ở nơi khác (NVC duyệt, máy khác của quán, tới giờ mở cửa): xem lại mỗi 20 giây khi không đang nhập gì
-const dau=()=>JSON.stringify(Q)+(Q?KT.mo(Q,Date.now()).ly:''),ranh=()=>!!Q&&tab!=='hoso'&&tab!=='don'&&$('sheet').classList.contains('hide');
+const dau=()=>JSON.stringify(Q)+(Q?KT.mo(Q,Date.now()).ly:''),ranh=()=>!!Q&&tab!=='hoso'&&tab!=='don'&&tab!=='tien'&&$('sheet').classList.contains('hide');
 const xem=async()=>{if(document.hidden||!ranh()||!phien())return;const r=await api('xem');if(r.ok&&ranh()){const d=dau();if(d!==D0)ve()}};
 setInterval(xem,20000);document.addEventListener('visibilitychange',xem);
-VC.quanDon.init({q:()=>Q,sheet,dong});VC.loadEn('en-q.js');tai()})();
+VC.quanDon.init({q:()=>Q,sheet,dong});VC.quanTien.init({q:()=>Q});VC.loadEn('en-q.js');tai()})();
