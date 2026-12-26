@@ -135,6 +135,7 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.68.0**: trang theo dõi gọn: các bước một thanh ngang, khung chuyển khoản thu gọn tới khi xe tới nơi, đọc to còn nút 🔊, bỏ nút chia sẻ trùng; tài xế bấm Đã đến thì tiêu đề báo khách ra xe; link người thân ghi Điểm đón, Điểm đến; huỷ chuyến không còn ghi đơn.
 - **Bản 2.67.0**: Thông báo gộp tin cùng một đơn, bấm tin nổi mở đúng đơn, tin tài xế đã đến / sắp đến / nhắn tin cũng có nút mở đơn; thêm người thân ngay trong bảng chia sẻ; chuyến nhiều điểm đến chia sẻ và SOS gửi link điểm cuối.
 - **Bản 2.66.2**: trong Thông báo, mỗi tin về đơn có nút Xem đơn / Xem chuyến; chuyến xe đang chạy có thêm nút Chia sẻ hành trình.
 - **Bản 2.66.1**: chữ Giao ngay và Ghép đơn nhấp nháy; ô đang chọn nháy trắng – vàng trên nền xanh đậm.
