@@ -1,8 +1,8 @@
-// NVC – đường thật và gợi ý địa chỉ cho app khách, hỏi máy chủ NVC (/api/kmd, /api/tim; server/nvc-bd.js). Không có máy chủ thì app chạy như cũ.
+// NVC – đường thật và gợi ý địa chỉ cho app khách, hỏi máy chủ NVC (/api/kmd, /api/tim; server/nvc-vm.js, nvc-bd.js). Không có máy chủ thì app chạy như cũ.
 // 1. Km theo đường thật: chỉ dùng tính cước khi bảng giá bật duong.tinhGia. Ngoài vùng có dữ liệu, hoặc máy chủ không trả lời: dùng công thức cũ.
 // 2. Gõ địa chỉ thì hiện gợi ý. Chỗ biết chắc vị trí thì dùng luôn; số nhà, ngõ là vị trí ước tính nên mở bản đồ cho khách xem lại.
 (function(){const VC=window.VC;if(!VC||VC.dg)return;
-if(window.VCEN)Object.assign(VCEN.D,{'Đang tính đường…':'Measuring the route…','Gợi ý địa chỉ':'Address suggestions','Dữ liệu bản đồ © OpenStreetMap, Overture Maps':'Map data © OpenStreetMap, Overture Maps','Vị trí này là ước tính. Xem lại trên bản đồ rồi bấm Dùng vị trí này.':'This location is an estimate. Check it on the map, then tap Use this location.','Chạm vào bản đồ để ghim đúng chỗ trên phố này.':'Tap the map to pin the exact spot on this street.'});
+if(window.VCEN)Object.assign(VCEN.D,{'Đang tính đường…':'Measuring the route…','Gợi ý địa chỉ':'Address suggestions','Dữ liệu bản đồ © OpenStreetMap, Overture Maps':'Map data © OpenStreetMap, Overture Maps','Dữ liệu bản đồ © VIETMAP':'Map data © VIETMAP','Vị trí này là ước tính. Xem lại trên bản đồ rồi bấm Dùng vị trí này.':'This location is an estimate. Check it on the map, then tap Use this location.','Chạm vào bản đồ để ghim đúng chỗ trên phố này.':'Tap the map to pin the exact spot on this street.'});
 const esc=VC.esc,srv=()=>VC.srv&&VC.srv.on&&VC.srv.mo,cfg=()=>(VC.custCfg&&VC.custCfg())||{};let X=null,$=null;
 // ---- Km đường thật. TRAN: đường thật dài bất thường (dữ liệu bản đồ thiếu lối) thì tính nhiều nhất 1,7 lần công thức cũ; server/nvc-bd.js dùng cùng số này
 const TRAN=1.7,KHO=new Map(),MISS=new Map(),bat=()=>!!srv()&&+((cfg().duong||{}).tinhGia)===1;
@@ -30,14 +30,16 @@ function mo(e){if(!srv()||tat>Date.now()){if(e.dataset.dg){e.setAttribute('list'
 function cua(q){const L=[...((document.getElementById('places')||{}).options||[])].map(o=>o.value),n=X.quen();if(!q)return L.slice(0,Math.min(5,Math.max(0,L.length-n))).map(a=>({t:a}));const W=N(q).split(' ');return L.filter(a=>{const t=' '+N(a);return W.every(w=>t.includes(' '+w))}).slice(0,3).map(a=>({t:a}))}
 function ve(L,may){rows=L;idx=-1;if(!el||!L.length||!el.isConnected){cat();return}
   if(!box||!box.isConnected){box=document.createElement('div');box.className='dgb';(el.closest('.inrow')||el).insertAdjacentElement('afterend',box)}
-  box.innerHTML=`<ul id="dgL" role="listbox" aria-label="Gợi ý địa chỉ">${L.map((r,i)=>`<li role="option" id="dg${i}" data-i="${i}" aria-selected="false"><span aria-hidden="true">${r.may?'📍':'🕘'}</span><span data-raw><b>${esc(r.n||r.t)}</b>${r.k?`<small>${esc(r.k)}</small>`:''}</span></li>`).join('')}</ul>${may?'<small class="dgc">Dữ liệu bản đồ © OpenStreetMap, Overture Maps</small>':''}`;
+  box.innerHTML=`<ul id="dgL" role="listbox" aria-label="Gợi ý địa chỉ">${L.map((r,i)=>`<li role="option" id="dg${i}" data-i="${i}" aria-selected="false"><span aria-hidden="true">${r.may?'📍':'🕘'}</span><span data-raw><b>${esc(r.n||r.t)}</b>${r.k?`<small>${esc(r.k)}</small>`:''}</span></li>`).join('')}</ul>${may?`<small class="dgc">Dữ liệu bản đồ © ${may==='v'?'VIETMAP':'OpenStreetMap, Overture Maps'}</small>`:''}`;
   el.setAttribute('aria-expanded','true')}
 function sang(i){const L=box?box.querySelectorAll('li'):[];if(!L.length)return;idx=(i+L.length)%L.length;L.forEach((x,j)=>x.setAttribute('aria-selected',j===idx));el.setAttribute('aria-activedescendant','dg'+idx);L[idx].scrollIntoView({block:'nearest'})}
 function go(){const q=el.value.trim(),e=el;clearTimeout(tm);const s=++seq;if(/^📍/.test(q)||q.length<2){ve(q?[]:cua(''),0);return}const A=cua(q).filter(x=>x.t!==q);ve(A,0);
   tm=setTimeout(async()=>{const f=X.place($('from').value),r=await VC.srv.mo('tim',{q,...(f?{p:[f.lat,f.lng]}:{})},5000);if(s!==seq||el!==e||document.activeElement!==e)return;
-    if(!r.ok){if(r.code===404||r.code===503)tat=Date.now()+3e5;return}const co=new Set(A.map(a=>N(a.t).split(' ').slice(0,4).join(' '))),B=(r.r||[]).map(x=>({...x,t:x.n+(x.k?', '+x.k:''),may:1}));if(B[0])TAM[X.aK(q)]=B[0].p;
-    ve([...A,...B.filter(x=>!co.has(N(x.t).split(' ').slice(0,4).join(' ')))].filter(x=>x.t!==q).slice(0,7),B.length)},180)}
-function lua(i){const r=rows[i],e=el;if(!r||!e)return;dong();el=e;if(r.may){if(r.c>0)X.pinSet(r.t,r.p);else TAM[X.aK(r.t)]=r.p}
+    if(!r.ok){if(r.code===404||r.code===503)tat=Date.now()+3e5;return}const co=new Set(A.map(a=>N(a.t).split(' ').slice(0,4).join(' '))),B=(r.r||[]).map(x=>({...x,t:x.n+(x.k?', '+x.k:''),may:1}));if(B[0]&&B[0].p)TAM[X.aK(q)]=B[0].p;
+    ve([...A,...B.filter(x=>!co.has(N(x.t).split(' ').slice(0,4).join(' ')))].filter(x=>x.t!==q).slice(0,7),B.length&&(r.s||1))},300)}
+async function lua(i){const r=rows[i],e=el;if(!r||!e)return;dong();el=e;
+  if(r.r){const s=seq;chon=1;e.value=r.t;chon=0;const z=await VC.srv.mo('tim',{ref:r.r},5000).catch(()=>({}));if(s!==seq||e.value!==r.t||!e.isConnected)return;if(z.ok)r.p=z.p;else{r.c=0;r.g='d'}} // VIETMAP: chọn rồi mới hỏi chỗ ghim
+  if(r.may&&r.p){if(r.c>0)X.pinSet(r.t,r.p);else TAM[X.aK(r.t)]=r.p}
   chon=1;e.value=r.t;e.dispatchEvent(new Event('input',{bubbles:true}));chon=0;const f=e.id==='from'||e.id==='to'?e.id:e.dataset.i!=null&&/^s\d+$/.test(e.id)?e.id:'';
   if(r.may&&!(r.c>0)&&f&&!X.place(r.t)&&VC.gv){e.blur();VC.gv.open(f,r.g==='d'?undefined:r.p);X.toast(r.g==='d'?'Chạm vào bản đồ để ghim đúng chỗ trên phố này.':'Vị trí này là ước tính. Xem lại trên bản đồ rồi bấm Dùng vị trí này.',5000)}}
 document.addEventListener('focusin',e=>{if(!X)return;if(O(e.target))mo(e.target);else if(box&&!box.contains(e.target))dong()});
