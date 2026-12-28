@@ -778,11 +778,11 @@ function makeServer(o={}){
     const w=limit('ph:'+ph,6,36e5)||limit('ip:'+ip,40,36e5);if(w){if(!RL.get('w:'+ph)){RL.set('w:'+ph,[t]);audit(ip,'Xin mã quá nhiều lần',ph)}return [429,{err:'wait',wait:w}]}
     const ttl=OTP==='show'?5:15,code=otp6();S.otpPut.run(ph,role,sha(ph+':'+role+':'+code),t+ttl*60000,0,t); // quản trị đọc mã thủ công: cho 15 phút
     const who=role==='d'?'tài xế':role==='r'?'đăng ký tài xế':role==='q'?'quán ăn':'khách';say(`[OTP] ${who} ${ph}: ${code}`);
-    // Có SMS / Zalo thì gửi thẳng cho người đăng nhập. Gửi lỗi, hoặc xin lại mã trong 15 phút (chưa nhận được tin) thì nhân viên đọc mã như trước
+    // Có SMS thì gửi thẳng cho người đăng nhập. Gửi lỗi, hoặc xin lại mã trong 15 phút (chưa nhận được tin) thì nhân viên đọc mã như trước
     const sm=OTP!=='show'&&SMS.ready('otp'),lai=!!(o0&&t-o0.sent<9e5),desk=()=>{for(const [k,x] of DESK)if(x.exp<t)DESK.delete(k);DESK.set(ph+':'+role,{ph,role,code,t,exp:t+ttl*60000});
       try{pushAdm({title:`🔑 Mã đăng nhập ${who} ${ph}`,body:`Mã ${code} · hết hạn sau ${ttl} phút. Nhắn Zalo hoặc gọi đọc mã cho người này.`,url:'admin.html?tab=dash',tag:'otp'+ph})}catch(e){}};
     if(sm)SMS.otp(ph,code).then(k=>{if((!k||lai)&&S.otpGet.get(ph,role))desk()}).catch(desk);else if(OTP!=='show')desk();
-    return [200,{ok:true,exp:ttl*60,...(sm?{sms:SMS.kind()}:{}),...(OTP==='show'?{demo:code}:{})}]}
+    return [200,{ok:true,exp:ttl*60,...(sm?{sms:1}:{}),...(OTP==='show'?{demo:code}:{})}]}
   // Người đăng ký xem hồ sơ của mình: chờ duyệt / đã duyệt / chưa được duyệt (không trả thông tin cá nhân)
   function regSt(b,ip){const ph=normPh(b&&b.ph);if(!validPh(ph))return [400,{err:'ph'}];const w=limit('rs:'+ip,30,36e5);if(w)return [429,{err:'wait',wait:w}];
     const d=driverByPh(ph);if(d)return [200,{st:d.pend?'cho':d.lock?'khoa':'ok'}];
