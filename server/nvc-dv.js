@@ -1,9 +1,9 @@
-// Theo dõi dịch vụ ngoài: gửi SMS / Zalo, thông báo đẩy, thời tiết, ngân hàng báo tiền vào. Lỗi liền nhiều lần thì báo chủ, chạy lại được cũng báo.
+// Theo dõi dịch vụ ngoài: gửi SMS, thông báo đẩy, thời tiết, ngân hàng báo tiền vào. Lỗi liền nhiều lần thì báo chủ, chạy lại được cũng báo.
 // kv: dv = {khoá: {n: lỗi liền, f: lỗi đầu, l: lỗi cuối, ok: lần chạy được gần nhất, e: lỗi gì, w: lúc đã báo}}. Không lưu số khách hay nội dung tin.
 'use strict';
 const H=36e5,DAY=864e5;
 // n = số lần lỗi liền thì báo · ph = lỗi phải kéo dài ít nhất bao lâu
-const DV={sms:{t:'SMS, Zalo',n:5,ti:'💬 Gửi SMS, Zalo đang lỗi',b:e=>`5 tin liền không gửi được: ${e}. Xem số dư và khoá ở tab Báo cáo.`},
+const DV={sms:{t:'SMS',n:5,ti:'💬 Gửi SMS đang lỗi',b:e=>`5 tin liền không gửi được: ${e}. Xem số dư và khoá ở tab Báo cáo.`},
   tt:{t:'Thời tiết (Open-Meteo)',n:3,ti:'🌧 Chưa lấy được thời tiết',b:e=>`3 lần liền bị lỗi: ${e}. Dự báo đơn vẫn chạy, chỉ thiếu phần mưa.`},
   ck:{t:'Ngân hàng (SePay, Casso)',n:5,ti:'🏦 Nhận tiền tự động đang lỗi',b:e=>`5 lần gọi liền bị từ chối: ${e}. Nếu vừa đổi khoá thì dán khoá mới vào SePay hoặc Casso. Trong lúc này xác nhận tiền bằng tay.`},
   fcm:{t:'Thông báo đẩy Android, Chrome',n:10,ph:3e5},apple:{t:'Thông báo đẩy iPhone, Safari',n:10,ph:3e5},moz:{t:'Thông báo đẩy Firefox',n:10,ph:3e5},win:{t:'Thông báo đẩy Edge',n:10,ph:3e5}};
