@@ -135,6 +135,7 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.82.1** đưa thẻ Bản đồ VIETMAP lên đầu tab Bảng giá.
 - **Bản 2.82.0** dùng VIETMAP trong app: gợi ý địa chỉ cho khách, km, giờ đến và đường vẽ cho tài xế. Tab Bảng giá › Bản đồ VIETMAP › dán khoá API của consumer `default` (không phải khoá Tilemap) › Lưu và thử: app thử ngay từng phần và báo phần nào chạy. Trang so sánh địa chỉ của bản 2.81.0 đã bỏ.
   - VIETMAP lỗi, hết lượt, hoặc đang tắt: app tự dùng bản đồ dự phòng của NVC (bản 2.80.0), khách vẫn đặt được. Chủ nhận thông báo, mỗi ngày nhiều nhất một lần.
   - Mức mỗi ngày mặc định 2.000 lượt, đổi được. Mỗi lần khách ngừng gõ là 1 lượt, chọn một gợi ý là 1 lượt, mỗi chặng của tài xế thường 1 lượt, đi lệch đường thì hỏi lại. Gói thử của VIETMAP có 60.000 lượt.

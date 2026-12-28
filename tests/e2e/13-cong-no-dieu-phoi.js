@@ -50,6 +50,8 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,seed,T,U,SH,ERR})=>{
    await c.evaluate(P=>{const now=Date.now(),A='0909123456',g={uid:A,sn:'Nguyễn Văn A',sp:A,from:'Chợ Bến Thành',what:'Tài liệu',vid:'bike',veh:'Xe máy',km:5,lines:[['Cước',40000]],sub:40000,disc:0,total:40000,pay:'Tiền mặt',chat:[],pics:[],manual:true,rcv:[{n:'B',p:'0912345678'}],otp:['1111']};
      VC.saveOrders([{...g,id:'VC700010',t:now-10*6e4,to:'Quận 1',drops:['Quận 1'],s:0,ts:[now-10*6e4],drv:null,gp:[P.x,P.y],eta:now+30*6e4},
        {...g,id:'VC700011',t:now-50*6e4,to:'Quận 3',drops:['Quận 3'],s:1,ts:[now-50*6e4,now-45*6e4],drv:['Minh','59-X1 234.56','0901000001','D1'],dId:'D1',gp:[P.b,P.l],eta:now-5*6e4},...VC.orders()])},P);
+   // Trang khách vừa ghi; trình duyệt đưa dữ liệu sang trang quản trị trễ vài chục ms khi máy bận
+   await until(a,()=>VC.orders().some(o=>o.id==='VC700011'));
    const db=await a.evaluate(()=>{const B=VC.dispatchBoard();return {w:B.wait.map(x=>x.o.id),l:B.late.map(x=>x.o.id+':'+x.kind)}});ok(db.w.includes('VC700010')&&db.l.includes('VC700011:late'),'bảng điều phối: đơn chờ 10 phút và đơn đã trễ',db);
    await a.click('[data-tab="disp"]');ok(await see(a.locator('#dWait'),/VC700010/)&&/Chờ 10 phút/.test(T(await a.locator('#dWait').innerText())),'tab Điều phối có đơn chờ tài xế');ok(/Trễ 5 phút/.test(T(await a.locator('#dLate').innerText())),'tab Điều phối có đơn trễ 5 phút');
    ok(/Hằng ngày lúc/.test(T(await a.locator('#dRec').innerText())),'tab Điều phối có đơn định kỳ 48 giờ tới');ok(!(await a.locator('#nDisp').isHidden()),'tab Điều phối có số đơn cần xử lý');
