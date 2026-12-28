@@ -17,5 +17,6 @@ async function xem(box){if(!(VC.srv&&VC.srv.on)){box.innerHTML='<p class="note">
   const a=B.reduce((s,x)=>s+x.a,0),b=B.reduce((s,x)=>s+x.b,0);
   box.innerHTML=bang('dgM','Chuyến mẫu trong Hà Nội',A)+(B.length?`<p class="small" id="dgT" style="margin:12px 0 4px">Tổng cước ${fmt(a)} → ${fmt(b)} (${pc(a,b)}). ${B.filter(x=>x.b>x.a).length} đơn tăng, ${B.filter(x=>x.b<x.a).length} đơn giảm.</p>`+bang('dgO','Đơn thật gần nhất',B.slice(0,20)):'<p class="small" style="margin:12px 0 0">Chưa có đơn nào nằm trong vùng Hà Nội.</p>')+'<p class="small" style="margin:8px 0 0">Giờ thường, chưa gồm phụ phí và mã giảm giá. Ngoài vùng Hà Nội giá không đổi. Số km tính cước nhiều nhất 1,7 lần cách cũ.</p>'}
 function gan(){const i=document.getElementById('f_duong.tinhGia');if(!i||document.getElementById('dgB'))return;i.closest('.card').insertAdjacentHTML('beforeend','<button type="button" class="btn b2" id="dgB" style="margin-top:10px">Xem giá cũ và giá mới</button><div id="dgX" aria-live="polite" style="margin-top:8px"></div>');
-  document.getElementById('dgB').onclick=e=>{const b=e.currentTarget;b.disabled=true;xem(document.getElementById('dgX')).finally(()=>{b.disabled=false})}}
+  document.getElementById('dgB').onclick=e=>{const b=e.currentTarget;b.disabled=true;xem(document.getElementById('dgX')).finally(()=>{b.disabled=false})};
+  const c=i.closest('.card');VC.need('vc-vmq.js').then(()=>VC.vmq.gan(c)).catch(()=>{})}
 VC.dgq={gan}})();
