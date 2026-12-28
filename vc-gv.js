@@ -24,8 +24,8 @@ function map(F,f,at,xong,mo){let pt=null;
    <button type="button" class="link" id="mpG" style="min-height:44px">📍 <span>Tới chỗ tôi đang đứng</span></button><p class="mute" id="mpT" role="status" style="font-size:13px;margin:0"></p><button class="btn1" id="mpOk" style="margin-top:10px" disabled>Dùng vị trí này</button>`,r=>{const e=i=>r.querySelector(i);let m=null;
     const ghim=p=>{pt=[R(p[0]),R(p[1])];e('#mpOk').disabled=!inVN(pt);e('#mpT').textContent='Đã ghim '+LL(pt)},
     show=g=>{pt=null;m=null;e('#mpOk').disabled=true;e('#mpT').textContent='Chạm vào bản đồ để ghim. Kéo để di chuyển, nút + / − để phóng to.';const a=at(f);e('#mpA').innerHTML=a&&!/^📍/.test(a)?`<span>Tìm đúng chỗ trên bản đồ rồi chạm vào để ghim:</span> <b data-raw>${VC.esc(a)}</b>`:'';
-      const p=a&&X.place(a),q=p||X.place(at('from'))||X.place(at('to')),c=g||(p?[p.lat,p.lng]:gan(a)||(q?[q.lat,q.lng]:[21.0285,105.8542]));
-      VC.need('vc-map.js').then(()=>{m=VC.mapPick(e('#mpM'),c,ghim,g||p||!a?15:13);if(g)m.set(g)}).catch(()=>{e('#mpT').textContent='Không tải được bản đồ. Kiểm tra mạng rồi thử lại.'})};
+      const p=a&&X.place(a),tg=a&&!p&&VC.dg&&VC.dg.tam(a),q=p||X.place(at('from'))||X.place(at('to')),c=g||(p?[p.lat,p.lng]:tg||gan(a)||(q?[q.lat,q.lng]:[21.0285,105.8542]));
+      VC.need('vc-map.js').then(()=>{m=VC.mapPick(e('#mpM'),c,ghim,g||p||tg||!a?15:13);if(g)m.set(g)}).catch(()=>{e('#mpT').textContent='Không tải được bản đồ. Kiểm tra mạng rồi thử lại.'})};
     if(e('#mpF'))e('#mpF').onchange=x=>{f=x.target.value;show()};show(mo);
     e('#mpG').onclick=()=>gps(p=>{if(m)m.set(p)},()=>X.toast('Chưa cho phép vị trí. Bật trong cài đặt trình duyệt.'));
     e('#mpOk').onclick=()=>{if(!pt)return;X.closeSheet(true);xong(f,pt)}})}
@@ -40,7 +40,7 @@ const ten=f=>f==='from'?X.tow()?'Ghim vị trí xe hỏng':'Ghim điểm đi':X.
 function rn(){if(!X)return;const M=X.miss(),nho=['from','to',...X.st.stops.map((_,i)=>'s'+i)].some(f=>(X.place(val(f))||{}).pin),b=$('pinB');
   const h=M.length?`<div class="note" style="margin-top:10px;display:block"><span>NVC chưa biết vị trí địa chỉ này. Ghim một lần để có giá đúng, lần sau app tự nhớ.</span>${M.map(f=>`<button type="button" class="btn2" data-pin="${f}" style="display:block;width:100%;margin-top:8px;min-height:44px;background:var(--card);border:1px solid var(--acc);color:var(--acc)">📍 <span>${ten(f)}</span></button>`).join('')}</div>`:nho?'<p class="mute" style="margin:8px 0 0;font-size:13px"><span>Đang dùng vị trí bạn đã ghim.</span> <button type="button" class="link" data-pin="" style="min-height:44px">Xem lại</button></p>':'';
   if(h!==last){last=h;b.innerHTML=h}
-  if(M.length&&val('from')&&val('to')){const g=$('go');g.disabled=false;g.firstElementChild.textContent='Ghim vị trí để xem giá'}}
+  if(M.length&&val('from')&&val('to')){const g=$('go');g.disabled=false;g.firstElementChild.textContent='Ghim vị trí để xem giá'}else if(VC.dg&&VC.dg.dang())$('go').firstElementChild.textContent='Đang tính đường…'}
 // Nút Vị trí của tôi: đúng toạ độ máy báo. Ô đang có địa chỉ chưa biết vị trí thì giữ chữ, ghim cho địa chỉ đó
 function here(){gps((p,s)=>{const a=val('from'),giu=a&&!X.place(a);if(!giu)$('from').value='';dat('from',p);if(s>150){X.toast('Vị trí máy báo chưa thật chính xác. Xem lại trên bản đồ nhé.',4000);open('from',p)}else X.toast(giu?'Đã ghim chỗ bạn đang đứng cho địa chỉ này':'Đã lấy vị trí của bạn')},
   e=>{if(e&&e.code!==1){X.toast('Chưa lấy được vị trí. Chọn trên bản đồ giúp NVC.',4000);open('from');return}const l=$('permLoc');if(l)l.textContent='Chưa cho phép: bật trong cài đặt trình duyệt';X.toast('Chưa cho phép vị trí. Bật trong cài đặt trình duyệt.',4000)})}

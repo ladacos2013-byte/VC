@@ -44,13 +44,15 @@ function bulkParse(txt){const rows=csvRows(txt);if(!rows.length)return {err:'Fil
     const ph=normPh(rp);if(!validPh(ph))E.push('SĐT người nhận chưa đúng');
     const vid=VEH_ALIAS[vs.toLowerCase()]||(vs?'':'bike'),v=X.VEH.find(x=>x.id===vid);if(!v)E.push('loại xe chưa đúng (xe máy, xe van, xe tải 1 tấn, xe tải 2 tấn)');
     const cod=Math.round(+String(cods).replace(/[^\d]/g,'')||0);if(cod&&!q.ok)E.push(`thu hộ chỉ mở khi đã giao ${q.need} đơn`);if(cod>T.toiDa)E.push('thu hộ tối đa '+fmt(T.toiDa));
-    let k=null,lines=[],total=0;const a=place(from),b=place(to),gm=[];if(from&&!a){E.push('chưa ghim vị trí điểm lấy');gm.push(from)}if(to&&!b){E.push('chưa ghim vị trí điểm giao');gm.push(to)}if(a&&b&&v){k=Math.max(1,Math.round(leg(a,b)*10)/10);const ship=vnd(v.base+kmCost(v,k));
+    let k=null,lines=[],total=0;const a=place(from),b=place(to),gm=[];if(from&&!a){E.push('chưa ghim vị trí điểm lấy');gm.push(from)}if(to&&!b){E.push('chưa ghim vị trí điểm giao');gm.push(to)}if(a&&b&&v){k=Math.max(1,Math.round(leg(a,b,v.id)*10)/10);const ship=vnd(v.base+kmCost(v,k));
       lines=[[`Cước ${v.n.toLowerCase()} (${String(k).replace('.',',')} km)`,ship]];const cf=cod&&!E.length?codFee(cod):0;if(cf)lines.push([`Phí thu hộ (${fmt(cod)})`,cf]);
       if(sr.pn)lines.push([`Phụ phí ban đêm (+${sr.pn}%)`,vnd(ship*sr.pn/100)]);if(sr.ph)lines.push([`Phụ phí ngày lễ, Tết (+${sr.ph}%)`,vnd(ship*sr.ph/100)]);total=lines.reduce((s,l)=>s+l[1],0)}
     return {n:i+2,from,to,rn,rp:ph,vid,v,what:what||'Hàng hoá',cod,note,km:k,lines,total,E,K,at,gm}})}}
 const bGm=()=>[...new Set(((BULK&&BULK.rows)||[]).flatMap(r=>r.gm))];
 // Ghim lần lượt từng địa chỉ chưa có vị trí, mỗi lần xong thì tính lại cả file
-const bGhim=()=>{const a=bGm()[0];if(a&&VC.gv)VC.gv.ask(a,()=>{const {f,tx}=BULK;BULK=Object.assign(bulkParse(tx),{f,tx});if($('bulkPv'))$('bulkPv').innerHTML=bulkPv();bGhim()})};
+const bGhim=()=>{const a=bGm()[0];if(a&&VC.gv)VC.gv.ask(a,()=>{const {f,tx}=BULK;BULK=Object.assign(bulkParse(tx),{f,tx});bVe();bGhim()})};
+// Bật tính theo đường thật: hỏi km của cả file một lần rồi tính lại, chưa xong thì chưa cho đặt
+function bVe(){const e=$('bulkPv');if(!e)return;const {f,tx}=BULK;if(BULK.rows&&VC.dg&&VC.dg.doi(()=>{if(BULK&&BULK.tx===tx){BULK=Object.assign(bulkParse(tx),{f,tx});VC.dg.doi(()=>{});if($('bulkPv'))$('bulkPv').innerHTML=bulkPv()}}))e.innerHTML='<p class="mute" role="status">Đang tính đường…</p>';else e.innerHTML=bulkPv()}
 function bulkPv(){const B=BULK;if(B.err)return `<div class="err" style="margin-top:8px">${esc(B.err)}</div>`;const okR=B.rows.filter(r=>!r.E.length),bad=B.rows.length-okR.length,sum=okR.reduce((s,r)=>s+r.total,0);
   return `<p style="margin:10px 0 6px" role="status"><b>${okR.length}/${B.rows.length} dòng hợp lệ</b>${bad?` · <span style="color:var(--bad)">${bad} dòng lỗi (sửa trong file rồi chọn lại, hoặc đặt trước các dòng hợp lệ)</span>`:''} · Tổng cước <b>${fmt(sum)}</b></p>${(n=>n?`<button class="btn2" id="bulkGm" style="width:100%;margin-bottom:8px">📍 <span>Ghim ${n} địa chỉ chưa có vị trí</span></button>`:'')(bGm().length)}
    <div style="max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px">${B.rows.map(r=>`<div class="opt" style="padding:8px 10px;${r.E.length?'background:light-dark(#fdecea,#3a1414)':''}"><span style="flex:1;min-width:0">Dòng ${r.n}: ${esc(r.from||'?')} → ${esc(r.to||'?')}<small>${esc(r.rn||'')}${r.v?' · '+esc(r.v.n):''}${r.km?' · '+String(r.km).replace('.',',')+' km':''}${r.cod?' · thu hộ '+fmt(r.cod):''}${r.at?` · <span>Lấy lúc ${esc(when(r.at))}</span>`:''}${r.E.length?` · <b style="color:var(--bad)">${esc(r.E.join('; '))}</b>`:''}</small></span><b style="white-space:nowrap;flex-shrink:0">${r.E.length?'✗':fmt(r.total)}</b></div>`).join('')}</div>
@@ -193,7 +195,7 @@ function docs(k,fromLogin){
    ${fromLogin?'<button class="btn1" data-p="backlogin">Quay lại đăng nhập</button>':''}`]);
 }
 $('vSub').addEventListener('change',async e=>{if(e.target.id!=='bulkF'||!e.target.files[0])return;const f=e.target.files[0];if((me()?.kho||[]).length)try{await khoLd()}catch(x){return khoNo()}
-  const tx=f.size>2e6?'':await f.text();BULK=f.size>2e6?{err:'File quá lớn (tối đa 2 MB).'}:bulkParse(tx);BULK.f=f.name;BULK.tx=tx;$('bulkPv').innerHTML=bulkPv()});
+  const tx=f.size>2e6?'':await f.text();BULK=f.size>2e6?{err:'File quá lớn (tối đa 2 MB).'}:bulkParse(tx);BULK.f=f.name;BULK.tx=tx;bVe()});
 $('vSub').addEventListener('click',e=>{const t=e.target.closest('#bulkTpl,#bulkGo,#bulkGm');if(!t)return;if(t.id==='bulkGm'){bGhim();return}
   if(t.id==='bulkTpl'){dlFile('nvc-dat-don-hang-loat.csv','\ufeff'+[BULK_COLS,['Hồ Hoàn Kiếm, Hoàn Kiếm','Keangnam Landmark 72, Nam Từ Liêm','Nguyễn Văn B','0912345678','Xe máy','Tài liệu','0','Giao giờ hành chính'],['Hồ Hoàn Kiếm, Hoàn Kiếm','Royal City, Thanh Xuân','Trần Thị C','0987654321','Xe van','Thùng hàng 50 kg','','']].map(r=>r.map(x=>/[",;\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x).join(',')).join('\n'),'text/csv;charset=utf-8');toast('Đã tải file mẫu');return}
   const ok=BULK.rows.filter(r=>!r.E.length),sum=ok.reduce((s,r)=>s+r.total,0);

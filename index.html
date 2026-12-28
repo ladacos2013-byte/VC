@@ -647,13 +647,13 @@ const miss=()=>[['from',$('from').value],['to',$('to').value],...st.stops.map((a
 // Danh sách điểm giao kèm người nhận (bỏ qua ô địa chỉ trống)
 const dropList=()=>[{a:$('to').value,...st.rcv[0]},...st.stops.map((a,i)=>({a,...st.rcv[i+1]}))].map(d=>({a:(d.a||'').trim(),n:(d.n||'').trim(),p:(d.p||'').trim(),note:(d.note||'').trim()})).filter(d=>d.a);
 const drops=()=>dropList().map(d=>d.a);
-function leg(a,b){
+function leg(a,b,v){const z=VC.dg&&VC.dg.km(a,b,v||st.veh);if(z)return z; // bật tính theo đường thật (CFG.duong.tinhGia): vc-dg.js
   const R=6371,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dg=r(b.lng-a.lng);
   const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dg/2)**2;
   return 2*R*Math.asin(Math.sqrt(h))*1.35; // đường đi thực ~ 1,35 lần đường chim bay
 }
 function km(){ // thiếu vị trí của bất kỳ điểm nào thì chưa có quãng đường, chưa có giá
-  const D=drops(),P=[$('from').value,...D].map(place);if(!D.length||P.some(p=>!p))return null;
+  const D=drops(),P=[$('from').value,...D].map(place);if(!D.length||P.some(p=>!p)||(VC.dg&&VC.dg.cho(P)))return null;
   let d=0;for(let i=1;i<P.length;i++)d+=leg(P[i-1],P[i]);
   return {d:Math.max(1,Math.round(d*10)/10),n:P.length-1};
 }
@@ -728,7 +728,7 @@ function render(){if(VC.kh)VC.kh.rn();if(lich())lkUI();
 function nearEta(vid,D){const f=place($('from').value);if(!f)return null;const n=Date.now();let best=null;
   for(const d of D){if(!d.on||d.lock||d.del||d.pend||!VC.canTake(d,{vid})||VC.drvBusy(d.id,orders))continue;
     let p=d.idleP&&n-d.idleP.t<9e5&&Array.isArray(d.idleP.p)&&d.idleP.p;if(!p){const o=orders.find(o=>o.dId===d.id&&!o.cancel&&stage(o)===4&&Array.isArray(o.gp)&&o.gp.length>1&&n-((o.ts&&o.ts[4])||o.t)<108e5);p=o&&o.gp[o.gp.length-1]}
-    if(!p)continue;const k=leg({lat:p[0],lng:p[1]},f);if(best==null||k<best)best=k}
+    if(!p)continue;const k=leg({lat:p[0],lng:p[1]},f,'-');if(best==null||k<best)best=k}
   return best==null?null:Math.max(2,Math.round(2+best*2.5))}
 // Cách tính giá của loại xe đang chọn: giá mở cửa, km tiếp theo, giờ cao điểm, cuối tuần, giá theo nhu cầu, ghép đơn
 function howP(d){const v=VEH.find(v=>v.id===st.veh),el=$('howP');if(!v){el.classList.add('hide');return}const L=[],k=String(d).replace('.',','),f=x=>fmt(x),pc=x=>String(x).replace('.',',')+'%';
@@ -1122,7 +1122,7 @@ function confirmBook(u){{const k=tatOf();if(k){tatMsg(k);return}}
     pool:st.mode==='pool'?poolDay():'',bv:(BV()[+$('bv').value]||[''])[0],
     geo:(a=>a&&{a:[a.lat,a.lng],b:(z=>[z.lat,z.lng])(place(dl[dl.length-1].a))})(place($('from').value)),
     gp:[$('from').value,...dl.map(d=>d.a)].map(place).map(p=>p?[p.lat,p.lng]:null),
-    gk:1,gx:1,eta:etaPromise(c),manual,want:want?want.id:'',wantN:want?want.n:'',pickFee:want?c.pf:0,...(want?{pickCut:VC.pickCfg().hoaHongPhanTram/100,wantMin:VC.pickHoldMin(atTime()),wantT:Date.now(),...(c.pdisc?{pickDisc:c.pdisc}:{})}:{}),s:0,ts:[Date.now()],drv:manual?null:[pick.n,pick.plate,pick.ph,pick.id],chat:[]};
+    gk:1,gx:1,...(VC.dg&&VC.dg.on()?{dg:1}:{}),eta:etaPromise(c),manual,want:want?want.id:'',wantN:want?want.n:'',pickFee:want?c.pf:0,...(want?{pickCut:VC.pickCfg().hoaHongPhanTram/100,wantMin:VC.pickHoldMin(atTime()),wantT:Date.now(),...(c.pdisc?{pickDisc:c.pdisc}:{})}:{}),s:0,ts:[Date.now()],drv:manual?null:[pick.n,pick.plate,pick.ph,pick.id],chat:[]};
   if(ride()){const R=st.rOv?{n:st.rOv.n.trim(),p:normPh(st.rOv.p)}:{n:u.n,p:u.ph};
     Object.assign(o,{kind:'ride',rn:R.n,rp:R.p,rcv:[],otp:[String(1000+Math.floor(Math.random()*9000))],pics:[],val:0,ins:false,
       what:'Chở khách',cod:0,codFee:0,codDrv:0,bv:'',pool:'',retFee:0,sn:u.n,sp:u.ph});
@@ -1980,7 +1980,7 @@ addEventListener('vc-cfgnew',e=>getCfg().then(j=>{if(!(j&&j.xe))return;const d=e
   cfgT0=d.t;if(useCfg(j)&&!$('vBook').classList.contains('hide'))toast('Bảng giá vừa cập nhật, cước đã tính lại',3500)}));
 // Service worker, phiên bản mới, cài app, mất mạng: vc-pwa.js
 addEventListener('vc-install',()=>{if(curPg===pgSettings)rePg()});
-if(/[?&]go=tuan/.test(location.search))khoLd().catch(()=>{});VC.need('vc-de.js').then(()=>{VC.de.init({sheet,me,st,ct:ctRn,rider:riderRender});riderRender();if(cur){paintKey='';paint()}}).catch(()=>{});VC.need('vc-moi.js').then(()=>{if(view==='vMe')meRender()}).catch(()=>{});VC.need('vc-tb.js').catch(()=>{});VC.need('vc-gap.js').then(()=>{VC.gap.init({send:chatSend,seen:chatSeen});if(cur){paintKey='';paint()}}).catch(()=>{});VC.need('vc-gh.js').then(()=>{VC.gh.init({toast,me,paint:()=>{paintKey='';paint()}});if(cur){paintKey='';paint()}}).catch(()=>{});VC.need('vc-at.js').then(()=>VC.at.init({cur:()=>view==='vTrack'?cur:null,redraw:()=>{paintKey='';paint()}})).catch(()=>{});VC.need('vc-gl.js').then(()=>{VC.gl.init({bill:()=>{payOpts();bill()}});payOpts()}).catch(()=>{});VC.need('vc-do.js').catch(()=>{});VC.need('vc-ks.js').then(()=>{if(cur&&cur.rate&&!$('rate').classList.contains('hide'))VC.ks.rn($('rate'))}).catch(()=>{});VC.need('vc-tk.js').then(()=>VC.tk.init({st,me,myOrders,rcvFill,rcvRender,stopsRender,render,ride,tow,calc,place,leg,kmCost,toast,sheet,closeSheet,rePg,watch,vehs:()=>[...VEHG,...VEHR],paint:()=>{paintKey='';if(cur)cur=orders.find(o=>o.id===cur.id)||cur;paint()},priceAt:t=>{AT0=t;try{const c=calc();return c&&c.total}finally{AT0=0}},later:t=>{st.when='later';document.querySelectorAll('#when .chip').forEach(c=>c.classList.toggle('on',c.dataset.w==='later'));const e=$('at');e.classList.remove('hide');e.min=local(Date.now()+15*6e4);e.value=local(t);render();toast('Đã hẹn lúc '+when(t));e.scrollIntoView({block:'center'})}})).catch(()=>{});VC.need('vc-qh.js').then(()=>{VC.qh.init({me,sheet,closeSheet,toast,fac:t=>{AT0=t;try{return (peak()?PK():1)*(1+WKP()/100)}finally{AT0=0}},paint:()=>{paintKey='';orders=VC.orders();if(cur)cur=orders.find(o=>o.id===cur.id)||cur;paint()}});if(cur){paintKey='';paint()}}).catch(()=>{});VC.need('vc-shop.js').then(()=>VC.shop.init({me,rePg})).catch(()=>{});
+if(/[?&]go=tuan/.test(location.search))khoLd().catch(()=>{});VC.need('vc-de.js').then(()=>{VC.de.init({sheet,me,st,ct:ctRn,rider:riderRender});riderRender();if(cur){paintKey='';paint()}}).catch(()=>{});VC.need('vc-moi.js').then(()=>{if(view==='vMe')meRender()}).catch(()=>{});VC.need('vc-tb.js').catch(()=>{});VC.need('vc-gap.js').then(()=>{VC.gap.init({send:chatSend,seen:chatSeen});if(cur){paintKey='';paint()}}).catch(()=>{});VC.need('vc-gh.js').then(()=>{VC.gh.init({toast,me,paint:()=>{paintKey='';paint()}});if(cur){paintKey='';paint()}}).catch(()=>{});VC.need('vc-dg.js').then(()=>VC.dg.init({$,render,place,pinSet,aK,toast,goiY,quen:()=>PLACES.length})).catch(()=>{});VC.need('vc-at.js').then(()=>VC.at.init({cur:()=>view==='vTrack'?cur:null,redraw:()=>{paintKey='';paint()}})).catch(()=>{});VC.need('vc-gl.js').then(()=>{VC.gl.init({bill:()=>{payOpts();bill()}});payOpts()}).catch(()=>{});VC.need('vc-do.js').catch(()=>{});VC.need('vc-ks.js').then(()=>{if(cur&&cur.rate&&!$('rate').classList.contains('hide'))VC.ks.rn($('rate'))}).catch(()=>{});VC.need('vc-tk.js').then(()=>VC.tk.init({st,me,myOrders,rcvFill,rcvRender,stopsRender,render,ride,tow,calc,place,leg,kmCost,toast,sheet,closeSheet,rePg,watch,vehs:()=>[...VEHG,...VEHR],paint:()=>{paintKey='';if(cur)cur=orders.find(o=>o.id===cur.id)||cur;paint()},priceAt:t=>{AT0=t;try{const c=calc();return c&&c.total}finally{AT0=0}},later:t=>{st.when='later';document.querySelectorAll('#when .chip').forEach(c=>c.classList.toggle('on',c.dataset.w==='later'));const e=$('at');e.classList.remove('hide');e.min=local(Date.now()+15*6e4);e.value=local(t);render();toast('Đã hẹn lúc '+when(t));e.scrollIntoView({block:'center'})}})).catch(()=>{});VC.need('vc-qh.js').then(()=>{VC.qh.init({me,sheet,closeSheet,toast,fac:t=>{AT0=t;try{return (peak()?PK():1)*(1+WKP()/100)}finally{AT0=0}},paint:()=>{paintKey='';orders=VC.orders();if(cur)cur=orders.find(o=>o.id===cur.id)||cur;paint()}});if(cur){paintKey='';paint()}}).catch(()=>{});VC.need('vc-shop.js').then(()=>VC.shop.init({me,rePg})).catch(()=>{});
 gvLd().catch(()=>{});VC.need('vc-kh.js').then(()=>VC.kh.init({st,$,render,setSvc,stopsRender,rcvRender,senderRender,place,ride,tow,drops,me,again,book,toast,confirmBox,list,myOrders,after:()=>{if(view==='vOrders')list()}})).catch(()=>{});
 VC.tkx={pinClr,esc,fmt,BIZST,pad,users,showPh,TH,normPh,validPh,vnd,codFee,when,tatOn,tatMsg,toast,settings,drivers,RETP,saveOrders,updUser,day,$,khoNo,rePg,tickets,CTY,save,K,saveTickets,get VEH(){return VEH},get orders(){return orders},set orders(z){orders=z},get RC(){return RC},set RC(z){RC=z}};
 }
