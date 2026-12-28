@@ -57,7 +57,7 @@ const CONT=new Set(['Đăng nhập: mã xác nhận','Đăng ký','Đóng hộp'
 SCREENS.forEach(x=>{const [n,f]=x;x[1]=async p=>{if(!CONT.has(n))await p.evaluate(()=>{try{closeSheet(true)}catch(e){}});await f(p)}});
 module.exports={VI,seedEn,scanPage,SCREENS};
 if(require.main===module)(async()=>{const {chromium}=require('playwright'),U=process.env.VC_URL||'http://localhost:8765/',b=await chromium.launch(),c=await b.newContext({viewport:{width:390,height:844}});
-  await c.addInitScript(()=>{localStorage.setItem('vc_tour_c','1')});const p=await c.newPage();const E=[];p.on('pageerror',e=>E.push(e.message));
+  await c.addInitScript(()=>{localStorage.setItem('vc_tour_c','1');localStorage.setItem('vc_cp','1')});const p=await c.newPage();const E=[];p.on('pageerror',e=>E.push(e.message));
   await p.goto(U+'index.html');await p.evaluate(seedEn);await p.reload();await p.waitForTimeout(1200);const all={};
   for(const [n,f] of SCREENS){try{await f(p)}catch(e){console.log('!! '+n+': '+e.message.split('\n')[0])}await p.waitForTimeout(500);for(const s of await scanPage(p))(all[s]=all[s]||new Set()).add(n);
     if(process.env.SHOTS_EN)await p.screenshot({path:process.env.SHOTS_EN+'/'+n.replace(/\W+/g,'_')+'.png'});if(!/Hướng dẫn [123]/.test(n))await p.evaluate(()=>{document.getElementById('tour')?.remove()})}

@@ -6,6 +6,7 @@ let X=null,AU='',AP=null,hoi=0,dang=null;const M=(a,b)=>VC.hav(a,b)/1.35*1000,ng
 // Chỗ đang đứng → {p, a: địa chỉ, s: sai số mét} hoặc null. Chưa đi quá 30 m thì dùng lại địa chỉ lần trước, khỏi tốn lượt bản đồ
 const vt=()=>dang||(dang=lay().catch(()=>null).finally(()=>{dang=null}));
 async function lay(){const g=navigator.geolocation;if(!g)return null;let q='prompt';try{q=(await navigator.permissions.query({name:'geolocation'})).state}catch(e){}
+  const cp=VC.load('vc_cp',null);if(q!=='granted'&&cp!==1&&!(cp&&cp.n===9))return null; // chưa đồng ý ở hộp hỏi quyền (vc-cp.js) thì không tự hỏi
   if(q==='denied'||q!=='granted'&&hoi)return null;if(q!=='granted'){hoi=1;await ngu(800);while(document.getElementById('tour'))await ngu(400)}
   const c=await new Promise(r=>g.getCurrentPosition(z=>r(z.coords),()=>r(null),{enableHighAccuracy:true,timeout:12000,maximumAge:5000}));if(!c)return null;
   const p=[+c.latitude.toFixed(5),+c.longitude.toFixed(5)],s=+c.accuracy||0;if(p[0]<8||p[0]>24||p[1]<102||p[1]>118||s>1000)return null;
