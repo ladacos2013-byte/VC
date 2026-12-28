@@ -42,6 +42,8 @@ async function lua(i){const r=rows[i],e=el;if(!r||!e)return;dong();el=e;
   if(r.may&&r.p){if(r.c>0)X.pinSet(r.t,r.p);else TAM[X.aK(r.t)]=r.p}
   chon=1;e.value=r.t;e.dispatchEvent(new Event('input',{bubbles:true}));chon=0;const f=e.id==='from'||e.id==='to'?e.id:e.dataset.i!=null&&/^s\d+$/.test(e.id)?e.id:'';
   if(r.may&&!(r.c>0)&&f&&!X.place(r.t)&&VC.gv){e.blur();VC.gv.open(f,r.g==='d'?undefined:r.p);X.toast(r.g==='d'?'Chạm vào bản đồ để ghim đúng chỗ trên phố này.':'Vị trí này là ước tính. Xem lại trên bản đồ rồi bấm Dùng vị trí này.',5000)}}
+// Địa chỉ của một toạ độ (chỗ đang đứng, chỗ vừa ghim); '' khi không hỏi được
+const dc=async p=>{if(!srv())return '';const r=await VC.srv.mo('tim',{o:p},5000).catch(()=>0);return r&&r.ok&&r.a||''};
 document.addEventListener('focusin',e=>{if(!X)return;if(O(e.target))mo(e.target);else if(box&&!box.contains(e.target))dong()});
 document.addEventListener('focusout',e=>{if(box&&e.target===el)dong()});
 document.addEventListener('input',e=>{if(X&&!chon&&e.target.dataset&&e.target.dataset.dg&&srv()){if(el!==e.target)mo(e.target);if(el)go()}});
@@ -49,4 +51,4 @@ document.addEventListener('mousedown',e=>{if(box&&box.contains(e.target))e.preve
 document.addEventListener('click',e=>{const l=box&&e.target.closest&&e.target.closest('.dgb li');if(l)lua(+l.dataset.i)});
 document.addEventListener('keydown',e=>{if(!box||e.target!==el)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sang(idx+(e.key==='ArrowDown'?1:idx<0?0:-1))}else if(e.key==='Enter'&&idx>=0){e.preventDefault();e.stopPropagation();lua(idx)}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();const x=el;dong();el=x}},true);
 const st=document.createElement('style');st.textContent='.dgb{margin:6px 0 2px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}.dgb ul{list-style:none;margin:0;padding:0;max-height:320px;overflow:auto}.dgb li{display:flex;gap:10px;align-items:center;min-height:48px;padding:6px 12px;cursor:pointer;border-bottom:1px solid var(--line);font-size:15px;line-height:1.3}.dgb li b{font-weight:600}.dgb li small{display:block;color:var(--mute);font-size:13px}.dgb li[aria-selected=true],.dgb li:hover{background:var(--brand2)}.dgc{display:block;padding:6px 12px;color:var(--mute);font-size:12px}';document.head.appendChild(st);
-VC.dg={init(x){X=x;$=x.$;const a=document.activeElement;if(O(a))mo(a);X.render()},km,cho:choP,doi,on:bat,dang:()=>!!dangK,tam:a=>TAM[X&&X.aK(a)]||null,dong}})();
+VC.dg={init(x){X=x;$=x.$;const a=document.activeElement;if(O(a))mo(a);X.render()},km,cho:choP,doi,on:bat,dang:()=>!!dangK,dc,tam:a=>TAM[X&&X.aK(a)]||null,dong}})();
