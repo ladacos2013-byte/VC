@@ -53,7 +53,8 @@ module.exports=async({nc,page,phone,ok,until,see,T,U})=>{
   await d.click('[data-t="me"]');await d.click('#homeOn');await d.click('#homeOff');
   ok(await see(d.locator('#homeLeft'),/đã bật đủ 2 lần/)&&await d.locator('#homeOn').isDisabled(),'bật đủ 2 lần trong ngày: nút bật bị khoá tới mai');
   // Nhiều điểm về
-  await d.click('#homeAdd');await d.fill('#homeN','Bãi xe');await d.click('#homeGps');await see(d.locator('#homeT'),/Đã chọn 10\.7725/);await d.click('#homeSave');
+  await d.click('#homeAdd');await d.fill('#homeN','Bãi xe');await d.click('#homeGps');await see(d.locator('#homeT'),/Đã chọn 10\.7725/);
+  await d.evaluate(()=>{const D=VC.drivers();D[D.length-1].zz=Date.now();VC.saveDrivers(D)});await d.waitForTimeout(1800);ok(await d.locator('#homeSave').count()===1&&await d.inputValue('#homeN')==='Bãi xe','đang đặt điểm về mà có dữ liệu mới: ô đang điền không bị xoá');await d.click('#homeSave');
   ok(await until(d,()=>{const h=VC.drivers().find(y=>y.id==='D1').home;return h.pts.length===2&&h.cur===1&&h.pts[1].n==='Bãi xe'})&&await d.locator('[data-hpt]').count()===2,'thêm điểm về thứ hai (Bãi xe): chọn nhanh giữa các điểm');
   await d.click('[data-hpt="0"]');ok(await until(d,()=>VC.drivers().find(y=>y.id==='D1').home.cur===0),'chọn lại điểm Nhà ở Thảo Điền');
   // Hẹn giờ tự bật (bỏ giới hạn để thử)

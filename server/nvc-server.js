@@ -125,17 +125,17 @@ function makeServer(o={}){
   // Bộ lọc đơn của tài xế (tab Đơn mới, d.flt): app đang đóng cũng không báo đơn đã lọc. Chưa biết vị trí thì không lọc theo khoảng cách
   const lotLoc=(d,x,t)=>{const f=d.flt;if(!f||typeof f!=='object')return false;const ride=x.kind==='ride',G=(x.gp||[])[0],q=d.idleP;return (f.k==='goods'&&ride)||(f.k==='ride'&&!ride)||(f.k==='nocod'&&+x.cod>0)||(+f.min>0&&((+x.total||0)+(+x.disc||0)-(+x.codFee||0))*.8+(+x.codDrv||0)<+f.min-500)||(+f.km>0&&Array.isArray(G)&&!!q&&Array.isArray(q.p)&&t-q.t<9e5&&hav(q.p,G)*1.35>+f.km)};
   // rel = hết giờ giữ: báo các tài xế còn lại (trừ tài xế được chọn và những người đã từ chối)
-  function pushNew(L,rel,lai){if(o.push===false)return;if(!lai)ON.moi(L,rel);const D=S.tbl.all('drivers').map(r=>P(r.rec)).filter(Boolean),has=new Set(S.pAll.all().map(r=>r.did)),t=now();
+  function pushNew(L,rel,lai){if(o.push===false)return;if(!lai)ON.moi(L,rel);const D=S.tbl.all('drivers').map(r=>P(r.rec)).filter(Boolean),has=new Set(S.pAll.all().map(r=>r.did)),t=now(),BU={},ban=id=>BU[id]??(BU[id]=S.byDh.all('%,'+id+',%').some(r=>{const z=P(r.rec);return z&&z.dId===id&&rideBusy(z,t)}));
     for(const x of L){if(rel)S.kvPut.run(relKey(x),'1');const no=new Set(rel?[x.want,...(x.wantHist||[]).map(h=>h&&h.id)]:[]);
      for(const d of D){if(!has.has(d.id)||!d.on||d.lock||no.has(d.id)||lai&&ON.bo(d,x))continue;
       if(!(x.vid===d.veh||(x.vid==='xm'&&d.veh==='bike')))continue; // đúng loại xe (giống VC.canTake)
       if((held(x,t)&&x.want!==d.id)||(d.blkU||[]).includes(x.uid)||(x.want!==d.id&&lotLoc(d,x,t)))continue;
-      const ride=x.kind==='ride',me=x.want===d.id,busy=S.byDh.all('%,'+d.id+',%').some(r=>{const z=P(r.rec);return z&&z.dId===d.id&&rideBusy(z,t)});if(lai&&busy)continue;
+      const ride=x.kind==='ride',me=x.want===d.id,busy=ban(d.id);if(lai&&busy)continue;
       const to=x.to||(Array.isArray(x.drops)?x.drops[x.drops.length-1]:'')||'';
       if(me&&x.gi){const h=new Date((+x.at||0)+7*36e5).toISOString().slice(11,16);pushTo(d.id,{title:`📌 Có đơn theo lịch lấy hàng ${h}`,body:`${x.from||''}. Mở app để nhận.`,url:'driver.html?go=new',tag:'gi'+x.kid,icon:'icon-d-192.png'});continue}
       pushTo(d.id,{title:me?`⭐ Khách chọn bạn cho ${ride?'chuyến':'đơn'} xa`:x.tow?'Có chuyến cứu hộ mới':ride?'Có chuyến chở khách mới':'Có đơn mới',
         body:(busy?'Bạn đang chở khách: chỉ để biết. ':lai?'Chưa ai nhận. ':'')+`${x.from||''} → ${to}${x.km?` · ${String(x.km).replace('.',',')} km`:''}`,
-        url:'driver.html?go=new&oid='+encodeURIComponent(x.id),tag:'o'+x.id,icon:'icon-d-192.png',vib:busy?null:[600,250,600,250,600,250,600,250,1000],
+        url:'driver.html?go=new&oid='+encodeURIComponent(x.id),tag:'o'+x.id,icon:'icon-d-192.png',vib:busy?null:[600,250,600,250,600,250,600,250,1000],...(lai?{ttl:30}:{}),...(busy||me?{}:{k:ON.maBo(d.id,x.id)}),
         acts:busy?null:[{action:me?'nowant':'skip',title:me?'Không nhận được':'Bỏ qua'},{action:'take',title:ride?'Nhận chuyến':'Nhận đơn'}]})}}}
   // Quét đơn hết giờ giữ cho tài xế được chọn mà chưa ai nhận: mở cho tài xế khác (chạy mỗi 30 giây khi máy chủ bật)
   let docT=0;
@@ -274,7 +274,7 @@ function makeServer(o={}){
     if(!who)return [401,{err:'login'}];
     if(b.off){const off=String(b.off);for(const r of S.pAll.all())if(r.did===who&&(r.ep===off||r.ep===who+' '+off))S.pDel.run(r.ep);return [200,{ok:true}]}
     // Thử thông báo: gửi sau 10 giây để người dùng kịp tắt màn hình
-    if(b.thu){if(!S.pOf.all(who).length)return [404,{err:'none'}];if(limit('thu:'+who,5,6e5))return [429,{err:'wait'}];const h=setTimeout(()=>{try{toP(who,{title:'🔔 Thông báo NVC đang hoạt động',body:'Tin thử từ máy chủ. Bạn thấy tin này khi tắt màn hình là được.',url:role==='d'?'driver.html':role==='a'?'admin.html':role==='q'?'quan.html':'index.html',tag:'thu',icon:role==='d'?'icon-d-192.png':'icon-192.png'})}catch(e){}},o.thuMs??1e4);if(h.unref)h.unref();return [200,{ok:true}]}
+    if(b.thu){if(!S.pOf.all(who).length)return [404,{err:'none'}];if(limit('thu:'+who,5,6e5))return [429,{err:'wait'}];const h=setTimeout(()=>{try{toP(who,{title:'🔔 Thông báo NVC đang hoạt động',body:'Tin thử từ máy chủ. Bạn thấy tin này khi tắt màn hình hoặc đang mở app khác là được.',url:role==='d'?'driver.html':role==='a'?'admin.html':role==='q'?'quan.html':'index.html',tag:'thu',icon:role==='d'?'icon-d-192.png':'icon-192.png'})}catch(e){}},o.thuMs??1e4);if(h.unref)h.unref();return [200,{ok:true}]}
     if(!PUSH.okSub(b.sub))return [400,{err:'sub'}];
     const ep=String(b.sub.endpoint),key=who+' '+ep,old=S.pAll.all().find(x=>x.ep===key);
     {const leg=S.pAll.all().find(x=>x.ep===ep);if(leg&&leg.did===who)S.pDel.run(ep)} // bản cũ lưu theo địa chỉ máy
@@ -949,7 +949,7 @@ function makeServer(o={}){
   const GI=require('./nvc-gi.js')({S,P,J,now,row,store,audit,viewer,ntOk,pushNew,isOpen,pushAdm:d=>{pushAdm(d);if(o.onPush)o.onPush('adm',d)},pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
   const CHG=require('./nvc-ch.js')({S,P,J,ntOk,pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
   const QH=require('./nvc-qh.js')({S,P,J,row,now,exGet,store,audit,pushAdm:d=>{pushAdm(d);if(o.onPush)o.onPush('a',d)},pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
-  const ON=require('./nvc-on.js')({S,P,row,recOf,now,isOpen,en:EN.en,last:id=>LAST.get(id)||0,thay:id=>LAST.set(id,now()),pushTo:toP,pushNew:(...a)=>pushNew(...a)});
+  const ON=require('./nvc-on.js')({S,P,row,recOf,now,isOpen,en:EN.en,store:(...a)=>store(...a),last:id=>LAST.get(id)||0,thay:id=>LAST.set(id,now()),pushTo:toP,pushNew:(...a)=>pushNew(...a)});
   const GHF=require('./nvc-gh.js')({row,recOf,now,exGet,credit:TI.credit,pushTo:toP});
   const DP=require('./nvc-dp.js')({S,P,J,audit,viewer,pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
   const AT=require('./nvc-at.js')({nhay:GL.nhay,S,P,J,row,recOf,now,limit,audit,viewer,pushAdm,ntOk,pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
@@ -1204,7 +1204,7 @@ if(require.main===module){
       try{S.offTestCheck()}catch(e){}try{S.staleCheck()}catch(e){}try{S.invEff()}catch(e){}
       try{const f=S.offCheck();if(f&&f.bad)console.log('Sao lưu ra ngoài VPS: '+(f.ok?'quá 2 ngày chưa gửi':'lỗi '+f.err))}catch(e){}
       S.certCheck().then(c=>{if(c)console.log('Chứng chỉ HTTPS: '+(c.err?'chưa đọc được ('+c.err+')':'còn '+c.days+' ngày'))}).catch(()=>{})};
-    setInterval(()=>{try{S.nhacDon()}catch(e){console.log('[PUSH] '+e.message)}},1e4);setTimeout(daily,60e3);setInterval(daily,DAY);setInterval(()=>{try{S.holdSweep();S.homeSweep();S.cfgSweep();S.invSweep();S.atSweep();S.chSweep();S.daQuet();S.dnFlush().catch(e=>console.log('[WEBHOOK] '+e.message))}catch(e){console.log('[PUSH] '+e.message)}},30e3);
+    setInterval(()=>{try{S.nhacDon()}catch(e){console.log('[PUSH] '+e.message)}},4e3);setTimeout(daily,60e3);setInterval(daily,DAY);setInterval(()=>{try{S.holdSweep();S.homeSweep();S.cfgSweep();S.invSweep();S.atSweep();S.chSweep();S.daQuet();S.dnFlush().catch(e=>console.log('[WEBHOOK] '+e.message))}catch(e){console.log('[PUSH] '+e.message)}},30e3);
     const stop=()=>{L.close().then(()=>{try{S.db.close()}catch(e){}process.exit(0)})};process.on('SIGTERM',stop);process.on('SIGINT',stop);
   })();
 }

@@ -323,8 +323,8 @@ function otpStep(p,d,demo){
 
 // ---- Khung chính
 // Vẽ lại trang (đồng bộ, đồng hồ) mà không mất mã đang gõ và nút đang chọn
-function app(){const M=$('main'),V=[...M.querySelectorAll('.otpin[id^="c_"],.otpin[id^="bd_"]')].filter(e=>e.value).map(e=>[e.id,e.value]),a=document.activeElement,k=a&&a.dataset&&a.dataset.chk&&M.contains(a)?[a.dataset.chk,a.dataset.k]:null;app0();
-  for(const [i,v] of V){const e=$(i);if(e&&!e.value)e.value=v}if(k)M.querySelector(`[data-chk="${CSS.escape(k[0])}"]${k[1]!=null?`[data-k="${CSS.escape(k[1])}"]`:''}`)?.focus({preventScroll:true})}
+function app(){const M=$('main'),V=[...M.querySelectorAll('.otpin[id^="c_"],.otpin[id^="bd_"]')].filter(e=>e.value).map(e=>[e.id,e.value]),a=document.activeElement,k=a&&a.dataset&&a.dataset.chk&&M.contains(a)?[a.dataset.chk,a.dataset.k]:null,ai=!k&&a&&a.id&&M.contains(a)?a.id:'';app0();
+  for(const [i,v] of V){const e=$(i);if(e&&!e.value)e.value=v}if(k)M.querySelector(`[data-chk="${CSS.escape(k[0])}"]${k[1]!=null?`[data-k="${CSS.escape(k[1])}"]`:''}`)?.focus({preventScroll:true});if(ai&&!M.contains(a))$(ai)?.focus({preventScroll:true})}
 let JN=30;
 function app0(){
   const d=meD();if(!d){(/[?&]reg=1/.test(location.search)?reg:login)();return}
@@ -798,7 +798,7 @@ function beep(){if(settings().sound===false)return;try{actx=actx||new AudioConte
 function goTo(go){if(!go)return;if(go.startsWith('chat:')){tab='run';app();chat(go.slice(5));return}tab=go;app();scrollTo(0,0)}
 let bnT=0;
 // Nút nhận / bỏ qua ngay trên thông báo đơn mới: bấm như nút trên thẻ đơn (cùng các bước kiểm tra)
-function ordAct(id){const d=meD(),o=VC.orders().find(x=>x.id===id);if(!d||!o||o.cancel||o.dId||(o.s||0)!==0||!d.on)return null;
+function ordAct(id){const d=meD(),o=VC.orders().find(x=>x.id===id);if(!d||!o||o.cancel||o.dId||(o.s||0)!==0||!d.on||(d.miss||[]).some(m=>m&&m.id===id))return null; // miss: vừa bấm Bỏ qua trên thông báo thì chuông trong app cũng thôi
   if(VC.drvBusy(d.id))return {busy:true};const me=o.want===d.id&&VC.wantLeft(o)>0;return {no:me?'nowant':'skip',noT:me?'Không nhận được':'Bỏ qua',yesT:VC.isRide(o)?'Nhận chuyến':'Nhận đơn'}}
 function doAct(k,id){const b=document.createElement("button");b.hidden=true;b.dataset[k]=id;$("main").append(b);b.click();b.remove()}
 function banner(ti,b,go,oid){
@@ -940,7 +940,7 @@ VC.ch.init({sheet,closeSheet,app,meD});
 // Tệp nào tải xong thì bật phần đó ngay, không chờ nhau: mạng chậm hoặc hỏng một tệp thì các nút khác vẫn bấm được
 addEventListener('load',()=>{const T={sheet,closeSheet,app},I={'vc-gi.js':()=>VC.gi.init({on:()=>tab==='new'&&!!meD()}),'vc-qh.js':()=>VC.qh.init({app}),'vc-do.js':0,'vc-moi.js':0,'vc-tb.js':0,'vc-tn.js':()=>VC.tn.init({...T,meD,tab:()=>tab}),'vc-gps.js':()=>VC.gps.init({meD}),'vc-dd.js':()=>{VC.dd.init({meD,map:(o,b)=>{b.innerHTML=VC.orderMap(o,0,VC.dd.line(o))+b.lastElementChild.outerHTML}});if(VC.srv&&VC.srv.on&&meD())app()},'vc-thu.js':()=>VC.thu.init(T),'vc-gh.js':()=>VC.gh.init(T),'vc-gap.js':()=>VC.gap.init({send:chatSend}),'vc-on.js':()=>{VC.tbm.init(T);if(tab==='new'&&VC.tbm.st())app()},'vc-lx.js':()=>VC.lx.init({...T,send:chatSend,chat,dong:driveClose,ve:dvDraw,xong:()=>{if(!dvOn)tab='new';app();dvDraw()}})};
   Promise.all(Object.keys(I).map(f=>VC.need(f).then(()=>{I[f]&&I[f]()}).catch(()=>{}))).then(()=>{if(['me','earn'].includes(tab)&&!$('main').contains(document.activeElement))app()})});setInterval(dwatch,1500);
-setInterval(()=>{const k=localStorage.getItem(K.orders)+localStorage.getItem(K.drivers);if(k!==last){last=k;if(!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)&&!$('main').querySelector('.regv')&&(meD()||!$('nav').classList.contains('hide')||!$('main').querySelector('input')))app();if(chatId)chatDraw()}},1500);
+setInterval(()=>{const k=localStorage.getItem(K.orders)+localStorage.getItem(K.drivers);if(k!==last){last=k;if(!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)&&!$('main').querySelector('.regv,#homeSave')&&(meD()||!$('nav').classList.contains('hide')||!$('main').querySelector('input')))app();if(chatId)chatDraw()}},1500);
 last=localStorage.getItem(K.orders)+localStorage.getItem(K.drivers);
 {const q=new URLSearchParams(location.search),g=q.get('go'),a=q.get('act'),id=q.get('oid');if(g&&meD())goTo(g);else app()
   if(a&&id&&meD()){history.replaceState(null,'','driver.html');cfgP.then(()=>{const A=ordAct(id);if(!A)toast('Đơn này đã có tài xế khác nhận hoặc đã huỷ');else if(A.busy)toast('Bạn đang chạy chuyến chở khách. Kết thúc chuyến rồi mới nhận được cuốc tiếp theo.',4000);else if(a==='take'||a===A.no)doAct(a,id)})}}
