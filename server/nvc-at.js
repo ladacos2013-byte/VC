@@ -57,7 +57,7 @@ module.exports=x=>{const {S,P,J,row,recOf,now,limit,audit,viewer,pushTo,pushAdm,
       return [200,{al:open().filter(a=>!a.done&&t-a.t<DAY),im:im(t)}]}
     if(!v.c)return [401,{err:'login'}];const o=ord(b.id);if(!o||o.uid!==v.c)return [404,{err:'none'}];const L=open(),M=L.filter(a=>a.id===o.id&&!a.done&&!a.help);
     if(b.op==='on'){for(const a of M){a.done=t;a.by='khách';a.note='Khách báo vẫn ổn'}save(L);return [200,{ok:true,al:[]}]}
-    const g=(o.s|0)>=1&&(o.s|0)<4&&!o.cancel?kv('gps:'+o.id):null,z=g&&g.d===o.dId&&g.L[g.L.length-1];return [200,{al:M.map(a=>({k:a.k,t:a.t})),pos:z&&t-z[0]<60*MIN?{t:z[0],p:[z[1],z[2]]}:null}]}
+    const g=(o.s|0)>=1&&(o.s|0)<4&&!o.cancel?kv('gps:'+o.id):null,z=g&&g.d===o.dId&&g.L[g.L.length-1];return [200,{ok:true,al:M.map(a=>({k:a.k,t:a.t})),pos:z&&t-z[0]<60*MIN?{t:z[0],p:[z[1],z[2]]}:null}]}
   // Đơn đổi trạng thái: khách đã lên xe ban đêm thì gửi link cho người thân có app NVC và đang bật thông báo (khách tự bật ở mục An toàn)
   function changed(o,old){if(!o)return;if(RUN)chay(o)?RUN.add(o.id):RUN.delete(o.id);const s=o.s|0;if(endT(o)){const L=open();if(L.some(a=>a.id===o.id&&!a.done)){for(const a of L)if(a.id===o.id&&!a.done){a.done=now();a.by='máy chủ';a.note='Chuyến đã kết thúc'}save(L)}return}
     if(o.kind!=='ride'||o.tow||o.demo||s<2||(old&&(old.s|0)>=2)||!night(now()))return;const u=recOf(row('users',o.uid));if(!u||!u.autoN||!(u.trust||[]).length)return;const key='an:'+o.id;if(kv(key))return;
