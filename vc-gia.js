@@ -59,6 +59,7 @@ const groups=()=>[
   {sec:'🪪 Tài xế: xác thực và tài khoản'},
   {t:'Xác thực khuôn mặt tài xế',h:'Tài xế chụp ảnh khuôn mặt khi mở app để nhận đơn, sau đơn xong đầu tiên trong ngày, và sau một số đơn chọn ngẫu nhiên (từ đơn thứ 2 tới đơn thứ "đơn tối đa"). Đếm lại từ 0h mỗi ngày, riêng từng tài xế. Ảnh không đạt quá số lần thử thì tạm dừng nhận đơn, báo NVC và chủ xe. Bản chạy thử chỉ lưu ảnh để quản trị đối chiếu.',f:[['xacThuc.bat','Bật xác thực (1 = bật, 0 = tắt)'],['xacThuc.ngauNhien','Số lần ngẫu nhiên mỗi ngày'],['xacThuc.toiDa','Chọn ngẫu nhiên tới đơn thứ'],['xacThuc.thuLai','Số lần thử trước khi khoá'],['xacThuc.giuAnh','Giữ bao nhiêu ảnh gần nhất mỗi tài xế']]},
   {t:'Tài khoản tài xế',h:'Không ký quỹ. Chuyến tiền mặt: tài xế nợ NVC phần hoa hồng. Chuyến khách trả qua app tự trừ vào nợ. Nợ vượt hạn mức (0 = không giới hạn), hoặc sang ngày mới còn nợ hôm trước, thì tạm dừng nhận đơn và hiện mã QR chuyển khoản cho công ty; NVC xác nhận đã nhận tiền là mở lại. Số dư dương rút về ngân hàng khi NVC duyệt.',f:[['taiKhoan.hanMuc','Hạn mức nợ (đ)'],['taiKhoan.hanMucMon','Hạn mức riêng cho tiền món thu trong ngày (đ)'],['taiKhoan.khoaQuaNgay','Khoá khi sang ngày còn nợ (1 = có, 0 = không)'],['taiKhoan.rutToiThieu','Rút tối thiểu (đ)']]},
+  {t:'Tính km theo đường thật (Hà Nội)',h:'So giá bằng nút dưới đây trước khi bật.',f:[['duong.tinhGia','Bật (1 = bật, 0 = tắt)']]},
   {sec:'🚨 Cứu hộ ô tô'},
   {t:'Xe cứu hộ sàn trượt',h:'Tính km từ chỗ xe hỏng tới gara. Khách thấy giá cố định trước khi đặt. Phí BOT tài xế nhập theo vé thực tế, tài xế hưởng đủ.',f:[['cuuHo.giaMoCua','Giá mở cửa (đ)'],['cuuHo.kmMoCua','Số km đầu tính trong giá mở cửa'],['cuuHo.giaMoiKm','Giá mỗi km tiếp theo (đ)'],['cuuHo.phutDen','Thời gian xe cứu hộ đến (phút)'],['cuuHo.demPhanTram','Ban đêm: tăng thêm (%)'],['cuuHo.demTu','Ban đêm từ (giờ)'],['cuuHo.demDen','Ban đêm đến (giờ)']]}
 ];
@@ -77,7 +78,7 @@ function build(){
   $('form').innerHTML=groups().map(g=>g.bv?BVCARD:g.sec?`<h2 class="psec">${esc(g.sec)}</h2>`:`<div class="card"><h2>${esc(g.t)}</h2><p class="hint">${esc(g.h)}</p><div class="grid">${g.f.map(([p,l,t])=>
     `<div><label for="f_${p}">${esc(l)}</label><input id="f_${p}" data-p="${p}" ${t?'':'type="number" inputmode="decimal" min="0"'} value="${esc(get(cfg,p)??'')}"></div>`).join('')}</div>${g.tid?`<h3 style="font-size:16px;margin:16px 0 4px">Bậc giá theo km</h3><p class="hint">Mỗi bậc: tính đến km thứ mấy và giá mỗi km. Bậc cuối để trống "đến km" nghĩa là áp dụng từ đó trở đi. Không có bậc nào thì dùng "Giá mỗi km tiếp theo".</p><div id="tier_${g.tid}"></div><button class="btn b2" data-tadd="${g.tid}">+ Thêm bậc</button>`:''}</div>`).join('')+
 ''; // thẻ bê vác được chèn sau thẻ Tuỳ chọn thêm
-  bvBuild();ALL.forEach(tierBuild);mark();preview();
+  bvBuild();ALL.forEach(tierBuild);mark();preview();VC.need('vc-dgq.js').then(()=>VC.dgq.gan()).catch(()=>{});
 }
 function tierBuild(id){
   const x=X(cfg,id),el=$('tier_'+id);if(!x||!el)return;x.bacKm=x.bacKm||[];let from=x.kmMoCua;

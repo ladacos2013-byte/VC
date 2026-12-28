@@ -37,7 +37,7 @@ module.exports=x=>{const {S,P,J,row,recOf,now,limit,store,audit,viewer,normPh,ex
   // ---- Tính cước trên máy chủ (đơn qua API): cùng công thức với app, không gồm mã giảm giá, giảm giờ vắng, giá tăng khi thiếu xe
   function quote(b){const C=exGet(),v=(C.xe||{})[String(b.vehicle||'bike')];if(!v||!Object.hasOwn(C.xe,String(b.vehicle||'bike')))return {err:'vehicle phải là '+Object.keys(C.xe||{}).join(', ')};
     const pt=(q,n)=>{const a=q&&typeof q==='object'?q:{},lat=+a.lat,lng=+a.lng,s=String(a.address||'').replace(/[<>]/g,'').trim().slice(0,200);return s.length<4?{err:n+'.address còn thiếu'}:a.lat==null||a.lng==null||!(lat>=8&&lat<=24&&lng>=102&&lng<=118)?{err:n+'.lat, '+n+'.lng còn thiếu hoặc nằm ngoài Việt Nam'}:{s,lat,lng}},A=pt(b.from,'from'),B=pt(b.to,'to');if(A.err||B.err)return A.err?A:B;
-    const km=DAK.kmOf([A.lat,A.lng],[B.lat,B.lng]);if(km>500)return {err:'Quãng đường quá 500 km'};
+    const km=b.kmd||DAK.kmOf([A.lat,A.lng],[B.lat,B.lng]);if(km>500)return {err:'Quãng đường quá 500 km'};
     const L=DAK.cuoc(C,v,km,now());
     const cod=Math.round(+b.cod||0),TH=C.thuHo||{},Z=TH.bac||[];let cf=0;if(cod<0||cod>(+TH.toiDa||0))return {err:'cod từ 0 đến '+(+TH.toiDa||0)};if(cod){cf=(Z.find(z=>cod<=z.den)||Z[Z.length-1]||{phi:0}).phi;L.push([`Phí thu hộ (${cod.toLocaleString('vi-VN')} đ)`,cf])}
     return {A,B,km,v,vid:String(b.vehicle||'bike'),L,cod,cf,total:L.reduce((s,l)=>s+l[1],0),C}}
