@@ -74,7 +74,7 @@ const MEDIA_K=['vc_orders','vc_users','vc_tickets'];
 const save=(k,v)=>store.set(k,MEDIA_K.includes(k)?mPack(v):v);
 const K={orders:'vc_orders',users:'vc_users',sess:'vc_session',promos:'vc_promos',drivers:'vc_drivers',tickets:'vc_tickets',set:'vc_settings',seen:'vc_seen',dev:'vc_dev',dsess:'vc_driver_session'};
 const FEE=0.2; // VC giữ 20% phí giao, tài xế nhận 80% và 100% tiền bo (số MẪU)
-const VERSION='2.87.0';
+const VERSION='2.88.0';
 
 // Trạng thái đơn
 const STEPS=['Đang tìm tài xế','Tài xế đang đến lấy hàng','Đã lấy hàng','Đang giao','Giao thành công'];
@@ -653,8 +653,9 @@ const RP={},setPos=(id,x)=>{if(x&&x.p)RP[id]=x;else delete RP[id]},realPos=(o,no
 // Mất tín hiệu quá 3 phút: giữ chỗ cuối cùng trong 1 tiếng, vẽ mờ và ghi rõ giờ
 const lastPos=(o,now)=>{const r=o&&RP[o.id],k=r?(now||Date.now())-r.t:0;return r&&k>=18e4&&k<36e5?r:null};
 const posTi=o=>{const l=lastPos(o);return realPos(o)?'Vị trí tài xế':l?`Vị trí tài xế lúc ${when(l.t).slice(0,5)}`:'Tài xế (vị trí ước tính)'};
-const posTxt=o=>realPos(o)?'Vị trí tài xế gửi từ điện thoại, cập nhật mỗi 30 giây.':lastPos(o)?posTi(o)+'. Đang chờ vị trí mới.':'Vị trí tài xế là ước tính, cập nhật mỗi phút.';
+const posTxt=o=>realPos(o)?'Vị trí tài xế gửi từ điện thoại, cập nhật mỗi 30 giây.':lastPos(o)?posTi(o)+'. Đang chờ vị trí mới.':coSrv()?'Máy tài xế chưa gửi vị trí.':'Vị trí tài xế là ước tính, cập nhật mỗi phút.';
 function livePos(o,now){if(!geoOk(o))return null;now=now||Date.now();const s=stage(o),G=o.gp,T=o.ts||[];if(s===4)return G[G.length-1];if(s<1)return null;{const r=realPos(o,now)||(lastPos(o,now)||{}).p;if(r)return r}
+  if(coSrv()&&s!==2)return null; // chạy thật mà máy tài xế chưa gửi vị trí: không vẽ xe ước tính
   if(s===1){const h=[...String(o.id)].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7),g=(h%360)*Math.PI/180;return along([[G[0][0]+0.014*Math.cos(g),G[0][1]+0.014*Math.sin(g)],G[0]],(now-(T[1]||now))/(12*60000))}
   if(s===2)return G[0];const R=[G[0],...seqOf(o).map(k=>G[k+1])],t0=T[3]||T[2]||now,end=o.eta&&o.eta>t0+60000?o.eta:t0+30*60000;return along(R,Math.min(.97,(now-t0)/(end-t0)))}
 function orderMap(o,now,opt){if(!geoOk(o))return '';const s=stage(o),q=seqOf(o),R=isRide(o),multi=o.drops.length>1,P=[{p:o.gp[0],k:'a',t:R?'Đ':'L',title:(R?'Điểm đón: ':'Lấy hàng: ')+o.from}];
