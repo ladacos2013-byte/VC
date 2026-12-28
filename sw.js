@@ -1,5 +1,5 @@
 // Giúp app mở được cả khi mạng yếu: lưu sẵn các file chính của app.
-const CACHE = 'vc-v235';
+const CACHE = 'vc-v236';
 const FILES = ['./', './index.html', './vc-core.js', './en.js', './en-d.js', './vc-print.js','./vc-map.js','./vc-gv.js','./vc-td.js','./vc-tour.js', './vc-ops.js', './vc-acc.js', './vc-dx.js', './vc-gh.js', './vc-xt.js', './vc-tt.js', './vc-kn.js', './vc-gi.js', './vc-gap.js', './vc-lx.js', './vc-on.js', './vc-tkh.js', './vc-tkd.js', './vc-home.js', './vc-dw.js', './vc-tx.js', './vc-ch.js', './vc-kh.js', './vc-tk.js', './vc-qh.js', './vc-ks.js', './vc-do.js', './vc-dn.js', './vc-at.js', './vc-gps.js', './vc-dg.js', './vc-dd.js', './vc-ld.js', './vc-nm.js', './vc-vi.js', './vc-gl.js', './vc-thu.js', './vc-tn.js', './vc-moi.js', './vc-shop.js', './vc-kho.js', './vc-de.js', './vc-bg.js', './vc-tb.js', './vc-hl.js','./vc-cfgchk.js', './vc-data.js', './vc-srv.js', './vc-pwa.js', './vc-reg.js', './vc-ring.js', './vc-hs.js', './vc-fv.js', './vc-pk.js', './en-c.js', './en-p.js', './driver.html', './track.html', './manifest.webmanifest', './quan.html', './vc-quan.js', './vc-quan-kt.js', './en-q.js', './vc-quan-don.js','./vc-quan-tien.js', './vc-da-kt.js', './vc-da.js', './en-da.js', './manifest-driver.webmanifest', './manifest-quan.webmanifest', './icon-192.png', './icon-512.png', './icon-d-192.png', './apple-touch-icon-d.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
@@ -41,16 +41,15 @@ self.addEventListener('push', e => {
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   let url = (e.notification.data && e.notification.data.url) || './';
-  // Nút Còn nhận: trả lời máy chủ ngay, không mở app. Mất mạng hoặc mã đã hết hạn thì mở app
+  // Còn nhận, Bỏ qua: trả lời máy chủ, không mở app. Mất mạng hoặc mã hết hạn thì mở app
   const n = e.notification, k = n.data && n.data.k;
-  if (e.action === 'con' && k) {
+  if (e.action !== 'con' && e.action) url += (url.includes('?') ? '&' : '?') + 'act=' + encodeURIComponent(e.action);
+  if (/con|skip/.test(e.action) && k) {
     e.waitUntil(fetch(new URL('api/push', self.registration.scope), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ con: k }) }).then(r => r.json())
-      .then(r => { if (!r.ok) throw 0; return self.registration.showNotification(r.title, { body: r.body, icon: n.icon, badge: n.icon, tag: n.tag, silent: true, data: { url } }); })
+      .then(r => { if (!r.ok) throw 0; return r.title && self.registration.showNotification(r.title, { body: r.body, icon: n.icon, badge: n.icon, tag: n.tag, silent: true, data: { url } }); })
       .catch(() => self.clients.openWindow(url)));
     return;
   }
-  // Nút trên thông báo (Nhận chuyến / Bỏ qua): mở app tài xế kèm việc cần làm
-  if (e.action) url += (url.includes('?') ? '&' : '?') + 'act=' + encodeURIComponent(e.action);
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(L => {
     const w = L.find(c => c.url.split('?')[0] === url.split('?')[0]);
     if (w) return w.focus().then(c => (c && c.navigate && c.url !== url ? c.navigate(url) : c)).catch(() => w);
