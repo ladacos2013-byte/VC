@@ -1276,7 +1276,7 @@ function paint(){
   else rb.classList.add('hide');
   const qb=$('qrBox'),b=CTY().nganHang;
   if(o.pay==='Chuyển khoản'&&s!==-2&&!o.paid&&!(o.fd&&o.fd.st==='cho')){qb.classList.remove('hide');const qk=o.id+'|'+s,qd=$('qrD'),qo=qd&&qb._k===qk?qd.open:!!o.pre||s===4;qb._k=qk; // chưa tới nơi thì thu gọn, khách mở ra thì giữ nguyên
-    qb.innerHTML=`<details id="qrD"${qo?' open':''}><summary><h2>Chuyển khoản ${fmt(VC.due(o))}</h2></summary>${o.pre?'<div class="note">'+(o.fd?'Quán chỉ làm món khi NVC đã nhận được tiền.':'NVC nhận được tiền rồi mới tìm tài xế cho đơn này.')+'</div>':''}
+    qb.innerHTML=`<details id="qrD"${qo?' open':''}><summary><h2>Chuyển khoản ${fmt(VC.due(o))}</h2></summary>${o.pre&&(o.fd||s<1)?'<div class="note">'+(o.fd?'Quán chỉ làm món khi NVC đã nhận được tiền.':'NVC nhận được tiền rồi mới tìm tài xế cho đơn này.')+'</div>':''}
     <p class="mute" style="margin:0 0 8px">Quét mã bằng app ngân hàng. Tiền chuyển vào tài khoản <b>công ty</b>, không chuyển cho tài xế.</p>
     <img src="${esc(qrUrl(o))}" alt="Mã QR chuyển khoản đơn ${esc(o.id)}" style="display:block;width:100%%;max-width:280px;margin:0 auto 8px;border-radius:12px;background:#fff">
     <div class="row"><span class="mute">Ngân hàng</span><span>${esc(b.ten)}</span></div>

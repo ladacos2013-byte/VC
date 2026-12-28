@@ -14,7 +14,9 @@ document.head.insertAdjacentHTML('beforeend',`<style>.nmw{position:relative;heig
 function tao(el){const to=!!el.closest('dialog');el.innerHTML=`<svg class="map" ${to?'role="application" tabindex="0"':'role="img"'}><g class="tl"></g><g class="rt"></g><g class="mks"></g><text class="cr" text-anchor="end" font-size="10" fill="#222" stroke="#fff" stroke-width="3" paint-order="stroke"></text></svg>${to?'<button type="button" class="nmb hide" data-nmv>◎ Về giữa đường đi</button>':'<button type="button" class="nmb" data-nmo>⛶ Mở to</button>'}${VC.lite()?'<button type="button" class="nmb tr" data-nmn>Hiện nền bản đồ</button>':''}`;
   const m=el._m={el,to,sv:el.firstChild,z:15,C:[0,0],tay:0,o:new Map(),nen:!VC.lite(),w:0,h:0};m.sv.querySelector('.cr').textContent=VC.nenC();
   el.addEventListener('click',e=>{if(e.target.closest('[data-nmn]')){m.nen=1;e.target.remove();ve(m)}else if(e.target.closest('[data-nmv]')){m.tay=0;vua(m);ve(m)}else if(!to)mo()});
-  new ResizeObserver(()=>{if(!el.isConnected)return;const r=el.getBoundingClientRect();if(!r.width||r.width===m.w&&r.height===m.h)return;m.w=r.width;m.h=r.height;if(!m.tay)vua(m);ve(m)}).observe(el);if(to)tay(m);return m}
+  new ResizeObserver(()=>{if(co(m)){if(!m.tay)vua(m);ve(m)}}).observe(el);if(to)tay(m);return m}
+// Đo khung; true khi cỡ vừa đổi. Đo ngay lúc vẽ lần đầu để không chớp bản đồ trống
+function co(m){const r=m.el.isConnected&&m.el.getBoundingClientRect();if(!r||!r.width||r.width===m.w&&r.height===m.h)return false;m.w=r.width;m.h=r.height;return true}
 function vua(m){const d=m.d;if(!d||!m.w)return;const A=d.P.map(x=>x.p).concat(d.L);if(!A.length)return;const X=A.map(XA),Y=A.map(YA),x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y),t=m.to?130:52,b=m.to?70:46;
   m.z=Math.max(4,Math.min(17,Math.log2(Math.min((m.w-88)/Math.max(1e-9,x1-x0),(m.h-t-b)/Math.max(1e-9,y1-y0)))));m.C=[(x0+x1)/2,(y0+y1)/2-(t-b)/2/2**m.z]}
 const px=(m,p)=>[(XA(p)-m.C[0])*2**m.z+m.w/2,(YA(p)-m.C[1])*2**m.z+m.h/2].map(v=>Math.round(v*10)/10);
@@ -34,7 +36,7 @@ function xe(m,p,L0){clearInterval(m.hen);m.duoi=null;const a=m.S,k=a&&p?met(a,p)
   const D=doan(L0||[],a,p),t0=Date.now();let T=0;const G=D.slice(1).map((b,i)=>{const d=met(D[i],b);T+=d;return d});m.duoi=D.slice(0,-1);
   m.hen=setInterval(()=>{if(!m.el.isConnected)return clearInterval(m.hen);const f=Math.min(1,(Date.now()-t0)/2e4);let r=T*f,i=0;while(i<G.length-1&&r>G[i])r-=G[i++];const u=G[i]?r/G[i]:1;m.S=[D[i][0]+(D[i+1][0]-D[i][0])*u,D[i][1]+(D[i+1][1]-D[i][1])*u];
     if(f===1){clearInterval(m.hen);m.S=p;m.duoi=null;ve(m);return}const g=m.sv.querySelector('.mk-d');if(g)g.setAttribute('transform',`translate(${px(m,m.S)})`)},100)}
-function nap(el,d){const m=el._m||tao(el),c=d.P.find(x=>x.k==='d'),L0=m.d&&m.d.L,cu=m.d&&(m.d.P.find(x=>x.k==='d')||{}).p;m.d=d;if(!c)xe(m,null);else if(!cu||cu.join()!==c.p.join())xe(m,c.p,L0);m.sv.setAttribute('aria-label',d.label+(d.t?': '+d.t:''));if(!m.tay)vua(m);ve(m)}
+function nap(el,d){const m=el._m||tao(el),c=d.P.find(x=>x.k==='d'),L0=m.d&&m.d.L,cu=m.d&&(m.d.P.find(x=>x.k==='d')||{}).p;m.d=d;if(!c)xe(m,null);else if(!cu||cu.join()!==c.p.join())xe(m,c.p,L0);m.sv.setAttribute('aria-label',d.label+(d.t?': '+d.t:''));co(m);if(!m.tay)vua(m);ve(m)}
 // Kéo một ngón, chụm hai ngón, lăn chuột, phím mũi tên và +/−
 function tay(m){const N=new Map(),sv=m.sv,sau=()=>{m.tay=1;m.el.querySelector('[data-nmv]').classList.remove('hide');ve(m)},keo=(dx,dy)=>{m.C=[m.C[0]-dx/2**m.z,m.C[1]-dy/2**m.z]},phong=(dz,x,y)=>{const r=m.el.getBoundingClientRect(),a=x-r.left-m.w/2,b=y-r.top-m.h/2,z=Math.max(5,Math.min(18,m.z+dz)),k=1/2**m.z-1/2**z;m.C=[m.C[0]+a*k,m.C[1]+b*k];m.z=z};
   const giua=()=>{const A=[...N.values()];return A.length>1?{x:(A[0][0]+A[1][0])/2,y:(A[0][1]+A[1][1])/2,d:Math.hypot(A[0][0]-A[1][0],A[0][1]-A[1][1])}:A.length?{x:A[0][0],y:A[0][1],d:0}:null};
