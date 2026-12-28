@@ -31,7 +31,11 @@ module.exports=async({nc,phone,ok,until,ERR})=>{
     const d=await p.evaluate(async()=>({u:JSON.parse(localStorage.vc_users)['0909123456'],s:JSON.parse(localStorage.getItem(VC.K.sess)),o:VC.orders().find(x=>x.id==='VCGIU1'),th:VC.settings().theme,
       i:await new Promise(r=>{const q=indexedDB.open('thu-giu',1);q.onsuccess=()=>{const g=q.result.transaction('a').objectStore('a').get('k');g.onsuccess=()=>r(g.result)}})}));
     ok(d.u&&d.u.n==='Khách Cũ'&&d.u.pays.wallet===250000&&d.u.saved.length===1&&d.s==='0909123456'&&d.o&&d.o.total===38000&&d.th==='dark'&&d.i==='anh',nm+': sau khi cập nhật còn nguyên tài khoản, đăng nhập, ví, địa chỉ, đơn, cài đặt, ảnh',d);
+    if(f==='index.html'){ // Đang xem trang theo dõi: gõ dở thì chờ, gõ xong thì tự lên bản mới và mở lại đúng đơn
+      await p.evaluate(()=>{VC.updOrder('VCGIU1',o=>{o.s=1;o.dId='D1';o.drv=['Minh','59-X1','0901000001','D1'];o.ts=[o.t,Date.now()]});track('VCGIU1','vOrders')});await p.fill('#gapI','Tôi đang');ver=3;await p.evaluate(()=>{window.__cu=1;return navigator.serviceWorker.getRegistration().then(r=>r.update())});
+      const b3=await until(p,()=>!!document.getElementById('pwaUpd'),null,20000);await p.waitForTimeout(6000);ok(b3&&await mark()==='2'&&await p.inputValue('#gapI')==='Tôi đang',nm+': đang gõ tin nhắn thì không tự tải lại');
+      await p.fill('#gapI','');await p.evaluate(()=>document.activeElement.blur());ok(await until(p,()=>!window.__cu&&document.querySelector('meta[name="ban-thu"]')?.content==='3'&&document.getElementById('vTrack').offsetHeight>0&&/VCGIU1/.test(document.getElementById('tCode').textContent),null,20000),nm+': đang xem theo dõi đơn thì tự lên bản mới, mở lại đúng đơn');await p.waitForTimeout(1500)}
     await ctx.setOffline(true);await p.reload().catch(()=>{});await p.waitForTimeout(1000);
-    ok(await mark()==='2'&&await p.evaluate(()=>!!VC.orders().find(x=>x.id==='VCGIU1')),nm+': mất mạng vẫn mở được bản mới, đơn còn đó');await ctx.close()}}
+    ok(await mark()===String(ver)&&await p.evaluate(()=>!!VC.orders().find(x=>x.id==='VCGIU1')),nm+': mất mạng vẫn mở được bản mới, đơn còn đó');await ctx.close()}}
   finally{srv.closeAllConnections&&srv.closeAllConnections();srv.close()}
 };

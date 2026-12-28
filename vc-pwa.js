@@ -12,15 +12,20 @@ function bar(id,txt,btns){document.getElementById(id)?.remove();const b=document
   b.innerHTML=`<span></span>`;b.firstChild.textContent=txt;for(const [t,fn,go] of btns){const x=document.createElement('button');x.type='button';x.textContent=t;if(go)x.className='go';x.onclick=()=>{b.remove();fn&&fn()};b.appendChild(x)}
   document.body.appendChild(b);return b}
 // Phiên bản mới: sw.js mới cài xong thì chờ; người dùng bấm Tải lại mới chuyển sang bản mới (không làm mất thao tác đang dở)
-let upd=null;
-function showUpd(w){upd=w;bar('pwaUpd','Có phiên bản mới của app.',[['Để sau'],['Tải lại',()=>w.postMessage({t:'skip'}),1]]);dispatchEvent(new Event('vc-update'))}
+// Trang báo đang rảnh (VC.pwa.ranh trả về địa chỉ mở lại, ví dụ trang theo dõi đơn) thì tự chuyển, khỏi chờ bấm. Thẻ khác đang mở thì không bị tải lại theo.
+let upd=null,minh=0,toi='';
+const mo=()=>{if(toi)location.replace(toi);else location.reload()},doi=w=>{minh=1;if(w.state==='activated')mo();else w.postMessage({t:'skip'})};
+function tuDoi(){const u=upd&&!minh&&VC.pwa&&VC.pwa.ranh&&VC.pwa.ranh();if(u){toi=u;doi(upd)}}
+function showUpd(w){upd=w;bar('pwaUpd','Có phiên bản mới của app.',[['Để sau'],['Tải lại',()=>doi(w),1]]);tuDoi();dispatchEvent(new Event('vc-update'))}
 if('serviceWorker' in navigator){try{
   navigator.serviceWorker.register('sw.js').then(reg=>{
     const ask=w=>{if(w&&navigator.serviceWorker.controller)showUpd(w)};
     if(reg.waiting)ask(reg.waiting);
     reg.addEventListener('updatefound',()=>{const w=reg.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed')ask(w)})});
-    setInterval(()=>reg.update().catch(()=>{}),30*60e3)}).catch(()=>{});
-  let re=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(re||!upd)return;re=true;location.reload()})}catch(e){}}
+    let luc=Date.now();const hoi=()=>{luc=Date.now();reg.update().catch(()=>{})};setInterval(hoi,30*60e3);setInterval(tuDoi,5e3);
+    // Khách quay lại app sau hơn 1 phút: dò bản mới ngay
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-luc>6e4)hoi()})}).catch(()=>{});
+  let re=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(re||!upd||!minh)return;re=true;mo()})}catch(e){}}
 // Cài app lên màn hình chính: Chrome/Edge/Android có hộp cài; iPhone/iPad hướng dẫn bấm Chia sẻ › Thêm vào MH chính
 let defer=null;
 const standalone=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
