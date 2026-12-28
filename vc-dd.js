@@ -1,4 +1,4 @@
-// NVC – app tài xế: km và phút theo đường thật tới điểm kế tiếp, vẽ đường đi trên bản đồ trong thẻ chuyến. Hỏi máy chủ NVC (/api/kmd, server/nvc-bd.js).
+// NVC – app tài xế: km và phút theo đường thật tới điểm kế tiếp, vẽ đường đi trên bản đồ trong thẻ chuyến. Hỏi máy chủ NVC (/api/kmd; server/nvc-vm.js, nvc-bd.js).
 // Số phút tính theo tốc độ trung bình của từng loại đường, không phải tình trạng giao thông lúc này. Nút Chỉ đường vẫn mở ứng dụng bản đồ như cũ.
 (function(){const VC=window.VC;if(!VC||VC.dd)return;
 if(window.VCEN){Object.assign(VCEN.D,{'tới điểm đón':'to the pickup','tới điểm lấy hàng':'to the pickup','tới điểm đến':'to the destination','tới điểm giao':'to the drop-off','tới chỗ xe hỏng':'to the broken-down car','tới gara':'to the garage','Theo đường thật, chưa tính lúc tắc đường.':'By actual roads, traffic jams not included.','Đường xanh trên bản đồ là đường gợi ý.':'The blue line on the map is the suggested route.'});
@@ -12,7 +12,10 @@ function chang(o){const s=VC.stage(o);if(!VC.geoOk(o)||s<1||s>3||o.ret||o.cho)re
   if(!D.length)return null;return {A:[[me||(s===2?o.gp[0]:null),D[0]]].filter(x=>x[0]),t:toi,di:me?1:0,D}}
 const v=o=>o.vid==='bike'||o.vid==='xm'?'m':'o',ma=(o,[a,b])=>v(o)+a.map(R5)+'|'+b.map(R5);
 // Tìm trong kho; đi chưa quá 120 m so với lần hỏi trước thì dùng lại, khỏi hỏi liên tục
-const lay=(o,c)=>{const z=KHO.get(ma(o,c));if(z)return z;for(const q of KHO.values())if(q.v===v(o)&&q.c[1].join()===c[1].join()&&xa(q.c[0],c[0])<120)return q;return null};
+const lay=(o,c)=>{const z=KHO.get(ma(o,c));if(z)return z;for(const q of KHO.values())if(q.v===v(o)&&q.c[1].join()===c[1].join()){if(xa(q.c[0],c[0])<120)return q;const z=theo(q,c[0]);if(z)return z}return null};
+// Tài xế đang đi đúng đường đã hỏi (lệch dưới 80 m): lấy phần đường còn lại, khỏi hỏi lại
+function theo(q,p){const L=q.z&&q.z[2];if(!L||L.length<2)return null;let j=-1,d=80,w=null;for(let i=1;i<L.length;i++){const a=L[i-1],b=L[i],k=Math.cos(p[0]*Math.PI/180),x=(b[1]-a[1])*k,y=b[0]-a[0],n=x*x+y*y,t=n?Math.max(0,Math.min(1,((p[1]-a[1])*k*x+(p[0]-a[0])*y)/n)):0,g=[a[0]+y*t,a[1]+(b[1]-a[1])*t],m=xa(g,p);if(m<d){d=m;j=i;w=g}}if(j<0)return null;
+  const dai=P=>P.slice(1).reduce((s,b,i)=>s+xa(P[i],b),0),C=[w,...L.slice(j)],f=Math.min(1,dai(C)/(dai(L)||1));return {c:[p,q.c[1]],v:q.v,z:[q.z[0]*f,q.z[1]*f,C]}}
 async function hoi(o){const c=chang(o);if(!c||!srv()||tat>Date.now()||dg)return;const A=c.A.filter(x=>!lay(o,x));if(!A.length)return;dg=1;const r=await VC.srv.mo('kmd',{c:A.map(x=>x.map(p=>p.map(R5))),v:v(o),ve:1},8000).catch(()=>null);dg=0;
   if(!r||!r.ok){tat=Date.now()+(r&&r.code===404?36e5:6e4);return}A.forEach((x,i)=>{const z=r.r[i]&&r.r[i][v(o)];KHO.set(ma(o,x),{c:x,v:v(o),z:z||null})});while(KHO.size>60)KHO.delete(KHO.keys().next().value);cap(o)}
 const so=n=>String(n<10?Math.round(n*10)/10:Math.round(n)).replace('.',','),ph=n=>Math.max(1,Math.round(n));

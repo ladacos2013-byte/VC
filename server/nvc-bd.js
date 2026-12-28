@@ -110,4 +110,4 @@ function moBanDo({limit,say}){let W=null,seq=0,hong=0;const CHO=new Map(),NHO=ne
   // /api/tim {q, p:[lat,lng] gần đâu} → {ok, r:[{n: tên, k: khu, p, c: 1–2 vị trí chắc, 0 cần khách xem lại, g}]}. Không ghi lại chữ khách gõ
   async function timApi(b,ip){const q=typeof(b&&b.q)==='string'?b.q.trim().slice(0,100):'';if(q.length<2)return [200,{ok:true,r:[]}];if(limit('tim:'+ip,300,6e4))return [429,{err:'nhanh'}];const r=await hoi('tim',{q,p:diem(b.p)});return r?[200,{ok:true,r}]:[503,{err:'ban'}]}
   return {duongApi,timApi,kmGia,hoi,dong:()=>{const w=W;W=null;return w?w.terminate():null}}}
-module.exports={moBanDo,duong,diaChi,chu};
+module.exports={moBanDo,duong,diaChi,chu,gon};

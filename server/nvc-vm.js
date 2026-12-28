@@ -1,22 +1,40 @@
-// So thử VIETMAP với bản đồ của NVC: chủ dán khoá ở tab Bảng giá, nhập địa chỉ, xem hai bên ghim ở đâu, lệch bao nhiêu mét.
-// Chỉ gửi sang VIETMAP đúng chữ chủ gõ vào ô so thử. App khách và tài xế chưa dùng tới. Khoá không trả về trình duyệt, không ghi nhật ký.
-// kv: vmc = {key} · vmn = {d: ngày, n: số lượt đã dùng}
+// VIETMAP: gợi ý địa chỉ cho khách, chỉ đường cho tài xế. Chủ dán khoá ở tab Bảng giá. Không có khoá, đang tắt, hết lượt hoặc VIETMAP lỗi
+// thì trả null để máy chủ dùng bản đồ dự phòng của NVC (nvc-bd.js). Khoá không trả về trình duyệt, không ghi nhật ký. Tính cước không dùng VIETMAP.
+// kv: vmc = {key, off, max} · vmn = {d: ngày, n: số lượt đã dùng, b: đã báo chủ} · vme = {t, e: lỗi gần nhất}
 'use strict';
-const URL0='https://maps.vietmap.vn/api/',HN='21.0287,105.8524',MAX=1000,VN=7*36e5;
-module.exports=x=>{const {S,P,J,now,audit,viewer,hoi}=x,kv=k=>P((S.kvGet.get(k)||{}).v)||{},put=(k,v)=>S.kvPut.run(k,J(v)),tx=(s,n)=>String(s??'').replace(/[<>\r\n]/g,' ').trim().slice(0,n),
-  nay=()=>{const d=new Date(now()+VN).toISOString().slice(0,10),n=kv('vmn');return n.d===d?n:{d,n:0}};
-  const loi=m=>Object.assign(new Error(m),{ma:m});
-  // Mỗi lần gọi là một lượt của gói. Lỗi chỉ trả mã ngắn vì địa chỉ gọi có chứa khoá
-  async function goi(p,q){const n=nay();if(n.n>=MAX)throw loi('het');n.n++;put('vmn',n);let r;try{r=await (x.fetch||fetch)(URL0+p+'?'+new URLSearchParams({apikey:kv('vmc').key||'',...q}),{signal:AbortSignal.timeout(8e3)})}catch(e){throw loi('mang')}
-    if(r.status===401||r.status===403)throw loi('khoa');if(r.status===429)throw loi('nhanh');if(!r.ok)throw loi('mang');try{return await r.json()}catch(e){throw loi('mang')}}
-  async function vmap(q){const L=await goi('search/v4',{text:q,focus:HN}),a=Array.isArray(L)?L[0]:null;if(!a||!a.ref_id)return null;const b=await goi('place/v4',{refid:a.ref_id}),lat=+(b&&b.lat),lng=+(b&&b.lng);
-    return lat&&lng&&Math.abs(lat)<=90&&Math.abs(lng)<=180?{n:tx(a.display||b.display||a.name,160),p:[lat,lng]}:null}
-  async function api(b){b=b||{};const {v}=viewer(b.toks);if(!v.a)return [401,{err:'login'}];if(v.a.role!=='chu')return [403,{err:'chu'}];const who='a:'+v.a.u,out=m=>{const k=kv('vmc').key||'';return [200,{ok:true,co:!!k,duoi:k?k.slice(-4):'',n:nay().n,max:MAX,...m}]};
+const URL0='https://maps.vietmap.vn/api/',HN=[21.0287,105.8524],VN=7*36e5,LOI=['khoa','het','nhanh','mang'];
+// Đường vẽ của VIETMAP là chuỗi nén kiểu Google, 5 số lẻ
+function giai(s){const P=[];let i=0,a=0,b=0;const so=()=>{let r=0,k=0,c;do{c=s.charCodeAt(i++)-63;r|=(c&31)<<k;k+=5}while(c>=32&&i<s.length);return r&1?~(r>>1):r>>1};while(i<s.length){a+=so();b+=so();P.push([a/1e5,b/1e5])}return P}
+module.exports=x=>{const {S,P,J,now,audit,viewer,limit,pushChu,gon}=x,kv=k=>P((S.kvGet.get(k)||{}).v)||{},put=(k,v)=>S.kvPut.run(k,J(v)),tx=(s,n)=>String(s??'').replace(/[<>\r\n]/g,' ').trim().slice(0,n),cfg=()=>({max:2000,...kv('vmc')}),on=()=>{const c=cfg();return !!c.key&&!c.off};
+  const nay=()=>{const d=new Date(now()+VN).toISOString().slice(0,10),n=kv('vmn');return n.d===d?n:{d,n:0}},loi=m=>Object.assign(new Error(m),{ma:m}),NGHI={},REF=new Map(),NHO=new Map(),nho=(M,k,v,n)=>{M.delete(k);M.set(k,v);if(M.size>n)M.delete(M.keys().next().value);return v};let ver='v3';
+  const bao=(e,t)=>{const n=nay();if(n.b)return;n.b=1;put('vmn',n);pushChu({title:'🗺️ VIETMAP đang không dùng được',body:t+' App đang dùng bản đồ dự phòng của NVC.',url:'admin.html?tab=price',tag:'vmap'})};
+  // Mỗi lần gọi là một lượt của gói. Lỗi chỉ trả mã ngắn vì địa chỉ gọi có chứa khoá. Loại nào vừa lỗi thì nghỉ, để khách khỏi phải chờ
+  async function goi(p,q,ep){const loai=p.split('/')[0],n=nay(),c=cfg();if(!ep){if(!on())throw loi('tat');if(NGHI[loai]>now())throw loi('nghi');if(n.n>=c.max){bao('het','Đã dùng hết '+c.max+' lượt đặt cho hôm nay.');throw loi('het')}}n.n++;put('vmn',n);let r,j;
+    const hong=(m,ms)=>{NGHI[loai]=now()+ms;put('vme',{t:now(),e:m});if(m==='khoa')bao(m,'VIETMAP không nhận khoá.');return loi(m)};
+    try{r=await (x.fetch||fetch)(URL0+p+'?'+new URLSearchParams([['apikey',c.key||''],...q]),{signal:AbortSignal.timeout(ep?8e3:3500)});if(r.ok)j=await r.json()}catch(e){throw hong('mang',3e4)}
+    if(r.status===401||r.status===403)throw hong('khoa',6e5);if(r.status===429)throw hong('nhanh',12e4);if(!r.ok){if(r.status===404||r.status===410)throw loi('ko');throw hong('mang',3e4)}return j}
+  // ---- Gợi ý địa chỉ: chưa có toạ độ, khách chọn mới hỏi chỗ ghim
+  async function tim(q,p,ep){const L=await goi('autocomplete/v4',[['text',q],['focus',(p||HN).join()],['display_type','2']],ep);if(!Array.isArray(L))return [];
+    return L.filter(z=>z&&typeof z.ref_id==='string'&&(z.name||z.display)).slice(0,8).map(z=>{const n=tx(z.name||z.display,120),k=tx(z.address||'',120);nho(REF,z.ref_id,1,8000);return {n,k:k===n?'':k,r:z.ref_id,c:/^\s*(số\s+)?\d/i.test(n)?0:2}})}
+  async function ghim(r,ep){const b=await goi('place/v4',[['refid',r]],ep),a=+(b&&b.lat),o=+(b&&b.lng);return a&&o&&Math.abs(a)<=90&&Math.abs(o)<=180?[+a.toFixed(5),+o.toFixed(5)]:null}
+  const nhieu=ip=>limit('vm:'+ip,60,6e4)||limit('vmd:'+ip,800,864e5);
+  // /api/tim {q, p} hoặc {ref}: khách chọn một gợi ý → {ok, p}. null: máy chủ dùng bản đồ dự phòng
+  async function timApi(b,ip){b=b||{};if(b.ref!==undefined){const r=b.ref;if(typeof r!=='string'||!REF.has(r))return [400,{err:'ref'}];const c=REF.get(r);if(c!==1)return [200,{ok:true,p:c}];if(nhieu(ip))return [429,{err:'nhanh'}];try{const p=await ghim(r);if(p)nho(REF,r,p,8000);return p?[200,{ok:true,p}]:[404,{err:'ko'}]}catch(e){return [503,{err:'ban'}]}}
+    const q=typeof b.q==='string'?b.q.trim().replace(/\s+/g,' ').slice(0,100):'';if(q.length<3||!on())return null;const p=Array.isArray(b.p)&&b.p.length===2&&b.p.every(v=>typeof v==='number'&&isFinite(v)&&Math.abs(v)<=180)?b.p.map(v=>+v.toFixed(2)):null,k=q.toLowerCase()+'|'+(p||''),m=NHO.get(k);
+    if(m&&now()-m.t<6e5)return [200,{ok:true,s:'v',r:m.r}];if(nhieu(ip))return null;try{const r=await tim(q,p);if(!r.length)return null;nho(NHO,k,{t:now(),r},1000);return [200,{ok:true,s:'v',r}]}catch(e){return null}}
+  // ---- Chỉ đường cho tài xế: km, phút, đường vẽ
+  async function duong(a,b,v,ep){const q=[['point',a.join()],['point',b.join()],['points_encoded','true'],['vehicle',v==='m'?'motorcycle':'car']];let j;try{j=await goi('route/'+ver,q,ep)}catch(e){if(e.ma!=='ko')throw e;ver=ver==='v3'?'v4':'v3';j=await goi('route/'+ver,q,ep)}
+    const w=j&&Array.isArray(j.paths)&&j.paths[0];if(!w||!(w.distance>=0)||!(w.time>=0))return null;let L=[];if(typeof w.points==='string')L=giai(w.points);else if(w.points&&Array.isArray(w.points.coordinates))L=w.points.coordinates.map(c=>[c[1],c[0]]);if(L.length<2||L.some(c=>!(Math.abs(c[0])<=90&&Math.abs(c[1])<=180)))return null;return [Math.round(w.distance/10)/100,Math.round(w.time/6e3)/10,gon(L)]}
+  async function duongApi(b,ip){if(!on()||!b||b.ve!==1||(b.v!=='m'&&b.v!=='o')||!Array.isArray(b.c)||!b.c.length||b.c.length>4)return null;const C=b.c;if(!C.every(c=>Array.isArray(c)&&c.length===2&&c.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>typeof v==='number'&&isFinite(v))&&Math.abs(p[0])<=90&&Math.abs(p[1])<=180)))return null;if(nhieu(ip))return null;
+    try{const r=await Promise.all(C.map(async c=>{const k='d|'+b.v+'|'+c.map(p=>p.map(v=>v.toFixed(4))).join('|'),m=NHO.get(k);if(m&&now()-m.t<6e5)return m.r;const z=await duong(c[0],c[1],b.v);if(!z)throw loi('ko');return nho(NHO,k,{t:now(),r:z},1000).r}));return [200,{ok:true,s:'v',r:r.map(z=>({[b.v]:z}))}]}catch(e){return null}}
+  // ---- Chủ: dán khoá, bật tắt, xem số lượt
+  async function api(b){b=b||{};const {v}=viewer(b.toks);if(!v.a)return [401,{err:'login'}];if(v.a.role!=='chu')return [403,{err:'chu'}];const who='a:'+v.a.u,out=m=>{const c=cfg(),e=kv('vme');return [200,{ok:true,co:!!c.key,on:on(),duoi:c.key?c.key.slice(-4):'',n:nay().n,max:c.max,...(e.t&&now()-e.t<864e5?{e}:{}),...m}]};
     if(!b.op)return out();
-    if(b.op==='luu'){const k=typeof b.key==='string'?b.key.trim():'';if(!/^[A-Za-z0-9_-]{16,200}$/.test(k))return [400,{err:'dang'}];const cu=kv('vmc');put('vmc',{key:k});
-      try{await goi('search/v4',{text:'Hồ Hoàn Kiếm',focus:HN})}catch(e){if(e.ma==='khoa'){put('vmc',cu);return [400,{err:'khoa'}]}audit(who,'Lưu khoá VIETMAP','chưa thử được');return out({chua:e.ma||'mang'})}audit(who,'Lưu khoá VIETMAP','');return out()}
-    if(b.op==='xoa'){put('vmc',{});audit(who,'Xoá khoá VIETMAP','');return out()}
-    if(b.op==='so'){const L=Array.isArray(b.L)?b.L.map(q=>typeof q==='string'?q.trim().slice(0,150):''):[];if(!L.length||L.length>5||L.some(q=>q.length<3))return [400,{err:'L'}];if(!kv('vmc').key)return [400,{err:'chua'}];
-      const r=await Promise.all(L.map(async q=>{const [a,c]=await Promise.all([hoi('tim',{q,p:null}).catch(()=>null),vmap(q).catch(e=>({err:e.ma||'mang'}))]),z=a&&a[0];return {q,a:z?{n:z.n+(z.k?', '+z.k:''),p:z.p,c:z.c}:null,b:c}}));return out({r})}
+    if(b.op==='luu'){const k=typeof b.key==='string'?b.key.trim():'',cu=kv('vmc');if(k?!/^[A-Za-z0-9_-]{16,200}$/.test(k):!cu.key)return [400,{err:'dang'}];const m=Math.round(+b.max);if(!(m>=100&&m<=200000))return [400,{err:'max'}];const c={...cu,key:k||cu.key,max:m,off:b.on?0:1};put('vmc',c);
+      if(c.off){audit(who,'Tắt VIETMAP','');return out()}
+      // Thử thật từng phần để báo ngay phần nào chưa chạy
+      const T={},thu=async(t,f)=>{try{T[t]=await f()?'ok':'ko'}catch(e){T[t]=LOI.includes(e.ma)?e.ma:'ko'}};await thu('tim',async()=>{const r=await tim('Bệnh viện Bạch Mai',null,1);return r[0]&&await ghim(r[0].r,1)});if(T.tim==='khoa'){put('vmc',cu);put('vme',{});return [400,{err:'khoa'}]}await thu('duong',()=>duong(HN,[21.0089,105.7985],'m',1));
+      for(const z in NGHI)delete NGHI[z];put('vme',{});audit(who,'Bật VIETMAP',`tối đa ${m} lượt/ngày`);return out({T})}
+    if(b.op==='xoa'){put('vmc',{});put('vme',{});audit(who,'Xoá khoá VIETMAP','');return out()}
     return [400,{err:'op'}]}
-  return {api}};
+  return {api,timApi,duongApi,giai}};
