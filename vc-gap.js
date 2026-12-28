@@ -1,6 +1,6 @@
 // NVC – gặp nhau ở điểm đón: khách thấy xe đang ở đâu và nhắn tin ngay trên trang theo dõi; tin nhắn có vị trí thì bấm mở được bản đồ (dùng chung app khách, app tài xế).
 (function(){const VC=window.VC;if(!VC||VC.gap)return;const {esc,stage,isRide,isTow}=VC,$=i=>document.getElementById(i);let H=null;
-if(window.VCEN){Object.assign(VCEN.D,{'Nhắn tài xế để gặp nhau':'Message your driver to meet up','Bạn tới đâu rồi?':'Where are you now?','Tôi đang ở cổng chính':"I'm at the main gate",'Chờ tôi 2 phút':'Wait 2 minutes for me','Tôi ra ngay':"I'm coming out now",'Hàng ở tầng trệt':'The parcel is on the ground floor','Gọi tôi khi tới nhé':'Call me when you arrive',
+if(window.VCEN){Object.assign(VCEN.D,{'Xe của bạn':'Your ride','📦 Gửi hàng hoặc dùng dịch vụ khác':'📦 Send a parcel or use another service','Nhắn tài xế để gặp nhau':'Message your driver to meet up','Bạn tới đâu rồi?':'Where are you now?','Tôi đang ở cổng chính':"I'm at the main gate",'Chờ tôi 2 phút':'Wait 2 minutes for me','Tôi ra ngay':"I'm coming out now",'Hàng ở tầng trệt':'The parcel is on the ground floor','Gọi tôi khi tới nhé':'Call me when you arrive',
 '📍 Gửi vị trí':'📍 Send location','📷 Gửi ảnh':'📷 Send a photo','📷 Ảnh':'📷 Photo','✓ Đã xem':'✓ Seen','Xem ảnh lớn':'View larger photo','Ảnh trong tin nhắn':'Photo in message','Không mở được ảnh này. Bạn chọn ảnh khác.':'Could not open this photo. Please choose another.','Đang lấy vị trí…':'Getting your location…','Đã gửi vị trí của bạn cho tài xế':'Your location was sent to the driver','Chưa lấy được vị trí. Cho phép vị trí trong cài đặt trình duyệt rồi thử lại.':'Could not get your location. Allow location in your browser settings and try again.',
 '📍 Vị trí của tôi':'📍 My location','Xem trên bản đồ':'View on map','📍 Đã gửi vị trí':'📍 Location sent','Bấm một câu có sẵn hoặc gõ tin.':'Tap a ready-made message or type one.','Tin nhắn với tài xế':'Messages with the driver',
 'Tài xế đã ở điểm đón. Bạn ra xe nhé.':'Your driver is at the pickup point. Please come out.','Tài xế đã ở điểm lấy hàng.':'Your driver is at the pickup point.','Tài xế chưa gửi vị trí. Bạn nhắn hỏi tài xế tới đâu rồi.':'The driver has not shared a location yet. Send a message to ask.','Vị trí tài xế là ước tính, cập nhật mỗi phút.':'The driver position is an estimate, updated every minute.',
@@ -47,4 +47,15 @@ function ui(o){const g=$('gapB');if(!g)return;const on=!!H&&stage(o)===1&&!!o.dr
   if(!document.hidden)H.seen(o)}
 function here(id){const b=$('gapP'),no=()=>{b.disabled=false;b.textContent='📍 Gửi vị trí';VC.toast('Chưa lấy được vị trí. Cho phép vị trí trong cài đặt trình duyệt rồi thử lại.',4000)};if(!navigator.geolocation)return no();b.disabled=true;b.textContent='Đang lấy vị trí…';
   navigator.geolocation.getCurrentPosition(p=>{b.disabled=false;b.textContent='📍 Gửi vị trí';H.send(id,`📍 Vị trí của tôi: https://www.google.com/maps?q=${p.coords.latitude.toFixed(5)},${p.coords.longitude.toFixed(5)}`);VC.toast('Đã gửi vị trí của bạn cho tài xế')},no,{enableHighAccuracy:true,timeout:12000,maximumAge:15000})}
-VC.gap={init(h){H=h},ui,map,tx,tt,cau,cauD,msgs,mark,cam}})();
+// Khách đang có chuyến chạy (mỗi khách một chuyến đi xe một lúc): mở app hoặc bấm tab đầu là thấy ngay xe tới đâu, không hiện form Đặt xe.
+// Chuyến hẹn còn hơn 1 tiếng hoặc xe chờ dài ngày đang đi thì vẫn hiện form. Khách đã chạm vào form (đang gửi hàng, đặt món) thì không kéo đi.
+let cham=0,truoc='vBook';
+const dang=()=>{const u=H.me(),o=u&&VC.custRide(u.ph),s=o?stage(o):0;return o&&o.dId&&s>=1&&s<=3&&!(s===1&&o.at&&VC.atLeft(o)>60)&&!(o.cho&&s===3)?o:null},tab=()=>document.querySelector('nav [data-v="vBook"]');
+function xem(o){H.track(o.id);truoc='vTrack';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b===tab()))}
+function nha(){const o=dang(),v=H.view(),n=$('navB'),t=o?'Xe của bạn':'Đặt xe';if(v==='vBook'&&truoc!=='vBook')cham=1;truoc=v;if(n._t!==t){n._t=t;n.textContent=t}
+  let b=$('gapN');if(!b){$('vTrack').insertAdjacentHTML('beforeend','<button type="button" class="btn2 hide" id="gapN" style="width:100%;order:9">📦 Gửi hàng hoặc dùng dịch vụ khác</button>');b=$('gapN');b.onclick=()=>{cham=1;truoc='vBook';H.dat()}}b.classList.toggle('hide',!o);
+  if(o&&v==='vBook'&&!cham&&!document.hidden&&!H.ban())xem(o)}
+function nhaInit(){cham=/^#dat/.test(location.hash)||/[?&]svc=(goods|food)/.test(location.search)?1:0;const B=$('vBook');for(const k of ['click','input'])B.addEventListener(k,e=>{if(e.isTrusted)cham=1});
+  document.addEventListener('click',e=>{const t=e.target.closest('nav [data-v="vBook"],#svc [data-svc="ride"],#svc [data-svc="lich"],#svc [data-svc="tow"]');if(!t)return;const o=dang();if(t===tab()){cham=0;truoc='vBook'}if(o){e.stopPropagation();e.preventDefault();xem(o)}},true);
+  nha();setInterval(nha,1000)}
+VC.gap={init(h){H=h;if(h.track)nhaInit()},ui,map,tx,tt,cau,cauD,msgs,mark,cam}})();
