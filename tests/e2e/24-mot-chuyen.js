@@ -19,8 +19,12 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,T})=>{
   ok(!SAFE.test(await c.locator('#otpBox').innerText())&&/4321/.test(await c.locator('#otpBox').innerText()),'đang tìm tài xế: trang chuyến có mã lên xe, chưa có câu nhắc');
   ok(await c.evaluate(()=>document.querySelector('#vTrack').firstElementChild.id==='otpBox'),'mã lên xe nằm trên cùng trang theo dõi chuyến');
   await c.click('[data-act="cancel"]');await c.waitForTimeout(300);ok(!SAFE.test(await c.locator('#shBody').innerText()),'đang tìm tài xế: bấm Huỷ chưa có câu nhắc');
-  await c.click('#crN');await c.waitForTimeout(300);await c.click('nav [data-v="vBook"]');await c.waitForTimeout(300);
-  await c.evaluate(()=>VC.updOrder('VC500001',o=>{o.s=1;o.dId='D2';o.drv=['Hùng','59-X2','0901000002','D2']}));await c.waitForTimeout(1800);
+  await c.click('#crN');await c.waitForTimeout(300);await c.click('nav [data-v="vBook"]');await c.waitForTimeout(300);ok(await c.locator('#bar').isVisible(),'đang tìm tài xế: tab đầu vẫn là trang đặt');
+  await c.evaluate(()=>VC.updOrder('VC500001',o=>{o.s=1;o.dId='D2';o.drv=['Hùng','59-X2','0901000002','D2']}));
+  const xe=()=>until(c,()=>!document.querySelector('#vTrack').classList.contains('hide')&&/VC500001/.test(document.querySelector('#tCode').textContent)&&document.querySelector('#bar').classList.contains('hide')&&/Xe của bạn/.test(document.querySelector('nav button.on').textContent),null,5000);
+  ok(await xe(),'đang ở trang đặt xe mà tài xế nhận: tự chuyển sang bản đồ xe đang tới');
+  await c.click('nav [data-v="vOrders"]');await c.click('nav [data-v="vBook"]');ok(await xe(),'bấm tab đầu: vào thẳng chuyến, không hiện nút Đặt xe');await c.reload();ok(await xe(),'mở lại app: vào thẳng chuyến');
+  await c.click('#gapN');await c.waitForTimeout(1500);ok(await c.evaluate(()=>!document.querySelector('#vBook').classList.contains('hide')&&document.querySelector('#svc [data-svc=goods]').classList.contains('on')),'cần gửi hàng: sang được trang Giao hàng và không bị kéo về');await c.locator('#svc [data-svc=ride]').click();ok(await xe(),'bấm Đặt xe đi lại lúc đang có chuyến: về bản đồ xe');await c.click('#gapN');await c.waitForTimeout(1800);
   let t=await rb();ok(SAFE.test(t)&&/Mã lên xe/.test(t)&&/4321/.test(t),'tài xế đã nhận chuyến: trang đặt xe luôn hiện mã lên xe 4321 và "Vì sự an toàn của bạn đừng hủy chuyến, cảm ơn."',t);
   await c.click('nav [data-v="vOrders"]');await c.waitForTimeout(300);ok(/4321/.test(await rb()),'trang Đơn hàng: vẫn hiện');
   await c.click('nav [data-v="vMe"]');await c.waitForTimeout(300);ok(/4321/.test(await rb()),'trang Tài khoản: vẫn hiện');
@@ -28,6 +32,7 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,T})=>{
   await c.click('nav [data-v="vBook"]');await c.waitForTimeout(300);
   await c.evaluate(()=>VC.updOrder('VC500001',o=>{o.s=0;delete o.dId;delete o.drv}));await c.waitForTimeout(1800);ok(!(await rb()),'tài xế trả chuyến, đang tìm lại tài xế: thanh nhắc ẩn');
   // Đặt chuyến thứ hai: bị chặn
+  await c.click('nav [data-v="vBook"]');
   await c.locator('[data-svc="ride"]').first().click();await c.waitForTimeout(400);
   await c.fill('#from','Chợ Bến Thành, Quận 1');await c.fill('#to','Nhà thờ Đức Bà, Quận 1');await c.locator('#to').blur();await c.waitForTimeout(300);
   await c.click('#go');await c.waitForTimeout(600);

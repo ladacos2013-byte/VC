@@ -13,7 +13,7 @@ module.exports=async({nc,page,phone,ok,until,see,T,U})=>{
   ok(await c.locator('a[href="tel:113"]').count()>0&&await c.evaluate(()=>{const s=VC.orders().find(o=>o.id==='SOS1').sos;return s.length===1&&s[0].st==='Mới'&&s[0].p[0]===10.80012}),'NVC nhận SOS kèm vị trí; có nút gọi 113');
   await c.click('#sosX');await c.waitForTimeout(400);
   // Tính năng chủ đang tắt
-  await c.evaluate(()=>{show('vBook');window.TT={ride:1,later:1};VC.srv=new Proxy(VC.srv||{},{get:(o,k)=>k==='tat'?window.TT:o[k]});dispatchEvent(new Event('vc-maint'))});
+  await c.evaluate(()=>{for(const o of VC.orders())if(VC.rideOpen(o))VC.updOrder(o.id,x=>{x.s=4});orders=VC.orders();show('vBook');window.TT={ride:1,later:1};VC.srv=new Proxy(VC.srv||{},{get:(o,k)=>k==='tat'?window.TT:o[k]});dispatchEvent(new Event('vc-maint'))});
   await c.click('#svc [data-svc="ride"]');ok(await until(c,()=>/Đặt xe đi lại, dài ngày đang tạm ngưng/.test(document.body.innerText))&&!await c.evaluate(()=>document.querySelector('#svc [data-svc="ride"]').classList.contains('on')),'tính năng đang tắt: nút mờ, bấm thì báo tạm ngưng');
   await c.evaluate(()=>{window.TT={};dispatchEvent(new Event('vc-maint'))});await c.click('#svc [data-svc="ride"]');ok(await c.evaluate(()=>document.querySelector('#svc [data-svc="ride"]').classList.contains('on')&&!document.querySelector('[data-tat]')),'bật lại thì dùng được ngay');
   await c.close();
