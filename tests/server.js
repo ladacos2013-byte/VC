@@ -430,8 +430,8 @@ async function hs(){console.log('7. Hồ sơ tài xế: tra kết quả, khoá s
   ok(got.filter(u=>/d8$/.test(u)).length===2&&hits()===1,'báo tài xế cả hai; báo quản trị khi còn 7 ngày',got);
   ok(S.docSweep(t)===0,'đã báo mốc này thì không báo lại');
   ok(S.docSweep(t+6*864e5)===1,'hết hạn: báo thêm một lần');
-  // Mã chờ quá 2 phút: báo lại quản trị
-  got.length=0;const o5=A('otp',{ph:'0909555555',role:'c'});await Promise.all(log);const h0=hits();S.holdSweep();await Promise.all(log);ok(hits()===h0,'mã mới xin: chưa nhắc lại');
+  // Mã chờ quá 2 phút: báo lại quản trị. Quét một lượt trước để báo cáo định kỳ (tuần, sáng) đi hết, không lẫn vào số đếm khi chạy sáng thứ 2
+  S.holdSweep();await Promise.all(log);got.length=0;const o5=A('otp',{ph:'0909555555',role:'c'});await Promise.all(log);const h0=hits();S.holdSweep();await Promise.all(log);ok(hits()===h0,'mã mới xin: chưa nhắc lại');
   t+=125000;S.holdSweep();await Promise.all(log);ok(hits()===h0+1,'chờ quá 2 phút: báo lại quản trị');S.holdSweep();await Promise.all(log);ok(hits()===h0+1,'chỉ nhắc lại một lần');
   // Dò mã: sai 10 lần trong 1 giờ thì khoá số 1 giờ
   let lk=0;for(let i=0;i<4&&!lk;i++){t+=31000;A('otp',{ph:'0909666666',role:'c'});for(let j=0;j<4;j++){const r=A('login',{ph:'0909666666',code:'00000'+j,role:'c'});if(r[1].err==='phlock')lk=1}}

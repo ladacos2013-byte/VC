@@ -8,6 +8,12 @@ module.exports=async T=>{const {nc,page,ok,phone,until,see,SH}=T;console.log('60
     ok(await km()===null&&!await vis('#goP')&&/Ghim vị trí/.test(await nut())&&(await c.locator('#veh .p').allInnerTexts()).every(z=>/^từ/.test(z))&&await c.locator('#pinB [data-pin]').count()===1,s+': địa chỉ lạ thì không có km, không có giá, có nút ghim')}
   await svc('goods');for(const a of ['Quận 1','a','12 Nguyễn Huệ, Quận 1','Chợ Bến Thành giả, Hà Nội','25 Landmark 81 Cà Mau'])ok(await c.evaluate(a=>place(a),a)===null,'không nhận bừa: '+a);
   ok(await c.evaluate(()=>['chợ bến thành','Cho Ben Thanh, Quan 1','LANDMARK 81'].every(a=>place(a))),'địa điểm có sẵn gõ không dấu, chữ hoa vẫn nhận');
+  // Hà Nội: địa điểm có sẵn cho đúng km; địa chỉ lạ thì bản đồ mở đúng quận
+  for(const [a,b,x,y] of [['Hồ Hoàn Kiếm','san bay noi bai',26,31],['Bến xe Mỹ Đình, Nam Từ Liêm','Times City',12,15],['Bệnh viện Bạch Mai','Royal City, Thanh Xuân',3,4.5]]){await c.fill('#from',a);await c.fill('#to',b);const k=await km();ok(k>=x&&k<=y&&await vis('#goP'),`Hà Nội: ${a} tới ${b} có km, có giá ngay`,k)}
+  const gan=a=>c.evaluate(a=>VC.gv.gan(a),a),sat=(p,q)=>!!p&&Math.hypot((p[0]-q[0])*111,(p[1]-q[1])*104)<3;
+  ok(sat(await gan('17 ngõ 45 Trần Thái Tông, Cầu Giấy, Hà Nội'),[21.029,105.787])&&sat(await gan('12 Nguyễn Huệ, Hà Đông'),[20.973,105.779])&&sat(await gan('5 Phố Lạ, Hà Nội'),[21.028,105.854])&&sat(await gan('10 Hai Bà Trưng, Quận 1'),[10.776,106.7]),'bản đồ mở đúng quận ở Hà Nội, không nhầm với nơi khác');
+  {await c.fill('#from','8 Ngõ Nhỏ');await c.fill('#to','9 Phố Nhỏ');await c.click('#go');await cham();await c.click('#mpOk');const p=await c.evaluate(()=>place('8 Ngõ Nhỏ'));ok(sat(p&&[p.lat,p.lng],[21.0285,105.8542]),'chưa rõ ở đâu: bản đồ mở ở Hà Nội',p);await c.evaluate(()=>{closeSheet()})}
+  await c.fill('#from','10 Lê Lợi, Vũng Tàu');await c.fill('#to','Chợ Bến Thành, Quận 1');
   // Bấm nút lớn: mở bản đồ gần Vũng Tàu, chạm để ghim
   if(SH)await c.screenshot({path:SH+'/60-can-ghim.png',fullPage:true});await c.click('#go');await cham();ok(/10 Lê Lợi, Vũng Tàu/.test(await c.locator('#mpA').innerText())&&await c.inputValue('#mpF')==='from','bấm nút lớn: mở bản đồ đúng ô còn thiếu');if(SH)await c.screenshot({path:SH+'/60-ban-do.png'});await c.click('#mpOk');
   const k=await km();ok(k>75&&k<110&&await c.inputValue('#from')==='10 Lê Lợi, Vũng Tàu'&&await vis('#goP')&&/Đặt xe/.test(await nut()),'ghim xong: giữ chữ địa chỉ, km đúng tầm Vũng Tàu, có giá',k);
