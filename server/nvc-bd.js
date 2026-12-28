@@ -73,7 +73,12 @@ function diaChi(file){const J=JSON.parse(require('zlib').gunzipSync(fs.readFileS
     R.sort((a,b)=>b[0]-a[0]);return R.slice(0,n)};
   // Chỗ của số nhà n trên phố: trung vị các số đã biết gần nhất, ưu tiên cùng bên chẵn lẻ. Quá xa số đã biết thì thôi
   const cho=(e,n)=>{const N=e.x[5]||[],C=[];for(let i=0;i<N.length;i+=3){const d=Math.abs(N[i]-n)+(N[i]%2!==n%2?6:0);if(d<=30+n*.1)C.push([d,N[i+1],N[i+2]])}if(!C.length)return null;C.sort((a,b)=>a[0]-b[0]);const g=C.filter(c=>c[0]<=C[0][0]+4).slice(0,5),tv=k=>g.map(c=>c[k]).sort((a,b)=>a-b)[g.length>>1];return [tv(1),tv(2)]};
-  return function(q0,near){const q=(' '+chu(q0).slice(0,80)+' ').replace(/ (bv|dh|kdt|ttt?m|sb|bx|svd|cv|kcn|thpt|ks) (?=.)/g,(m,k)=>' '+TAT[k]+' ').trim(),ra=[],co=new Set(),them=(n,k,p,c,g)=>{const id=chu(n)+'|'+p.map(v=>v.toFixed(3));if(co.has(id)||ra.length>=8)return;co.add(id);ra.push({n,k,p:p.map(v=>+v.toFixed(5)),c,...(g?{g}:{})})};if(q.replace(/ /g,'').length<2)return [];
+  // Toạ độ → địa chỉ: số nhà trong 60 m, địa điểm có tiếng trong 80 m, phố trong 250 m, địa điểm gần nhất; không có thì ''
+  const nguoc=p=>{let H=null,D=null,X=null;const co=(x,t)=>t+', '+KV[x[1]]+', Hà Nội',gan=(a,b)=>Math.abs(a-p[0])<.003&&Math.abs(b-p[1])<.003?met(p[0],p[1],a,b):1/0;
+    for(const x of J.p){const N=x[5]||[];for(let i=0;i<N.length;i+=3){const d=gan(N[i+1],N[i+2]);if(d<(H?H.d:250))H={d,x,n:N[i]}}}
+    for(const x of J.d){const d=gan(x[2],x[3]);if(d<(X?X.d:250))X={d,x};if(x[4]===2&&x[5]>=1&&d<(D?D.d:80))D={d,x}}
+    return H&&H.d<=60?co(H.x,H.n+' '+H.x[0]):D?co(D.x,D.x[0]):H?co(H.x,H.x[0]):X?co(X.x,X.x[0]):''};
+  return function(q0,near,o){if(o)return nguoc(o);const q=(' '+chu(q0).slice(0,80)+' ').replace(/ (bv|dh|kdt|ttt?m|sb|bx|svd|cv|kcn|thpt|ks) (?=.)/g,(m,k)=>' '+TAT[k]+' ').trim(),ra=[],co=new Set(),them=(n,k,p,c,g)=>{const id=chu(n)+'|'+p.map(v=>v.toFixed(3));if(co.has(id)||ra.length>=8)return;co.add(id);ra.push({n,k,p:p.map(v=>+v.toFixed(5)),c,...(g?{g}:{})})};if(q.replace(/ /g,'').length<2)return [];
     const T=s=>s.split(' ').filter(w=>w&&!['ha','noi','viet','nam','tp','quan','huyen'].includes(w)||s.split(' ').length<3),N=so(q+' '),W=T(q);
     if(N&&N.r.trim().length>1){const w=N.r.trim().replace(/^(duong|pho) (?=.)/,''),goc=(/^\s*(.*?\d\S*)[\s,]+(?=[^\d\s,/]*[A-Za-zÀ-ỹĐđ])/.exec(q0)||[])[1],dau=dauSo(q0);
       if(N.ngo)for(const [,e] of khop(P,['ngo',String(N.ngo),...T(w)],near,3))if(e.t.startsWith(' ngo '+N.ngo+' '))them(dauNgo(q0)+e.x[0],KV[e.x[1]],[e.x[2],e.x[3]],0,'n');
@@ -88,7 +93,7 @@ if(!isMainThread&&parentPort){let D=null,T=null;const loi={};
   const nap=k=>{if(loi[k])return null;try{return k==='d'?D||(D=duong(path.join(DIR,'duong-hn.bin.gz'))):T||(T=diaChi(path.join(DIR,'dia-chi-hn.json.gz')))}catch(e){loi[k]=1;return null}};
   parentPort.on('message',({id,k,a})=>{let r=null;try{
     if(k==='duong'){const d=nap('d');if(d){r=[];for(const [p,q] of a.c){const o={};for(const v of a.v){const x=d.tim(p,q,v==='m'?1:0,a.ve);if(x)o[v]=[Math.round(x.m/10)/100,Math.round(x.s/6)/10,...(a.ve?[x.line]:[])]}r.push(a.v.every(v=>o[v])?o:null)}}}
-    else if(k==='tim'){const t=nap('t');if(t)r=t(a.q,a.p)}}catch(e){r=null}
+    else if(k==='tim'){const t=nap('t');if(t)r=t(a.q,a.p,a.o)}}catch(e){r=null}
     parentPort.postMessage({id,r})})}
 
 const TRAN=1.7; // đường thật dài bất thường (dữ liệu bản đồ thiếu lối): tính cước nhiều nhất 1,7 lần công thức cũ
@@ -107,7 +112,7 @@ function moBanDo({limit,say}){let W=null,seq=0,hong=0;const CHO=new Map(),NHO=ne
     return r}
   // Km để tính cước giữa hai điểm khi công tắc duong.tinhGia bật; null: dùng công thức cũ. cu: km theo công thức cũ (cùng mức chặn TRAN với vc-dg.js)
   async function kmGia(a,b,vid,cu){const p=diem(a),q=diem(b);if(!p||!q)return null;const v=vid==='bike'||vid==='xm'?'m':'o',r=await cap([[p,q]],[v],false),x=r&&r[0]&&r[0][v];return x?Math.max(1,Math.round(Math.min(x[0],cu*TRAN)*10)/10):null}
-  // /api/tim {q, p:[lat,lng] gần đâu} → {ok, r:[{n: tên, k: khu, p, c: 1–2 vị trí chắc, 0 cần khách xem lại, g}]}. Không ghi lại chữ khách gõ
-  async function timApi(b,ip){const q=typeof(b&&b.q)==='string'?b.q.trim().slice(0,100):'';if(q.length<2)return [200,{ok:true,r:[]}];if(limit('tim:'+ip,300,6e4))return [429,{err:'nhanh'}];const r=await hoi('tim',{q,p:diem(b.p)});return r?[200,{ok:true,r}]:[503,{err:'ban'}]}
+  // /api/tim {q, p:[lat,lng] gần đâu} → {ok, r:[{n: tên, k: khu, p, c: 1–2 vị trí chắc, 0 cần khách xem lại, g}]}. Không ghi lại chữ khách gõ. {o:[lat,lng]} → {ok, a: địa chỉ gần nhất hoặc ''}
+  async function timApi(b,ip){if(b&&b.o!==undefined){const o=diem(b.o);if(!o)return [400,{err:'o'}];if(limit('tim:'+ip,300,6e4))return [429,{err:'nhanh'}];const a=await hoi('tim',{o});return a===null?[503,{err:'ban'}]:[200,{ok:true,a}]}const q=typeof(b&&b.q)==='string'?b.q.trim().slice(0,100):'';if(q.length<2)return [200,{ok:true,r:[]}];if(limit('tim:'+ip,300,6e4))return [429,{err:'nhanh'}];const r=await hoi('tim',{q,p:diem(b.p)});return r?[200,{ok:true,r}]:[503,{err:'ban'}]}
   return {duongApi,timApi,kmGia,hoi,dong:()=>{const w=W;W=null;return w?w.terminate():null}}}
 module.exports={moBanDo,duong,diaChi,chu,gon};

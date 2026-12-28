@@ -6,20 +6,26 @@ const URL0='https://maps.vietmap.vn/api/',HN=[21.0287,105.8524],VN=7*36e5,LOI=['
 // Đường vẽ của VIETMAP là chuỗi nén kiểu Google, 5 số lẻ
 function giai(s){const P=[];let i=0,a=0,b=0;const so=()=>{let r=0,k=0,c;do{c=s.charCodeAt(i++)-63;r|=(c&31)<<k;k+=5}while(c>=32&&i<s.length);return r&1?~(r>>1):r>>1};while(i<s.length){a+=so();b+=so();P.push([a/1e5,b/1e5])}return P}
 module.exports=x=>{const {S,P,J,now,audit,viewer,limit,pushChu,gon}=x,kv=k=>P((S.kvGet.get(k)||{}).v)||{},put=(k,v)=>S.kvPut.run(k,J(v)),tx=(s,n)=>String(s??'').replace(/[<>\r\n]/g,' ').trim().slice(0,n),cfg=()=>({max:2000,...kv('vmc')}),on=()=>{const c=cfg();return !!c.key&&!c.off};
-  const nay=()=>{const d=new Date(now()+VN).toISOString().slice(0,10),n=kv('vmn');return n.d===d?n:{d,n:0}},loi=m=>Object.assign(new Error(m),{ma:m}),NGHI={},REF=new Map(),NHO=new Map(),nho=(M,k,v,n)=>{M.delete(k);M.set(k,v);if(M.size>n)M.delete(M.keys().next().value);return v};let ver='v3';
+  const nay=()=>{const d=new Date(now()+VN).toISOString().slice(0,10),n=kv('vmn');return n.d===d?n:{d,n:0}},loi=m=>Object.assign(new Error(m),{ma:m}),NGHI={},REF=new Map(),NHO=new Map(),nho=(M,k,v,n)=>{M.delete(k);M.set(k,v);if(M.size>n)M.delete(M.keys().next().value);return v};let ver='v3',vn='v4';
   const bao=(e,t)=>{const n=nay();if(n.b)return;n.b=1;put('vmn',n);pushChu({title:'🗺️ VIETMAP đang không dùng được',body:t+' App đang dùng bản đồ dự phòng của NVC.',url:'admin.html?tab=price',tag:'vmap'})};
   // Mỗi lần gọi là một lượt của gói. Lỗi chỉ trả mã ngắn vì địa chỉ gọi có chứa khoá. Loại nào vừa lỗi thì nghỉ, để khách khỏi phải chờ
   async function goi(p,q,ep){const loai=p.split('/')[0],n=nay(),c=cfg();if(!ep){if(!on())throw loi('tat');if(NGHI[loai]>now())throw loi('nghi');if(n.n>=c.max){bao('het','Đã dùng hết '+c.max+' lượt đặt cho hôm nay.');throw loi('het')}}n.n++;put('vmn',n);let r,j;
     const hong=(m,ms)=>{NGHI[loai]=now()+ms;put('vme',{t:now(),e:m});if(m==='khoa')bao(m,'VIETMAP không nhận khoá.');return loi(m)};
     try{r=await (x.fetch||fetch)(URL0+p+'?'+new URLSearchParams([['apikey',c.key||''],...q]),{signal:AbortSignal.timeout(ep?8e3:3500)});if(r.ok)j=await r.json()}catch(e){throw hong('mang',3e4)}
-    if(r.status===401||r.status===403)throw hong('khoa',6e5);if(r.status===429)throw hong('nhanh',12e4);if(!r.ok){if(r.status===404||r.status===410)throw loi('ko');throw hong('mang',3e4)}return j}
+    if(r.status===401||r.status===403)throw hong('khoa',6e5);if(r.status===429)throw hong('nhanh',12e4);if(!r.ok){if(r.status===404||r.status===410||loai==='reverse'&&r.status===400)throw loi('ko');throw hong('mang',3e4)}return j}
   // ---- Gợi ý địa chỉ: chưa có toạ độ, khách chọn mới hỏi chỗ ghim
   async function tim(q,p,ep){const L=await goi('autocomplete/v4',[['text',q],['focus',(p||HN).join()],['display_type','2']],ep);if(!Array.isArray(L))return [];
     return L.filter(z=>z&&typeof z.ref_id==='string'&&(z.name||z.display)).slice(0,8).map(z=>{const n=tx(z.name||z.display,120),k=tx(z.address||'',120);nho(REF,z.ref_id,1,8000);return {n,k:k===n?'':k,r:z.ref_id,c:/^\s*(số\s+)?\d/i.test(n)?0:2}})}
   async function ghim(r,ep){const b=await goi('place/v4',[['refid',r]],ep),a=+(b&&b.lat),o=+(b&&b.lng);return a&&o&&Math.abs(a)<=90&&Math.abs(o)<=180?[+a.toFixed(5),+o.toFixed(5)]:null}
+  // ---- Toạ độ → địa chỉ. Chỉ nhận kết quả trong 200 m; ưu tiên chỗ có số nhà trong 60 m
+  async function nguoc(p){const g=()=>goi('reverse/'+vn,[['lat',p[0]],['lng',p[1]],...(vn==='v4'?[['display_type','2']]:[])]);let L;try{L=await g()}catch(e){if(e.ma!=='ko')throw e;vn=vn==='v4'?'v3':'v4';L=await g()}if(!Array.isArray(L))return '';
+    const so=s=>/^(số\s+)?\d/i.test(s),R=L.map(z=>{if(!z)return 0;const n=tx(z.name,120),a=tx(z.address,160),d=Math.hypot((z.lat-p[0])*111195,(z.lng-p[1])*111195*Math.cos(p[0]*Math.PI/180));return {d,t:!n?a||tx(z.display,200):!a||a===n?n:a.startsWith(n)||so(a)&&!so(n)?a:n+', '+a}}).filter(z=>z&&z.t.length>3&&z.d<=200).sort((a,b)=>a.d-b.d);
+    return ((R.find(z=>z.d<=60&&so(z.t))||R[0]||{}).t||'').slice(0,160)}
+  async function nguocApi(o,ip){if(!on()||!Array.isArray(o)||o.length!==2||!o.every(v=>typeof v==='number'&&isFinite(v))||Math.abs(o[0])>90||Math.abs(o[1])>180)return null;const p=o.map(v=>+v.toFixed(5)),k='n|'+o.map(v=>v.toFixed(4)),m=NHO.get(k);if(m&&now()-m.t<6e5)return [200,{ok:true,s:'v',a:m.r}];if(nhieu(ip))return null;
+    try{const a=await nguoc(p);if(!a)return null;nho(NHO,k,{t:now(),r:a},1000);return [200,{ok:true,s:'v',a}]}catch(e){return null}}
   const nhieu=ip=>limit('vm:'+ip,60,6e4)||limit('vmd:'+ip,800,864e5);
-  // /api/tim {q, p} hoặc {ref}: khách chọn một gợi ý → {ok, p}. null: máy chủ dùng bản đồ dự phòng
-  async function timApi(b,ip){b=b||{};if(b.ref!==undefined){const r=b.ref;if(typeof r!=='string'||!REF.has(r))return [400,{err:'ref'}];const c=REF.get(r);if(c!==1)return [200,{ok:true,p:c}];if(nhieu(ip))return [429,{err:'nhanh'}];try{const p=await ghim(r);if(p)nho(REF,r,p,8000);return p?[200,{ok:true,p}]:[404,{err:'ko'}]}catch(e){return [503,{err:'ban'}]}}
+  // /api/tim {q, p} hoặc {ref}: khách chọn một gợi ý → {ok, p}. {o: [lat, lng]}: địa chỉ chỗ đang đứng → {ok, a}. null: máy chủ dùng bản đồ dự phòng
+  async function timApi(b,ip){b=b||{};if(b.o!==undefined)return nguocApi(b.o,ip);if(b.ref!==undefined){const r=b.ref;if(typeof r!=='string'||!REF.has(r))return [400,{err:'ref'}];const c=REF.get(r);if(c!==1)return [200,{ok:true,p:c}];if(nhieu(ip))return [429,{err:'nhanh'}];try{const p=await ghim(r);if(p)nho(REF,r,p,8000);return p?[200,{ok:true,p}]:[404,{err:'ko'}]}catch(e){return [503,{err:'ban'}]}}
     const q=typeof b.q==='string'?b.q.trim().replace(/\s+/g,' ').slice(0,100):'';if(q.length<3||!on())return null;const p=Array.isArray(b.p)&&b.p.length===2&&b.p.every(v=>typeof v==='number'&&isFinite(v)&&Math.abs(v)<=180)?b.p.map(v=>+v.toFixed(2)):null,k=q.toLowerCase()+'|'+(p||''),m=NHO.get(k);
     if(m&&now()-m.t<6e5)return [200,{ok:true,s:'v',r:m.r}];if(nhieu(ip))return null;try{const r=await tim(q,p);if(!r.length)return null;nho(NHO,k,{t:now(),r},1000);return [200,{ok:true,s:'v',r}]}catch(e){return null}}
   // ---- Chỉ đường cho tài xế: km, phút, đường vẽ
