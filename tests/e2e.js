@@ -49,7 +49,7 @@ function seed(){const D={D10:['Khoa','51K-450.27','0901000010','D10'],D5:['Quang
   // Ô bản đồ OpenStreetMap: kiểm thử không tải từ máy chủ thật, trả ô màu nền thay thế
   {const _nc=b.newContext.bind(b),TILE=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGO4/+IOAAVNAqRW9JQaAAAAAElFTkSuQmCC','base64');b.newContext=async o=>{const g=o&&o.__gates;if(g){o={...o};delete o.__gates}const c=await _nc(o);if(SHIFT)await c.addInitScript(shiftDate,SHIFT);await c.route(/tile\.openstreetmap\.org/,r=>r.fulfill({status:200,contentType:'image/png',body:TILE}));if(!g)await require('./gates-off.js')(c);return c}}
   // Đã xem hướng dẫn lần đầu (trừ mục kiểm thử riêng phần hướng dẫn) để hộp hướng dẫn không che các nút
-  const nc=async o=>{const c=await b.newContext(o);await c.addInitScript(()=>{try{for(const k of ['vc_tour_c','vc_tour_d'])if(!localStorage.getItem(k))localStorage.setItem(k,'1')}catch(e){}});return c};
+  const nc=async o=>{const c=await b.newContext(o);await c.addInitScript(()=>{try{for(const k of ['vc_tour_c','vc_tour_d',...(localStorage.getItem('vc_test_cp')?[]:['vc_cp'])])if(!localStorage.getItem(k))localStorage.setItem(k,'1')}catch(e){}});return c};
   const page=async(ctx,f)=>{const p=await ctx.newPage();p.on('pageerror',e=>{ERR.push(f+': '+e.message);if(process.env.ERRDBG)console.log('PAGEERR',f,e.stack)});await p.goto(U+f);await p.waitForTimeout(1800);return p};
   const phone={viewport:{width:390,height:844}};
 
