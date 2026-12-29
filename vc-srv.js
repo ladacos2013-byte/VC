@@ -64,6 +64,8 @@ const verify=(ph,code,role)=>login({ph,code,role});
 const waitTxt=ph=>SM?`Đã gửi mã tới <b>${String(VC.showPh(ph)).replace(/[<>&"]/g,"")}</b> qua tin nhắn SMS. Chưa thấy sau 1 phút thì bấm gửi lại mã.`:`Nhân viên NVC sẽ <b>nhắn Zalo hoặc gọi</b> báo mã cho ${String(VC.showPh(ph)).replace(/[<>&"]/g,"")}. Mã dùng 15 phút, đừng đưa ai.`;
 // Quản trị đồng bộ không tải đơn 60 ngày không ai sửa (recent:60). Cần thì tìm (q) hoặc tải hết (all) về máy này
 async function old(q,all){let n=0,bf=0,r;do{r=await call('old',{toks:{a:toks().a},q,before:bf,days:60,lim:500},30000);if(!r.list)return {err:r.err||'server'};VC.sync.take(r.list);n+=r.list.length;bf=r.next}while(all&&r.more);return {n,total:r.total,more:r.more}}
+// Khách ở lại 1 năm: xin trình duyệt đừng tự xoá phiên khi máy đầy (Firefox hỏi quyền nên bỏ qua)
+setTimeout(()=>{try{if(toks().c&&!/Firefox/.test(navigator.userAgent))navigator.storage.persist().catch(()=>{})}catch(e){}},6000);
 const desk=async()=>{const r=await call('otpdesk',{toks:{a:toks().a}},8000);return r.list||null};
 // Gửi hồ sơ đăng ký làm tài xế (kèm mã OTP vai trò 'r'): máy chủ lưu hồ sơ chờ quản trị duyệt
 async function apply(b){const r=await call('apply',b);return r.ok?{ok:true,id:r.id}:{err:r.err||'server',msg:msg(r)}}
