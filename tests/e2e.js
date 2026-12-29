@@ -9,7 +9,7 @@ const U=process.env.VC_URL||'http://localhost:8765/';
 let fail=0,pass=0;
 // Nhiều bài tính theo "hôm nay" (đơn xong 30 phút trước, nợ hôm trước…). Chạy gần nửa đêm (21:00–03:00) thì dời đồng hồ của Node và mọi trang
 // về 12:00 cùng ngày (đồng hồ vẫn chạy) để không lệch ngày. E2E_AT=00:05 đặt giờ chạy thử để tái hiện lỗi lệch ngày.
-const SHIFT=(()=>{const n=new Date(),h=n.getHours(),at=process.env.E2E_AT,t=new Date(n);if(at){const [H,M]=at.split(':').map(Number);t.setHours(H,M||0,0,0)}else if(h>=21||h<3)t.setHours(12,0,0,0);else return 0;return t-n})();
+const SHIFT=(()=>{const n=new Date(),h=n.getHours(),at=process.env.E2E_AT,t=new Date(n);if(at){const [H,M]=at.split(':').map(Number);t.setHours(H,M||0,0,0)}else if(h>=21||h<3)t.setHours(12,0,0,0);else if(!process.env.E2E_NGAY)return 0;t.setDate(t.getDate()+(+process.env.E2E_NGAY||0));return t-n})(); // E2E_NGAY=2: chạy như thể 2 ngày sau (thử ngày lễ)
 const shiftDate=off=>{const D=Date;class X extends D{constructor(...a){if(a.length)super(...a);else super(D.now()+off)}static now(){return D.now()+off}}(typeof window!=='undefined'?window:global).Date=X};
 if(SHIFT){shiftDate(SHIFT);console.log('Đồng hồ chạy thử: '+new Date().toString().slice(0,24))}
 // Mục lỗi: chụp màn hình mọi trang đang mở vào FAIL_SHOTS (GitHub lưu thành artifact) để xem lỗi ngay
