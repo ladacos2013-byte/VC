@@ -72,7 +72,8 @@ function rules(){console.log('1. Quy tắc máy chủ');
   // Chở người: khách 1 chuyến chưa xong, tài xế đang chở khách không nhận thêm
   const R=(id,o)=>({tbl:'orders',key:id,rec:{id,uid:'0909123456',kind:'ride',manual:true,s:0,total:25000,...o},base:0}),sv=k=>S.dump().tables.orders[k]._sv;
   ok(sync({c:tc},[R('R1')]).ok.length===1,'khách đặt chuyến chở người');
-  r=sync({c:tc},[R('R2'),{tbl:'orders',key:'VC2',rec:{id:'VC2',uid:'0909123456',s:0,manual:true,total:30000},base:0}]);
+  r=sync({c:tc},[R('R2'),{tbl:'orders',key:'VC2',rec:{id:'VC2',uid:'0909123456',s:0,manual:true,total:30000,vt:1},base:0}]);
+  {const v=k=>S.dump().tables.orders[k].vt;ok(v('VC1')===10&&v('VC2')===10,'cách chia tiền: máy chủ ghi VAT 10% cho đơn mới, khách hay tài xế gửi thiếu hoặc gửi mức khác đều không đổi được',[v('VC1'),v('VC2')])}
   ok(r.rejected.length===1&&r.rejected[0].key==='R2'&&r.ok.length===1,'chuyến chưa xong thì không đặt được chuyến thứ hai, đơn giao hàng vẫn được',r.rejected.map(x=>x.key));
   ok(sync({d:t1},[{...R('R1',{s:1,dId:'D1'}),base:sv('R1')}]).ok.length===1,'tài xế Minh nhận chuyến chở người');
   r=sync({d:t1},[{tbl:'orders',key:'VC2',rec:{id:'VC2',uid:'0909123456',s:1,dId:'D1',manual:true,total:30000},base:sv('VC2')}]);
@@ -995,7 +996,7 @@ function autoInvT(){console.log('21. Tự mời tài xế tới khu sắp đông
    const z=A('autoinv',{toks:{a},no:[{a:'Biên Hoà',p:p0}]})[1];ok(z.no.length===1&&!S.invSweep(t,true,q).length&&A('autoinv',{toks:{a},no:[{a:1}]})[0]===400,'khu không mời: máy chủ không mời tới khu đó; dữ liệu khu sai bị từ chối',z);
    A('autoinv',{toks:{a},no:[]});put('D2',d=>{d.noInv=true});ok(!S.invSweep(t,true,q).length,'tài xế tắt "Nhận lời mời tới khu đông": không được mời');put('D2',d=>{delete d.noInv});ok(S.invSweep(t,true,q).length===1,'bật lại: được mời');
    A('autoinv',{toks:{a},on:false})}
-  ;{const E=S.drvEarnDelta(10,T);ok(E.D1&&E.D1.n===1&&E.D1.d===2500&&/^Cước mỗi cuốc tăng khoảng 10%: với 1 cuốc 14 ngày qua của bạn, thu nhập dự kiến \+2\.500 đ\/cuốc\.$/.test(S.drvPriceMsg(10,E.D1))&&/giảm khoảng 4,5%, thu nhập của bạn đổi theo/.test(S.drvPriceMsg(-4.5,null)),'báo tài xế giá đổi: thu nhập dự kiến mỗi cuốc tính trên cuốc 14 ngày qua của chính tài xế',[E,S.drvPriceMsg(10,E.D1)])};S.db.close()}
+  ;{const E=S.drvEarnDelta(10,T);ok(E.D1&&E.D1.n===1&&E.D1.d===2000&&/^Cước mỗi cuốc tăng khoảng 10%: với 1 cuốc 14 ngày qua của bạn, thu nhập dự kiến \+2\.000 đ\/cuốc\.$/.test(S.drvPriceMsg(10,E.D1))&&/giảm khoảng 4,5%, thu nhập của bạn đổi theo/.test(S.drvPriceMsg(-4.5,null)),'báo tài xế giá đổi: thu nhập dự kiến mỗi cuốc tính trên cuốc 14 ngày qua của chính tài xế',[E,S.drvPriceMsg(10,E.D1)])};S.db.close()}
 function cfgSrv(){console.log('20. Bảng giá lưu trên máy chủ');let t=1e12;const S=makeServer({otp:'show',now:()=>t,push:false,ex:{veNha:{giamPhanTram:10,ngayToiDa:0,giamToiDa:20000},khac:{a:1}}});
   S.admSet('chu','matkhau123','chu');S.admSet('ketoan','matkhau456','kt');const A=(p,b)=>S.api('POST','/api/'+p,b,'5.5.5.5'),tk=u=>A('login',{role:'a',u,pw:u==='chu'?'matkhau123':'matkhau456'})[1].tok;
   ok(A('cfg',{})[1].cfg===null,'chưa lưu gì: /api/cfg trả null (app dùng gia-cuoc.json)');

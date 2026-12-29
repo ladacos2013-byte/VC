@@ -1,0 +1,23 @@
+// Mục 75: cách chia tiền mới (VAT 10% nằm trong giá, NVC68 20%, còn lại của tài xế), tổng thu nhập trong ngày, từng chuyến, bảng chi tiết
+module.exports=async T=>{const {nc,page,ok,phone,until,SH}=T;console.log('75. Chia tiền từng chuyến, tổng thu nhập trong ngày');
+  const x=await nc(phone),d=await page(x,'driver.html');
+  await d.evaluate(()=>{const n0=new Date().setHours(0,0,0,0),h=36e5,vt=10,mk=(i,t,q)=>({id:'VCT'+i,kind:'ride',pax:1,t:t-h,uid:'0909100001',manual:true,pay:'Chuyển khoản',s:4,ts:[t-h,t-9e5,t-6e5,t-3e5,t],total:100000,sub:100000,km:5,from:i+' Phố Huế, Hai Bà Trưng',to:'117 Trần Duy Hưng, Cầu Giấy',drops:['117 Trần Duy Hưng, Cầu Giấy'],vid:'xm',veh:'Xe máy',what:'1 người',lines:[['Cước',100000]],rcv:[{n:'An',p:'0909100001'}],otp:['1234'],chat:[],sn:'An',sp:'0909100001',rn:'An',rp:'0909100001',dId:'D1',drv:['Minh','59-X1','0901000001','D1'],vt,...q});
+    const y=new Date(n0);y.setDate(y.getDate()-1);window.Y0=+y;
+    VC.saveOrders([...[...Array(10)].map((_,i)=>mk(i+1,n0+(i+1)*1e3,i===9?{total:80000,disc:20000,rate:{s:5,tip:5000,t:n0}}:{})),mk(11,+y+9*h,{vt:undefined})]);VC.save(VC.K.dsess,'D1');localStorage.setItem('vc_tour_d','1')});
+  await d.reload();await until(d,()=>!!(window.VC&&document.querySelector('nav:not(.hide)')));await d.click('nav [data-t=earn]');await until(d,()=>!!document.querySelector('#dyC'));
+  const C=d.locator('#dyC');let t=await C.innerText();
+  ok(await d.evaluate(()=>document.querySelector('#app .card, main .card')?.id==='dyC'||[...document.querySelectorAll('.card')].filter(c=>c.offsetParent)[0].id==='dyC'),'thẻ thu nhập trong ngày nằm trên cùng');
+  ok(/Hôm nay bạn kiếm được\s*714\.090 đ\s*10 chuyến đã xong/.test(t),'tổng hôm nay = 10 × 70.909 + 5.000 tiền bo',t.slice(0,200));ok(await C.locator('[data-ct]').count()===10,'liệt kê đủ 10 chuyến');
+  if(SH)await d.screenshot({path:SH+'/75-ngay.png'});
+  await C.locator('[data-ct=VCT1]').click();const B=d.locator('#shBody');t=await d.locator('#ctT').innerText();
+  ok(/Khách hàng thanh toán\s*100\.000 đ\s*VAT 10% nằm trong giá\s*9\.091 đ\s*NVC68 hưởng 20%\s*20\.000 đ\s*Tài xế hưởng\s*Trước thuế TNCN và các nghĩa vụ khác\s*70\.909 đ/.test(t),'bấm vào chuyến: đúng bảng 100.000 / 9.091 / 20.000 / 70.909',t);
+  if(SH)await d.screenshot({path:SH+'/75-chuyen.png'});await d.click('#ctX');ok(!await d.isVisible('#sheet'),'đóng bảng chi tiết');
+  await C.locator('[data-ct=VCT10]').click();t=await B.innerText();
+  ok(/Giá chuyến\s*100\.000 đ\s*NVC68 giảm cho khách\s*−20\.000 đ\s*Khách hàng thanh toán\s*80\.000 đ/.test(t)&&/Tài xế hưởng[\s\S]*70\.909 đ/.test(t)&&/Tiền bo của khách\s*\+5\.000 đ/.test(t)&&/Tổng bạn nhận\s*75\.909 đ/.test(t),'có mã giảm giá và tiền bo: NVC68 chịu phần giảm, tài xế không bị bớt',t);
+  if(SH)await d.screenshot({path:SH+'/75-giam-gia.png'});await d.click('#ctX');
+  await C.locator('summary').click();t=await C.locator('details').innerText();ok(/VAT nằm trong giá\s*90\.910 đ\s*NVC68 hưởng\s*200\.000 đ/.test(t)&&/709\.090 đ/.test(t),'tổng chia tiền cả ngày khớp từng chuyến',t);
+  await C.locator('[aria-label="Ngày trước"]').click();t=await C.innerText();ok(/Hôm qua/.test(t)&&/80\.000 đ\s*1 chuyến đã xong/.test(t),'lùi một ngày; chuyến cũ vẫn hưởng 80%',t);
+  await C.locator('[data-ct=VCT11]').click();t=await B.innerText();ok(!/VAT 10%/.test(t)&&/bạn hưởng 80%, không tách VAT/.test(t),'chuyến cũ ghi rõ cách chia cũ',t);await d.click('#ctX');
+  await C.locator('[aria-label="Ngày sau"]').click();ok(/Hôm nay/.test(await C.innerText())&&await C.locator('[aria-label="Ngày sau"]').isDisabled(),'quay lại hôm nay, không đi quá hôm nay');
+  await d.click('[data-per=all]');await d.locator('#dyL [data-dy]').nth(1).click();ok(/Hôm qua/.test(await C.innerText()),'chọn Tất cả: bấm một ngày trong danh sách là mở ngày đó');
+  ok(await d.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'không tràn ngang');await x.close()};

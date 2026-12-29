@@ -124,7 +124,8 @@ function makeServer(o={}){
   const held=(x,t)=>!!(x&&x.want&&!x.wantNo&&!x.dId&&holdEnd(x)>t);
   const relKey=x=>'rel:'+x.id+':'+x.want+':'+(x.wantT||x.t||0);
   // Bộ lọc đơn của tài xế (tab Đơn mới, d.flt): app đang đóng cũng không báo đơn đã lọc. Chưa biết vị trí thì không lọc theo khoảng cách
-  const lotLoc=(d,x,t)=>{const f=d.flt;if(!f||typeof f!=='object')return false;const ride=x.kind==='ride',G=(x.gp||[])[0],q=d.idleP;return (f.k==='goods'&&ride)||(f.k==='ride'&&!ride)||(f.k==='nocod'&&+x.cod>0)||(+f.min>0&&((+x.total||0)+(+x.disc||0)-(+x.codFee||0))*.8+(+x.codDrv||0)<+f.min-500)||(+f.km>0&&Array.isArray(G)&&!!q&&Array.isArray(q.p)&&t-q.t<9e5&&hav(q.p,G)*1.35>+f.km)};
+  const phan=vt=>vt>0?1-vt/(100+vt)-.2:.8;
+  const lotLoc=(d,x,t)=>{const f=d.flt;if(!f||typeof f!=='object')return false;const ride=x.kind==='ride',G=(x.gp||[])[0],q=d.idleP;return (f.k==='goods'&&ride)||(f.k==='ride'&&!ride)||(f.k==='nocod'&&+x.cod>0)||(+f.min>0&&((+x.total||0)+(+x.disc||0)-(+x.codFee||0))*phan(x.vt)+(+x.codDrv||0)<+f.min-500)||(+f.km>0&&Array.isArray(G)&&!!q&&Array.isArray(q.p)&&t-q.t<9e5&&hav(q.p,G)*1.35>+f.km)};
   // rel = hết giờ giữ: báo các tài xế còn lại (trừ tài xế được chọn và những người đã từ chối)
   function pushNew(L,rel,lai){if(o.push===false)return;if(!lai)ON.moi(L,rel);const D=S.tbl.all('drivers').map(r=>P(r.rec)).filter(Boolean),has=new Set(S.pAll.all().map(r=>r.did)),t=now(),BU={},ban=id=>BU[id]??(BU[id]=S.byDh.all('%,'+id+',%').some(r=>{const z=P(r.rec);return z&&z.dId===id&&rideBusy(z,t)}));
     for(const x of L){if(rel)S.kvPut.run(relKey(x),'1');const no=new Set(rel?[x.want,...(x.wantHist||[]).map(h=>h&&h.id)]:[]);
@@ -659,7 +660,9 @@ function makeServer(o={}){
       return {rec:x}}
     return null}
 
-  function store(t,k,rec,by,old){if(rec==null&&(t==='users'||t==='drivers'||t==='tickets'))nbDrop(t[0]+':'+k);const sv=++seq,ow=rec&&t!=='promos'&&t!=='drivers'?String(t==='users'?k:rec.uid||''):(old&&old.ow)||'';
+  // % VAT nằm trong giá (vt) quyết định phần tài xế hưởng: máy chủ ghi lúc đơn mới vào, sau đó không ai đổi được. Đơn cũ không có vt giữ cách chia 80%
+  function ghiVt(x,c){if(!c&&(x.dId||x.s))return;const p=c?+c.vt:+((exGet().chiaTien||{}).vatPhanTram??10);if(p>0)x.vt=p;else delete x.vt}
+  function store(t,k,rec,by,old){if(t==='orders'&&rec)ghiVt(rec,recOf(old));if(rec==null&&(t==='users'||t==='drivers'||t==='tickets'))nbDrop(t[0]+':'+k);const sv=++seq,ow=rec&&t!=='promos'&&t!=='drivers'?String(t==='users'?k:rec.uid||''):(old&&old.ow)||'';
     const wo=t==='orders'?((old&&old.wo)||(isOpen(rec)?1:0)):0;
     const dh=t==='orders'?[...new Set([...String((old&&old.dh)||'').split(','),rec&&rec.dId||''].filter(Boolean))].join(','):'';
     S.put.run(t,k,rec==null?null:J(rec),sv,by,now(),ow,wo,dh);if(t==='orders'&&rec){const b=recOf(old);if(rec.biz)DN.changed(rec,b);AT.changed(rec,b);TI.changed(rec,b,by)}if(rec&&(t==='orders'||t==='users')){GL.changed(t,k,rec,recOf(old),by);if(t==='orders'){DP.changed(rec,recOf(old),by);QH.changed(rec,recOf(old),by);GHF.changed(rec,recOf(old));CHG.tin(rec,recOf(old));SMS.changed(rec,recOf(old));DA.changed(rec,recOf(old),by)}}if(t==='users'){CHG.user(k,rec);GI.user(k,rec)}return sv}
@@ -686,9 +689,9 @@ function makeServer(o={}){
   function cfgPub(b){const c=cfgGet(),{v}=viewer(b&&b.toks),nx=cfgNext();if(!v.a)return [200,{cfg:c?c.cfg:null,t:c?c.t:0,next:nx&&nx.pct!=null?{at:nx.at,pct:nx.pct}:null}]; // khách thấy giờ áp dụng, mức đổi cước // ai lưu, lịch sử: chỉ quản trị thấy
     const n=cfgNext();return [200,{cfg:c?c.cfg:null,t:c?c.t:0,by:c?c.by:'',next:n?{at:n.at,by:n.by,t:n.t,ch:n.ch||[],pct:n.pct??null}:null,back:(b=>b&&{at:b.at,by:b.by})(P((S.kvGet.get('excfgb')||{}).v)),hist:(P((S.kvGet.get('excfgh')||{}).v)||[]).map(x=>({t:x.t,by:x.by,cfg:x.cfg}))}]}
   // Trước giờ áp dụng bảng giá hẹn giờ 1 giờ: báo chủ (còn kịp huỷ), báo tài xế giá cước đổi từ mấy giờ, tăng giảm khoảng bao nhiêu
-  // Thu nhập dự kiến đổi bao nhiêu mỗi cuốc, tính trên cuốc 14 ngày qua của từng tài xế (tài xế nhận 80% cước, làm tròn 500 đ)
+  // Thu nhập dự kiến đổi bao nhiêu mỗi cuốc, tính trên cuốc 14 ngày qua của từng tài xế (phần tài xế hưởng sau VAT và 20% của NVC, làm tròn 500 đ)
   function drvEarnDelta(pct,t=now()){if(pct==null)return {};const A={};for(const r of S.ordSince.all(t-14*DAY)){const x=P(r.rec);if(!x||x.cancel||(x.s|0)!==4||!x.dId||!(x.t>t-14*DAY))continue;const a=A[x.dId]=A[x.dId]||{n:0,s:0};a.n++;a.s+=+(x.sub||x.total)||0}
-    const R={};for(const [k,a] of Object.entries(A))R[k]={n:a.n,d:Math.round(a.s/a.n*0.8*pct/100/500)*500};return R}
+    const R={};for(const [k,a] of Object.entries(A))R[k]={n:a.n,d:Math.round(a.s/a.n*phan(+(exGet().chiaTien||{}).vatPhanTram)*pct/100/500)*500};return R}
   const drvPriceMsg=(pct,e)=>pct==null?'NVC cập nhật bảng giá. Thu nhập mỗi cuốc tính theo giá mới từ giờ đó.':`Cước mỗi cuốc ${pct>=0?'tăng':'giảm'} khoảng ${String(Math.abs(pct)).replace('.',',')}%`+(e&&e.d?`: với ${e.n} cuốc 14 ngày qua của bạn, thu nhập dự kiến ${e.d>0?'+':'−'}${String(Math.abs(e.d)).replace(/\B(?=(\d{3})+(?!\d))/g,'.')} đ/cuốc.`:', thu nhập của bạn đổi theo.');
   function cfgSweep(t=now()){const n=cfgNext();if(!n||n.warn||n.at-t>36e5||n.at<=t)return null;n.warn=t;S.kvPut.run('excfgn',J(n));
     const hm=new Date(n.at+7*36e5).toISOString().slice(11,16),ch=(n.ch||[]).length,pc=n.pct==null?'':` (cước ${n.pct>=0?'tăng':'giảm'} khoảng ${String(Math.abs(n.pct)).replace('.',',')}%)`;
