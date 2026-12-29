@@ -52,9 +52,9 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,seed,T,U,SH,ERR})=>{
    const a=await ctx.newPage();await a.setViewportSize({width:1280,height:900});a.on('pageerror',e=>ERR.push('admin.html: '+e.message));a.on('dialog',x=>x.accept(x.defaultValue()));
    await a.goto(U+'admin.html');await a.waitForTimeout(1500);
    await a.fill('#pw','matkhau1');await a.fill('#pw2','matkhau1');await a.fill('#ra','abc');await a.fill('#rpin','123456');await a.fill('#rph','0912345678');await a.fill('#rem','a@b.vn');await a.click('#pgo');await a.waitForTimeout(2500);
-   await a.click('[data-tab="drv"]');await a.waitForTimeout(600);const qa=T(await a.locator('#pDrv .card').first().innerText());
+   await a.click('[data-tab="drv"]');await a.waitForTimeout(600);const qa=T(await a.locator('#pDrv .card',{hasText:'Điểm chất lượng tài xế'}).first().innerText());
    ok(/Điểm chất lượng tài xế/.test(qa)&&/Cần chú ý/.test(qa)&&/Quang/.test(qa)&&/Khoá tới/.test(qa),'quản trị thấy bảng điểm và tài xế bị tạm khoá',qa.slice(0,240));
-   if(SH)await a.locator('#pDrv .card').first().screenshot({path:SH+'/28-xep-hang.png'});
+   if(SH)await a.locator('#pDrv .card',{hasText:'Điểm chất lượng tài xế'}).first().screenshot({path:SH+'/28-xep-hang.png'});
    await a.click('[data-qun="D5"]');await a.waitForTimeout(300);ok(await a.evaluate(()=>!VC.qLocked(VC.drivers().find(d=>d.id==='D5'))),'quản trị mở khoá sớm cho tài xế');
    await a.click('[data-tab="cus"]');await a.waitForTimeout(500);const rc=T(await a.locator('#pCus .card').first().innerText());
    ok(/Khách bị tài xế báo/.test(rc)&&/Nguyễn Văn A/.test(rc)&&/2 tài xế báo/.test(rc),'quản trị thấy khách bị nhiều tài xế báo',rc.slice(0,200));

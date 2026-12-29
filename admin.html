@@ -540,7 +540,7 @@ function show(t){
 $('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)show(b.dataset.tab)};
 function draw(){
   const tk=tickets().filter(t=>t.st==='Mới').length,bz=Object.values(users()).filter(u=>u.biz&&u.biz.st==='pending').length;
-  const ap=VC.orders().filter(o=>(o.appeal&&o.appeal.st==='Chờ duyệt')||(o.pkRf&&o.pkRf.st==='Chờ duyệt')).length+drivers().filter(d=>d.pend).length;$('nAp').classList.toggle('hide',!ap);$('nAp').textContent=ap;
+  const ap=VC.orders().filter(o=>(o.appeal&&o.appeal.st==='Chờ duyệt')||(o.pkRf&&o.pkRf.st==='Chờ duyệt')).length+drivers().reduce((n,d)=>n+(d.pend?1:0)+(d.settle||[]).filter(x=>x.st==='Chờ xác nhận').length,0);$('nAp').classList.toggle('hide',!ap);$('nAp').textContent=ap;
   $('nTk').classList.toggle('hide',!tk);$('nTk').textContent=tk;$('nCus').classList.toggle('hide',!bz);$('nCus').textContent=bz;
   $('nSec').classList.toggle('hide',!!load('vc_admin',null)?.rec);
   $('nBak').classList.toggle('hide',!bakDue());
@@ -791,17 +791,20 @@ function stmtCard(D,O){const W=[0,1,2,3].map(i=>VC.weekOf(Date.now())-i*7*864e5)
     ${R.map(r=>{const d=D.find(x=>x.id===r.id);return `<tr><td><b>${esc(d.n)}</b><div class="small">${esc(d.id)}</div></td><td class="r">${r.trips}</td><td class="r">${fmt(r.cuoc+r.other)}</td><td class="r">${r.pick?fmt(r.pick):'–'}</td><td class="r">${r.keep?fmt(r.keep):'–'}</td><td class="r">${r.lost?`<span style="color:#c92a2a">−${fmt(r.lost)}</span>`:'–'}</td><td class="r">${r.bonus?`<b style="color:var(--pg)">${fmt(r.bonus)}</b>`:'–'}</td><td class="r"><b>${fmt(r.inc)}</b>${r.tip||r.wait?`<div class="small">${[r.tip&&'bo '+fmt(r.tip),r.wait&&'phí chờ '+fmt(r.wait)].filter(Boolean).join(' · ')}</div>`:''}</td>
      <td class="r">${r.net>0?`${fmt(r.net)}<div class="small">tài xế nộp</div>`:r.net<0?`${fmt(-r.net)}<div class="small">NVC trả</div>`:'0 đ'}</td>
      <td>${r.done?'<span class="pp" style="--pc:var(--pg)">✅ Đã thanh toán</span>':`<button class="btn b1 sm" data-wkpay="${esc(r.id)}">Đã thanh toán</button>`}</td></tr>`}).join('')}</tbody></table></div>`:'<p class="small" style="margin:0">Tuần này chưa có chuyến nào xong.</p>'}</div>`}
+// Việc ưu tiên 1 của tab Tài xế: xác nhận tiền tài xế báo đã nộp. Khoản chờ lâu nhất đứng trước, luôn ở đầu tab
+const ageTag=(t,lim)=>{const m=Math.max(0,Math.floor((Date.now()-t)/6e4));return `<span class="pill ${m>=lim?'bad':'wait'}">⏱ Chờ ${m<60?m+' phút':m<1440?Math.floor(m/60)+' giờ':Math.floor(m/1440)+' ngày'}</span>`};
+function payTop(D){const W=D.flatMap(d=>(d.settle||[]).filter(x=>x.st==='Chờ xác nhận').map(x=>({...x,d}))).sort((a,b)=>a.t-b.t);
+  return `<div class="card" id="payTop"${W.length?' style="border:2px solid var(--pp)"':''}><h2>💰 Xác nhận tiền tài xế đã nộp (${W.length})</h2>
+   ${W.length?`<p class="hint">Tổng <b>${fmt(W.reduce((s,x)=>s+x.a,0))}</b>. Kiểm tra sao kê tài khoản công ty có khoản này trước khi xác nhận.</p>${W.map(x=>`<div class="tk pay"><b data-raw>${esc(x.d.n)}</b> <span class="big">${fmt(x.a)}</span> ${ageTag(x.t,120)}<div class="small">${when(x.t)} · ${esc(x.how)}${x.note?' · '+esc(x.note):''} · <a href="tel:${esc(x.d.ph)}">${esc(showPh(x.d.ph))}</a></div>
+     <div class="chips" style="margin-top:6px"><button class="btn b1 sm" data-sok="${x.d.id}|${x.id}">Đã nhận được tiền</button><button class="btn b3 sm" data-sno="${x.d.id}|${x.id}">Chưa nhận được</button></div></div>`).join('')}`:'<p class="small" style="margin:0">✅ Không có khoản nào chờ xác nhận.</p>'}
+   <div style="margin-top:10px"><label class="btn b2 sm" for="skF" style="display:inline-block;cursor:pointer">📄 Đối chiếu file sao kê ngân hàng (CSV)</label><input id="skF" type="file" accept=".csv,.txt,text/csv" style="position:absolute;opacity:0;width:1px;height:1px"></div>${VC.sk?VC.sk.html():''}</div>`}
 function settleCard(D,O){
   const HS=VC.ordersAll(),R=D.map(d=>{const L=VC.ledger(d.id,HS),M=L.done.map(VC.money),S=k=>M.reduce((s,x)=>s+x[k],0);return {d,L,hold:S('hold'),inc:S('inc')}});
-  const W=R.flatMap(r=>r.L.S.filter(x=>x.st==='Chờ xác nhận').map(x=>({...x,d:r.d}))),WD=R.flatMap(r=>r.L.S.filter(x=>x.st==='Chờ duyệt rút').map(x=>({...x,d:r.d})));
+  const WD=R.flatMap(r=>r.L.S.filter(x=>x.st==='Chờ duyệt rút').map(x=>({...x,d:r.d})));
   const owe=R.reduce((s,r)=>s+Math.max(0,r.L.bal),0),pay=R.reduce((s,r)=>s+Math.max(0,-r.L.bal),0);
   return `<div class="card"><h2>Đối soát tiền với tài xế</h2>
    <p class="hint">Tài khoản tài xế không ký quỹ. Hạn mức nợ ${VC.EX.taiKhoan.hanMuc?fmt(VC.EX.taiKhoan.hanMuc):'không giới hạn'}: vượt hạn mức${VC.EX.taiKhoan.khoaQuaNgay?' hoặc sang ngày còn nợ':''} thì tài xế tạm dừng nhận đơn tới khi bạn xác nhận đã nhận tiền. Tài xế giữ tiền cước khách trả tiền mặt. Công ty giữ tiền khách trả qua app. Thu hộ (COD) tài xế tự ứng trước và thu lại của người nhận, không qua công ty; phí thu hộ là thu nhập của tài xế. Còn lại = tiền tài xế cầm − thu nhập tài xế − các lần đã nộp/trả.</p>
-   <div class="cashs">${cashBox('🧾','Tài xế báo đã nộp, chờ xác nhận',W.reduce((s,x)=>s+x.a,0),`${W.length} khoản · xem bên dưới`,'--pp')}${cashBox('💵','Tài xế còn phải nộp',owe,'Tiền cước khách trả tiền mặt','--po')}${cashBox('💸','Công ty còn phải trả tài xế',pay,'Thu nhập từ đơn trả qua app','--po')}</div>
-   ${W.length?`<h3 style="margin:12px 0 4px">Chờ xác nhận</h3>${W.map(x=>`<div class="tk pay"><b>${esc(x.d.n)} báo đã nộp</b> <span class="big">${fmt(x.a)}</span><div class="small">${when(x.t)} · ${esc(x.how)}${x.note?' · '+esc(x.note):''}</div>
-     <div class="small">Kiểm tra sao kê tài khoản công ty có khoản này trước khi xác nhận.</div>
-     <div class="chips" style="margin-top:6px"><button class="btn b1 sm" data-sok="${x.d.id}|${x.id}">Đã nhận được tiền</button><button class="btn b3 sm" data-sno="${x.d.id}|${x.id}">Chưa nhận được</button></div></div>`).join('')}`:''}
-   <div style="margin-top:10px"><label class="btn b2 sm" for="skF" style="display:inline-block;cursor:pointer">📄 Đối chiếu file sao kê ngân hàng (CSV)</label><input id="skF" type="file" accept=".csv,.txt,text/csv" style="position:absolute;opacity:0;width:1px;height:1px"></div>${VC.sk?VC.sk.html():''}
+   <div class="cashs">${cashBox('💵','Tài xế còn phải nộp',owe,'Tiền cước khách trả tiền mặt','--po')}${cashBox('💸','Công ty còn phải trả tài xế',pay,'Thu nhập từ đơn trả qua app','--po')}</div>
    ${WD.length?`<h3 style="margin:12px 0 4px">Tài xế xin rút tiền (${WD.length})</h3>${WD.map(x=>`<div class="tk pay"><b>${esc(x.d.n)} xin rút</b> <span class="big">${fmt(-x.a)}</span><div class="small">${when(x.t)} · ${esc(x.note||'')}</div>
      <div class="small">Số dư hiện có ${fmt(Math.max(0,-VC.ledger(x.d.id,HS).bal))}. Duyệt rồi chuyển khoản đúng tài khoản trên.</div>
      <div class="chips" style="margin-top:6px"><button class="btn b1 sm" data-wdok="${x.d.id}|${x.id}">Duyệt, đã chuyển</button><button class="btn b3 sm" data-wdno="${x.d.id}|${x.id}">Từ chối</button></div></div>`).join('')}`:''}
@@ -838,13 +841,13 @@ function delCard(D){const R=D.filter(d=>d.delReq&&!d.del);if(!R.length)return ''
   return `<div class="card" id="delCard"><h2>Yêu cầu xoá tài khoản (${R.length})</h2><p class="hint">Đối soát hết tiền với tài xế trước. Xoá thì ẩn tên, số điện thoại, biển số và giấy tờ; chuyến cũ và số liệu thuế vẫn giữ theo mã tài xế.</p>
    ${R.map(d=>{const why=VC.drvDelBlock(d.id);return `<div class="tk"><b>${esc(d.n)}</b> · ${esc(d.id)} · <span>gửi ${when(d.delReq.t)}</span>${why?`<div class="small" style="color:var(--bad)">${esc(why)}</div>`:''}
     <div class="chips" style="margin-top:8px"><button class="btn b3 sm" data-dexp="${esc(d.id)}">Tải dữ liệu</button><button class="btn b1 sm" data-ddel="${esc(d.id)}"${why?' disabled':''}>Xoá tài khoản</button><button class="btn b2 sm" data-dkeep="${esc(d.id)}">Từ chối</button></div></div>`}).join('')}</div>`}
-const regCard=R=>VC.regCard(R,{esc,showPh,when,VN}); // vc-reg.js
+const regCard=R=>VC.regCard(R,{esc,showPh,when,VN,ageTag}); // vc-reg.js
 VC.regWatch(n=>{toast(`🆕 ${n.length} tài xế mới đăng ký, xem tab Tài xế`,5000);VC.sysNotify('🆕 Tài xế mới đăng ký','Xem ảnh giấy tờ và duyệt hồ sơ','admin.html?tab=drv',false,null,'reg');if(tab==='drv')drv()});
 let drvN=50; // bảng tài xế: vẽ 50 dòng đầu, bấm Xem thêm để vẽ tiếp
 function drv(){
   const DA=drivers(),D=DA.filter(d=>!d.pend),O=VC.orders();
   const AP=O.filter(o=>o.appeal&&o.appeal.st==='Chờ duyệt');
-  $('pDrv').innerHTML=VC.admPush()+regCard(DA.filter(d=>d.pend))+delCard(D)+cashCardA(O)+faceCardA(D)+(VC.fvAdm?VC.fvAdm(D):'')+qualCard(D,O)+docsCard(D)+covCard(D,O)+(AP.length?`<div class="card"><h2>Kháng cáo đánh giá (${AP.length})</h2><p class="hint">Gỡ đánh giá thì không tính vào điểm tài xế. Xem ảnh lúc giao và lời khách trước khi quyết định.</p>
+  $('pDrv').innerHTML=`<div id="drvTop">${payTop(D)}${regCard(DA.filter(d=>d.pend))}</div>`+VC.admPush()+delCard(D)+cashCardA(O)+faceCardA(D)+(VC.fvAdm?VC.fvAdm(D):'')+qualCard(D,O)+docsCard(D)+covCard(D,O)+(AP.length?`<div class="card"><h2>Kháng cáo đánh giá (${AP.length})</h2><p class="hint">Gỡ đánh giá thì không tính vào điểm tài xế. Xem ảnh lúc giao và lời khách trước khi quyết định.</p>
    ${AP.map(o=>`<div class="tk"><b>${esc(o.id)} · tài xế ${esc(o.drv?.[0]||'')}</b> <span style="color:#f5a623">${'★'.repeat(o.rate.star)}</span>
     <div class="small">Khách ${esc(o.sn||'')}: ${esc((o.rate.tags||[]).join(', ')||'không chọn thẻ')}${o.rate.msg?' · “'+esc(o.rate.msg)+'”':''}</div>
     ${o.want&&o.dId===o.want?`<div class="small" style="color:var(--warnT);font-weight:700">⭐ Khách đã trả thêm ${fmt(o.pickFee||0)} để chọn riêng tài xế này</div>`:o.want?`<div class="small">🔄 Tài xế nhận thay ${esc(o.wantN||'tài xế khách chọn')}</div>`:''}<p style="margin:6px 0"><b>Tài xế:</b> ${esc(o.appeal.why)}</p>${o.dp?`<img src="${esc(o.dp)}" alt="Ảnh lúc giao">`:'<div class="small">Không có ảnh lúc giao</div>'}

@@ -51,7 +51,7 @@ let fT=0;
 // Máy chấm thấy ảnh khác chân dung (điểm từ 0,6) mà quản trị chưa xem: báo ngay đầu tab Tài xế
 const badN=()=>{const t7=Date.now()-7*864e5;return live().reduce((n,d)=>n+(d.fvLog||[]).filter(x=>x.ok&&x.pic&&!x.chk&&x.sim>=0.6&&x.t>t7).length,0)};
 function warn(){const P=document.getElementById('pDrv');if(!P)return;const n=badN(),el=document.getElementById('fvWarn'),h=n?`<div class="card" id="fvWarn" style="border:2px solid #c92a2a;padding:10px 12px"><b>⚠️ ${n} ảnh ca khác ảnh chân dung cần xem</b> <button class="btn b2 sm" data-fvgo="1">Xem ngay</button></div>`:'';
-  if(el){if(el.outerHTML!==h)el.outerHTML=h||''}else if(h)P.insertAdjacentHTML('afterbegin',h)}
+  if(el){if(el.outerHTML!==h)el.outerHTML=h||''}else if(h){const T=document.getElementById('drvTop');T?T.insertAdjacentHTML('afterend',h):P.insertAdjacentHTML('afterbegin',h)}}
 function card(D){clearTimeout(fT);fT=setTimeout(()=>{const el=document.getElementById('fvCa');if(el)el.outerHTML=full(D)||'<div id="fvCa"></div>';warn()},30);return '<div id="fvCa"></div>'}
 function full(D){const C=VC.EX.xacThuc;D=(D||live()).filter(d=>!d.del&&!d.pend);setTimeout(()=>avsMake(D),0);
   try{if(localStorage.getItem('vc_fv_ai')==='1'&&!AI.busy&&D.some(d=>d.regPic&&d.regPic.av&&(d.fvLog||[]).some(x=>x.ok&&x.pic&&!x.chk&&x.sim==null&&x.t>Date.now()-7*864e5)))setTimeout(aiRun,800)}catch(e){}if(!C.bat&&!D.some(d=>(d.fvMiss||[]).length))return '';

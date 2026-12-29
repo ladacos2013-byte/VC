@@ -36,9 +36,11 @@ document.addEventListener('click',async e=>{const zb=e.target.closest('[data-zl]
 let tH='';
 function todo(){const P=$('pDash');if(!P)return;const L=[],D=VC.drivers(),go=(t,h)=>`data-todo="${t}"${h?` data-h="${h}"`:''}`;
   const bad=VC.fvBad?VC.fvBad():0,pend=D.filter(d=>d.pend&&!d.del).length,fl=D.filter(d=>!d.del&&d.fvLock&&d.fvLock.st==='Chờ duyệt').length;
+  const nop=D.reduce((n,d)=>n+(d.settle||[]).filter(x=>x.st==='Chờ xác nhận').length,0);
+  if(nop)L.push(['💰',`${nop} khoản tài xế báo đã nộp, chờ xác nhận`,go('drv','payTop'),1]);
+  if(pend)L.push(['📝',`${pend} hồ sơ tài xế chờ duyệt`,go('drv','regCard'),0]);
   if(bad)L.push(['⚠️',`${bad} ảnh ca khác ảnh chân dung cần xem`,go('drv','fvCa'),1]);
   if(fl)L.push(['🙂',`${fl} tài xế chờ duyệt xác thực khuôn mặt`,go('drv','fvAdm'),1]);
-  if(pend)L.push(['📝',`${pend} hồ sơ tài xế chờ duyệt`,go('drv'),0]);
   VC.qk&&VC.qk.todo(L,go,D);
   if(SX){const x=SX.x,mm=SX.mm;
     if(x.chk&&!x.chk.ok)L.push(['❌','Bản sao lưu mới nhất bị hỏng',go('dash','storCard'),1]);
