@@ -12,6 +12,7 @@ function cfgCheck(c){const E=[],add=(p,m)=>{if(E.length<50&&!E.some(e=>e.p===p))
   xe(c.xe,'xe');xe(c.diXe&&c.diXe.xe,'diXe.xe');if(c.cuuHo)bac(c.cuuHo.bacKm,'cuuHo.bacKm');
   (Array.isArray(c.beVac)?c.beVac:[]).forEach((b,i)=>{if(+b.denKg>0&&+b.denKg<=+b.tuKg)add(`beVac.${i}.denKg`,'"đến kg" phải lớn hơn "từ kg"')});
   {const h=c.lienHe&&c.lienHe.hotline;if(h&&!/^\+?[\d .]{8,16}$/.test(String(h)))add('lienHe.hotline','chỉ gồm chữ số, từ 8 số')}
+  {const v=c.chiaTien&&c.chiaTien.vatPhanTram;if(v!=null&&!(v>=0&&v<=20))add('chiaTien.vatPhanTram','từ 0 đến 20')}
   if(c.duong&&![0,1].includes(c.duong.tinhGia))add('duong.tinhGia','chỉ ghi 1 (bật) hoặc 0 (tắt)');
   return E}
 if(typeof module!=='undefined')module.exports={cfgCheck};if(typeof window!=='undefined'&&window.VC)window.VC.cfgCheck=cfgCheck})();

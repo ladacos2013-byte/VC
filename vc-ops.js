@@ -2,7 +2,7 @@
 // quyền riêng tư (tải dữ liệu, xoá tài khoản) và thời hạn lưu trữ. driver.html, admin.html nạp ngay sau vc-core.js;
 // app khách chỉ nạp khi cần (VC.need('vc-ops.js')), ví dụ khi bấm Tải dữ liệu của tôi hoặc Xoá tài khoản.
 (function(){if(!window.VC||VC.drvTax)return;
-const {orders,ordersAll,saveOrders,updOrder,users,updUser,drivers,saveDrivers,stage,geoOk,docBlocked,qLocked,canTake,hav,EX,isRide,seqOf,stopDone,pathKm,blkOf,when,bonusFor,shBonus,money,pickShare,vnd,FEE,pickRfd,pickCut,pkKeepShare,doneT,weekOf,fmt,load,save,K,tickets,saveTickets,audit,ledger,bizDue,CLAIM_OPEN,SH_DAYS,shBlocks,shPeak,shT,dKey}=VC;
+const {orders,ordersAll,saveOrders,updOrder,users,updUser,drivers,saveDrivers,stage,geoOk,docBlocked,qLocked,canTake,hav,EX,isRide,seqOf,stopDone,pathKm,blkOf,when,bonusFor,shBonus,money,pickShare,chia,vnd,pickRfd,pickCut,pkKeepShare,doneT,weekOf,fmt,load,save,K,tickets,saveTickets,audit,ledger,bizDue,CLAIM_OPEN,SH_DAYS,shBlocks,shPeak,shT,dKey}=VC;
 const round1=x=>Math.round(x*10)/10;
 // ---- Giờ chạy, giờ nghỉ, mục tiêu của tài xế (› taiXe)
 // d.onLog = [[lúc bật, lúc tắt (0: đang bật)]], giữ 8 ngày. d.rest = {t, until}: đang nghỉ giữa ca.
@@ -24,11 +24,11 @@ function goalStat(d,now,list){now=now||Date.now();const g=d.goal||500000,gw=d.go
 // ---- Lợi nhuận từ a đến b (› loiNhuan.chiPhiThang chia theo số ngày). Tiền bo của khách chuyển thẳng tài xế nên không tính.
 // Mỗi đơn xong: thu = khách trả (cước sau giảm giá + phí hoàn hàng + phí chờ); trả tài xế = thu nhập chuyến (trừ phần tài xế chịu bồi thường).
 // Thêm: thưởng tuần và thưởng ca (theo tuần bắt đầu trong kỳ), bù phí chọn tài xế khi khách huỷ, bồi thường NVC trả, phí hội viên thu được.
-function profit(a,b,list,U){const L=list||ordersAll(),z=v=>({n:0,rev:0,promo:0,drv:0,gp:0}),R={...z(),bonus:0,keep:0,claim:0,mem:0,days:{},area:{},veh:{},svc:{goods:z(),ride:z()}},DR={};
-  const add=(B,o,rev,dv)=>{B.n++;B.rev+=rev;B.promo+=o.disc||0;B.drv+=dv;B.gp+=rev-dv};
+function profit(a,b,list,U){const L=list||ordersAll(),z=v=>({n:0,rev:0,promo:0,drv:0,vat:0,gp:0}),R={...z(),bonus:0,keep:0,claim:0,mem:0,days:{},area:{},veh:{},svc:{goods:z(),ride:z()}},DR={};
+  const add=(B,o,rev,dv,vat)=>{B.n++;B.rev+=rev;B.promo+=o.disc||0;B.drv+=dv;B.vat+=vat;B.gp+=rev-dv-vat};
   for(const o of L){const id=o.drv&&o.drv[3];
     if(stage(o)===4){const t=doneT(o);if(id)(DR[id]=DR[id]||[]).push(t);if(t<a||t>=b)continue;const m=money(o),rev=o.total+m.rf+((o.wait&&o.wait.fee)||0),dv=m.fee+m.cd-m.cl,k=dayOf(t);
-      add(R,o,rev,dv);[R.days[k]=R.days[k]||z(),R.area[areaOf(o.from)]=R.area[areaOf(o.from)]||z(),R.veh[o.veh||'Khác']=R.veh[o.veh||'Khác']||z(),R.svc[isRide(o)?'ride':'goods']].forEach(B=>add(B,o,rev,dv))}
+      add(R,o,rev,dv,m.vat);[R.days[k]=R.days[k]||z(),R.area[areaOf(o.from)]=R.area[areaOf(o.from)]||z(),R.veh[o.veh||'Khác']=R.veh[o.veh||'Khác']||z(),R.svc[isRide(o)?'ride':'goods']].forEach(B=>add(B,o,rev,dv,m.vat))}
     if(o.cancel&&o.pkKeep&&o.cancel.t>=a&&o.cancel.t<b)R.keep+=pkKeepShare(o);
     if(o.claim&&o.claim.st==='Đã bồi thường'){const t=o.claim.done||o.claim.t;if(t>=a&&t<b)R.claim+=Math.max(0,(o.claim.a||0)-(o.claim.drv||0))}}
   for(const [id,T] of Object.entries(DR)){const W={};T.forEach(t=>{const w=weekOf(t);W[w]=(W[w]||0)+1});for(const [w,n] of Object.entries(W))if(+w>=a&&+w<b)R.bonus+=bonusFor(n);R.bonus+=shBonus(id,a,b,L)}
@@ -86,7 +86,7 @@ function weekStmt(id,wk,list){const L=list||ordersAll(),end=wk+7*864e5,D=L.filte
     C=L.filter(o=>o.cancel&&o.pkKeep&&o.dId===id&&o.cancel.t>=wk&&o.cancel.t<end);
   const r={wk,id,trips:D.length,cuoc:0,pick:0,keep:0,lost:0,tip:0,wait:0,claim:0,other:0,cash:0,inc:0,net:0,bonus:bonusFor(D.length),shift:shBonus(id,wk,end,L)};
   r.inc+=r.bonus+r.shift;r.net-=r.bonus+r.shift;
-  D.forEach(o=>{const m=money(o),p=pickShare(o);r.pick+=p;r.tip+=m.tip;r.wait+=m.wf;r.claim+=m.cl;r.other+=m.cd+vnd(m.rf*(1-FEE));r.cuoc+=m.fee-p-m.wf-vnd(m.rf*(1-FEE));r.cash+=m.cash;r.inc+=m.inc;r.net+=m.net;
+  D.forEach(o=>{const m=money(o),p=pickShare(o);r.pick+=p;r.tip+=m.tip;r.wait+=m.wf;r.claim+=m.cl;const f=chia(o,m.rf);r.other+=m.cd+f;r.cuoc+=m.fee-p-m.wf-f;r.cash+=m.cash;r.inc+=m.inc;r.net+=m.net;
     if(pickRfd(o))r.lost+=vnd((o.pickFee+(o.pickDisc||0))*(1-pickCut(o)))});
   C.forEach(o=>{const k=pkKeepShare(o);r.keep+=k;r.inc+=k;r.net-=k});
   const d=drivers().find(x=>x.id===id),S=((d&&d.settle)||[]).filter(x=>x.wk===wk&&x.st==='Đã xác nhận');r.paid=S.reduce((s,x)=>s+x.a,0);r.done=!!S.length;r.orders=D;r.cancels=C;return r}
@@ -94,22 +94,23 @@ const stmtCsv=rows=>'\ufeff'+[['Tuần','Mã tài xế','Tài xế','Số chuy�
     .concat(rows.map(r=>{const d=drivers().find(x=>x.id===r.id)||{};return [weekTxt(r.wk),r.id,d.n||'',r.trips,r.cuoc,r.pick,r.keep,-r.lost,r.tip,r.wait,r.bonus,r.shift||0,-r.claim,r.other,r.inc,r.cash,r.net,r.done?'Đã thanh toán':'Chưa thanh toán']}))
     .map(x=>x.map(csvQ).join(',')).join('\n');
 // ---- Thu nhập tháng của tài xế và thuế tạm tính (› thue). Thưởng tuần tính vào tháng có ngày đầu tuần.
+// Chuyến đã tách VAT trong giá (o.vt) thì không tính GTGT lần nữa.
 // Doanh thu năm (tính đến hết tháng) vượt nguongNam: tạm tính GTGT gtgtPhanTram% + TNCN tncnPhanTram%; tháng đầu vượt ngưỡng tính trên cả phần từ đầu năm.
 const monthKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
 const monthRange=k=>{const [y,m]=k.split('-').map(Number);return [new Date(y,m-1,1).getTime(),new Date(y,m,1).getTime()]};
 const monthPrev=k=>monthKey(monthRange(k)[0]-864e5);
 function drvMonth(id,k,list){const L=list||ordersAll(),[a,b]=monthRange(k),mine=L.filter(o=>o.drv&&o.drv[3]===id&&stage(o)===4),D=mine.filter(o=>doneT(o)>=a&&doneT(o)<b);
-  const r={k,id,trips:D.length,fee:0,tip:0,cod:0,claim:0,cash:0,bonus:0,shift:shBonus(id,a,b,L),keep:0,km:0};
-  D.forEach(o=>{const m=money(o);r.fee+=m.fee;r.tip+=m.tip;r.cod+=m.cd;r.claim+=m.cl;r.cash+=m.cash;r.km+=o.km||0});
+  const r={k,id,trips:D.length,fee:0,tip:0,cod:0,claim:0,cash:0,bonus:0,shift:shBonus(id,a,b,L),keep:0,km:0,nv:0};
+  D.forEach(o=>{const m=money(o);if(o.vt)r.nv+=m.fee;r.fee+=m.fee;r.tip+=m.tip;r.cod+=m.cd;r.claim+=m.cl;r.cash+=m.cash;r.km+=o.km||0});
   for(let w=weekOf(a);w<b;w+=7*864e5)if(w>=a)r.bonus+=bonusFor(mine.filter(o=>doneT(o)>=w&&doneT(o)<w+7*864e5).length);
   L.filter(o=>o.cancel&&o.pkKeep&&o.dId===id&&o.cancel.t>=a&&o.cancel.t<b).forEach(o=>r.keep+=pkKeepShare(o));
   r.inc=r.fee+r.tip+r.cod-r.claim+r.bonus+r.shift+r.keep;r.km=round1(r.km);r.orders=D;return r}
 // Chỉ giữ đơn của tài xế id: tính thuế, kỳ báo cáo lặp drvMonth nhiều tháng, khỏi duyệt lại cả nghìn đơn của người khác mỗi lần
 const ofDrv=(id,L)=>(L||ordersAll()).filter(o=>(o.drv&&o.drv[3]===id)||o.dId===id);
 function drvTax(id,k,list){list=ofDrv(id,list);const T=EX.thue,y=k.slice(0,4),M=[];for(let m=1;m<=+k.slice(5);m++)M.push(drvMonth(id,y+'-'+String(m).padStart(2,'0'),list));
-  const cur=M[M.length-1],ytd=M.reduce((s,x)=>s+x.inc,0),over=T.nguongNam>=0&&ytd>T.nguongNam,base=!over?0:ytd-cur.inc>T.nguongNam?cur.inc:ytd,g=Math.round(base*T.gtgtPhanTram/100),p=Math.round(base*T.tncnPhanTram/100);
+  const cur=M[M.length-1],ytd=M.reduce((s,x)=>s+x.inc,0),over=T.nguongNam>=0&&ytd>T.nguongNam,base=!over?0:ytd-cur.inc>T.nguongNam?cur.inc:ytd,nv=!base?0:base===cur.inc?cur.nv:M.reduce((s,x)=>s+x.nv,0),g=Math.round(Math.max(0,base-nv)*T.gtgtPhanTram/100),p=Math.round(base*T.tncnPhanTram/100);
   return {ytd,lim:T.nguongNam,over,base:Math.max(0,base),gtgt:Math.max(0,g),tncn:Math.max(0,p),due:Math.max(0,g+p),pg:T.gtgtPhanTram,pp:T.tncnPhanTram}}
-const MONTH_ROWS=r=>[['Số chuyến',`${r.trips} chuyến · ${String(r.km).replace('.',',')} km`],['Cước (sau hoa hồng NVC)',fmt(r.fee)],['Tiền bo',fmt(r.tip)],['Phí thu hộ',fmt(r.cod)],['Thưởng tuần',fmt(r.bonus)],['Thưởng ca trực',fmt(r.shift)],['Bù khách huỷ',fmt(r.keep)],['Trừ bồi thường hàng',r.claim?'−'+fmt(r.claim):fmt(0)]];
+const MONTH_ROWS=r=>[['Số chuyến',`${r.trips} chuyến · ${String(r.km).replace('.',',')} km`],['Cước (sau VAT, phần NVC)',fmt(r.fee)],['Tiền bo',fmt(r.tip)],['Phí thu hộ',fmt(r.cod)],['Thưởng tuần',fmt(r.bonus)],['Thưởng ca trực',fmt(r.shift)],['Bù khách huỷ',fmt(r.keep)],['Trừ bồi thường hàng',r.claim?'−'+fmt(r.claim):fmt(0)]];
 // Kỳ báo cáo: '2026-12' (tháng), '2026-Q4' (quý), '2026' (năm). Chỉ tính các tháng đã bắt đầu.
 function periodMonths(p,now){p=String(p);const cur=monthKey(now||Date.now()),y=p.slice(0,4),q=p.match(/^\d{4}-Q([1-4])$/),L=/^\d{4}-\d{2}$/.test(p)?[p]:q?[1,2,3].map(i=>(+q[1]-1)*3+i):/^\d{4}$/.test(p)?[...Array(12)].map((_,i)=>i+1):[];
   return L.map(m=>typeof m==='string'?m:y+'-'+String(m).padStart(2,'0')).filter(k=>k<=cur)}

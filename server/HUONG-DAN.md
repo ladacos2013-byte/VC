@@ -135,6 +135,12 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.99.0**: cách chia tiền mới. Khách trả 100.000 đ: VAT 10% nằm trong giá 9.091 đ, NVC68 20% tổng tiền 20.000 đ, tài xế 70.909 đ. Số tiền tính tới từng đồng.
+  - Chỉ áp dụng cho chuyến **đặt sau khi lên bản này** (máy chủ ghi `vt` vào đơn lúc đặt). Chuyến cũ vẫn chia 80/20, sổ nợ cũ không đổi.
+  - Mã giảm giá: NVC68 chịu, tài xế hưởng theo giá chưa giảm. Tiền bo, phí BOT, phí thu hộ: tài xế nhận đủ.
+  - Tab Tiền của tài xế: trên cùng là tổng trong ngày, dưới là từng chuyến, bấm vào xem bảng chia tiền; bấm ‹ › để xem ngày khác.
+  - Báo cáo lợi nhuận có thêm dòng VAT. Thuế tạm tính của tài xế không tính GTGT lần nữa trên chuyến đã tách VAT.
+  - Đổi mức VAT: tab Bảng giá › VAT nằm trong giá. Ghi 0 thì quay lại cách chia 80/20 cho chuyến đặt sau đó.
 - **Bản 2.98.0**: giá giao hàng **xe van** là **200.000đ cho 4 km đầu, từ km thứ 5 là 19.000đ/km**, bỏ các bậc km cũ (trước là 110.000đ cho 2 km đầu, rồi 11.000đ, 8.000đ, 8.500đ/km). Đơn đã đặt giữ giá cũ.
 - **Bản 2.97.1**: tài xế cũng đăng nhập một lần dùng được **1 năm**, người đã đăng nhập từ trước được nối đủ 1 năm. Quán ăn vẫn 180 ngày, quản trị 7 ngày.
 - **Bản 2.97.0**: phí giao **đồ ăn** cũng tính theo đường thật từ quán tới khách, chốt lúc đặt. Cùng công tắc Tính km theo đường thật ở tab Bảng giá.

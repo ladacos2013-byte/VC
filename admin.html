@@ -243,7 +243,7 @@ details summary{cursor:pointer;color:light-dark(var(--brand),#4fa8f0);font-weigh
 <script src="vc-cfgchk.js"></script><script>addEventListener('load',()=>{VC.need('vc-qh.js').catch(()=>{});VC.need('vc-xt.js').catch(()=>{});VC.need('vc-quan-kt.js').then(()=>VC.need('vc-quan-ql.js')).catch(()=>{});VC.need('vc-gi.js').then(()=>VC.gi.init({})).catch(()=>{});VC.need('vc-do.js').catch(()=>{});VC.need('vc-cfgtool.js').catch(()=>{});VC.need('vc-so.js').then(()=>VC.so.init()).catch(()=>{});VC.need('vc-qx.js').then(()=>VC.qx.init()).catch(()=>{});VC.need('vc-moi.js').then(()=>{const m=document.getElementById('moiA');if(m)m.outerHTML=VC.moi.card('a')}).catch(()=>{})})</script>
 <script>
 {
-const {$,esc,fmt,vnd,load,save,K,FEE,stage,when,day,label,showPh,normPh,validPh,updOrder,users,updUser,drivers,saveDrivers,drvStats,earn,promos,savePromos,tickets,saveTickets,toast,applyTheme,pad}=VC;
+VC.fmt.r=1;const {$,esc,fmt,vnd,load,save,K,FEE,stage,when,day,label,showPh,normPh,validPh,updOrder,users,updUser,drivers,saveDrivers,drvStats,earn,promos,savePromos,tickets,saveTickets,toast,applyTheme,pad}=VC;
 applyTheme();
 const VN=VC.VEHN;
 let tab='dash',priceInit=false;
@@ -517,7 +517,7 @@ $('pRep').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)
   if(b.dataset.rsvc){repSvc=b.dataset.rsvc;repPage();return}
   if(b.dataset.pf){pfP=b.dataset.pf;repPage();$('pfCard').scrollIntoView({block:'nearest'});document.querySelector(`[data-pf="${pfP}"]`).focus();return}
   if(b.id==='pfCsv'){const {a,b:e,n,R}=pfData(),q=VC.csvQ,dk=t=>{const d=new Date(+t);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
-    const rows=[['Kỳ',n,dk(a)+' đến '+dk(e-1)],[],['Khoản','Số tiền (đ)'],['Khách trả',R.rev],['Giảm giá bằng mã (đã trừ)',R.promo],['Trả tài xế',-R.drv],['Thưởng tuần, ca trực',-R.bonus],['Bù phí chọn tài xế',-R.keep],['Bồi thường NVC trả',-R.claim],['Phí hội viên',R.mem],['Lợi nhuận gộp',R.gross],['Chi phí cố định',-R.fixed],['Lợi nhuận ròng',R.net],[],['Ngày','Đơn','Doanh thu','Trả tài xế','Lãi gộp']]
+    const rows=[['Kỳ',n,dk(a)+' đến '+dk(e-1)],[],['Khoản','Số tiền (đ)'],['Khách trả',R.rev],['Giảm giá bằng mã (đã trừ)',R.promo],['Trả tài xế',-R.drv],['VAT nằm trong giá',-R.vat],['Thưởng tuần, ca trực',-R.bonus],['Bù phí chọn tài xế',-R.keep],['Bồi thường NVC trả',-R.claim],['Phí hội viên',R.mem],['Lợi nhuận gộp',R.gross],['Chi phí cố định',-R.fixed],['Lợi nhuận ròng',R.net],[],['Ngày','Đơn','Doanh thu','Trả tài xế','Lãi gộp']]
       .concat(Object.keys(R.days).sort().map(k=>{const x=R.days[k];return [dk(k),x.n,x.rev,x.drv,x.gp]}));
     dlTxt(`loi-nhuan-${dk(a)}-${dk(e-1)}.csv`,'﻿'+rows.map(r=>r.map(q).join(',')).join('\n'),'text/csv;charset=utf-8');VC.audit('Xuất báo cáo lợi nhuận',n,'','');toast('Đã tải báo cáo lợi nhuận');return}
   if(b.dataset.mstok){const A=drivers(),d=A.find(x=>x.id===b.dataset.mstok);if(d&&d.mst){d.mstSt='ok';d.mstOkT=Date.now();saveDrivers(A);VC.audit('Duyệt mã số thuế tài xế',`${d.n} (${d.id})`,'Chờ duyệt',d.mst);toast('Đã duyệt mã số thuế của '+d.n);repPage()}return}

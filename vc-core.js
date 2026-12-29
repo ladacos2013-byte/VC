@@ -7,7 +7,7 @@ const $=id=>document.getElementById(id);
 const csvQ=v=>{if(typeof v==='number')return String(v);let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const vnd=n=>Math.round(n/1000)*1000;
-const fmt=n=>(n<0?'−':'')+vnd(Math.abs(n)).toLocaleString('vi-VN')+' đ';
+const fmt=n=>(n<0?'−':'')+(Math.round(Math.abs(n)/fmt.r)*fmt.r).toLocaleString('vi-VN')+' đ';fmt.r=1000; // app tài xế, trang quản lý đặt fmt.r=1 để hiện đúng từng đồng
 // Lớp dữ liệu: mọi đọc/ghi đi qua store. Hôm nay là bộ nhớ trình duyệt; khi có máy chủ thật (Supabase, Firebase…)
 // chỉ cần VC.store.use({name,get(k),set(k,str),del(k),keys()}) với cùng 4 hàm, các trang không phải sửa.
 const LOCAL={name:'local',get:k=>localStorage.getItem(k),set:(k,s)=>localStorage.setItem(k,s),del:k=>localStorage.removeItem(k),
@@ -73,8 +73,10 @@ const load=(k,d)=>store.get(k,d);
 const MEDIA_K=['vc_orders','vc_users','vc_tickets'];
 const save=(k,v)=>store.set(k,MEDIA_K.includes(k)?mPack(v):v);
 const K={orders:'vc_orders',users:'vc_users',sess:'vc_session',promos:'vc_promos',drivers:'vc_drivers',tickets:'vc_tickets',set:'vc_settings',seen:'vc_seen',dev:'vc_dev',dsess:'vc_driver_session'};
-const FEE=0.2; // VC giữ 20% phí giao, tài xế nhận 80% và 100% tiền bo (số MẪU)
-const VERSION='2.98.0';
+const FEE=0.2; // NVC hưởng 20% tiền khách trả; tài xế nhận phần còn lại sau VAT, và 100% tiền bo
+// o.vt: % VAT nằm trong giá, ghi lúc đặt. Đơn đặt trước bản 2.99.0 không có o.vt: tài xế 80%, làm tròn nghìn như cũ
+const vatIn=(o,x)=>o.vt?Math.round(x*o.vt/(100+o.vt)):0,chia=(o,x,c=FEE)=>o.vt?x-vatIn(o,x)-Math.round(x*c):vnd(x*(1-c));
+const VERSION='2.99.0';
 
 // Trạng thái đơn
 const STEPS=['Đang tìm tài xế','Tài xế đang đến lấy hàng','Đã lấy hàng','Đang giao','Giao thành công'];
@@ -137,7 +139,7 @@ const hist=()=>{const a=orders(),x=window.VC&&VC.kho&&VC.kho.cache;return x&&x.l
 // trang khác vừa sửa) thì không đè: giữ bản mới hơn và báo sự kiện 'vc-stale'. Đơn chưa có o.v (đơn mới, dữ liệu
 // nhập) ghi như cũ. Đây là cách máy chủ thật sẽ làm (so phiên bản trước khi ghi).
 function saveOrders(a){const cur=load(K.orders,[]),M=new Map(cur.map(o=>[o.id,o])),now=Date.now(),stale=[];
-  a=a.map(o=>{const c=M.get(o.id);if(!c){if(o.v==null){o.v=1;o.mt=now}return o}
+  a=a.map(o=>{const c=M.get(o.id);if(!c){if(o.v==null){o.v=1;o.mt=now;if(o.vt==null&&!o.dId&&!o.s&&EX.chiaTien.vatPhanTram>0)o.vt=EX.chiaTien.vatPhanTram}return o}
     if(o.v!=null&&c.v!=null&&o.v<c.v){stale.push(o.id);return c}
     if(o.v==null||JSON.stringify(o)!==JSON.stringify(c)){o.v=Math.max(o.v||0,c.v||0)+1;o.mt=now}return o});
   if(stale.length)try{dispatchEvent(new CustomEvent('vc-stale',{detail:{ids:stale}}));toast(stale.length>1?`${stale.length} đơn vừa được sửa ở nơi khác: đã giữ bản mới nhất, thử lại thao tác`:`Đơn ${stale[0]} vừa được sửa ở nơi khác: đã giữ bản mới nhất, thử lại thao tác`,4000)}catch(e){}
@@ -202,7 +204,7 @@ const PK={phi:500000,tuKm:PICK_KM,giuPhut:PICK_MIN,mocSao:4.8,mocDanhGia:2,hoaHo
 function setPick(c){if(c&&typeof c==='object')for(const k in PK)if(typeof c[k]==='number'&&isFinite(c[k]))PK[k]=c[k];try{dispatchEvent(new Event('vc-pick'))}catch(e){}}
 const pickCfg=()=>({...PK});
 // Phụ phí ban đêm / ngày lễ (gia-cuoc.json › phuPhi), phí chờ (› phiCho), thưởng tuần cho tài xế (› thuongTuan)
-const EX={phuPhi:{demPhanTram:20,demTu:22,demDen:5,lePhanTram:30,ngayLe:'01-01, 04-30, 05-01, 09-02'},phiCho:{mienPhut:10,moiPhut:5,xeMay:3000,xeKhac:5000},giaoLai:{phanTram:50,toiThieu:10000},thuongTuan:{moc1:30,thuong1:300000,moc2:50,thuong2:600000},gioVang:{phanTram:10,toiDa:20000,khung:'13-16, 20-22'},gioiThieu:{thuong:30000},chatLuong:{huyNhac:2,huyKhoa:4,khoaGio:24,baoKhach:2},boiThuong:{toiDa:1000000,ngay:7,taiXePhanTram:30,hanXuLy:3,tuDong:7},hoiVien:{gia:99000,giamPhanTram:10,giamToiDa:20000},caTruc:{khung:'6-10, 10-14, 14-18, 18-22',caoDiem:'10-14, 18-22',thuong:40000,soChuyen:2,donMoiTaiXe:3},danhGiaKhach:{thap:3.5,toiThieu:3},giuChan:{ngayVang:30,giamVang:30000,sinhNhat:50000,hanNgay:14},dinhKy:{taoTruocGio:12,phutGiao:60},dieuPhoi:{choPhut:5,sapTrePhut:10,themKmToiDa:4},congNo:{nhacTruocNgay:5},thue:{gtgtPhanTram:3,tncnPhanTram:1.5,nguongNam:100000000,canhBaoPhanTram:80},luuTru:{catThang:6,anhThang:6,chungTuNam:5,ngungThang:24,nhacNgay:30},batThuong:{chamPhanTram:50,huyPhanTram:30,boDon:5,choPhut:10,minDon:3,capDon:6,xaKm:2},nhuCau:{tiLe1:1.5,tang1:10,tiLe2:2.5,tang2:20,toiDa:30,minDon:2},taiXe:{lienTucGio:4,nghiPhut:20,toiDaGio:10},veNha:{lanNgay:2,vongPhanTram:30,giamPhanTram:0,giamToiDa:20000,taiXeChiuPhanTram:0,ngayToiDa:0},loiNhuan:{chiPhiThang:0},lienHe:{hotline:'',gio:'7:00–22:00 mỗi ngày'}};
+const EX={phuPhi:{demPhanTram:20,demTu:22,demDen:5,lePhanTram:30,ngayLe:'01-01, 04-30, 05-01, 09-02'},phiCho:{mienPhut:10,moiPhut:5,xeMay:3000,xeKhac:5000},giaoLai:{phanTram:50,toiThieu:10000},thuongTuan:{moc1:30,thuong1:300000,moc2:50,thuong2:600000},gioVang:{phanTram:10,toiDa:20000,khung:'13-16, 20-22'},gioiThieu:{thuong:30000},chatLuong:{huyNhac:2,huyKhoa:4,khoaGio:24,baoKhach:2},boiThuong:{toiDa:1000000,ngay:7,taiXePhanTram:30,hanXuLy:3,tuDong:7},hoiVien:{gia:99000,giamPhanTram:10,giamToiDa:20000},caTruc:{khung:'6-10, 10-14, 14-18, 18-22',caoDiem:'10-14, 18-22',thuong:40000,soChuyen:2,donMoiTaiXe:3},danhGiaKhach:{thap:3.5,toiThieu:3},giuChan:{ngayVang:30,giamVang:30000,sinhNhat:50000,hanNgay:14},dinhKy:{taoTruocGio:12,phutGiao:60},dieuPhoi:{choPhut:5,sapTrePhut:10,themKmToiDa:4},congNo:{nhacTruocNgay:5},chiaTien:{vatPhanTram:10},thue:{gtgtPhanTram:3,tncnPhanTram:1.5,nguongNam:100000000,canhBaoPhanTram:80},luuTru:{catThang:6,anhThang:6,chungTuNam:5,ngungThang:24,nhacNgay:30},batThuong:{chamPhanTram:50,huyPhanTram:30,boDon:5,choPhut:10,minDon:3,capDon:6,xaKm:2},nhuCau:{tiLe1:1.5,tang1:10,tiLe2:2.5,tang2:20,toiDa:30,minDon:2},taiXe:{lienTucGio:4,nghiPhut:20,toiDaGio:10},veNha:{lanNgay:2,vongPhanTram:30,giamPhanTram:0,giamToiDa:20000,taiXeChiuPhanTram:0,ngayToiDa:0},loiNhuan:{chiPhiThang:0},lienHe:{hotline:'',gio:'7:00–22:00 mỗi ngày'}};
 function setEx(j){if(!j)return;for(const k in EX)if(j[k]&&typeof j[k]==='object')for(const f in EX[k]){const v=j[k][f];if(typeof v===typeof EX[k][f]&&(typeof v!=='number'||isFinite(v)))EX[k][f]=v}try{dispatchEvent(new Event('vc-ex'))}catch(e){}}
 const exCfg=()=>structuredClone(EX);
 try{fetch('gia-cuoc.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j){setPick(j.chonTaiXe);setEx(j)}}).catch(()=>{})}catch(e){}
@@ -457,11 +459,11 @@ const pickCut=o=>o&&typeof o.pickCut==='number'?o.pickCut:PK.hoaHongPhanTram/100
 const pickPaid=o=>!!(o&&o.want&&o.pickFee&&!o.pickRef&&o.dId===o.want); // phí chọn tài xế nằm trong cước (đúng tài xế được chọn chạy)
 const pickRfd=o=>!!(o&&o.pkRf&&o.pkRf.st==='Đã hoàn'); // NVC đã hoàn phí chọn tài xế vì phục vụ kém
 // Phần tài xế hưởng: tính trên phí đầy đủ (cả phần ưu đãi khách quen NVC chịu); bằng 0 khi NVC hoàn phí cho khách.
-const pickShare=o=>pickPaid(o)&&!pickRfd(o)?vnd((o.pickFee+(o.pickDisc||0))*(1-pickCut(o))):0;
+const pickShare=o=>pickPaid(o)&&!pickRfd(o)?chia(o,o.pickFee+(o.pickDisc||0),pickCut(o)):0;
 // Khách huỷ đơn có chọn tài xế: trước khi tài xế được chọn nhận → hoàn đủ; sau khi nhận / xác nhận lịch → giữ lại (100 − huyHoanPhanTram)% phí chọn bù cho tài xế.
 // Chỉ áp dụng khi khách trả qua app (tiền mặt chưa thu được nên không giữ). Trả về {fee, keep, back}.
 function pickCancel(o){const f=o&&o.want&&o.pickFee&&!o.pickRef&&o.dId===o.want&&!isCash(o)?o.pickFee:0,keep=f?Math.round(f*(1-PK.huyHoanPhanTram/100)/1000)*1000:0;return {fee:f,keep,back:f-keep}}
-const pkKeepShare=o=>o&&o.cancel&&o.pkKeep?vnd(o.pkKeep*(1-pickCut(o))):0; // phần tài xế được bù khi khách huỷ
+const pkKeepShare=o=>o&&o.cancel&&o.pkKeep?chia(o,o.pkKeep,pickCut(o)):0; // phần tài xế được bù khi khách huỷ
 // Tài xế tắt nhận khách chọn riêng (d.pkOff) thì không hiện trong danh sách chọn; d.areas: khu vực hay chạy (chuỗi, ngăn bởi dấu phẩy)
 const areasOf=d=>String((d&&d.areas)||'').split(/[,;]/).map(s=>s.trim()).filter(Boolean);
 const areaHit=(d,txt)=>{const t=String(txt||'').toLowerCase();return areasOf(d).find(a=>t.includes(a.toLowerCase()))||''};
@@ -528,8 +530,8 @@ const earn=o=>money(o).inc; // tài xế nhận theo giá trước khuyến mãi
 // Mỗi đơn: net = tiền tài xế cầm − thu nhập tài xế. net > 0: tài xế nộp lại công ty. net < 0: công ty trả tài xế.
 const CASH_PAY=['Tiền mặt','Người nhận trả'];
 const isCash=o=>CASH_PAY.includes(o.pay);
-function money(o){const cf=o.codFee||0,cd=o.codDrv??cf,rf=o.ret&&o.ret.done?o.ret.fee||0:0,pf=pickPaid(o)?o.pickFee:0,W=o.wait&&o.wait.fee||0,wf=vnd(W*(1-FEE)),bt=o.bot||0,fee=vnd((o.total+(o.disc||0)-(o.hmTx||0)-cf-pf-bt)*(1-FEE))+pickShare(o)+vnd(rf*(1-FEE))+wf+bt,tip=(o.rate&&o.rate.tip)||0,cl=o.claim&&o.claim.st==='Đã bồi thường'?o.claim.drv||0:0,L2=o.lan2&&o.lan2.st==='ok'?o.lan2:{},cash=(isCash(o)?o.fd&&o.vang?0:due(o)-(L2.how==='vi'?L2.fee:0):(o.botCk?0:bt)+(L2.how==='mat'?L2.fee:0))+rf+(W&&o.wait.cash?W:0),cod=o.cod||0;
-  return {fee,tip,cd,rf,wf,cl,inc:fee+tip+cd-cl,cash,cod,hold:cash,net:cash-fee-tip-cd+cl}}
+function money(o){const cf=o.codFee||0,cd=o.codDrv??cf,rf=o.ret&&o.ret.done?o.ret.fee||0:0,pf=pickPaid(o)?o.pickFee:0,W=o.wait&&o.wait.fee||0,wf=chia(o,W),bt=o.bot||0,A=o.total+(o.disc||0)-(o.hmTx||0)-cf-pf-bt,vat=vatIn(o,A)+vatIn(o,rf)+vatIn(o,W)+(pickShare(o)?vatIn(o,pf+(o.pickDisc||0)):0),fee=chia(o,A)+pickShare(o)+chia(o,rf)+wf+bt,tip=(o.rate&&o.rate.tip)||0,cl=o.claim&&o.claim.st==='Đã bồi thường'?o.claim.drv||0:0,L2=o.lan2&&o.lan2.st==='ok'?o.lan2:{},cash=(isCash(o)?o.fd&&o.vang?0:due(o)-(L2.how==='vi'?L2.fee:0):(o.botCk?0:bt)+(L2.how==='mat'?L2.fee:0))+rf+(W&&o.wait.cash?W:0),cod=o.cod||0;
+  return {vat,fee,tip,cd,rf,wf,cl,inc:fee+tip+cd-cl,cash,cod,hold:cash,net:cash-fee-tip-cd+cl}}
 // Giá theo nhu cầu (› nhuCau): đơn chờ tài xế so với tài xế rảnh đang nhận đơn. Quản trị bật tay được (mưa, sự kiện) tới một giờ nhất định.
 // Trả về {p: % tăng, auto, man, why, until, w: đơn chờ, f: tài xế rảnh, r: tỉ lệ}. Đơn hẹn giờ quá 30 phút không tính.
 function surge(now){now=now||Date.now();const C=EX.nhuCau,O=orders(),M=load('vc_surge',null),man=M&&M.until>now?M.p:0,
@@ -772,6 +774,6 @@ function devName(){const u=navigator.userAgent;
   const br=/Edg\//.test(u)?'Edge':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'Trình duyệt';
   return os+' · '+br}
 
-return {lite,store,media,surge,csvQ,ordersAll:hist,say,sayStages,SH_DAYS,shBlocks,shPeak,dKey,shT,shTrips,shState,shBonus,shReg,doneT,round1,CR_TAGS,custScore,custRate,custRateOpen,AUD,audit,auditLog,tour,trap,RET_CODES,retainSweep,retainStats,hav,geoOk,seqOf,stopDone,routeKm,routeOpt,setSeq,stopEta,routeLink,enOn,loadEn,pathKm,newId,bizDueAt,bizDue,bizLock,bizRemind,LOT_ST,lotSt,lotStats,lotCsv,RECUR_F,DOW_VI,recurTxt,recurNext,recurTpl,recurSweep,recurUpcoming,qrOrderId,need,printDoc,workDays,claimAge,claimLate,claimSweep,nenU,nenC,mapSvg,along,livePos,orderMap,claimAsk,claimAdd,claimExplain,claimCanAppeal,claimAppeal,claimStats,CLAIM_OPEN,quietNow,sysNotify,openHtml,drvLog,qLocked,qScore,blkOf,repCust,repN,claimCap,claimOpen,claimDone,memOn,memDisc,memBuy,memSweep,offRanges,offOf,offDisc,refSweep,DOCS,DOC_WARN,docState,docBlocked,docTxt,docReq,docOk,sosAdd,sosDone,rideNeed,rideLate,bizOf,mKey,bizOrders,bizMonths,bizSpent,setPos,lastPos,posTi,posTxt,realPos,bizCsv,STORE_MAX,ARCH,storeUse,archive,archiveOld,EX,setEx,exCfg,holidays,surOf,waitFee,waitClose,waitRate,bonusFor,bonusNext,pickCancel,pkKeepShare,areasOf,areaHit,weekOf,pickRfd,tripsWith,pickDiscFor,pickHoldMin,drvReviews,pickRefund,pickClash,setPick,pickCfg,pickRv,pickHiTxt,pickCut,pickPaid,pickShare,repeatN,PICK_WHY,pickAgain,PICK_FEE0,PICK_LINE,pickMiss,pickSweep,get PICK_KM(){return PK.tuKm},get PICK_MIN(){return PK.giuPhut},PICK_SORT,drvProfile,pickList,wantLeft,canSee,RSTEPS,TSTEPS,isTow,addBot,isRide,rideOpen,custRide,drvBusy,noDrop,RIDE_VEH,VEHN,canTake,doneAt,etaNote,etaBig,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,VERSION,srvOn,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
+return {lite,store,media,surge,csvQ,ordersAll:hist,say,sayStages,SH_DAYS,shBlocks,shPeak,dKey,shT,shTrips,shState,shBonus,shReg,doneT,round1,CR_TAGS,custScore,custRate,custRateOpen,AUD,audit,auditLog,tour,trap,RET_CODES,retainSweep,retainStats,hav,geoOk,seqOf,stopDone,routeKm,routeOpt,setSeq,stopEta,routeLink,enOn,loadEn,pathKm,newId,bizDueAt,bizDue,bizLock,bizRemind,LOT_ST,lotSt,lotStats,lotCsv,RECUR_F,DOW_VI,recurTxt,recurNext,recurTpl,recurSweep,recurUpcoming,qrOrderId,need,printDoc,workDays,claimAge,claimLate,claimSweep,nenU,nenC,mapSvg,along,livePos,orderMap,claimAsk,claimAdd,claimExplain,claimCanAppeal,claimAppeal,claimStats,CLAIM_OPEN,quietNow,sysNotify,openHtml,drvLog,qLocked,qScore,blkOf,repCust,repN,claimCap,claimOpen,claimDone,memOn,memDisc,memBuy,memSweep,offRanges,offOf,offDisc,refSweep,DOCS,DOC_WARN,docState,docBlocked,docTxt,docReq,docOk,sosAdd,sosDone,rideNeed,rideLate,bizOf,mKey,bizOrders,bizMonths,bizSpent,setPos,lastPos,posTi,posTxt,realPos,bizCsv,STORE_MAX,ARCH,storeUse,archive,archiveOld,EX,setEx,exCfg,holidays,surOf,waitFee,waitClose,waitRate,bonusFor,bonusNext,pickCancel,pkKeepShare,areasOf,areaHit,weekOf,pickRfd,tripsWith,pickDiscFor,pickHoldMin,drvReviews,pickRefund,pickClash,setPick,pickCfg,pickRv,pickHiTxt,pickCut,pickPaid,pickShare,repeatN,PICK_WHY,pickAgain,PICK_FEE0,PICK_LINE,pickMiss,pickSweep,get PICK_KM(){return PK.tuKm},get PICK_MIN(){return PK.giuPhut},PICK_SORT,drvProfile,pickList,wantLeft,canSee,RSTEPS,TSTEPS,isTow,addBot,isRide,rideOpen,custRide,drvBusy,noDrop,RIDE_VEH,VEHN,canTake,doneAt,etaNote,etaBig,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,chia,VERSION,srvOn,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
   due,stepsOf,choVe,choTxt,drivers,saveDrivers,drvStats,earn,retFeeOf,delivered,codBack,CASH_PAY,isCash,money,drvDone,ledger,addSettle,setSettle,CTY0,qrPay,promos,savePromos,findPromo,promoDisc,promoWin,DOWN,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
 })();

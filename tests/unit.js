@@ -54,7 +54,7 @@ console.log('1. Lớp dữ liệu và số phiên bản đơn');
 console.log('2. Tiền: phí giao, tài xế hưởng, phí chọn tài xế');
 {const {VC}=env();
  ok(VC.vnd(12345)===12000&&VC.vnd(12500)===13000,'làm tròn tiền đến nghìn đồng');
- ok(VC.fmt(1234567)==='1.235.000 đ'&&VC.fmt(-5000)==='−5.000 đ','định dạng tiền Việt Nam');
+ ok(VC.fmt(1234567)==='1.235.000 đ'&&VC.fmt(-5000)==='−5.000 đ'&&(VC.fmt.r=1,VC.fmt(70909)==='70.909 đ'),'định dạng tiền Việt Nam: app khách tròn nghìn, app tài xế tới từng đồng');VC.fmt.r=1000;
  const c=VC.pickCfg();ok(c.phi>0&&c.giuPhut>0,'cấu hình phí chọn tài xế có mặc định',c);
  const o=mkO('P1',Date.now()-864e5,{s:4,ts:[0,1,2,3,4].map(k=>Date.now()-864e5+k*6e5),dId:'D1',drv:D1,want:'D1',wantN:'Minh',total:1454000,sub:1454000,pickFee:500000,pickCut:0.3,lines:[['Cước',954000],['Phí chọn tài xế Minh',500000]]});
  ok(VC.pickShare(o)===350000,'phí chọn tài xế 500.000 đ, NVC giữ 30%: tài xế hưởng 350.000 đ',VC.pickShare(o));
@@ -153,6 +153,18 @@ console.log('9. Giá theo nhu cầu, giờ chạy và nghỉ giữa ca của tà
  ok(P.fixed===Math.round(3000000*12/365*11)&&P.net===P.rev-P.drv-P.bonus-P.keep-P.claim+P.mem-P.fixed,'trừ chi phí cố định theo số ngày, ra lợi nhuận ròng',P);
  ok(P.veh['Xe van'].n===1&&P.veh['Xe máy'].n===1&&P.svc.goods.n===2&&Object.values(P.days).reduce((s,x)=>s+x.n,0)===2,'chia theo loại xe, dịch vụ, ngày');
  VC.EX.loiNhuan.chiPhiThang=0}
+
+console.log('10b. Chia tiền: VAT 10% nằm trong giá, NVC68 20%');
+{const {VC}=env(),t=Date.now(),z=(q)=>mkO('V1',t-36e5,{s:4,dId:'D1',drv:D1,ts:[t,t,t,t,t],pay:'Chuyển khoản',total:100000,sub:100000,vt:10,...q}),M=q=>VC.money(z(q));
+ ok(eq([M().vat,M().fee,1e5-M().vat-M().fee],[9091,70909,20000]),'100.000 đ: VAT 9.091, NVC68 20.000, tài xế 70.909',M());
+ ok(M({vt:undefined}).fee===80000&&M({vt:undefined}).vat===0,'đơn cũ không có vt: vẫn 80%, không tách VAT');
+ ok(M({total:80000,disc:20000}).fee===70909,'mã giảm giá NVC68 chịu: tài xế hưởng theo giá chưa giảm');
+ ok(M({total:115000,bot:15000}).fee===85909&&M({total:110000,codFee:10000,codDrv:10000}).inc===80909,'phí BOT, phí thu hộ: tài xế nhận đủ, không chia');
+ ok(M({wait:{fee:10000}}).wf===7091,'phí chờ chia cùng cách');
+ VC.saveOrders([mkO('N1',t),mkO('N2',t,{s:4,dId:'D1',drv:D1})]);const O=VC.orders();ok(O.find(o=>o.id==='N1').vt===10&&O.find(o=>o.id==='N2').vt===undefined,'đơn mới đặt được ghi VAT 10%; đơn đã chạy không bị đổi cách chia');
+ VC.setEx({chiaTien:{vatPhanTram:0}});VC.saveOrders([...O,mkO('N3',t)]);ok(VC.orders().find(o=>o.id==='N3').vt===undefined,'đặt VAT = 0: đơn mới về cách chia 80/20');VC.setEx({chiaTien:{vatPhanTram:10}});
+ const k=VC.monthKey(t);VC.saveOrders([z()]);VC.EX.thue.nguongNam=1;const x=VC.drvTax('D1',k);ok(x.gtgt===0&&x.tncn>0,'thuế tạm tính: chuyến đã tách VAT không tính GTGT lần nữa',x);
+ const P=VC.profit(t-864e5,t+1);ok(P.vat===9091&&P.gp===20000,'báo cáo lợi nhuận: tách VAT, lãi gộp 20.000',P)}
 
 console.log('11. Bảng thời gian chạy CI');
 {const {table}=require('./ci-times.js'),J=(name,s,c='success')=>({name,conclusion:c,started_at:'2026-12-01T00:00:00Z',completed_at:new Date(Date.parse('2026-12-01T00:00:00Z')+s*1000).toISOString()});
