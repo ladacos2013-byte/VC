@@ -653,7 +653,7 @@ function leg(a,b,v){const z=VC.dg&&VC.dg.km(a,b,v||st.veh);if(z)return z; // b�
   return 2*R*Math.asin(Math.sqrt(h))*1.35; // đường đi thực ~ 1,35 lần đường chim bay
 }
 function km(){ // thiếu vị trí của bất kỳ điểm nào thì chưa có quãng đường, chưa có giá
-  const D=drops(),P=[$('from').value,...D].map(place);if(!D.length||P.some(p=>!p)||(VC.dg&&VC.dg.cho(P)))return null;
+  const D=drops(),P=[$('from').value,...D].map(place);if(!D.length||P.some(p=>!p)||(VC.dg&&VC.dg.cho(P,D.length>1||choOn())))return null;
   let d=0;for(let i=1;i<P.length;i++)d+=leg(P[i-1],P[i]);
   return {d:Math.max(1,Math.round(d*10)/10),n:P.length-1};
 }

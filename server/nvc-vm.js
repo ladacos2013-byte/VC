@@ -1,5 +1,5 @@
 // VIETMAP: gợi ý địa chỉ cho khách, chỉ đường cho tài xế. Chủ dán khoá ở tab Bảng giá. Không có khoá, đang tắt, hết lượt hoặc VIETMAP lỗi
-// thì trả null để máy chủ dùng bản đồ dự phòng của NVC (nvc-bd.js). Khoá không trả về trình duyệt, không ghi nhật ký. Tính cước không dùng VIETMAP.
+// thì trả null để máy chủ dùng bản đồ dự phòng của NVC (nvc-bd.js). Khoá không trả về trình duyệt, không ghi nhật ký. Km tính cước cũng lấy từ đây (gia), cùng lộ trình với chỉ đường của tài xế.
 // Nền bản đồ (/api/nen) dùng khoá riêng: consumer Public Tile. Ảnh tải qua máy chủ NVC nên khoá không lộ; không lấy được thì chuyển sang OpenStreetMap.
 // kv: vmc = {key, tkey: khoá nền, off, max} · vmn = {d: ngày, n: số lượt đã dùng, b: đã báo chủ} · vme = {t, e: lỗi gần nhất}
 'use strict';
@@ -32,8 +32,12 @@ module.exports=x=>{const {S,P,J,now,audit,viewer,limit,pushChu,gon}=x,kv=k=>P((S
   // ---- Chỉ đường cho tài xế: km, phút, đường vẽ
   async function duong(a,b,v,ep){const q=[['point',a.join()],['point',b.join()],['points_encoded','true'],['vehicle',v==='m'?'motorcycle':'car']];let j;try{j=await goi('route/'+ver,q,ep)}catch(e){if(e.ma!=='ko')throw e;ver=ver==='v3'?'v4':'v3';j=await goi('route/'+ver,q,ep)}
     const w=j&&Array.isArray(j.paths)&&j.paths[0];if(!w||!(w.distance>=0)||!(w.time>=0))return null;let L=[];if(typeof w.points==='string')L=giai(w.points);else if(w.points&&Array.isArray(w.points.coordinates))L=w.points.coordinates.map(c=>[c[1],c[0]]);if(L.length<2||L.some(c=>!(Math.abs(c[0])<=90&&Math.abs(c[1])<=180)))return null;return [Math.round(w.distance/10)/100,Math.round(w.time/6e3)/10,gon(L)]}
+  // Một chặng, nhớ 10 phút: báo giá cho khách và chỉ đường cho tài xế dùng chung nên ra cùng lộ trình
+  async function chang(c,v,chan){const k='d|'+v+'|'+c.map(p=>p.map(v=>v.toFixed(4))).join('|'),m=NHO.get(k);if(m&&now()-m.t<6e5)return m.r;if(chan&&chan())throw loi('nhanh');const z=await duong(c[0],c[1],v);if(!z)throw loi('ko');return nho(NHO,k,{t:now(),r:z},1000).r}
+  // Km tính cước. C: các cặp điểm, V: loại xe ('m', 'o') → [{m:[km,phút], o:[km,phút]}] theo từng cặp; thiếu loại nào thì nơi gọi dùng bản đồ dự phòng. Hỏi 6 chặng một lúc, mỗi máy tối đa 400 chặng mới mỗi giờ
+  async function gia(C,V,ip){const R=C.map(()=>({}));if(!on())return R;const L=C.flatMap((c,i)=>V.map(v=>[i,c,v])),lam=async()=>{for(let x;x=L.shift();)try{const z=await chang(x[1],x[2],()=>limit('vmg:'+ip,400,36e5));if(z[0]>0)R[x[0]][x[2]]=[z[0],z[1]]}catch(e){}};await Promise.all(Array.from({length:6},lam));return R}
   async function duongApi(b,ip){if(!on()||!b||b.ve!==1||(b.v!=='m'&&b.v!=='o')||!Array.isArray(b.c)||!b.c.length||b.c.length>4)return null;const C=b.c;if(!C.every(c=>Array.isArray(c)&&c.length===2&&c.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>typeof v==='number'&&isFinite(v))&&Math.abs(p[0])<=90&&Math.abs(p[1])<=180)))return null;if(nhieu(ip))return null;
-    try{const r=await Promise.all(C.map(async c=>{const k='d|'+b.v+'|'+c.map(p=>p.map(v=>v.toFixed(4))).join('|'),m=NHO.get(k);if(m&&now()-m.t<6e5)return m.r;const z=await duong(c[0],c[1],b.v);if(!z)throw loi('ko');return nho(NHO,k,{t:now(),r:z},1000).r}));return [200,{ok:true,s:'v',r:r.map(z=>({[b.v]:z}))}]}catch(e){return null}}
+    try{const r=await Promise.all(C.map(c=>chang(c,b.v)));return [200,{ok:true,s:'v',r:r.map(z=>({[b.v]:z}))}]}catch(e){return null}}
   // ---- Nền bản đồ: ảnh PNG 512 điểm cho mỗi ô 256. VIETMAP tính 25 ảnh là 1 lượt. Giữ 400 ảnh trong bộ nhớ, tối đa 1 ngày
   const NEN=new Map(),DANG=new Map();let nt=0,duoi='@2x.png',en='';
   async function lay(z,x0,y,ep){const c=cfg(),k=c.tkey||c.key||'',hong=(m,ms)=>{NGHI.nen=now()+ms;en=m;return loi(m)};
@@ -55,4 +59,4 @@ module.exports=x=>{const {S,P,J,now,audit,viewer,limit,pushChu,gon}=x,kv=k=>P((S
       for(const z in NGHI)if(z!=='nen'||T.nen==='ok')delete NGHI[z];put('vme',{});audit(who,'Bật VIETMAP',`tối đa ${m} lượt/ngày`);return out({T})}
     if(b.op==='xoa'){put('vmc',{});put('vme',{});audit(who,'Xoá khoá VIETMAP','');return out()}
     return [400,{err:'op'}]}
-  return {api,timApi,duongApi,nenApi,giai}};
+  return {api,timApi,duongApi,gia,nenApi,giai}};
