@@ -51,12 +51,22 @@ function pdf(id){const d=VC.drivers().find(x=>x.id===id);if(!d)return;const P=d.
 document.addEventListener('click',e=>{const b=e.target.closest('[data-rgpdf]');if(b)pdf(b.dataset.rgpdf)});
 VC.drvPdf=pdf;
 // ---- Mã đăng nhập đang chờ (máy chủ không gửi mã về app). Chờ quá 2 phút: tô đỏ và báo lại.
-let last='';const RL={c:'Khách',d:'Tài xế',r:'Đăng ký tài xế',q:'Quán ăn'},told=new Set();
-async function tick(){const V=VC.srv,P=$('pDash');if(!V||!V.on||!V.has('a')||V.showOtp||!P||document.hidden)return;
-  const L=await V.desk();if(!L)return;const t=Date.now(),late=x=>t-x.t>120000;
-  for(const x of L)if(late(x)&&!told.has(x.ph+x.t)){told.add(x.ph+x.t);VC.toast(`⏰ ${VC.showPh(x.ph)} chờ mã đã 2 phút`);if(!V.pushFor('a'))VC.sysNotify(`⏰ ${VC.showPh(x.ph)} chờ mã đã 2 phút`,`Mã ${x.code}. Nhắn Zalo hoặc gọi báo mã ngay.`,'admin.html?tab=dash',false,null,'otp'+x.ph)}
-  const n=L.filter(late).length,h=L.length?`<div class="card" id="otpDesk"${n?' style="border:2px solid #c92a2a"':''}><b>🔑 Mã đăng nhập đang chờ (${L.length})${n?` · <span style="color:#c92a2a">${n} người chờ quá 2 phút</span>`:''}</b><p class="hint">Chưa có SMS: nhắn Zalo hoặc gọi đúng số điện thoại để đọc mã. Không đọc mã cho số khác.</p>${L.map(x=>`<div class="row${late(x)?' late':''}" style="align-items:center;gap:8px${late(x)?';background:#fff0f0;border-radius:8px;padding:4px 6px':''}"><span>${RL[x.role]||''} <b>${ph9(x.ph)}</b> · ${late(x)?`<b style="color:#c92a2a">⏰ chờ ${Math.floor((t-x.t)/6e4)} phút</b>`:'vừa xin mã'} · còn ${Math.max(1,Math.ceil((x.exp-t)/6e4))} phút</span><b style="font-size:22px;letter-spacing:3px">${E(x.code)}</b><a class="btn2" href="https://zalo.me/${E(x.ph)}" target="_blank" rel="noopener">Zalo</a><a class="btn2" href="tel:${E(x.ph)}">Gọi</a></div>`).join('')}</div>`:'';
-  let el=$('otpDesk');if(h===last&&(el||!h))return;last=h;
-  if(!h){el&&el.remove();return}if(el)el.outerHTML=h;else P.insertAdjacentHTML('afterbegin',h)}
+// Ô nằm ngay trên #pDash (không nằm trong: Tổng quan tự vẽ lại thì xoá mất ô). Người xin trước đứng trên, người mới thêm xuống dưới.
+let last='',LS=[];const RL={c:'Khách',d:'Tài xế',r:'Đăng ký tài xế',q:'Quán ăn'},told=new Set(),SK='vc_otp_gui',key=x=>x.ph+x.role+x.t,
+sent=()=>{try{return JSON.parse(sessionStorage.getItem(SK))||[]}catch(e){return []}};
+const css=document.createElement('style');css.textContent=`#otpDesk{max-width:1100px;width:calc(100% - 2*max(16px,3vw));margin:16px auto 0}#otpDesk:has(+#pDash.hide){display:none}.odr{border-top:1px solid var(--line,#dde3ea);padding:10px 0}.odr.late{background:#fff0f0;border-radius:8px;padding:10px 8px}.odr.late,.odr.late *:not(a){color:#a61e1e}.od1{display:flex;justify-content:space-between;align-items:center;gap:8px}.od1>b{font-size:24px;letter-spacing:3px;white-space:nowrap}.od2{display:flex;gap:8px;margin-top:8px}.od2 a{display:grid;place-items:center;min-height:44px;text-decoration:none;flex:1}.od2 .odz{flex:2;background:#0068ff;color:#fff;border-radius:10px;font-weight:700}.odr.done .odz{background:#2b7a3d}`;document.head.append(css);
+function put(){const D=$('otpDesk'),P=$('pDash'),t=Date.now(),G=sent(),done=x=>G.includes(key(x)),late=x=>t-x.t>120000&&!done(x),n=LS.filter(late).length;
+  const h=LS.length?`<b>🔑 Mã đăng nhập đang chờ (${LS.length})</b>${n?`<div style="color:#c92a2a;font-weight:700">${n} người chờ quá 2 phút</div>`:''}<p class="hint">Bấm Gửi Zalo: tin có mã đã chép sẵn, vào khung chat dán rồi gửi. Chỉ gửi đúng số đã xin mã.</p>${LS.map(x=>`<div class="odr${late(x)?' late':done(x)?' done':''}" data-odr="${E(x.ph)}"><div class="od1"><span>${RL[x.role]||''}<br><b>${ph9(x.ph)}</b></span><b>${E(x.code)}</b></div><small>${done(x)?'✓ Đã mở Zalo':late(x)?`⏰ chờ ${Math.floor((t-x.t)/6e4)} phút`:'vừa xin mã'} · còn ${Math.max(1,Math.ceil((x.exp-t)/6e4))} phút</small><div class="od2"><a class="odz" data-odz="${E(key(x))}" href="https://zalo.me/${E(x.ph)}" target="_blank" rel="noopener">${done(x)?'Gửi lại Zalo':'Gửi Zalo'}</a><a class="btn2" href="tel:${E(x.ph)}">Gọi</a></div></div>`).join('')}`:'';
+  if(h===last&&(D||!h))return;last=h;if(!h){D&&D.remove();return}
+  if(D)D.innerHTML=h;else P.insertAdjacentHTML('beforebegin',`<div class="card" id="otpDesk">${h}</div>`)}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-odz]'),x=a&&LS.find(y=>key(y)===a.dataset.odz);if(!x)return;
+  const m=`NVC: mã đăng nhập của bạn là ${x.code}. Mã dùng trong 15 phút, không đưa mã này cho người khác.`,no=()=>VC.toast('Máy không cho chép. Gõ mã vào khung chat Zalo.');
+  try{navigator.clipboard.writeText(m).then(()=>VC.toast('Đã chép tin có mã, dán vào Zalo'),no)}catch(_){no()}
+  try{sessionStorage.setItem(SK,JSON.stringify([...sent(),key(x)].slice(-50)))}catch(_){}setTimeout(put,300)});
+async function tick(){const V=VC.srv,P=$('pDash');if(!V||!V.on||V.showOtp||!P||document.hidden)return;
+  if(!V.has('a')){LS=[];return put()}
+  const L=await V.desk();if(!L)return;LS=L.sort((a,b)=>a.t-b.t);const t=Date.now(),G=sent();
+  for(const x of L)if(t-x.t>120000&&!G.includes(key(x))&&!told.has(key(x))){told.add(key(x));VC.toast(`⏰ ${VC.showPh(x.ph)} chờ mã đã 2 phút`);if(!V.pushFor('a'))VC.sysNotify(`⏰ ${VC.showPh(x.ph)} chờ mã đã 2 phút`,`Mã ${x.code}. Nhắn Zalo hoặc gọi báo mã ngay.`,'admin.html?tab=dash',false,null,'otp'+x.ph)}
+  put()}
 setInterval(tick,5000);setTimeout(tick,800);
 })();

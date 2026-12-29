@@ -393,10 +393,19 @@ async function browser2(){console.log('6. Trình duyệt: mã không hiện trê
     await a.click('#mtOn');ok(await until(a,()=>/Đang bảo trì/.test((document.querySelector('#maintCard')||{}).textContent||'')),'chủ bật chế độ bảo trì');
     {const m=await pg('index.html');ok(await until(m,()=>/đang bảo trì/.test((document.querySelector('#mtBar')||{}).textContent||'')),'app khách: hiện dải "NVC đang bảo trì"');await m.close()}
     await a.click('#mtOff');ok(await until(a,()=>!!document.querySelector('#mtOn')),'tắt bảo trì');await a.click('[data-tab="dash"]');
-    const code=(await a.locator('#otpDesk b[style*="letter-spacing"]').first().textContent()).trim();ok(/^\d{6}$/.test(code),'quản trị thấy mã 6 số',code);
+    // Tổng quan tự vẽ lại thì ô mã vẫn đứng yên; nhiều người xin cùng lúc: mỗi người một dòng, người xin trước ở trên
+    for(let i=1;i<10;i++){L.t0=S.api('POST','/api/otp',{ph:'09090002'+String(i).padStart(2,'0'),role:'r'},'10.0.0.'+i)[0];if(L.t0!==200)throw Error('otp '+L.t0)}
+    ok(await until(a,()=>document.querySelectorAll('#otpDesk .odr').length===10)&&await a.locator('#otpDesk .odr').first().getAttribute('data-odr')==='0909123456','10 người xin mã: 10 dòng, người xin trước đứng đầu');
+    ok(await a.evaluate(()=>{const e=document.querySelector('#otpDesk'),r=e.querySelector('.odr');let min=9;for(let i=0;i<5;i++){draw();min=Math.min(min,document.querySelectorAll('#otpDesk').length)}return min===1&&document.querySelector('#otpDesk')===e&&e.contains(r)}),'Tổng quan vẽ lại: ô mã không biến mất');
+    ok(await a.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'ô mã: không tràn ngang trên điện thoại');if(process.env.SHOTS)await a.screenshot({path:process.env.SHOTS+'/otp.png',fullPage:false});
+    await a.evaluate(()=>{window.__cp='';navigator.clipboard.writeText=async s=>{window.__cp=s};document.addEventListener('click',e=>{if(e.target.closest('[data-odz]'))e.preventDefault()},true)});
+    const z=a.locator('[data-odr="0909000201"]');const zc=(await z.locator('.od1>b').textContent()).trim();await z.locator('[data-odz]').click();
+    ok(await until(a,()=>/Đã mở Zalo/.test(document.querySelector('[data-odr="0909000201"]').textContent))&&(await a.evaluate(()=>window.__cp)).includes('là '+zc+'.')&&await z.locator('[data-odz]').getAttribute('href')==='https://zalo.me/0909000201','Gửi Zalo: chép tin có đúng mã, mở đúng số, dòng đó ghi đã mở Zalo');
+    await a.click('[data-tab="ord"]');ok(!await a.locator('#otpDesk').isVisible(),'tab khác: không hiện mã');await a.click('[data-tab="dash"]');
+    const code=(await a.locator('[data-odr="0909123456"] .od1>b').textContent()).trim();ok(/^\d{6}$/.test(code),'quản trị thấy mã 6 số',code);
     await c.fill('#otpIn',code);
     ok(await until(c,()=>VC.srv.has('c')),'khách nhập mã quản trị đọc: đăng nhập được');
-    ok(await until(a,()=>!document.querySelector('#otpDesk'),null,9000),'mã đã dùng: ô mã đang chờ tự ẩn');
+    ok(await until(a,()=>!document.querySelector('[data-odr="0909123456"]')&&document.querySelectorAll('#otpDesk .odr').length===9,null,9000),'mã đã dùng: dòng đó tự ẩn, các dòng khác còn nguyên');
     const d=await pg('driver.html');await d.fill('#ph','0901000001');await d.click('#go');await d.waitForTimeout(800);
     ok(await d.locator('#demoOtp').count()===0,'app tài xế: không hiện mã trên màn hình');
   }finally{await b.close();await L.close()}
