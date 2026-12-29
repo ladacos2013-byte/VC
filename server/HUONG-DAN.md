@@ -135,7 +135,16 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
-- **Bản 2.95.1**: tài xế cũng đăng nhập một lần dùng được **1 năm**, người đã đăng nhập từ trước được nối đủ 1 năm. Quán ăn vẫn 180 ngày, quản trị 7 ngày.
+- **Bản 2.97.1**: tài xế cũng đăng nhập một lần dùng được **1 năm**, người đã đăng nhập từ trước được nối đủ 1 năm. Quán ăn vẫn 180 ngày, quản trị 7 ngày.
+- **Bản 2.97.0**: phí giao **đồ ăn** cũng tính theo đường thật từ quán tới khách, chốt lúc đặt. Cùng công tắc Tính km theo đường thật ở tab Bảng giá.
+  - Khách mở quán, xem giỏ, đặt món: hỏi VIETMAP (1 lượt mỗi tuyến mới), không được thì dùng bản đồ của NVC, cuối cùng là cách cũ.
+  - Danh sách quán dùng bản đồ của NVC nên không tốn lượt VIETMAP, ghi "Phí giao khoảng"; số đúng hiện khi mở quán và trong giỏ.
+  - Mức Giao xa nhất (tab Quán ăn) giờ so với km đường thật: vài quán ở sát mức này có thể ẩn đi hoặc hiện ra so với trước.
+- **Bản 2.96.0**: km tính tiền lấy theo **lộ trình VIETMAP** từ điểm đón tới điểm đến, cùng lộ trình app chỉ cho tài xế, thay cho cách chim bay × 1,35. Km và giá **chốt lúc khách đặt**: tài xế đi đường khác, xa hơn hay gần hơn, giá vẫn giữ nguyên. Chỉ khi khách xin đổi điểm đến và tài xế đồng ý thì mới tính lại.
+  - Áp dụng cho đặt xe, giao hàng, cứu hộ, đặt xe dài ngày, đặt hàng loạt, đơn qua API doanh nghiệp, cả ngoài Hà Nội. Phí giao đồ ăn theo từ bản 2.97.0.
+  - VIETMAP lỗi, hết lượt hoặc đang tắt: dùng bản đồ của NVC (Hà Nội, nhiều nhất 1,7 lần cách cũ). Cả hai không được: dùng cách cũ, khách vẫn đặt được.
+  - Mỗi lần báo giá một tuyến mới tốn 2 lượt VIETMAP (xe máy và ô tô); thêm mỗi điểm giao hoặc chiều về thì thêm 2 lượt. Hỏi lại tuyến cũ trong 10 phút không tốn thêm. Xem số lượt đã dùng ở tab Bảng giá, tăng mức mỗi ngày nếu gần hết.
+  - Công tắc: tab Bảng giá › Tính km theo đường thật, mặc định **bật** (1). Bảng giá đã lưu trên máy chủ từ trước có thể còn ghi 0: đổi thành 1 rồi Lưu lên máy chủ.
 - **Bản 2.95.0**: khách đăng nhập một lần dùng được **1 năm** mới tự đăng xuất (trước là 180 ngày), khách đã đăng nhập từ trước cũng được nối đủ 1 năm. Tài xế, quán ăn vẫn 180 ngày, quản trị 7 ngày. Đổi ở dòng `TTL` trong `server/nvc-server.js`.
 - **Bản 2.94.1**: ô **Mã đăng nhập đang chờ** đứng yên trên đầu tab Tổng quan (trước đây chớp tắt mỗi lần trang tự vẽ lại), mỗi người một dòng, người xin trước ở trên. Nút **Gửi Zalo** chép sẵn tin có mã rồi mở khung chat của số đó, nhân viên dán và gửi.
 - **Bản 2.94.0**: thẻ **Liên hệ** (tên công ty, địa chỉ, mã số thuế, Chỉ đường, Chép thông tin) ở cuối tab Tài khoản của khách và tab Tôi của tài xế (`vc-lh.js`); chân trang theo dõi và các trang giới thiệu cũng ghi đủ. Đổi thông tin: `gia-cuoc.json` mục `congTy` cho app, sửa thêm chân các trang `.html`. Điền số vào `lienHe.hotline` thì thẻ có nút Gọi hotline.
@@ -156,7 +165,7 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Bản 2.82.0** dùng VIETMAP trong app: gợi ý địa chỉ cho khách, km, giờ đến và đường vẽ cho tài xế. Tab Bảng giá › Bản đồ VIETMAP › dán khoá API của consumer `default` (không phải khoá Tilemap) › Lưu và thử: app thử ngay từng phần và báo phần nào chạy. Trang so sánh địa chỉ của bản 2.81.0 đã bỏ.
   - VIETMAP lỗi, hết lượt, hoặc đang tắt: app tự dùng bản đồ dự phòng của NVC (bản 2.80.0), khách vẫn đặt được. Chủ nhận thông báo, mỗi ngày nhiều nhất một lần.
   - Mức mỗi ngày mặc định 2.000 lượt, đổi được. Mỗi lần khách ngừng gõ là 1 lượt, chọn một gợi ý là 1 lượt, mỗi chặng của tài xế thường 1 lượt, đi lệch đường thì hỏi lại. Gói thử của VIETMAP có 60.000 lượt.
-  - Tính cước và bảng so giá cũ, giá mới **không** dùng VIETMAP, để giá không đổi khi VIETMAP lỗi.
+  - Tính cước lúc này chưa dùng VIETMAP (từ bản 2.96.0 thì có).
   - Khoá chỉ nằm trong dữ liệu của máy chủ (có trong bản sao lưu), trang quản trị chỉ hiện 4 ký tự cuối. Chữ khách gõ vào ô địa chỉ và vị trí điểm đón, trả, tài xế được gửi sang VIETMAP: ghi việc này trong chính sách quyền riêng tư.
 - **Bản 2.80.0** thêm bản đồ riêng của NVC cho Hà Nội, chạy ngay trên máy chủ, không mua và không gọi dịch vụ ngoài. Dữ liệu nằm trong `server/ban-do/` (khoảng 5,5 MB): đường đi từ OpenStreetMap (giấy phép ODbL), địa chỉ và địa điểm từ OpenStreetMap, Overture Maps (CDLA Permissive 2.0). Hai giấy phép này cho dùng kinh doanh, phải ghi nguồn: app đã ghi dưới danh sách gợi ý và trên bản đồ.
   - Khách gõ địa chỉ thì có gợi ý phố, số nhà, ngõ, toà nhà. Số nhà là vị trí ước tính theo các số lân cận nên app mở bản đồ cho khách xem lại ghim. Máy chủ không ghi lại chữ khách gõ.

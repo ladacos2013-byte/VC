@@ -96,7 +96,8 @@ if(!isMainThread&&parentPort){let D=null,T=null;const loi={};
     else if(k==='tim'){const t=nap('t');if(t)r=t(a.q,a.p,a.o)}}catch(e){r=null}
     parentPort.postMessage({id,r})})}
 
-const TRAN=1.7; // đường thật dài bất thường (dữ liệu bản đồ thiếu lối): tính cước nhiều nhất 1,7 lần công thức cũ
+const TRAN=1.7; // bản đồ của NVC cho đường dài bất thường (dữ liệu thiếu lối): tính cước nhiều nhất 1,7 lần công thức cũ. Không áp dụng cho VIETMAP
+const cu=(a,b)=>{const h=Math.sin((b[0]-a[0])*RAD/2)**2+Math.cos(a[0]*RAD)*Math.cos(b[0]*RAD)*Math.sin((b[1]-a[1])*RAD/2)**2;return 2*6371*Math.asin(Math.sqrt(h))*1.35}; // công thức cũ: chim bay × 1,35
 // ===== Phía máy chủ: hỏi luồng riêng, nhớ kết quả, chặn hỏi dồn =====
 function moBanDo({limit,say}){let W=null,seq=0,hong=0;const CHO=new Map(),NHO=new Map();
   const nho=(k,v)=>{NHO.delete(k);NHO.set(k,v);if(NHO.size>5000)NHO.delete(NHO.keys().next().value);return v};
@@ -105,14 +106,22 @@ function moBanDo({limit,say}){let W=null,seq=0,hong=0;const CHO=new Map(),NHO=ne
   const hoi=(k,a)=>new Promise(ok=>{const w=mo();if(!w||CHO.size>=60)return ok(null);const id=++seq,t=setTimeout(()=>{CHO.delete(id);ok(null)},8000);t.unref&&t.unref();CHO.set(id,{ok,t});w.postMessage({id,k,a})});
   const diem=p=>Array.isArray(p)&&p.length===2&&p.every(v=>typeof v==='number'&&isFinite(v))&&Math.abs(p[0])<=90&&Math.abs(p[1])<=180?p.map(v=>Math.round(v*1e5)/1e5):null;
   // /api/kmd {c:[[[lat,lng],[lat,lng]],…] tối đa 60 cặp điểm, v:'m'|'o' (không ghi: cả hai), ve:1 (kèm đường vẽ)} → {ok, r:[{m:[km,phút], o:[km,phút]}|null theo từng cặp]}. null: ngoài vùng có dữ liệu
-  async function duongApi(b,ip){const c=Array.isArray(b&&b.c)&&b.c.length&&b.c.length<=60?b.c.map(x=>Array.isArray(x)&&x.length===2?x.map(diem):[null]):null;if(!c||c.some(x=>x.some(p=>!p)))return [400,{err:'c'}];const ve=b.ve===1;if(ve&&c.length>12)return [400,{err:'c'}];
-    if(ip!==null&&limit('kmd:'+ip,240,6e4))return [429,{err:'nhanh'}];const r=await cap(c,b.v==='m'||b.v==='o'?[b.v]:['m','o'],ve);return r?[200,{ok:true,r}]:[503,{err:'ban'}]}
+  const doc=b=>{const c=Array.isArray(b&&b.c)&&b.c.length&&b.c.length<=60?b.c.map(x=>Array.isArray(x)&&x.length===2?x.map(diem):[null]):null;return !c||c.some(x=>x.some(p=>!p))?null:c},loaiXe=b=>b.v==='m'||b.v==='o'?[b.v]:['m','o'];
+  async function duongApi(b,ip){const c=doc(b);if(!c)return [400,{err:'c'}];const ve=b.ve===1;if(ve&&c.length>12)return [400,{err:'c'}];
+    if(ip!==null&&limit('kmd:'+ip,240,6e4))return [429,{err:'nhanh'}];const r=await cap(c,loaiXe(b),ve);return r?[200,{ok:true,r}]:[503,{err:'ban'}]}
   async function cap(c,v,ve){const key=x=>`${v.join('')}${ve?1:0}|${x[0]}|${x[1]}`,r=c.map(x=>NHO.get(key(x))),T=c.filter((_,i)=>r[i]===undefined);
     if(T.length){const z=await hoi('duong',{c:T,v,ve});if(!z)return null;const M=new Map(T.map((x,i)=>[key(x),z[i]]));c.forEach((x,i)=>{if(r[i]===undefined)r[i]=M.get(key(x))});for(const [k,x] of M)nho(k,x)}
     return r}
-  // Km để tính cước giữa hai điểm khi công tắc duong.tinhGia bật; null: dùng công thức cũ. cu: km theo công thức cũ (cùng mức chặn TRAN với vc-dg.js)
-  async function kmGia(a,b,vid,cu){const p=diem(a),q=diem(b);if(!p||!q)return null;const v=vid==='bike'||vid==='xm'?'m':'o',r=await cap([[p,q]],[v],false),x=r&&r[0]&&r[0][v];return x?Math.max(1,Math.round(Math.min(x[0],cu*TRAN)*10)/10):null}
+  // Km tính cước (công tắc duong.tinhGia bật): hỏi VIETMAP trước (VM.gia, đúng lộ trình tài xế thấy), chặng nào không được thì dùng bản đồ của NVC. null: cả hai đều không có, nơi gọi dùng công thức cũ
+  async function giaCap(c,v,ip,VM){const R=await VM.gia(c,v,ip),T=c.map((_,i)=>i).filter(i=>v.some(k=>!R[i][k]));
+    if(T.length){const z=await cap(T.map(i=>c[i]),v,false)||[];T.forEach((i,j)=>{for(const k of v)if(!R[i][k]&&z[j]&&z[j][k])R[i][k]=[Math.min(z[j][k][0],Math.round(cu(...c[i])*TRAN*100)/100),z[j][k][1]]})}
+    return R.map(x=>v.some(k=>x[k])?x:null)}
+  async function kmGia(a,b,vid,ip,VM){const p=diem(a),q=diem(b);if(!p||!q)return null;const v=vid==='bike'||vid==='xm'?'m':'o',x=(await giaCap([[p,q]],[v],ip,VM))[0];return x?Math.max(1,Math.round(x[v][0]*10)/10):null}
+  // Km xe máy của nhiều cặp điểm, chỉ dùng bản đồ của NVC (không tốn lượt VIETMAP) → [km|null]
+  async function kmNha(C){return (await giaCap(C.map(c=>c.map(diem)),['m'],'',{gia:async c=>c.map(()=>({}))})).map(x=>x?Math.max(1,Math.round(x.m[0]*10)/10):null)}
+  // /api/kmd {gia:1, c, v}: km để báo giá, dạng trả về như duongApi
+  async function giaApi(b,ip,VM){const c=doc(b);if(!c)return [400,{err:'c'}];if(limit('kmd:'+ip,240,6e4))return [429,{err:'nhanh'}];return [200,{ok:true,r:await giaCap(c,loaiXe(b),ip,VM)}]}
   // /api/tim {q, p:[lat,lng] gần đâu} → {ok, r:[{n: tên, k: khu, p, c: 1–2 vị trí chắc, 0 cần khách xem lại, g}]}. Không ghi lại chữ khách gõ. {o:[lat,lng]} → {ok, a: địa chỉ gần nhất hoặc ''}
   async function timApi(b,ip){if(b&&b.o!==undefined){const o=diem(b.o);if(!o)return [400,{err:'o'}];if(limit('tim:'+ip,300,6e4))return [429,{err:'nhanh'}];const a=await hoi('tim',{o});return a===null?[503,{err:'ban'}]:[200,{ok:true,a}]}const q=typeof(b&&b.q)==='string'?b.q.trim().slice(0,100):'';if(q.length<2)return [200,{ok:true,r:[]}];if(limit('tim:'+ip,300,6e4))return [429,{err:'nhanh'}];const r=await hoi('tim',{q,p:diem(b.p)});return r?[200,{ok:true,r}]:[503,{err:'ban'}]}
-  return {duongApi,timApi,kmGia,hoi,dong:()=>{const w=W;W=null;return w?w.terminate():null}}}
+  return {duongApi,giaApi,timApi,kmGia,kmNha,hoi,dong:()=>{const w=W;W=null;return w?w.terminate():null}}}
 module.exports={moBanDo,duong,diaChi,chu,gon};
