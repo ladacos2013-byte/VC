@@ -50,7 +50,7 @@ const tokNew=()=>crypto.randomBytes(32).toString('base64url');
 const otp6=()=>String(crypto.randomInt(0,1e6)).padStart(6,'0');
 const normPh=p=>{p=String(p||'').replace(/\D/g,'');if(p.startsWith('84')&&p.length===11)p='0'+p.slice(2);return p};
 const validPh=p=>/^0(3|5|7|8|9)\d{8}$/.test(p);
-const DAY=864e5,TTL={c:180*DAY,d:180*DAY,a:7*DAY,q:180*DAY};
+const DAY=864e5,TTL={c:365*DAY,d:180*DAY,a:7*DAY,q:180*DAY};
 const ROLES=['chu','kt','cs','dp'];
 // Trường hồ sơ tài xế chỉ quản trị được đổi; trường khách không được thấy
 const D_ADMIN=['avS','id','ph','lock','veh','plate','own','qLock','qLockN','docs','docNote','pend','fvHist','fvAdm','fvMiss','fvMode','reg','tin']; // docs: số và hạn giấy tờ NVC đã duyệt (tài xế gửi cập nhật vào docReq)
@@ -82,6 +82,7 @@ function openDb(file){
   db.exec('CREATE TABLE IF NOT EXISTS dcn(id INTEGER PRIMARY KEY,k TEXT,la REAL,lo REAL,t INTEGER,by TEXT,x TEXT);CREATE INDEX IF NOT EXISTS dcn_k ON dcn(k);CREATE INDEX IF NOT EXISTS dcn_p ON dcn(la)');
   db.exec('CREATE TABLE IF NOT EXISTS psh(ep TEXT PRIMARY KEY,h TEXT)'); // phiên nào đăng ký nhận thông báo nào: đăng xuất máy nào thì máy đó thôi nhận tin. Bảng riêng để bản cũ vẫn chạy được khi quay lại
   try{db.exec('ALTER TABLE adm ADD COLUMN totp TEXT')}catch(e){}
+  db.exec(`UPDATE sess SET exp=t+${TTL.c} WHERE role='c' AND exp<t+${TTL.c}`); // khách đăng nhập từ trước (hạn 180 ngày) cũng được đủ 1 năm
   return db}
 
 const pwHash=(pw,salt)=>crypto.scryptSync(String(pw),salt,32,{N:16384,r:8,p:1}).toString('hex');
