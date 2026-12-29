@@ -14,23 +14,10 @@
       "ten": "Xe van",
       "moTa": "Tối đa 500 kg · thùng 1,7 m",
       "toiDaKg": 500,
-      "giaMoCua": 110000,
-      "kmMoCua": 2,
-      "giaMoiKm": 11000,
-      "bacKm": [
-        {
-          "denKm": 10,
-          "gia": 11000
-        },
-        {
-          "denKm": 15,
-          "gia": 8000
-        },
-        {
-          "denKm": 0,
-          "gia": 8500
-        }
-      ],
+      "giaMoCua": 200000,
+      "kmMoCua": 4,
+      "giaMoiKm": 19000,
+      "bacKm": [],
       "phutDen": 12
     },
     "t1": {
