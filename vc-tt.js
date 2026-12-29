@@ -1,5 +1,6 @@
 // NVC – tab Tiền của app tài xế: thu nhập, đối soát, bảng kê, thuế tạm tính, trả nợ, cách tính.
 // Tách khỏi driver.html cho nhẹ: driver.html gọi VC.tt(X) khi mở tab Tiền (tải sẵn lúc rảnh). X.per, X.mk, X.cty đọc giá trị đang chọn.
+if(window.VCEN)VCEN.P.unshift([/^([▲▼]) (\d+)% so với tháng trước \((.*)\)$/,'$1 $2% vs last month ($3)']);
 VC.tt=X=>{const {$,esc,fmt,FEE,when,day,money,isCash,ledger,addSettle,qrPay,doneAt}=VC,{sheet,closeSheet,toast,app,etaTag,shCard}=X;let per,mk,CTY;const sync=()=>{per=X.per();mk=X.mk();CTY=X.cty()};
 function cfgSoonD(d,H){const n=VC.srv&&VC.srv.cfgNext&&VC.srv.cfgNext(),now=Date.now();if(!n||!(n.at>now)||n.at-now>7*864e5)return '';
   const L=H.filter(o=>o.dId===d.id&&!o.cancel&&o.s===4&&o.t>now-14*864e5),pct=n.pct,av=L.length?L.reduce((s,o)=>s+(+(o.sub||o.total)||0),0)/L.length:0,e=pct!=null&&av?Math.round(av*0.8*pct/100/500)*500:0;
