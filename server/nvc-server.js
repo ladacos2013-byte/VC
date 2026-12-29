@@ -960,7 +960,7 @@ function makeServer(o={}){
   let dpT=0,dpS=new Set();const drvPhs=()=>{if(now()-dpT>3e4||now()<dpT){dpS=new Set(S.tbl.all('drivers').map(r=>(P(r.rec)||{}).ph).filter(Boolean));dpT=now()}return dpS},XS=require('./nvc-xs.js')({S,J,now,viewer,on:()=>acfgGet().xso,ghi:(u,p,w)=>NH.ghi(u,p,w),go:(u,p)=>NH.go(u,p),drvPh:drvPhs});
   const TT=require('./nvc-tt.js')({S,P,J,now,audit,viewer,fetch:o.ttFetch,bao:DV.bao});
   const QN=require('./nvc-quan.js')({S,P,J,db,now,limit,audit,viewer,mHash,pushAdm:d=>{pushAdm(d);if(o.onPush)o.onPush('adm',d)},pushTo:toP});
-  const DA=require('./nvc-da.js')({S,db,P,J,row,recOf,now,limit,store,audit,viewer,exGet,QN,isOpen,pushNew:(...a)=>pushNew(...a),closed:q=>!!maintOn()||!!tatHit(q,NH.cho(q.uid)),pushAdm:d=>{pushAdm(d);if(o.onPush)o.onPush('adm',d)},pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
+  const DA=require('./nvc-da.js')({kmGia:(a,b,v,ip)=>BD.kmGia(a,b,v,ip,VM),kmNha:c=>BD.kmNha(c),S,db,P,J,row,recOf,now,limit,store,audit,viewer,exGet,QN,isOpen,pushNew:(...a)=>pushNew(...a),closed:q=>!!maintOn()||!!tatHit(q,NH.cho(q.uid)),pushAdm:d=>{pushAdm(d);if(o.onPush)o.onPush('adm',d)},pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
   const TEP=require('./nvc-tep.js')({S,P,J,now,audit,viewer,xs:()=>XS,exOk:a=>exOk(a),drvPh:drvPhs,chu:chuP,pushTo:toP});
   const maintOn=()=>{const x=P((S.kvGet.get('maint')||{}).v);return x&&x.on?x:null};
   function maintSet(on,msg,by){const x={on:!!on,msg:String(msg||'').replace(/[<>]/g,'').slice(0,200),t:now(),by};S.kvPut.run('maint',J(x));

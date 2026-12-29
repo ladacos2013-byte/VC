@@ -12,8 +12,10 @@ function cuoc(C,v,km,t){let p=+v.giaMoCua,f=+v.kmMoCua;if(km>f){const T=v.bacKm|
   const y=d.toISOString().slice(0,10);if(F.lePhanTram>0&&String(F.ngayLe||'').split(/[,;\s]+/).some(s=>s&&(s===y||s===y.slice(5))))L.push([`Phụ phí ngày lễ, Tết (+${F.lePhanTram}%)`,vnd(p*F.lePhanTram/100)]);return L}
 const diem=p=>{const a=Array.isArray(p)?p.map(Number):[];return a.length===2&&a[0]>=8&&a[0]<=23.5&&a[1]>=102&&a[1]<=110?a.map(z=>Math.round(z*1e5)/1e5):null};
 const ship=(K,km)=>{const C=K.ex(),L=cuoc(C,C.xe.bike,km,K.now());return {L,s:L.reduce((s,l)=>s+l[1],0)}};
+// Km từ quán tới khách. Máy chủ đưa sẵn km đường thật (K.km, server/nvc-da.js); không có thì theo công thức cũ
+const kmQ=(K,q,p)=>K.km&&K.km(q)||kmOf(q.gp,p);
 // Khách xem được: không có số điện thoại, tài khoản, phần trăm của quán
-function xemQ(K,q,p){const t=K.now(),m=KT.mo(q,t),km=p?kmOf(q.gp,p):0;return {id:q.id,n:q.n,addr:q.addr,loai:q.loai,mota:q.mota||'',gp:q.gp,img:q.img,mo:m,sao:q.dg&&q.dg.n?[Math.round(q.dg.s/q.dg.n*10)/10,q.dg.n]:null,...(p?{km,ship:ship(K,km).s,xa:km>K.cfg().xa?1:0}:{})}}
+function xemQ(K,q,p){const t=K.now(),m=KT.mo(q,t),km=p?kmQ(K,q,p):0;return {id:q.id,n:q.n,addr:q.addr,loai:q.loai,mota:q.mota||'',gp:q.gp,img:q.img,mo:m,sao:q.dg&&q.dg.n?[Math.round(q.dg.s/q.dg.n*10)/10,q.dg.n]:null,...(p?{km,ship:ship(K,km).s,xa:km>K.cfg().xa?1:0}:{})}}
 // Kiểm tra giỏ theo thực đơn đang bán, giá lấy từ quán chứ không từ máy khách
 function gio(q,M,t){if(!Array.isArray(M)||!M.length||M.length>40)return {err:'gio'};const L=[];let tien=0;
   for(const x of M){const d=(q.menu||[]).find(z=>z.id===String(obj(x).id));if(!d||KT.het(d,t))return {err:'het',mon:d?d.n:tx(obj(x).n,80)};const sl=Math.round(+x.sl),B=d.cb||[],T=d.tc||[],c=B.length?B.find(z=>z.n===x.cb):null,Z=[...new Set(Array.isArray(x.tc)?x.tc.map(String):[])].map(n=>T.find(z=>z.n===n));
@@ -31,7 +33,7 @@ function khach(K,w,b){const t=K.now(),C=K.cfg(),op=String(b.op||''),p=diem(b.p);
   const q=K.get(String(b.q||''));if(!q||q.st!=='ok')return E(404,'quan');
   if(op==='xem')return [200,{ok:true,q:{...xemQ(K,q,p),menu:q.menu.map(d=>({id:d.id,n:d.n,d:d.d,p:d.p,g:d.g,img:d.img,cb:d.cb,tc:d.tc,...(KT.het(d,t)?{het:1}:{})})),dg:(q.dg&&q.dg.L||[]).slice(0,5)}}];
   if(op!=='gia'&&op!=='dat')return E(400,'bad');
-  const m=KT.mo(q,t);if(!m.mo)return E(409,'dong',{mo:m});const g=gio(q,b.M,t);if(g.err)return E(400,g.err,g.mon?{mon:g.mon}:{});if(!p)return E(400,'p');const km=kmOf(q.gp,p);if(km>C.xa)return E(400,'xa',{km,xa:C.xa});
+  const m=KT.mo(q,t);if(!m.mo)return E(409,'dong',{mo:m});const g=gio(q,b.M,t);if(g.err)return E(400,g.err,g.mon?{mon:g.mon}:{});if(!p)return E(400,'p');const km=kmQ(K,q,p);if(km>C.xa)return E(400,'xa',{km,xa:C.xa});
   const S=ship(K,km),xau=!!w.c&&K.don(w.c).some(o=>o.fd&&o.fd.tm&&o.vang),gia={tien:g.tien,ship:S.s,tong:g.tien+S.s,km,tm:tmOk(C,g)&&!xau?1:0,tmTd:C.tm&&!xau?C.tmTd:0};if(op==='gia')return [200,{ok:true,...gia}];
   if(!w.c)return E(401,'login');const u=K.usr(w.c);if(!u)return E(409,'chua');if(u.lock)return E(403,'lock');if(K.dong(w.c))return E(503,'ngung');if(K.don(w.c).filter(o=>o.fd&&chay(o)&&!o.paid).length>=2)return E(409,'cho');const tm=b.tm?1:0;if(tm&&!gia.tm)return E(400,'tm');if(tm&&K.don(w.c).some(o=>o.fd&&o.fd.tm&&chay(o)))return E(409,'tm1');
   if(+b.tong!==gia.tong)return E(409,'gia',gia);const a=tx(b.a,160),n=tx(b.n,60)||u.n||'Khách',ph=String(b.ph||w.c).replace(/\D/g,'');if(a.length<4)return E(400,'p');if(!/^0\d{9}$/.test(ph))return E(400,'ph');
@@ -72,4 +74,4 @@ const khoMay=ex=>{const VC=window.VC,kq=KT.khoMay(),C=()=>KT.cfgOf(kq.cfg());ret
   luu:(o,cu)=>{const a=VC.orders();if(cu)a[a.findIndex(z=>z.id===o.id)]=o;else a.unshift(o);VC.saveOrders(a)},...(()=>{const rd=()=>{let x={};try{x=JSON.parse(localStorage.getItem('vc_quan')||'{}')}catch(e){}return x},all=()=>{const L=Array.isArray(rd().so)?rd().so:[],co=new Set(L.map(e=>e.id));for(const o of VC.orders())if(o.fd&&!o.cancel&&VC.stage(o)===4&&(o.paid||o.fd.tm)&&!co.has('D'+o.id))L.push(dong(o,+(o.ts||[])[4]||Date.now()));return L},S=(q,f)=>all().filter(e=>e.q===q&&f(e)).reduce((s,e)=>s+e.a,0);
     return {ghi:e=>{const x=rd();localStorage.setItem('vc_quan',JSON.stringify({...x,so:[...all().filter(z=>z.id!==e.id),e]}))},tong:(q,m)=>({truoc:S(q,e=>e.k!=='tra'&&e.t<m),sau:S(q,e=>e.k!=='tra'&&e.t>=m),tra:S(q,e=>e.k==='tra')}),ds:(q,a,b)=>all().filter(e=>e.q===q&&e.t>=a&&e.t<b).sort((x,y)=>y.t-x.t),traDs:n=>all().filter(e=>e.k==='tra').sort((x,y)=>y.t-x.t).slice(0,n),hh:d=>all().filter(e=>e.k==='don'&&e.t>=d).reduce((s,e)=>s+e.m-e.a,0),baoTien(){}}})(),
   usr:p=>VC.users()[p],dong:()=>false,otp:()=>String(1000+Math.floor(Math.random()*9000)),bao(){}}};
-return {PHUT,CHO,TRA,cuoc,kmOf,gio,khach,quan,quet,xemD,tien,so,moc,ke,dong,san,khoMay}});
+return {PHUT,CHO,TRA,cuoc,kmOf,diem,gio,khach,quan,quet,xemD,tien,so,moc,ke,dong,san,khoMay}});
