@@ -1,21 +1,21 @@
 // NVC – đường thật và gợi ý địa chỉ cho app khách, hỏi máy chủ NVC (/api/kmd, /api/tim; server/nvc-vm.js, nvc-bd.js). Không có máy chủ thì app chạy như cũ.
-// 1. Km theo đường thật: chỉ dùng tính cước khi bảng giá bật duong.tinhGia. Ngoài vùng có dữ liệu, hoặc máy chủ không trả lời: dùng công thức cũ.
+// 1. Km theo đường thật: chỉ dùng tính cước khi bảng giá bật duong.tinhGia. Máy chủ hỏi VIETMAP, dự phòng là bản đồ của NVC; cả hai không được thì dùng công thức cũ. Km và giá chốt lúc đặt, tài xế đi đường khác không đổi.
 // 2. Gõ địa chỉ thì hiện gợi ý, chọn là dùng luôn vị trí đó. Gõ tay không chọn thì vc-td.js tự tìm bằng ra().
 (function(){const VC=window.VC;if(!VC||VC.dg)return;
 if(window.VCEN)Object.assign(VCEN.D,{'Đang tính đường…':'Measuring the route…','Gợi ý địa chỉ':'Address suggestions','Dữ liệu bản đồ © OpenStreetMap, Overture Maps':'Map data © OpenStreetMap, Overture Maps','Dữ liệu bản đồ © VIETMAP':'Map data © VIETMAP'});
 const esc=VC.esc,srv=()=>VC.srv&&VC.srv.on&&VC.srv.mo,cfg=()=>(VC.custCfg&&VC.custCfg())||{};let X=null,$=null;
-// ---- Km đường thật. TRAN: đường thật dài bất thường (dữ liệu bản đồ thiếu lối) thì tính nhiều nhất 1,7 lần công thức cũ; server/nvc-bd.js dùng cùng số này
-const TRAN=1.7,KHO=new Map(),MISS=new Map(),bat=()=>!!srv()&&+((cfg().duong||{}).tinhGia)===1;
-const R5=v=>+(+v).toFixed(5),ma=(a,b)=>[a.lat,a.lng,b.lat,b.lng].map(R5).join(),cu=(a,b)=>VC.hav([a.lat,a.lng],[b.lat,b.lng]);
+// ---- Km đường thật
+const KHO=new Map(),MISS=new Map(),bat=()=>!!srv()&&+((cfg().duong||{}).tinhGia)===1;
+const R5=v=>+(+v).toFixed(5),ma=(a,b)=>[a.lat,a.lng,b.lat,b.lng].map(R5).join();
 const lay=(a,b)=>{const z=KHO.get(ma(a,b));if(z&&z.h&&z.h<Date.now()){KHO.delete(ma(a,b));return undefined}return z};
-let cho=0;async function hoi(L){L=L.filter(([a,b])=>lay(a,b)===undefined);for(let i=0;i<L.length;i+=60){const P=L.slice(i,i+60);cho++;let r=null;try{r=await VC.srv.mo('kmd',{c:P.map(([a,b])=>[[R5(a.lat),R5(a.lng)],[R5(b.lat),R5(b.lng)]])},P.length>12?15000:4000)}catch(e){}cho--;
+let cho=0;async function hoi(L){L=L.filter(([a,b])=>lay(a,b)===undefined);for(let i=0;i<L.length;i+=60){const P=L.slice(i,i+60);cho++;let r=null;try{r=await VC.srv.mo('kmd',{gia:1,c:P.map(([a,b])=>[[R5(a.lat),R5(a.lng)],[R5(b.lat),R5(b.lng)]])},P.length>12?30000:8000)}catch(e){}cho--;
     const ok=r&&r.ok&&Array.isArray(r.r);P.forEach(([a,b],j)=>KHO.set(ma(a,b),ok?{r:r.r[j]}:{r:null,h:Date.now()+6e4}))}if(KHO.size>600)for(const k of [...KHO.keys()].slice(0,300))KHO.delete(k)}
 // Km giữa hai điểm để tính cước, hoặc 0 (dùng công thức cũ). Cặp chưa hỏi thì ghi lại cho doi()
-function km(a,b,v){if(v==='-'||!bat())return 0;const z=lay(a,b);if(!z){MISS.set(ma(a,b),[a,b]);return 0}const x=z.r&&z.r[v==='bike'||v==='xm'?'m':'o'];return x?Math.min(x[0],cu(a,b)*TRAN):0}
+function km(a,b,v){if(v==='-'||!bat())return 0;const z=lay(a,b);if(!z){MISS.set(ma(a,b),[a,b]);return 0}const x=z.r&&z.r[v==='bike'||v==='xm'?'m':'o'];return x?x[0]:0}
 // Vừa tính xong mà còn cặp chưa biết đường: đi hỏi rồi gọi lại cb. Trả về true là phải chờ
 function doi(cb){if(!MISS.size)return false;const L=[...MISS.values()];MISS.clear();if(!bat())return false;hoi(L).then(cb);return true}
-// Lộ trình đang đặt (kèm chiều về): chưa có km đường thật thì chờ, tối đa 4 giây
-let dangK='';function choP(P){MISS.clear();if(!bat())return false;const L=P.slice(1).map((p,i)=>[P[i],p]);L.push([P[P.length-1],P[0]]);const T=L.filter(([a,b])=>!lay(a,b));if(!T.length)return false;
+// Lộ trình đang đặt (ve: có tính chiều về): chưa có km đường thật thì chờ, tối đa 8 giây
+let dangK='';function choP(P,ve){MISS.clear();if(!bat())return false;const L=P.slice(1).map((p,i)=>[P[i],p]);if(ve)L.push([P[P.length-1],P[0]]);const T=L.filter(([a,b])=>!lay(a,b));if(!T.length)return false;
   const k=T.map(([a,b])=>ma(a,b)).join('|');if(k!==dangK){dangK=k;hoi(T).then(()=>{if(dangK===k)dangK='';X&&X.render()})}return true}
 
 // ---- Gợi ý địa chỉ
