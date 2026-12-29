@@ -135,8 +135,12 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.97.0**: phí giao **đồ ăn** cũng tính theo đường thật từ quán tới khách, chốt lúc đặt. Cùng công tắc Tính km theo đường thật ở tab Bảng giá.
+  - Khách mở quán, xem giỏ, đặt món: hỏi VIETMAP (1 lượt mỗi tuyến mới), không được thì dùng bản đồ của NVC, cuối cùng là cách cũ.
+  - Danh sách quán dùng bản đồ của NVC nên không tốn lượt VIETMAP, ghi "Phí giao khoảng"; số đúng hiện khi mở quán và trong giỏ.
+  - Mức Giao xa nhất (tab Quán ăn) giờ so với km đường thật: vài quán ở sát mức này có thể ẩn đi hoặc hiện ra so với trước.
 - **Bản 2.96.0**: km tính tiền lấy theo **lộ trình VIETMAP** từ điểm đón tới điểm đến, cùng lộ trình app chỉ cho tài xế, thay cho cách chim bay × 1,35. Km và giá **chốt lúc khách đặt**: tài xế đi đường khác, xa hơn hay gần hơn, giá vẫn giữ nguyên. Chỉ khi khách xin đổi điểm đến và tài xế đồng ý thì mới tính lại.
-  - Áp dụng cho đặt xe, giao hàng, cứu hộ, đặt xe dài ngày, đặt hàng loạt, đơn qua API doanh nghiệp, cả ngoài Hà Nội. Phí giao đồ ăn chưa theo.
+  - Áp dụng cho đặt xe, giao hàng, cứu hộ, đặt xe dài ngày, đặt hàng loạt, đơn qua API doanh nghiệp, cả ngoài Hà Nội. Phí giao đồ ăn theo từ bản 2.97.0.
   - VIETMAP lỗi, hết lượt hoặc đang tắt: dùng bản đồ của NVC (Hà Nội, nhiều nhất 1,7 lần cách cũ). Cả hai không được: dùng cách cũ, khách vẫn đặt được.
   - Mỗi lần báo giá một tuyến mới tốn 2 lượt VIETMAP (xe máy và ô tô); thêm mỗi điểm giao hoặc chiều về thì thêm 2 lượt. Hỏi lại tuyến cũ trong 10 phút không tốn thêm. Xem số lượt đã dùng ở tab Bảng giá, tăng mức mỗi ngày nếu gần hết.
   - Công tắc: tab Bảng giá › Tính km theo đường thật, mặc định **bật** (1). Bảng giá đã lưu trên máy chủ từ trước có thể còn ghi 0: đổi thành 1 rồi Lưu lên máy chủ.

@@ -1,7 +1,7 @@
 // Đồ ăn: khách đặt món, quán nhận đơn. Quy tắc nằm ở ../vc-da-kt.js. Đơn lưu chung bảng đơn hàng (o.fd), chỉ máy chủ tạo và sửa o.fd.
 'use strict';
 const D=require('../vc-da-kt.js'),KT=require('../vc-quan-kt.js'),crypto=require('crypto'),DAY=864e5;
-module.exports=x=>{const {S,db,P,J,row,recOf,now,limit,store,audit,viewer,exGet,closed,QN,pushNew,isOpen,pushAdm,pushTo}=x,fm=n=>Math.round(n).toLocaleString('vi-VN')+' đ';
+module.exports=x=>{const {S,db,P,J,row,recOf,now,limit,store,audit,viewer,exGet,closed,QN,pushNew,isOpen,pushAdm,pushTo,kmGia,kmNha}=x,fm=n=>Math.round(n).toLocaleString('vi-VN')+' đ';
   const cfg=()=>KT.cfgOf(P((S.kvGet.get('quancfg')||{}).v)),due=o=>(+o.total||0)+o.fd.tien;
   // Mã đơn món 60 ngày gần đây theo quán, khỏi quét cả bảng đơn mỗi lần quán hỏi
   const IX=new Map();for(const r of S.ordSince.all(now()-60*DAY)){const o=P(r.rec);if(o&&o.fd)IX.set(o.id,o.fd.q)}
@@ -26,7 +26,14 @@ module.exports=x=>{const {S,db,P,J,row,recOf,now,limit,store,audit,viewer,exGet,
       if(['tien','so','tra','chinh'].includes(b.op))return D.tien(K,{a:v.a.u,tien:v.a.role!=='cs'},b);if(b.op==='hoan'){if(v.a.role==='cs')return [403,{err:'role'}];const w=row('orders',String(b.id||'')),o=recOf(w);if(!o||!o.fd||!o.cancel||!o.paid||o.fd.hoan)return [404,{err:'none'}];store('orders',o.id,{...o,fd:{...o.fd,hoan:now()}},'a:'+v.a.u,w);audit('a:'+v.a.u,'Đã hoàn tiền đơn món',`${o.id} · ${fm(due(o))}`)}
       const L=cua(),t=now()-DAY,g=o=>({...D.xemD(o),q:o.fd.n,uid:o.uid,tong:due(o)});return [200,{ok:true,L:L.filter(o=>o.t>t).sort((a,b)=>b.t-a.t).slice(0,100).map(g),H:L.filter(o=>o.cancel&&o.paid&&!o.fd.hoan).map(g)}]}
     if(b.qn){if(!v.q)return [401,{err:'login'}];if(b.op!=='don'&&limit('dq:'+v.q,300,6e5))return [429,{err:'wait'}];return b.op==='tien'?D.tien(K,{q:v.q},b):D.quan(K,{q:v.q},b)}
-    if(limit('da:'+ip,240,6e5)||(b.op==='dat'&&v.c&&limit('dad:'+v.c,20,36e5)))return [429,{err:'wait'}];return D.khach(K,{c:v.c||''},b)}
+    if(limit('da:'+ip,240,6e5)||(b.op==='dat'&&v.c&&limit('dad:'+v.c,20,36e5)))return [429,{err:'wait'}];const w={c:v.c||''},p=D.diem(b.p);
+    if(!p||!cfg().kh||!['ds','xem','gia','dat'].includes(b.op)||+((exGet().duong||{}).tinhGia)!==1)return D.khach(K,w,b);
+    return kmThat(b,p,ip).catch(()=>new Map()).then(M=>D.khach({...K,km:q=>M.get(q.id)},w,b))}
+  // Km đường thật từ quán tới khách, cùng công tắc với cước xe. Xem quán, tính tiền, đặt: VIETMAP, dự phòng là bản đồ của NVC. Danh sách: chỉ bản đồ của NVC cho 60 quán gần nhất, để không tốn lượt VIETMAP mỗi lần khách mở Đồ ăn
+  async function kmThat(b,p,ip){const M=new Map(),dat=(q,k)=>{if(k)M.set(q.id,k)};
+    if(b.op!=='ds'){const q=QN.get(String(b.q||''));if(q&&q.st==='ok'&&q.gp)dat(q,await kmGia(q.gp,p,'bike',ip));return M}
+    const xa=cfg().xa*1.35,L=QN.all().filter(q=>q.st==='ok'&&q.menu.length&&q.gp).map(q=>[D.kmOf(q.gp,p),q]).filter(z=>z[0]<=xa).sort((a,c)=>a[0]-c[0]).slice(0,60).map(z=>z[1]);
+    if(L.length)(await kmNha(L.map(q=>[q.gp,p]))).forEach((k,i)=>dat(L[i],k));return M}
   // Đơn món đổi do người khác làm: tiền về, tài xế nhận, khách hoặc NVC huỷ, khách báo đã chuyển
   function changed(o,old,by){if(!o||!o.fd)return;IX.set(o.id,o.fd.q);if((o.s|0)===4)xongDon(o);if(!old)return;const f=o.fd;
     if(o.paid&&!old.paid&&!o.cancel)Q(o,`✅ Khách đã trả tiền · đơn ${f.ma}`,f.st==='cho'?'Bấm nhận để NVC gọi tài xế.':'Làm món ngay. NVC đang gọi tài xế.');
