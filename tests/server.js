@@ -371,7 +371,11 @@ async function desk(){console.log('5. Mã đăng nhập không hiện trên màn
     const vao=(S,ph)=>B(S,'login',{ph,role:'c',code:B(S,'otp',{ph,role:'c'})[1].demo})[1].tok,k1=vao(X,'0909000301'),con=(S,k)=>!!k&&!!B(S,'me',{toks:{c:k}})[1].c;
     const k2=vao(X,'0909000302');X.db.prepare("UPDATE sess SET exp=t+? WHERE uid='0909000302'").run(180*D);X.db.close();
     const Y=makeServer({otp:'show',file:p,now:()=>n});n+=364*D;ok(con(Y,k1),'khách đăng nhập 364 ngày trước: vẫn còn đăng nhập');ok(con(Y,k2),'khách đăng nhập từ bản cũ: cũng được đủ 1 năm');
-    n+=2*D;ok(!con(Y,k1)&&!con(Y,k2),'quá 1 năm: tự đăng xuất');Y.db.close();fs.rmSync(path.dirname(p),{recursive:true})}
+    n+=2*D;ok(!con(Y,k1)&&!con(Y,k2),'quá 1 năm: tự đăng xuất');Y.db.close();
+    // Tài xế cũng 1 năm, kể cả người đăng nhập từ bản cũ
+    const Z=makeServer({otp:'show',file:p,now:()=>n}),td=S=>B(S,'me',{toks:{d:k3}})[1].d;Z.db.prepare("INSERT INTO rec(tbl,key,rec,sv) VALUES('drivers','D301',?,9001)").run(JSON.stringify({id:'D301',n:'Tài',ph:'0909000303',on:false}));
+    const k3=B(Z,'login',{ph:'0909000303',role:'d',code:B(Z,'otp',{ph:'0909000303',role:'d'})[1].demo})[1].tok;Z.db.prepare("UPDATE sess SET exp=t+? WHERE role='d'").run(180*D);Z.db.close();
+    const W=makeServer({otp:'show',file:p,now:()=>n});n+=364*D;const con1=td(W);n+=2*D;ok(!!k3&&con1==='D301'&&!td(W),'tài xế: 364 ngày vẫn còn đăng nhập (kể cả từ bản cũ), quá 1 năm mới tự đăng xuất',[con1,td(W)]);W.db.close();fs.rmSync(path.dirname(p),{recursive:true})}
   const L=A('otpdesk',{toks:{a:ta}})[1].list;ok(L.length===1&&L[0].ph==='0909123456'&&L[0].role==='c'&&/^\d{6}$/.test(L[0].code),'quản trị thấy mã đang chờ để nhắn hoặc gọi đọc mã',L);
   ok(!!A('login',{ph:'0909123456',code:L[0].code,role:'c'})[1].tok,'người đăng nhập nhập đúng mã quản trị đọc: vào được');
   ok(A('otpdesk',{toks:{a:ta}})[1].list.length===0,'mã đã dùng thì biến khỏi danh sách');
