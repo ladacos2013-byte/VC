@@ -187,11 +187,11 @@ const DOCS={
   <h3>Lưu trữ</h3><p>Hoá đơn được lưu theo quy định về kế toán. Dữ liệu khác bị xoá sau khi bạn xoá tài khoản.</p>`],
  comp:['Chính sách bồi thường',`<h3>Có mua bảo hiểm</h3><p>Đền theo giá trị khai báo khi hàng hư hỏng hoặc mất do lỗi vận chuyển, tối đa theo mức bảo hiểm.</p>
   <h3>Không mua bảo hiểm</h3><p>Hỗ trợ tối đa 4 lần phí giao của đơn đó.</p><h3>Không bồi thường</h3><p>Hàng cấm, khai sai giá trị, đóng gói không đúng, hư hỏng do bản chất hàng (hàng tươi sống quá hạn…).</p>`],
- company:['Thông tin công ty',`<ul><li>Tên công ty: ${esc(CTY().ten)}</li><li>Mã số thuế: ${esc(CTY().mst)}</li><li>Địa chỉ trụ sở: ${esc(CTY().diaChi)}</li><li>Email: ${esc(CTY().email)}</li><li>Tài khoản nhận thanh toán: ${esc(CTY().nganHang.soTk)} – ${esc(CTY().nganHang.ten)}</li><li>Giấy phép kinh doanh vận tải: …</li><li>Hotline chăm sóc khách hàng: …</li></ul>`],
+ company:['Thông tin công ty',`<ul><li>Tên công ty: ${esc(CTY().ten)}</li><li>Mã số thuế: ${esc(CTY().mst)}</li><li>Địa chỉ trụ sở: ${esc(CTY().diaChi)}</li><li>Email: ${esc(CTY().email)}</li><li>Tài khoản nhận thanh toán: ${esc(CTY().nganHang.soTk)} – ${esc(CTY().nganHang.ten)}</li>${VC.EX.lienHe.hotline?`<li>Hotline: ${esc(VC.EX.lienHe.hotline)}</li>`:''}</ul>`],
  ban:['Quy định hàng cấm',`<ul><li>Ma tuý, chất cấm, vũ khí, đạn dược</li><li>Chất cháy nổ, hoá chất độc hại, bình gas</li><li>Động vật hoang dã, động vật sống nguy hiểm</li><li>Tiền mặt, vàng bạc, đá quý giá trị lớn</li><li>Hàng giả, hàng lậu, hàng không rõ nguồn gốc</li><li>Văn hoá phẩm đồi truỵ, phản động</li></ul>`]};
 function docs(k,fromLogin){
   pg(()=>['Điều khoản & Chính sách',`<div class="seg" style="grid-auto-flow:row;grid-template-columns:1fr 1fr">${Object.entries(DOCS).map(([id,d])=>`<button data-doc2="${id}" class="${id===k?'on':''}">${d[0]}</button>`).join('')}</div>
-   <div class="card doc"><h2>${DOCS[k][0]}</h2>${DOCS[k][1]}<p class="note">Bản nháp để chạy thử. Cần luật sư rà soát trước khi phát hành chính thức.</p></div>
+   <div class="card doc"><h2>${DOCS[k][0]}</h2>${DOCS[k][1]}${k==='company'?'':'<p class="note">Bản nháp để chạy thử. Cần luật sư rà soát trước khi phát hành chính thức.</p>'}</div>
    ${fromLogin?'<button class="btn1" data-p="backlogin">Quay lại đăng nhập</button>':''}`]);
 }
 $('vSub').addEventListener('change',async e=>{if(e.target.id!=='bulkF'||!e.target.files[0])return;const f=e.target.files[0];if((me()?.kho||[]).length)try{await khoLd()}catch(x){return khoNo()}

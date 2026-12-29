@@ -9,7 +9,7 @@ function meTab(d,all,mine,ds,m){
      ${qCard(d,all)}
      ${docsCard(d)}
      ${reviews(d,mine)}
-     ${VC.pk?VC.pk.card(meD()):''}${VC.avCard(d)}${notiCard()}${VC.moi?VC.moi.card('d'):''}${VC.tb?VC.tb.card('d'):''}
+     ${VC.pk?VC.pk.card(meD()):''}${VC.avCard(d)}${notiCard()}${VC.moi?VC.moi.card('d'):''}${VC.tb?VC.tb.card('d'):''}${VC.lh?VC.lh.card(X.cty(),1):''}
      <div class="card">${(h=>h?`<a class="btn2" href="tel:${esc(h.replace(/[^\d+]/g,''))}" style="width:100%">Gọi tổng đài NVC</a>`:'')(VC.EX.lienHe.hotline)}<a class="btn2" href="index.html" style="width:100%;margin-top:8px">Mở app khách</a></div>
      ${VC.pwa&&VC.pwa.install.can()?'<div class="card"><button class="btn1" id="instB" style="width:100%">📲 Cài app tài xế lên màn hình chính</button><p class="mute" style="font-size:13px;margin:6px 0 0">Mở nhanh hơn, chạy cả khi mạng yếu.</p></div>':''}
      <div class="card"><h2>Dữ liệu của bạn</h2><p class="mute" style="font-size:13px;margin:0 0 8px">Tải hồ sơ và lịch sử chuyến ở dạng tệp JSON. Xoá tài khoản cần NVC xử lý vì còn đối soát và hồ sơ thuế.</p>
