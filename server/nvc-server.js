@@ -285,6 +285,8 @@ function makeServer(o={}){
     return [200,{ok:true}]}
   // Báo quản trị (mọi tài khoản quản trị đã bật thông báo)
   function pushChu(data){if(o.push===false)return;try{for(const a of S.aAll.all())if(a.role==='chu'&&!a.off)pushTo('a:'+a.u,{icon:'icon-192.png',...data})}catch(e){}}
+  // Tài xế báo đã nộp tiền: báo quản trị ngay cả khi đã đóng trang, để xác nhận sớm (đang bị khoá vì nợ thì xác nhận xong mới nhận đơn lại)
+  function baoNop(d,x){const m={title:`💰 Tài xế ${d.n} báo đã nộp ${Math.round(+x.a||0).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.')} đ`,body:'Kiểm tra sao kê rồi xác nhận ở tab Tài xế.',url:'admin.html?tab=drv',tag:'nop'+x.id};if(o.onPush)o.onPush('adm',m);try{pushAdm(m)}catch(e){say('[PUSH] '+(e&&e.message||e))}}
   function pushAdm(data){if(o.push===false)return;for(const w of new Set(S.pAll.all().map(r=>r.did).filter(x=>String(x).startsWith('a:'))))pushTo(w,{icon:'icon-192.png',...data})}
   // Báo khách khi đơn đổi trạng thái do người khác (tài xế, quản trị) làm
   const mid=m=>{m.k='mid';return m}; // tin giữa chừng, khách tắt được
@@ -665,7 +667,7 @@ function makeServer(o={}){
   function store(t,k,rec,by,old){if(t==='orders'&&rec)ghiVt(rec,recOf(old));if(rec==null&&(t==='users'||t==='drivers'||t==='tickets'))nbDrop(t[0]+':'+k);const sv=++seq,ow=rec&&t!=='promos'&&t!=='drivers'?String(t==='users'?k:rec.uid||''):(old&&old.ow)||'';
     const wo=t==='orders'?((old&&old.wo)||(isOpen(rec)?1:0)):0;
     const dh=t==='orders'?[...new Set([...String((old&&old.dh)||'').split(','),rec&&rec.dId||''].filter(Boolean))].join(','):'';
-    S.put.run(t,k,rec==null?null:J(rec),sv,by,now(),ow,wo,dh);if(t==='orders'&&rec){const b=recOf(old);if(rec.biz)DN.changed(rec,b);AT.changed(rec,b);TI.changed(rec,b,by)}if(rec&&(t==='orders'||t==='users')){GL.changed(t,k,rec,recOf(old),by);if(t==='orders'){DP.changed(rec,recOf(old),by);QH.changed(rec,recOf(old),by);GHF.changed(rec,recOf(old));CHG.tin(rec,recOf(old));SMS.changed(rec,recOf(old));DA.changed(rec,recOf(old),by)}}if(t==='users'){CHG.user(k,rec);GI.user(k,rec)}return sv}
+    S.put.run(t,k,rec==null?null:J(rec),sv,by,now(),ow,wo,dh);if(t==='orders'&&rec){const b=recOf(old);if(rec.biz)DN.changed(rec,b);AT.changed(rec,b);TI.changed(rec,b,by)}if(rec&&(t==='orders'||t==='users')){GL.changed(t,k,rec,recOf(old),by);if(t==='orders'){DP.changed(rec,recOf(old),by);QH.changed(rec,recOf(old),by);GHF.changed(rec,recOf(old));CHG.tin(rec,recOf(old));SMS.changed(rec,recOf(old));DA.changed(rec,recOf(old),by)}}if(t==='drivers'&&rec&&by!=='máy chủ'){const c=new Set(((recOf(old)||{}).settle||[]).map(x=>x&&x.id));for(const x of Array.isArray(rec.settle)?rec.settle:[])if(x&&x.st==='Chờ xác nhận'&&!c.has(x.id))baoNop(rec,x)}if(t==='users'){CHG.user(k,rec);GI.user(k,rec)}return sv}
 
   // Thao tác hàng loạt: một tài khoản quản trị xoá hoặc sửa nhiều hồ sơ (tài xế, khách, ...) / xoá nhiều đơn trong 10 phút thì báo chủ
   const BULK=new Map(),BULK_N=+(process.env.NVC_BULK||o.bulk||20);

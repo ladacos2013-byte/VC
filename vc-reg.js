@@ -70,11 +70,11 @@ function regDone(f){
 return reg};
 
 // Hồ sơ tài xế tự đăng ký (app tài xế › Đăng ký làm tài xế): gọi hẹn xem giấy tờ rồi duyệt hoặc từ chối
-VC.regCard=(R,{esc,showPh,when,VN})=>R.length?`<div class="card" id="regCard"><h2>🆕 Hồ sơ đăng ký tài xế (${R.length})</h2><p class="hint">Bấm ảnh để phóng to. Kiểm tra tên, hạng bằng lái, biển số khớp hồ sơ; ảnh chưa rõ thì hẹn xem bản gốc. Duyệt xong tài xế đăng nhập được.</p>
-  ${R.sort((a,b)=>((b.reg||{}).t||0)-((a.reg||{}).t||0)).map(d=>`<div class="tk"><b>${esc(d.n)}</b> · <a href="tel:${esc(d.ph)}">${esc(showPh(d.ph))}</a> · ${esc(VN[d.veh]||d.veh)} · ${esc(d.plate)}
+VC.regCard=(R,{esc,showPh,when,VN,ageTag})=>R.length?`<div class="card" id="regCard"><h2>🆕 Hồ sơ đăng ký tài xế (${R.length})</h2><p class="hint">Bấm ảnh để phóng to. Kiểm tra tên, hạng bằng lái, biển số khớp hồ sơ; ảnh chưa rõ thì hẹn xem bản gốc. Duyệt xong tài xế đăng nhập được.</p>
+  ${R.sort((a,b)=>((a.reg||{}).t||0)-((b.reg||{}).t||0)).map(d=>`<div class="tk"><b>${esc(d.n)}</b> · <a href="tel:${esc(d.ph)}">${esc(showPh(d.ph))}</a> · ${esc(VN[d.veh]||d.veh)} · ${esc(d.plate)}${d.reg&&d.reg.t?' '+ageTag(d.reg.t,1440):''}
    <div class="small">${d.reg&&d.reg.t?'Đăng ký '+esc(when(d.reg.t)):''}${d.yr?` · lái xe từ ${d.yr}`:''}${d.reg&&d.reg.area?' · khu vực: '+esc(d.reg.area):''}</div>
    ${(P=>P.some(([k])=>(d.regPic||{})[k])?`<div class="rgpics">${P.map(([k,n])=>(d.regPic||{})[k]?`<figure><img class="rgpic" src="${esc(d.regPic[k])}" alt="${n} của ${esc(d.n)}"><figcaption class="small">${n}</figcaption></figure>`:`<figure><div class="small rgno">Thiếu ảnh</div>${n}</figure>`).join('')}</div>`:'<div class="small">Không kèm ảnh, hẹn xem bản gốc.</div>')([['av','Chân dung'],['cf','CCCD mặt trước'],['cb','CCCD mặt sau'],['bl','Bằng lái'],['dk','Cà vẹt xe']])}
-   <div class="chips" style="margin-top:8px"><button class="btn b1 sm" data-rgok="${esc(d.id)}">Duyệt, cho nhận đơn</button><button class="btn b3 sm" data-rgno="${esc(d.id)}">Từ chối, xoá hồ sơ</button><button class="btn b2 sm" data-rgpdf="${esc(d.id)}">🖨️ In hồ sơ (PDF)</button></div></div>`).join('')}</div>`:'';
+   <div class="chips" style="margin-top:8px"><button class="btn b1 sm" data-rgok="${esc(d.id)}">Duyệt, cho nhận đơn</button><button class="btn b3 sm" data-rgno="${esc(d.id)}">Từ chối, xoá hồ sơ</button><button class="btn b2 sm" data-rgpdf="${esc(d.id)}">🖨️ In hồ sơ (PDF)</button></div></div>`).join('')}</div>`:'<div class="card"><h2>🆕 Hồ sơ đăng ký tài xế (0)</h2><p class="small" style="margin:0">✅ Không có hồ sơ chờ duyệt.</p></div>';
 // Trang quản lý: thấy hồ sơ tài xế mới (đồng bộ từ máy chủ hoặc cùng trình duyệt) thì báo ngay
 VC.regWatch=fn=>{let seen=null;setInterval(()=>{const L=VC.drivers().filter(d=>d.pend).map(d=>d.id);if(seen){const nw=L.filter(x=>!seen.includes(x));if(nw.length)fn(nw)}seen=L},4000)};
 // Máy chủ thật: quản trị bật thông báo đẩy trên máy này để biết có tài xế đăng ký cả khi đã đóng trang
