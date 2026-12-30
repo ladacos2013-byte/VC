@@ -14,7 +14,7 @@ function quenSheet(o){const u=X.me();X.sheet(`<h2>Báo quên đồ trên xe</h2>
 const RE=/^(Phụ phí (ban đêm|ngày lễ)|Giảm giờ vắng)/;
 function price(o,at){const L=o.lines||[];if(!L.length||!(+L[0][1]>0))return {diff:0,lines:L};const f=X.fac||(()=>1),ship=L[0][1]/f(o.at||o.t)*f(at),S=VC.surOf(at),of=VC.offDisc(ship,at),N=[[L[0][0],vnd(ship)],...L.slice(1).filter(l=>!RE.test(l[0]))];
   if(S.pn)N.push([`Phụ phí ban đêm (+${S.pn}%)`,vnd(ship*S.pn/100)]);if(S.ph)N.push([`Phụ phí ngày lễ, Tết (+${S.ph}%)`,vnd(ship*S.ph/100)]);if(of)N.push([`Giảm giờ vắng (−${VC.offOf(at).pct}%)`,-of]);const s=A=>A.reduce((t,l)=>t+vnd(l[1]),0);return {diff:s(N)-s(L),lines:N}}
-const payOk=o=>['Tiền mặt','Người nhận trả','Ví NVC','Công nợ doanh nghiệp'].includes(o.pay);
+const payOk=o=>['Tiền mặt','Người nhận trả','Ví NVC','Công nợ doanh nghiệp','Chuyển khoản cho tài xế'].includes(o.pay)||!!(VC.thue&&VC.thue.cho(o));
 const loc=t=>{const d=new Date(t);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
 function apply(x,h){const od=x.at||x.t;x.at=h.at;if(x.eta)x.eta+=h.at-od;if(h.diff){x.total+=h.diff;if(x.sub)x.sub+=h.diff}if(h.lines)x.lines=h.lines;if(x.want&&!x.dId){x.wantT=Date.now();x.wantMin=VC.pickHoldMin(h.at)}}
 const pay=(a,t)=>updUser(X.me().ph,u=>{u.pays.wallet=(u.pays.wallet||0)+a;u.pays.tx=[{t:Date.now(),x:t,a},...(u.pays.tx||[])]});

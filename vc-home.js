@@ -111,7 +111,7 @@ const earn=(d,H)=>{if(!d||!VC.emptyKm)return '';const X=VC.emptyKm(H,Date.now(),
 const spent=(L,t)=>{const d=new Date(t||Date.now());d.setHours(0,0,0,0);return (L||VC.orders()).filter(o=>o.hmOff&&!o.cancel&&(o.hmT||o.t)>=+d).reduce((s,o)=>s+o.hmOff-(o.hmTx||0),0)};
 const capOut=()=>{const c=+VC.EX.veNha.ngayToiDa||0;return c>0&&!VC.srvOn()&&spent()>=c};
 const disc=o=>{const X=VC.EX.veNha,p=+X.giamPhanTram||0;if(!p||o.hmOff||!(o.total>0)||capOut())return 0;
-  const x=Math.min(VC.vnd(o.total*p/100),+X.giamToiDa||Infinity,o.total);if(x<=0)return 0;o.hmOff=x;o.hmT=Date.now();o.total-=x;o.disc=(o.disc||0)+x;o.hmTx=VC.vnd(x*Math.min(100,+X.taiXeChiuPhanTram||0)/100);if(!VC.isCash(o))o.hmWal=x;
+  const x=Math.min(VC.vnd(o.total*p/100),+X.giamToiDa||Infinity,o.total);if(x<=0)return 0;o.hmOff=x;o.hmT=Date.now();o.total-=x;o.disc=(o.disc||0)+x;o.hmTx=VC.vnd(x*Math.min(100,+X.taiXeChiuPhanTram||0)/100);if(!VC.thang(o))o.hmWal=x;
   o.lines=[...(o.lines||[]),['🏠 Giảm cuốc thuận đường',-x]];return x};
 // Nợ sắp chạm hạn mức (từ 80%): nhắc trước khi bị tạm dừng nhận đơn
 const near=d=>{const S=VC.debtState(d),l=S.lim;if(!l)return '';const b=S.bal-Math.max(0,S.wait);if(S.lock||b<l*.8)return '';

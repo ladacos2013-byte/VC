@@ -59,7 +59,7 @@ async function may({ok}){console.log('45. Bản đồ Hà Nội: km đường th
     const l=(await k('ds'))[1].L;ok(l.length===1&&l[0].km===nha&&!G.length,'đồ ăn, danh sách: km theo bản đồ của NVC, không tốn lượt VIETMAP',[l,nha,G.length]);
     const g=(await k('gia'))[1],x=(await k('xem'))[1].q;ok(g.km===7.1&&x.km===7.1&&x.ship===g.ship&&G.length===1&&G[0].searchParams.getAll('point')[0]===HK.join()&&G[0].searchParams.get('vehicle')==='motorcycle','đồ ăn, mở quán và giỏ: km theo VIETMAP từ quán tới khách, chỉ hỏi một lần',[g,x.km,G.length]);
     const o=(await k('dat',{a:'12 Ngọc Lâm',tong:g.tong}))[1].o;ok(o&&o.km===7.1&&o.total===g.ship&&o.fd.tien===50000,'đồ ăn, đặt món: chốt đúng km và phí giao đã báo',o);
-    chet=1;t+=11*6e4;const h=(await k('gia'))[1];ok(h.km===nha&&(await k('dat',{a:'12 Ngọc Lâm',tong:g.tong}))[1].err==='gia','VIETMAP lỗi: phí theo bản đồ của NVC; giá khác lúc xem thì hỏi lại khách, không tự đổi',h);
+    chet=1;t+=11*6e4;const h=(await k('gia'))[1];const c9=vao('0912345679','c');V.sync({toks:{c:c9},changes:[{tbl:'users',key:'0912345679',rec:{ph:'0912345679',n:'Tý',pays:{}}}],since:0});ok(h.km===nha&&(await A('do-an',{toks:{c:c9},op:'dat',q:'Q1',p:LB,M:[{id:'M1',sl:1}],a:'12 Ngọc Lâm',tong:g.tong}))[1].err==='gia','VIETMAP lỗi: phí theo bản đồ của NVC; giá khác lúc xem thì hỏi lại khách, không tự đổi',h);
     A('cfgset',{toks:{a:ta},cfg:{...JSON.parse(require('fs').readFileSync(path.join(ROOT,'gia-cuoc.json'))),duong:{tinhGia:0}}});ok((await k('gia'))[1].km===require('../vc-da-kt.js').kmOf(HK,LB),'tắt công tắc: đồ ăn về cách cũ',(await k('gia'))[1])
   }finally{await V.BD.dong()}}
   // Thiếu tệp dữ liệu hoặc luồng hỏng: báo bận, app dùng cách cũ

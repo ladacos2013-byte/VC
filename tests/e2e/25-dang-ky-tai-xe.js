@@ -9,7 +9,7 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,seed,T,ERR})=>{
   const d=c;ok(await d.locator('#regCard').isVisible(),'bấm Làm tài xế: mở ngay màn đăng ký tài xế');
   ok(await d.evaluate(()=>location.search==='')&&await d.locator('#nav').isHidden(),'địa chỉ gọn lại, chưa hiện các tab của tài xế');
   await d.click('#rgo');ok(/họ và tên/i.test(await d.locator('#er').innerText()),'bỏ trống: nhắc nhập họ tên');
-  await d.fill('#rn','Trần Văn Bình');await d.fill('#rph','0907777777');await d.selectOption('#rveh','c4');await d.fill('#rpl','51a-123.45');await d.fill('#ryr','2015');await d.fill('#rar','Bình Thạnh');
+  await d.fill('#rn','Trần Văn Bình');await d.fill('#rph','0907777777');await d.selectOption('#rveh','c4');await d.fill('#rpl','51a-123.45');await d.fill('#ryr','2015');await d.fill('#rar','Bình Thạnh');await d.selectOption('#tkB','970436');await d.fill('#tkS','0071000999');await d.fill('#tkC','Tran Van Binh');
   await d.click('#rgo');ok(/Chụp thêm: Ảnh chân dung, CCCD mặt trước, CCCD mặt sau, Bằng lái xe, Đăng ký xe/.test(await d.locator('#er').innerText()),'chưa chụp: nhắc chụp chân dung và đủ giấy tờ');
   ok(await d.getAttribute('#rp_av','capture')==='user','ảnh chân dung mở camera trước (chụp kiểu ảnh thẻ)');
   const IMG=require('path').join(__dirname,'..','..','icon-512.png');

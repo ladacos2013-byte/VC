@@ -4,7 +4,7 @@ const LOAI=['Cơm','Phở, bún, mì','Bánh mì','Đồ ăn nhanh','Lẩu, nư�
 const VN=7*36e5,DAY=864e5,MAXMON=300,tx=(s,n)=>String(s==null?'':s).replace(/[<>]/g,'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,n),obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
 const p2=n=>String(n).padStart(2,'0'),gio=m=>p2(Math.floor(m/60)%24)+':'+p2(m%60),phut=s=>{const m=/^(\d{1,2}):(\d\d)$/.exec(String(s||''));return m&&+m[1]<24&&+m[2]<60?+m[1]*60+ +m[2]:-1};
 const mai=t=>(Math.floor((t+VN)/DAY)+1)*DAY-VN; // 0 giờ ngày mai, giờ Việt Nam
-const CFG0={dk:1,pct:15,ky:'tuan',kh:0,xa:10,tm:0,tmTd:300000},cfgOf=c=>({...CFG0,...obj(c)});
+const CFG0={dk:1,pct:15,ky:'tuan',kh:0,xa:10,tm:1,tmTd:300000},cfgOf=c=>({...CFG0,...obj(c)});
 // Giờ mở cửa: 7 ngày (0 = Chủ nhật), mỗi ngày tối đa 2 ca [phút mở, phút đóng]; đóng nhỏ hơn hoặc bằng mở là bán qua đêm
 function gioOk(H){if(!Array.isArray(H)||H.length!==7)return null;const o=[];for(const d of H){if(!Array.isArray(d)||d.length>2)return null;const D=[];for(const c of d){if(!Array.isArray(c)||c.length!==2)return null;const [a,b]=c.map(Number);if(!Number.isInteger(a)||!Number.isInteger(b)||a<0||a>1439||b<0||b>1439)return null;D.push([a,b])}
   D.sort((x,y)=>x[0]-y[0]);if(D.length===2&&(D[0][1]<=D[0][0]||D[0][1]>D[1][0]))return null;o.push(D)}return o.some(d=>d.length)?o:null}
@@ -53,7 +53,7 @@ function quanTri(K,w,b){const op=String(b.op||''),who='a:'+w.a,C=cfgOf(K.cfg());
   const q=K.get(String(b.id||''));
   if(op==='giay')return q?[200,{ok:true,d:q.giay?K.xemAnh(q.giay):''}]:E(404,'none');
   if(!w.chu)return E(403,'chu');
-  if(op==='cfg'){const p=+b.pct;if(!(p>=0&&p<=50)||!KY[b.ky])return E(400,'bad');const xa=b.xa==null?C.xa:Math.round(+b.xa);if(!(xa>=1&&xa<=50))return E(400,'bad');const c={dk:b.dk?1:0,pct:Math.round(p*10)/10,ky:b.ky,kh:b.kh==null?C.kh:b.kh?1:0,xa,tm:b.tm==null?C.tm:b.tm?1:0,tmTd:b.tmTd==null?C.tmTd:Math.round(+b.tmTd)};if(!(c.tmTd>=50000&&c.tmTd<=1e6))return E(400,'bad');K.setCfg(c);K.nk(who,'Đổi cài đặt quán ăn',`${c.pct}% · ${KY[c.ky]} · ${c.dk?'nhận':'ngưng nhận'} quán mới · khách ${c.kh?'đặt được':'chưa đặt được'} đồ ăn · tối đa ${c.xa} km · tiền mặt ${c.tm?'tới '+c.tmTd.toLocaleString('vi-VN')+' đ':'tắt'}`);return [200,{ok:true,cfg:c}]}
+  if(op==='cfg'){const p=+b.pct;if(!(p>=0&&p<=50)||!KY[b.ky])return E(400,'bad');const xa=b.xa==null?C.xa:Math.round(+b.xa);if(!(xa>=1&&xa<=50))return E(400,'bad');const c={dk:b.dk?1:0,pct:Math.round(p*10)/10,ky:b.ky,kh:b.kh==null?C.kh:b.kh?1:0,xa,tm:1,tmTd:b.tmTd==null?C.tmTd:Math.round(+b.tmTd)};if(!(c.tmTd>=50000&&c.tmTd<=1e6))return E(400,'bad');K.setCfg(c);K.nk(who,'Đổi cài đặt quán ăn',`${c.pct}% · ${KY[c.ky]} · ${c.dk?'nhận':'ngưng nhận'} quán mới · khách ${c.kh?'đặt được':'chưa đặt được'} đồ ăn · tối đa ${c.xa} km · tiền món tối đa ${c.tmTd.toLocaleString('vi-VN')} đ`);return [200,{ok:true,cfg:c}]}
   if(!q)return E(404,'none');const x={...q},why=tx(b.why,200);let v='';
   if(op==='duyet'){if(q.st!=='cho'&&q.st!=='no')return E(409,'st');x.st='ok';x.okT=K.now();delete x.why;v='Duyệt quán'}
   else if(op==='no'){if(q.st!=='cho')return E(409,'st');if(why.length<3)return E(400,'why');x.st='no';x.why=why;v='Trả lại hồ sơ quán'}

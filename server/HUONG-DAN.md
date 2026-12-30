@@ -135,6 +135,15 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.101.0**: hai loại tài xế.
+  - **Xe chính chủ**: như trước, NVC68 hưởng 20%, có thưởng tuần. **Thuê xe NVC68**: trả tiền thuê mỗi ngày, nhận 100% tiền khách trả sau VAT 10%, không có thưởng.
+  - Tab Tài xế có hai nút **Xe chính chủ** và **Thuê xe NVC68**: đối soát, thêm tài xế, bảng kê tuần, danh sách tách theo nút đang chọn. Mục Thuê xe có hợp đồng từng người: Đổi giá, Miễn tiền 1 ngày, Gia hạn, Kết thúc, Chuyển về xe chính chủ. Tài xế đang chạy xe chính chủ muốn thuê xe: bấm **🔑 Cho thuê xe** ở dòng của người đó.
+  - Giá thuê mỗi ngày sửa ở tab Bảng giá › Giá thuê xe của NVC68 (`thueXe` trong gia-cuoc.json, 0 = chưa cho thuê). Giá mới chỉ dùng cho hợp đồng ký sau đó; hợp đồng đang chạy thì bấm Đổi giá.
+  - Tiền thuê tính mọi ngày trong hợp đồng, cộng vào nợ lúc 0h, tài xế trả trong ngày hôm sau. Hết hợp đồng thì tự dừng nhận đơn.
+  - Khách chọn Chuyển khoản: có tài xế nhận thì app hiện mã QR tài khoản riêng của tài xế, tiền này tính như tài xế cầm tiền mặt. Tài xế chưa khai tài khoản thì khách trả tiền mặt.
+  - Khách không trả tiền vào tài khoản công ty nữa: bỏ nạp ví, bỏ trả trước, bỏ chuyển khoản tiền món. Chỉ tài xế (phí, VAT, tiền thuê xe), quán ăn (phí theo kỳ) và khách doanh nghiệp có hợp đồng (hoá đơn tháng) chuyển cho công ty.
+  - Đồ ăn: tài xế trả quán đủ tiền món lúc lấy, thu lại của khách khi giao. Phần trăm của NVC ghi vào sổ quán là số quán phải nộp; tiền về thì bấm "Đã nhận phí" ở tab Quán ăn. Khách bỏ đơn thì NVC bù tiền món cho tài xế.
+  - File sổ kế toán (vc-tc.js) chưa có dòng tiền thuê xe.
 - **Bản 2.100.0**: mục Bạn gửi gì có 3 ô bắt buộc: loại hàng, khối lượng, ảnh hàng hoá (thiếu là không đặt được, app chỉ đúng ô còn thiếu). Giao hoả tốc, hàng dễ vỡ, giá trị hàng, thu hộ và bê vác hiện sẵn. Thêm chi tiết còn kích thước, bảo hiểm, quay về điểm lấy, người đi cùng xe. Đặt đơn hàng loạt không cần ảnh.
 - **Bản 2.99.9**: mục Giao hàng, nút đặt ghi theo loại xe khách chọn: Đặt xe máy, Đặt xe van, Đặt xe tải 1 tấn, Đặt xe tải 2 tấn. Đặt xe đi lại vẫn ghi Đặt xe.
 - **Bản 2.99.8**: đơn giao hàng không ghi giờ giao lúc đặt nữa. Tài xế bấm đã lấy hàng thì khách, người nhận và tài xế mới thấy "Dự kiến giao khoảng". Máy chủ (`server/nvc-gio.js`) tính lại giờ này mỗi lần điện thoại tài xế gửi vị trí (khoảng 30 giây), theo tốc độ thật của xe trong 10 phút gần nhất: tắc đường thì giờ lùi lại, đường thoáng thì sớm lên. Tài xế tắt app NVC hoặc mở app bản đồ khác thì không có vị trí mới; quá 3 phút màn hình ghi "giờ có thể lệch". Đi xe, cứu hộ và ghép đơn vẫn như cũ. Thẻ đơn trễ của quản lý: trước khi lấy hàng dùng giờ ước tính lúc đặt (khách không thấy), sau khi lấy hàng dùng mốc tính từ lúc lấy hàng.
@@ -312,7 +321,7 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
   - Tài xế được báo khi quản lý gán, đổi hoặc chuyển đơn. Khách được báo khi đổi tài xế. Các bản trước không báo.
 - **Bản 2.50.0** (chống gian lận). Trang quản lý › Tổng quan có thẻ "Chống gian lận". Đây là dấu hiệu để gọi hỏi, máy không tự khoá ai.
   - Đơn thu hộ từ 2.000.000 đ được chấm rủi ro (khách mới, hay bị trả hàng, máy nhiều tài khoản, người gửi và người nhận trùng số). Rủi ro cao thì báo quản lý và nhắc tài xế xem hàng, gọi NVC trước khi ứng tiền. Khách không thấy điểm này.
-  - Khách huỷ 3 đơn sau khi tài xế nhận trong 30 ngày thì 30 ngày tới phải chuyển khoản trước. Đơn chỉ mở cho tài xế khi quản lý bấm "Đã nhận" tiền. Bỏ yêu cầu này ở thẻ Chống gian lận.
+  - Khách huỷ 3 đơn sau khi tài xế nhận trong 30 ngày thì app nhắc khách và báo quản lý ở thẻ Chống gian lận. Khách không phải trả trước (từ 2.101.0).
   - Mã giảm giá đơn đầu tiên hoặc có giới hạn lượt được đếm chung cho các tài khoản đăng nhập trên cùng máy. Xoá dữ liệu trình duyệt thì máy được coi là máy mới, nên cách này không chặn được hết.
   - Báo cước thấp bất thường, cước bị giảm sau khi đặt, quãng đường khai ngắn, vị trí tài xế nhảy, tài xế nhận đơn của chính mình.
   - Chủ xem được số tiền từng nhân viên cộng hoặc giảm cho khách trong 30 ngày, và được báo khi một người vượt 2.000.000 đ trong ngày. Mọi mức sửa ở "Mức cảnh báo".
