@@ -12,8 +12,11 @@ module.exports=x=>{const {S,P,J,db,row,recOf,now,limit,store,audit,viewer,pushTo
   function khop(q,P2){const K=A(q.c),t=now(),xem=(x,w)=>({st:'xem',x,...w});
     // Tài xế trả nợ: TX + mã + số điện thoại
     if(K.includes('TX'))for(const r of S.tbl.all('drivers')){const d=P(r.rec);if(!d||!d.ph||!K.includes(A('TX'+d.id+d.ph)))continue;const C=(d.settle||[]).filter(s=>s&&s.st==='Chờ xác nhận'&&s.a>0&&/chuyển khoản/i.test(s.how||'')),z=C.find(s=>s.a===q.a);
+      // Khoản này đã có người ghi nhận tay trong 3 ngày: có thể là cùng một lần chuyển, không trừ nợ thêm
+      const m=!z&&(d.settle||[]).find(s=>s&&s.st==='Đã xác nhận'&&!s.bk&&s.a===q.a&&/chuyển khoản/i.test(s.how||'')&&Math.abs(t-(+s.done||+s.t||0))<3*DAY);
+      if(m){store('drivers',r.key,{...d,settle:d.settle.map(s=>s===m?{...s,bk:q.id,rp:s.id}:s)},'máy chủ',row('drivers',r.key));return xem(`Đã có người ghi nhận ${fm(q.a)} của tài xế này nên chưa trừ nợ thêm. Nếu là lần chuyển khác thì bấm Đã nhận chuyển khoản ở tab Tài xế`,{d:d.id})}
       if(!z&&C.length)return xem(`Tài xế báo đã chuyển ${fm(C[0].a)}, tiền về ${fm(q.a)}`,{d:d.id});
-      const settle=z?d.settle.map(s=>s===z?{...s,st:'Đã xác nhận',done:t,bk:q.id}:s):[...(d.settle||[]),{id:'S'+t.toString(36)+q.id.slice(-3),t,a:q.a,how:'Chuyển khoản',st:'Đã xác nhận',note:'Ngân hàng báo có',bk:q.id,done:t}];store('drivers',r.key,{...d,settle},'máy chủ',row('drivers',r.key));
+      const settle=z?d.settle.map(s=>s===z?{...s,st:'Đã xác nhận',done:t,bk:q.id,rp:s.id}:s):[...(d.settle||[]),{id:'S'+t.toString(36)+q.id.slice(-3),t,a:q.a,how:'Chuyển khoản',st:'Đã xác nhận',note:'Ngân hàng báo có',bk:q.id,done:t}];store('drivers',r.key,{...d,settle},'máy chủ',row('drivers',r.key));
       P2.push(()=>pushTo(d.id,{title:`NVC đã nhận ${fm(q.a)} bạn chuyển`,body:'Đã trừ vào số tiền bạn nợ NVC.',url:'driver.html?go=earn',tag:'ck'+q.id,icon:ic}));return {st:'ok',x:'Tài xế trả nợ',d:d.id}}
     // Khách nạp ví: mã NV
     const N=TI.choNap().filter(z=>K.includes(z.id)).sort((a,b)=>b.id.length-a.id.length)[0];if(N){if(N.a!==q.a)return xem(`Yêu cầu nạp ${N.id} là ${fm(N.a)}, tiền về ${fm(q.a)}`,{n:N.id});return TI.napOk(N.id,'ngân hàng')?{st:'ok',x:'Nạp ví '+N.id,n:N.id}:xem('Chưa cộng được vào ví',{n:N.id})}
@@ -21,6 +24,12 @@ module.exports=x=>{const {S,P,J,db,row,recOf,now,limit,store,audit,viewer,pushTo
     const e={o:o.id};if(o.cancel)return xem('Đơn đã huỷ',e);if(o.paid)return xem('Đơn đã trả rồi, khách chuyển hai lần',e);if(o.pay!=='Chuyển khoản')return xem('Đơn chọn cách trả khác: '+tx(o.pay,40),e);{const due=(+o.total||0)+(o.fd?o.fd.tien:0);if(due!==q.a)return xem(`Đơn ${fm(due)}, tiền về ${fm(q.a)}`,e)}
     if(locked(new Date((+o.t||t)+7*36e5).toISOString().slice(0,7)))return xem('Đơn thuộc tháng đã khoá sổ',e);
     const z={...o,paid:t,paidBy:'ck'};store('orders',o.id,z,'máy chủ',w);const mo=!isOpen(o)&&isOpen(z);P2.push(()=>{if(mo)pushNew([z]);if(o.uid)pushTo('c:'+o.uid,{title:`NVC đã nhận ${fm(q.a)} cho đơn ${o.id}`,body:mo?'NVC đang tìm tài xế cho bạn.':'Cảm ơn bạn.',url:'index.html?o='+encodeURIComponent(o.id),tag:'ck'+o.id,icon:ic})});return {st:'ok',x:'Đơn '+o.id,...e}}
+  // Tiền về trước, tài xế báo "Tôi đã chuyển khoản" sau: gộp vào khoản ngân hàng đã ghi, không tạo khoản chờ thứ hai. rp = mã lần báo đã gộp, mỗi khoản chỉ gộp một lần.
+  // Nếu thật ra là lần chuyển khác thì khi tiền về, ngân hàng báo và khoản đó tự được ghi
+  function gop(L,cu){const I=new Set((cu||[]).map(s=>s&&s.id)),R=new Set(L.map(s=>s.rp).filter(Boolean)),bo=new Set();
+    for(const s of L){if(I.has(s.id)||s.st!=='Chờ xác nhận'||!(s.a>0)||!/chuyển khoản/i.test(s.how||''))continue;if(R.has(s.id)){bo.add(s.id);continue}
+      const i=L.findIndex(z=>z.bk&&!z.rp&&z.st==='Đã xác nhận'&&z.a===s.a&&Math.abs(z.t-s.t)<2*DAY);if(i>=0){L[i]={...L[i],rp:s.id};bo.add(s.id)}}
+    return bo.size?L.filter(s=>!bo.has(s.id)):L}
   function hook(b,ip){const c=cfg(),key=String(b&&b.key||'');if(!c.on||!c.h||!key||!crypto.timingSafeEqual(Buffer.from(sha(key)),Buffer.from(c.h))){if(limit('ck:'+ip,30,6e5))return [429,{success:false}];if(c.on&&key)x.bao('ck',false,'khoá không đúng');return [401,{success:false}]}
     const Q=doc(b),P2=[],V=[];let ch=0;db.exec('BEGIN');try{const L=kv('ckl')||[];for(const q of Q){if(!(q.a>0)||c.acc&&q.acc&&q.acc!==c.acc||kv('ckd:'+q.id))continue;const r=khop(q,P2),z={id:q.id,t:now(),a:q.a,c:q.c,...r};put('ckd:'+q.id,now());L.push(z);ch=1;audit('ngân hàng',r.st==='ok'?'Tự nhận tiền chuyển khoản':'Tiền vào chưa khớp',`${fm(q.a)} · ${r.x}`);if(r.st==='xem')V.push(z)}
       put('ckc',{...c,last:now()});if(ch){const old=now()-180*DAY;put('ckl',L.filter(z=>z.t>old).slice(-3000));for(const {k} of S.kvLike.all('ckd:%'))if(+kv(k)<old)S.kvDel.run(k)}db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');x.bao('ck',false,'máy chủ NVC chưa ghi được');throw e}x.bao('ck',true);
@@ -39,4 +48,4 @@ module.exports=x=>{const {S,P,J,db,row,recOf,now,limit,store,audit,viewer,pushTo
       if(!e||t-e<18e5||t-e>3*DAY||m[1]>=2||m[1]===1&&t-m[0]<DAY||o.cashAsk&&!o.cashOk&&t-e<DAY)continue;M[w.key]=[t,m[1]+1];n++;
       pushTo('c:'+o.uid,{title:`NVC chưa nhận được ${fm(+o.total||0)} của ${o.kind==='ride'?'chuyến':'đơn'} ${o.id}`,body:'Mở app để quét mã QR. Đã chuyển rồi thì bấm Tôi đã chuyển.',url:'index.html?o='+encodeURIComponent(o.id),tag:'ckn'+o.id,icon:ic})}
     put('ckn',M);return n}
-  return {hook,api,doc,nhac}};
+  return {hook,api,doc,nhac,gop}};
