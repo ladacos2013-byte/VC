@@ -45,9 +45,10 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,seed,T,U,SH,ERR})=>{
    await d.locator('[data-mv="VC600001"][data-k="2"][data-d="-1"]').click();ok(await until(d,()=>VC.orders().find(o=>o.id==='VC600001').seq.join()==='2,1,0'),'tài xế tự đưa điểm Z lên trước');
    ok(await d.locator('[data-mv="VC600001"][data-k="2"][data-d="-1"]').isDisabled(),'điểm đầu tiên không đưa lên được nữa');
    await c.evaluate(()=>track('VC600001','vOrders'));const ob=T(await c.locator('#otpBox').innerText());
-   ok(/Tài xế đã sắp xếp thứ tự giao/.test(ob)&&ob.indexOf('Điểm Z')<ob.indexOf('Điểm Y')&&ob.indexOf('Điểm Y')<ob.indexOf('Điểm X')&&/Dự kiến khoảng \d\d:\d\d/.test(ob),'khách thấy thứ tự giao mới và giờ dự kiến từng điểm',ob.slice(0,300));
+   ok(/Tài xế đã sắp xếp thứ tự giao/.test(ob)&&ob.indexOf('Điểm Z')<ob.indexOf('Điểm Y')&&ob.indexOf('Điểm Y')<ob.indexOf('Điểm X')&&!/Dự kiến khoảng/.test(ob),'khách thấy thứ tự giao mới, chưa lấy hàng nên chưa có giờ',ob.slice(0,300));
+   {const u=await c.evaluate(()=>{const o=structuredClone(VC.orders().find(o=>o.id==='VC600001'));VC.updOrder(o.id,x=>{x.manual=true;x.s=2;x.ts=[x.t,x.t,Date.now()]});track(o.id,'vOrders');const s=document.getElementById('otpBox').innerText;VC.updOrder(o.id,x=>{x.manual=o.manual;x.s=o.s;x.ts=o.ts});track(o.id,'vOrders');return s});ok((u.match(/Dự kiến khoảng \d\d:\d\d/g)||[]).length===3,'lấy hàng rồi: có giờ dự kiến từng điểm',u.slice(0,300))}
    ok(await c.evaluate(()=>{const b=document.querySelector('#otpBox');return document.querySelector('#vTrack').firstElementChild===b&&!b.classList.contains('hide')&&/Mã nhận hàng/.test(b.textContent)}),'mã nhận hàng nằm trên cùng trang theo dõi đơn');
-   const tp=await ctx.newPage();await tp.goto(U+'track.html?id=VC600001&d=0');ok(await see(tp.locator('#stopPos'),/Bạn là điểm giao thứ 3\/3 \(còn 2 điểm trước bạn\) · dự kiến khoảng \d\d:\d\d/),'người nhận X thấy mình là điểm giao thứ 3/3 và giờ dự kiến');
+   const tp=await ctx.newPage();await tp.goto(U+'track.html?id=VC600001&d=0');ok(await see(tp.locator('#stopPos'),/Bạn là điểm giao thứ 3\/3 \(còn 2 điểm trước bạn\)$/),'người nhận X thấy mình là điểm giao thứ 3/3, chưa lấy hàng nên chưa có giờ');
    await tp.close();await d.close();
    // Phân quyền quản trị
    const a=await ctx.newPage();await a.setViewportSize({width:1280,height:900});a.on('pageerror',e=>ERR.push('admin.html: '+e.message));a.on('dialog',x=>x.accept(x.defaultValue()));

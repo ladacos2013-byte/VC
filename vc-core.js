@@ -76,7 +76,7 @@ const K={orders:'vc_orders',users:'vc_users',sess:'vc_session',promos:'vc_promos
 const FEE=0.2; // NVC hưởng 20% tiền khách trả; tài xế nhận phần còn lại sau VAT, và 100% tiền bo
 // o.vt: % VAT nằm trong giá, ghi lúc đặt. Đơn đặt trước bản 2.99.0 không có o.vt: tài xế 80%, làm tròn nghìn như cũ
 const vatIn=(o,x)=>o.vt?Math.round(x*o.vt/(100+o.vt)):0,chia=(o,x,c=FEE)=>o.vt?x-vatIn(o,x)-Math.round(x*c):vnd(x*(1-c));
-const VERSION='2.99.7';
+const VERSION='2.99.8';
 
 // Trạng thái đơn
 const STEPS=['Đang tìm tài xế','Tài xế đang đến lấy hàng','Đã lấy hàng','Đang giao','Giao thành công'];
@@ -248,7 +248,7 @@ function drvLog(id,k,e){const a=drivers(),d=a.find(x=>x.id===id);if(!d)return nu
 const qLocked=d=>!!(d&&d.qLock&&d.qLock>Date.now());
 function qScore(d,list){const L=list||hist(),now=Date.now(),from=now-30*864e5,mine=L.filter(o=>o.drv&&o.drv[3]===d.id);
   const took=mine.filter(o=>((o.ts&&o.ts[1])||o.t)>=from).length,drops=(d.drops||[]).filter(x=>x.t>=from).length,miss=(d.miss||[]).filter(x=>x.t>=from).length;
-  const done=mine.filter(o=>stage(o)===4&&doneT(o)>=from),timed=done.filter(o=>o.eta&&doneAt(o)),late=timed.filter(o=>doneAt(o)-o.eta>=ONTIME_MIN*60000).length;
+  const done=mine.filter(o=>stage(o)===4&&doneT(o)>=from),timed=done.filter(o=>gioMoc(o)&&doneAt(o)),late=timed.filter(o=>doneAt(o)-gioMoc(o)>=ONTIME_MIN*60000).length;
   const R=done.filter(o=>o.rate&&!rateRemoved(o)),rate=R.length?R.reduce((s,o)=>s+o.rate.star,0)/R.length:5;
   const got=took+drops,offers=got+miss,acc=offers?got/offers:1,can=got?drops/got:0,ont=timed.length?(timed.length-late)/timed.length:1;
   const score=Math.round(rate/5*40+acc*20+(1-can)*20+ont*20),pc=x=>Math.round(x*100);
@@ -396,8 +396,8 @@ function addBot(id,v){v=Math.round(+v);if(!(v>0&&v<=2e6))return false;let ok=fal
 function setSeq(id,seq){let ok=false;updOrder(id,o=>{const n=(o.drops||[]).length;if(Array.isArray(seq)&&seq.length===n&&[...seq].sort((a,b)=>a-b).every((v,i)=>v===i)){o.seq=seq.slice();ok=true}});return ok}
 // Giờ dự kiến tới từng điểm theo thứ tự giao: xe máy 25 km/giờ, xe khác 20 km/giờ, 5 phút mỗi điểm; chưa bắt đầu giao thì cộng 20 phút lấy hàng.
 function stopEta(o,now){now=now||Date.now();if(!o||(o.drops||[]).length<2)return null;const s=stage(o),seq=seqOf(o),v=o.vid==='bike'?25:20,g=geoOk(o);
-  const dn=seq.filter(k=>stopDone(o,k));let p=g?(dn.length&&s>=3?o.gp[dn[dn.length-1]+1]:o.gp[0]):null,t=s>=3?now:Math.max(now,o.at||0)+20*60000;
-  return seq.map((k,i)=>{const done=stopDone(o,k);let tk=null;if(!done){t+=g?hav(p,o.gp[k+1])/v*3600e3:15*60000;if(g)p=o.gp[k+1];tk=t;t+=5*60000}return {k,i,a:o.drops[k],done,ok:!!(o.okd||[])[k],t:tk}})}
+  const dn=seq.filter(k=>stopDone(o,k));let p=g?(dn.length&&s>=3?o.gp[dn[dn.length-1]+1]:o.gp[0]):null,t=s>=3?now:Math.max(now,o.at||0)+20*60000,an=gioHang(o)&&s<2; // chưa lấy hàng thì chưa báo giờ giao
+  return seq.map((k,i)=>{const done=stopDone(o,k);let tk=null;if(!done){t+=g?hav(p,o.gp[k+1])/v*3600e3:15*60000;if(g)p=o.gp[k+1];const l=VC.gioLive&&VC.gioLive(o,k);if(l)t=Math.max(l.t,now);tk=an?null:t;t+=5*60000}return {k,i,a:o.drops[k],done,ok:!!(o.okd||[])[k],t:tk}})}
 // Link chỉ đường cả tuyến (Google Maps): từ điểm lấy (nếu chưa lấy hàng) qua các điểm chưa giao theo thứ tự
 function routeLink(o){const s=stage(o),L=seqOf(o).filter(k=>!stopDone(o,k)).map(k=>o.drops[k]);if(!L.length)return '';const e=encodeURIComponent,dst=L.pop();
   return `https://www.google.com/maps/dir/?api=1${s<2?'&origin='+e(o.from):''}&destination=${e(dst)}${L.length?'&waypoints='+e(L.join('|')):''}&travelmode=driving`}
@@ -567,21 +567,16 @@ function sameWay(x,y){if(!x.geo||!y.geo)return false;const r=v=>v*Math.PI/180;
   const km=(p,q)=>{const dl=r(q[0]-p[0]),dg=r(q[1]-p[1]),h=Math.sin(dl/2)**2+Math.cos(r(p[0]))*Math.cos(r(q[0]))*Math.sin(dg/2)**2;return 2*6371*Math.asin(Math.sqrt(h))};
   const brg=g=>Math.atan2(r(g.b[1]-g.a[1])*Math.cos(r(g.a[0])),r(g.b[0]-g.a[0]))*180/Math.PI;
   const dif=Math.abs(((brg(x.geo)-brg(y.geo))%360+540)%360-180);return km(x.geo.a,y.geo.a)<=5&&dif<=45}
-function etaNote(o){ // {txt, kind:'ok'|'late'|'wait'}
-  if(!o.eta||o.cancel||o.ret)return null;const d=doneAt(o),hm=dueTxt,G=isRide(o)?'Đến nơi':'Giao',g=G.toLowerCase();
-  if(d){const m=Math.round((o.eta-d)/60000);return m>=1?{txt:o.pool?`${G} lúc ${hm(d)}, trước hạn ghép đơn`:`${G} lúc ${hm(d)}, sớm hơn dự kiến ${m} phút`,kind:'ok'}:m>-ONTIME_MIN?{txt:`${G} lúc ${hm(d)}, đúng hẹn`,kind:'ok'}:{txt:`${G} lúc ${hm(d)}, trễ ${-m} phút so với hẹn${o.lateGift?'. NVC đã tặng bạn mã '+o.lateGift+' để xin lỗi':''}`,kind:'late'}}
-  const now=Date.now();if(now<=o.eta)return {txt:o.pool?`Ghép đơn: giao trước ${hm(o.eta)}`:`Dự kiến ${g} trước ${hm(o.eta)}`,kind:'wait'};
-  return {txt:`${isRide(o)?'Chuyến':'Đơn'} ${o.pool?'ghép đã quá hạn':'đang chậm hơn dự kiến'} ${Math.round((now-o.eta)/60000)} phút`,kind:'late'};
-}
+// ---- Giờ giao của đơn giao hàng: chỉ có sau khi tài xế đã lấy hàng, máy chủ tính lại theo vị trí và tốc độ thật của xe (server/nvc-gio.js)
+// Đơn ghép có hạn riêng, đơn hẹn giao lại lần 2 theo giờ đã hẹn, đi xe theo giờ báo lúc đặt: vẫn dùng o.eta
+const gioHang=o=>!isRide(o)&&!o.pool&&!(o.lan2&&o.lan2.st==='ok');
+// Mốc tính lúc vừa lấy hàng: dùng khi chưa có vị trí xe, và để biết giao sớm hay trễ. Chưa lấy hàng: 0
+function gioMoc(o){if(!gioHang(o))return o.eta||0;if(!o.eta||stage(o)<2)return 0;const t=o.manual?+(o.ts||[])[2]:0,k=+o.km;if(!t||!k)return o.eta||0;return t+Math.ceil((k*(o.vid==='bike'||o.vid==='xm'?3:4)+((o.drops||[]).length-1)*8+5)*1.2/5)*5*60000}
+// Hạn để NVC theo dõi đơn trễ: chưa lấy hàng thì theo giờ ước tính lúc đặt (khách không thấy giờ này)
+const hanGiao=o=>gioMoc(o)||o.eta||0;
+// Chữ hiện giờ giao, giờ đến nơi (etaNote, etaBig) nằm ở vc-gio.js
 // Thời lượng dễ đọc: '25 phút', '1 giờ 5 phút', '2 giờ'
 const dur=m=>m>=60?`${Math.floor(m/60)} giờ${m%60?' '+m%60+' phút':''}`:`${m} phút`;
-// Giờ giao dạng to để hiện nổi bật: {kind:'ok'|'late'|'wait', lb nhãn, big giờ to, day ngày (nếu khác hôm nay), sub dòng phụ}
-function etaBig(o){const n=etaNote(o);if(!n)return null;const d=doneAt(o),hm=t=>when(t).slice(0,5),dy=t=>dueTxt(t).slice(5).trim(),cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
-  const g=isRide(o)?'đến nơi':'giao';
-  if(d)return {kind:n.kind,lb:isRide(o)?'Đã đến nơi lúc':'Đã giao lúc',big:hm(d),day:dy(d),sub:cap(n.txt.replace(/^(Giao|Đến nơi) lúc [^,]+, /,''))};
-  const m=Math.round((o.eta-Date.now())/60000);
-  if(n.kind==='wait')return {kind:'wait',lb:o.pool?'Hạn giao ghép đơn':`Dự kiến ${g} trước`,big:hm(o.eta),day:dy(o.eta),sub:m<1?`Sắp đến giờ hẹn ${g}`:`Còn khoảng ${dur(m)}`};
-  return {kind:'late',lb:o.pool?'Đơn ghép đã quá hạn':'Đang chậm so với hẹn',big:'+'+dur(-m),day:'',sub:`Hẹn ${g} trước ${dueTxt(o.eta)}`}}
 // Link theo dõi cho người nhận: thông tin chính gói trong link để mở được trên máy khác
 function b64e(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function b64d(s){try{return JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))))}catch(e){return null}}
@@ -589,7 +584,7 @@ function b64d(s){try{return JSON.parse(decodeURIComponent(escape(atob(s.replace(
 // Khoá link theo dõi: có khoá này thì máy người nhận hỏi được trạng thái mới từ máy chủ (/api/theo)
 function tkOf(o){if(!o.tk){o.tk=Array.from(crypto.getRandomValues(new Uint8Array(14)),b=>(b%36).toString(36)).join('');updOrder(o.id,x=>{if(x.tk)o.tk=x.tk;else x.tk=o.tk})}return o.tk}
 function trackLink(o,i,noOtp){
-  const snap={id:o.id,s:stage(o),t:o.t,kind:o.kind||'',pax:o.pax||0,from:o.from,a:(o.drops||[o.to])[i],rn:o.rcv?.[i]?.n||'',sn:o.sn||'',veh:o.veh,eta:o.eta||0,otp:isRide(o)||noOtp?'':o.otp?.[i]||'',g:geoOk(o)?[o.gp[0],o.gp[i+1]].map(p=>p.map(v=>Math.round(v*1e4)/1e4)):null,cod:i===0?o.cod||0:0,fee:i===0&&o.pay==='Người nhận trả'?o.total:0,drv:o.drv?[o.drv[0],o.drv[1],o.drv[2]]:null};
+  const snap={id:o.id,s:stage(o),t:o.t,kind:o.kind||'',pax:o.pax||0,from:o.from,a:(o.drops||[o.to])[i],rn:o.rcv?.[i]?.n||'',sn:o.sn||'',veh:o.veh,eta:gioMoc(o),otp:isRide(o)||noOtp?'':o.otp?.[i]||'',g:geoOk(o)?[o.gp[0],o.gp[i+1]].map(p=>p.map(v=>Math.round(v*1e4)/1e4)):null,cod:i===0?o.cod||0:0,fee:i===0&&o.pay==='Người nhận trả'?o.total:0,drv:o.drv?[o.drv[0],o.drv[1],o.drv[2]]:null};
   return new URL(`track.html?id=${encodeURIComponent(o.id)}&d=${i}&k=${tkOf(o)}${settings().lang==='en'?'&lang=en':''}#${b64e(snap)}`,location.href).href;
 }
 
@@ -774,6 +769,6 @@ function devName(){const u=navigator.userAgent;
   const br=/Edg\//.test(u)?'Edge':/Firefox\//.test(u)?'Firefox':/Chrome\//.test(u)?'Chrome':/Safari\//.test(u)?'Safari':'Trình duyệt';
   return os+' · '+br}
 
-return {lite,store,media,surge,csvQ,ordersAll:hist,say,sayStages,SH_DAYS,shBlocks,shPeak,dKey,shT,shTrips,shState,shBonus,shReg,doneT,round1,CR_TAGS,custScore,custRate,custRateOpen,AUD,audit,auditLog,tour,trap,RET_CODES,retainSweep,retainStats,hav,geoOk,seqOf,stopDone,routeKm,routeOpt,setSeq,stopEta,routeLink,enOn,loadEn,pathKm,newId,bizDueAt,bizDue,bizLock,bizRemind,LOT_ST,lotSt,lotStats,lotCsv,RECUR_F,DOW_VI,recurTxt,recurNext,recurTpl,recurSweep,recurUpcoming,qrOrderId,need,printDoc,workDays,claimAge,claimLate,claimSweep,nenU,nenC,mapSvg,along,livePos,orderMap,claimAsk,claimAdd,claimExplain,claimCanAppeal,claimAppeal,claimStats,CLAIM_OPEN,quietNow,sysNotify,openHtml,drvLog,qLocked,qScore,blkOf,repCust,repN,claimCap,claimOpen,claimDone,memOn,memDisc,memBuy,memSweep,offRanges,offOf,offDisc,refSweep,DOCS,DOC_WARN,docState,docBlocked,docTxt,docReq,docOk,sosAdd,sosDone,rideNeed,rideLate,bizOf,mKey,bizOrders,bizMonths,bizSpent,setPos,lastPos,posTi,posTxt,realPos,bizCsv,STORE_MAX,ARCH,storeUse,archive,archiveOld,EX,setEx,exCfg,holidays,surOf,waitFee,waitClose,waitRate,bonusFor,bonusNext,pickCancel,pkKeepShare,areasOf,areaHit,weekOf,pickRfd,tripsWith,pickDiscFor,pickHoldMin,drvReviews,pickRefund,pickClash,setPick,pickCfg,pickRv,pickHiTxt,pickCut,pickPaid,pickShare,repeatN,PICK_WHY,pickAgain,PICK_FEE0,PICK_LINE,pickMiss,pickSweep,get PICK_KM(){return PK.tuKm},get PICK_MIN(){return PK.giuPhut},PICK_SORT,drvProfile,pickList,wantLeft,canSee,RSTEPS,TSTEPS,isTow,addBot,isRide,rideOpen,custRide,drvBusy,noDrop,RIDE_VEH,VEHN,canTake,doneAt,etaNote,etaBig,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,chia,VERSION,srvOn,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
+return {lite,store,media,surge,csvQ,ordersAll:hist,say,sayStages,SH_DAYS,shBlocks,shPeak,dKey,shT,shTrips,shState,shBonus,shReg,doneT,round1,CR_TAGS,custScore,custRate,custRateOpen,AUD,audit,auditLog,tour,trap,RET_CODES,retainSweep,retainStats,hav,geoOk,seqOf,stopDone,routeKm,routeOpt,setSeq,stopEta,routeLink,enOn,loadEn,pathKm,newId,bizDueAt,bizDue,bizLock,bizRemind,LOT_ST,lotSt,lotStats,lotCsv,RECUR_F,DOW_VI,recurTxt,recurNext,recurTpl,recurSweep,recurUpcoming,qrOrderId,need,printDoc,workDays,claimAge,claimLate,claimSweep,nenU,nenC,mapSvg,along,livePos,orderMap,claimAsk,claimAdd,claimExplain,claimCanAppeal,claimAppeal,claimStats,CLAIM_OPEN,quietNow,sysNotify,openHtml,drvLog,qLocked,qScore,blkOf,repCust,repN,claimCap,claimOpen,claimDone,memOn,memDisc,memBuy,memSweep,offRanges,offOf,offDisc,refSweep,DOCS,DOC_WARN,docState,docBlocked,docTxt,docReq,docOk,sosAdd,sosDone,rideNeed,rideLate,bizOf,mKey,bizOrders,bizMonths,bizSpent,setPos,lastPos,posTi,posTxt,realPos,bizCsv,STORE_MAX,ARCH,storeUse,archive,archiveOld,EX,setEx,exCfg,holidays,surOf,waitFee,waitClose,waitRate,bonusFor,bonusNext,pickCancel,pkKeepShare,areasOf,areaHit,weekOf,pickRfd,tripsWith,pickDiscFor,pickHoldMin,drvReviews,pickRefund,pickClash,setPick,pickCfg,pickRv,pickHiTxt,pickCut,pickPaid,pickShare,repeatN,PICK_WHY,pickAgain,PICK_FEE0,PICK_LINE,pickMiss,pickSweep,get PICK_KM(){return PK.tuKm},get PICK_MIN(){return PK.giuPhut},PICK_SORT,drvProfile,pickList,wantLeft,canSee,RSTEPS,TSTEPS,isTow,addBot,isRide,rideOpen,custRide,drvBusy,noDrop,RIDE_VEH,VEHN,canTake,doneAt,ONTIME_MIN,gioHang,gioMoc,hanGiao,dur,dueTxt,dueLeft,sameWay,atLeft,AT_SOON,b64d,trackLink,rateRemoved,$,esc,vnd,fmt,load,save,K,FEE,chia,VERSION,srvOn,STEPS,SIM,stage,pad,when,day,stepName,label,orders,saveOrders,updOrder,users,updUser,putUser,delUser,
   due,stepsOf,choVe,choTxt,drivers,saveDrivers,drvStats,earn,retFeeOf,delivered,codBack,CASH_PAY,isCash,money,drvDone,ledger,addSettle,setSettle,CTY0,qrPay,promos,savePromos,findPromo,promoDisc,promoWin,DOWN,tickets,saveTickets,settings,setSetting,applyTheme,normPh,validPh,showPh,shrink,toast,otp6,dev,devName};
 })();

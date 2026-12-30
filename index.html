@@ -528,7 +528,7 @@ label[for=from] span,label[for=to] span,.rnh,#rEdit,#rtB:not(.on) span,#mode .ch
 
 <div class="sheet hide" id="sheet"><div class="bg" id="shBg"></div><div class="in" role="dialog" aria-modal="true" aria-labelledby="shT"><button class="x shx" id="shX" aria-label="Đóng">×</button><div id="shBody"></div></div></div>
 
-<script src="vc-core.js"></script>
+<script src="vc-core.js"></script><script src="vc-gio.js"></script>
 <script src="vc-data.js"></script>
 <script src="vc-srv.js"></script>
 <script src="vc-pwa.js"></script>
@@ -841,7 +841,7 @@ function bill(){veRn();ctRn();
   $('bill').innerHTML=c?(c.lines.length>1||c.cf?c.lines:[]).map(l=>`<div class="row${l[1]<0?' disc':''}"><span>${esc(l[0])}</span><span>${vnd(l[1])===0?'Miễn phí':fmt(l[1])}</span></div>`).join('')+
    (c.cf?`<div class="row mute"><span>Tài xế ứng trước cho bạn, thu lại của người nhận${multiDrop()?` ở điểm giao 1${(n=>n?' ('+esc(n)+')':'')((st.rcv[0]||{}).n)}`:''}</span><span>${fmt(c.cod)}</span></div>`:'')+
    `<div class="row t"><span>${ride()?'Tổng tiền chuyến':'Tổng phí giao'}</span><span>${fmt(c.total)}</span></div>
-   ${(e=>e?`${etaHtml({kind:'wait',lb:st.mode==='pool'?'Hạn giao ghép đơn':ride()?'Đến nơi trước':'Giao trước',big:when(e).slice(0,5),day:VC.dueTxt(e).slice(5).trim()})}`:'')(etaPromise(c))}
+   ${(e=>e?`${etaHtml({kind:'wait',lb:st.mode==='pool'?'Hạn giao ghép đơn':'Đến nơi trước',big:when(e).slice(0,5),day:VC.dueTxt(e).slice(5).trim()})}`:'')(ride()||st.mode==='pool'?etaPromise(c):0)}
    <p class="mute" style="margin:0;font-size:13px"><b>Giá đã chốt, không phát sinh</b> · <span>${ride()?`Huỷ miễn phí trước khi tài xế đón.${st.opt.rt?' Khứ hồi: tài xế chờ tối đa '+DX().tuyChon.phutChoKhuHoi+' phút ở điểm đến.':''}${choOn()?` Giá đã gồm hai chiều và ${st.ng} ngày xe chờ.`:''}`:(r=>multiDrop()?`Nếu có điểm không nhận hàng, tài xế giao tiếp các điểm còn lại rồi mang hàng về. Bạn trả cước chiều về ${fmt(r.fee)} (${String(r.km).replace('.',',')} km từ điểm giao cuối về điểm lấy), một lần cho cả đơn.`:`Nếu người nhận không nhận hàng, tài xế mang hàng về và bạn trả cước chiều về ${fmt(r.fee)}.`)(retCalc(c))}</span></p>`:`<p class="mute" style="margin:0">${ride()?'Nhập điểm đón và điểm đến để xem giá.':'Nhập điểm lấy và điểm giao để xem giá.'}</p>`;
   if(c&&VC.ks)VC.ks.dem('gia'); // đếm ẩn danh, mỗi máy một lần mỗi ngày
   $('promoErr').textContent=c&&c.perr?c.perr:'';
@@ -1363,7 +1363,7 @@ async function shareTrip(o,i){
   if(i==null&&n>1){sheet(`<h2 id="shT">Gửi link cho người nhận nào?</h2><p class="mute" style="margin:0 0 8px">Mỗi người nhận có link và mã nhận hàng riêng.</p>
     ${o.drops.map((a,k)=>`<button class="btn2" data-k="${k}" style="width:100%;margin-top:8px;text-align:left;padding:10px 14px">${esc(o.rcv?.[k]?.n||'Điểm '+(k+1))}<br><span class="mute">${esc(a)}</span></button>`).join('')}`,r=>{
       r.onclick=e=>{const b=e.target.closest('[data-k]');if(b){closeSheet(true);shareTrip(o,+b.dataset.k)}}});return}
-  i=i||0;const url=VC.trackLink(o,i),rn=o.rcv?.[i]?.n,en=VC.etaNote(o);
+  i=i||0;const url=VC.trackLink(o,i),rn=o.rcv?.[i]?.n,en=VC.etaNote(o,i);
   const txt=`${rn?'Chào '+rn+', h':'H'}àng của bạn từ ${o.sn||'người gửi'} đang được NVC giao tới ${(o.drops||[o.to])[i]}.${en&&en.kind==='wait'?' '+en.txt+'.':''} Mã nhận hàng: ${o.otp?.[i]||''} (đọc cho tài xế khi nhận). Theo dõi đơn: ${url}`;
   try{if(navigator.share){await navigator.share({title:'Theo dõi đơn NVC '+o.id,text:txt});return}}catch(e){if(e.name==='AbortError')return}
   sheet(`<h2 id="shT">Link theo dõi cho ${esc(rn||'người nhận')}</h2><p class="mute" style="margin:0">Gửi qua Zalo hoặc tin nhắn. Người nhận mở link là thấy trạng thái, tài xế và mã nhận hàng.</p>

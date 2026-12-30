@@ -215,7 +215,7 @@ details.how summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;
 </div>
 <div class="sheet hide" id="sheet"><div class="bg" id="shBg"></div><div class="in" role="dialog" aria-modal="true"><button class="x" id="shX" aria-label="Đóng">×</button><div id="shBody"></div></div></div>
 
-<script src="vc-core.js"></script>
+<script src="vc-core.js"></script><script src="vc-gio.js"></script>
 <script src="vc-data.js"></script>
 <script src="vc-srv.js"></script>
 <script src="vc-ops.js"></script>
@@ -507,11 +507,16 @@ function wayNote(o,list,act){const n=list.filter(x=>x!==o&&x.pool&&VC.sameWay(o,
   return n||r.length?`<div class="note">🔗 ${r.length?`Cùng hướng với chuyến bạn đang chạy (${r.map(x=>esc(x.id)).join(', ')}).`:''}${n?` Có <b>${n} đơn ghép khác cùng hướng</b>: nhận cùng lượt để đi một chuyến.`:''}</div>`:''}
 // Giờ giao cho khách: khối to. Xanh: còn thời gian; vàng: sắp tới hạn; đỏ: đang trễ
 const etaHtml=(e,sm)=>e?`<div class="etab ${e.kind}${sm?' sm':''}"><span class="ei" aria-hidden="true">${e.ic||'⏱'}</span><div><span class="lb">${esc(e.lb)}</span><b class="big">${esc(e.big)}</b>${e.day?`<span class="day">${esc(e.day)}</span>`:''}${e.sub?`<span class="sub">${esc(e.sub)}</span>`:''}</div></div>`:'';
-function drvEta(o){if(!o.eta||o.cancel)return null;const m=Math.round((o.eta-Date.now())/60000),soon=o.pool?SOON:15,dy=VC.dueTxt(o.eta).slice(5).trim();
+// Đơn giao hàng: lấy hàng rồi mới có giờ, tính tới điểm giao kế tiếp
+function drvEta(o){if(VC.gioHang(o))return VC.stage(o)<4?VC.etaBig(o,VC.seqOf(o).find(k=>!(o.okd||[])[k]&&!(o.nok||[])[k])):null;if(!o.eta||o.cancel)return null;const m=Math.round((o.eta-Date.now())/60000),soon=o.pool?SOON:15,dy=VC.dueTxt(o.eta).slice(5).trim();
   if(m>=0)return {kind:m<=soon?'soon':'wait',lb:o.pool?'Hạn giao ghép đơn':VC.isTow(o)?'Giao xe tới gara trước':VC.isRide(o)?'Đưa khách đến nơi trước':'Giao cho khách trước',big:when(o.eta).slice(0,5),day:dy,sub:m<1?'Sắp đến giờ hẹn':`Còn ${VC.dur(m)}${m<=soon&&!VC.isRide(o)?'. Ưu tiên giao đơn này':''}`};
   return {kind:'late',ic:'⚠️',lb:o.pool?'Đơn ghép đã quá hạn':'Đang trễ so với hẹn',big:'+'+VC.dur(-m),day:'',sub:`Hẹn ${VC.isRide(o)?'đến nơi':'giao'} trước ${VC.dueTxt(o.eta)}. ${VC.isRide(o)?'Báo khách nếu kẹt xe, lái xe an toàn.':'Gọi báo khách và giao sớm nhất có thể.'}`}}
+// Giờ giao tính lại theo tốc độ xe: điền tại chỗ, không vẽ lại cả thẻ (sau: chế độ lái xe so cả khối chữ nên để trống rồi điền sau, khỏi mất mã đang gõ)
+const gioDien=()=>document.querySelectorAll('[data-gio]').forEach(e=>{const o=VC.orders().find(x=>x.id===e.dataset.gio),h=o?etaHtml(drvEta(o)):'';if(e._h!==h){e._h=h;e.innerHTML=h}});
+function gioBox(o,sau){if(!VC.gioHang(o))return etaHtml(drvEta(o));if(sau)queueMicrotask(gioDien);return `<div data-gio="${esc(o.id)}">${sau?'':etaHtml(drvEta(o))}</div>`}
+addEventListener('vc-gio',gioDien);setInterval(gioDien,2e4);
 // Chuyến đã xong: đúng hẹn hay trễ
-function etaTag(o){const d=VC.doneAt(o);if(!o.eta||!d||o.ret)return '';const m=Math.round((d-o.eta)/60000);return m>=15?`<span class="etag late">Trễ ${VC.dur(m)}</span>`:`<span class="etag ok">Đúng hẹn</span>`}
+function etaTag(o){const d=VC.doneAt(o),e=VC.gioMoc(o);if(!e||!d||o.ret)return '';const m=Math.round((d-e)/60000);return m>=15?`<span class="etag late">Trễ ${VC.dur(m)}</span>`:`<span class="etag ok">Đúng hẹn</span>`}
 // Đơn hẹn giờ: vàng khi còn ≤ 30 phút tới giờ hẹn lấy, đỏ khi đã quá giờ hẹn
 const mins=m=>`${Math.floor(m/60)?Math.floor(m/60)+' giờ ':''}${m%60} phút`;
 function atBadge(o){const m=VC.atLeft(o);return `<span class="pill${m<0?' bad':m<=VC.AT_SOON?' warn':''}">${m<0?`Quá giờ hẹn lấy ${mins(-m)}`:`Hẹn lấy ${esc(when(o.at))}`}</span>`}
@@ -552,7 +557,7 @@ function rideTrip(o){
    <div class="steps">${[1,2,3,4].map(k=>`<span class="${s>=k?'on':''}"></span>`).join('')}</div><b class="stt">${esc(dLabel(o))}</b>${(q=>q?`<div style="margin-top:6px">${q}</div>`:'')(quen(o))}${pickNote(o)}
    <div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">${T?'Xe hỏng ở':'Đón khách'}</small>${esc(o.from)}<br><span class="mute">${esc(o.rn||o.sn||'')} · ${esc(showPh(ph))}</span></span><i style="background:#d9480f"></i><span><small class="cap">${T?'Gara':'Đến'}</small>${esc(last)}${o.drops.length>1?`<br><span class="mute">${o.drops.length} điểm đến</span>`:''}</span></div>
    <div class="what">${T?'🚙':'👤'} ${esc(o.what)}${o.note?` <span class="mute">· Ghi chú: ${esc(o.note)}</span>`:''}</div>${towPic(o)}${rideExtras(o)}${choNote(o)}
-   ${o.at&&s===1?atNote(o):''}${s===1?'':waitBox(o,s)}${s<4?etaHtml(drvEta(o)):''}${sosRow(o,s)}${repRow(o,s)}
+   ${o.at&&s===1?atNote(o):''}${s===1?'':waitBox(o,s)}${s<4?gioBox(o):''}${sosRow(o,s)}${repRow(o,s)}
    ${VC.ch.way(o)}${VC.ch.addr(o)}${mapBtn(o)}${act}${s===1&&!VC.noDrop(o)?`<button class="btnx" data-drop="${esc(o.id)}" style="width:100%;margin-top:10px">Trả chuyến</button>`:s===1?'<p class="mute" style="margin:10px 0 0;font-size:13px;text-align:center">Đã đến điểm đón nên không trả chuyến được. Có sự cố, gọi tổng đài NVC.</p>':''}</div>`}
 // Chuyến khách đã chọn đích danh tài xế này (chuyến xa): nhắc khoản phí khách trả thêm
 const chosen=o=>{const d=meD();return !!(d&&o.want===d.id&&o.dId===d.id&&!o.pickRef)};
@@ -616,7 +621,7 @@ function trip(o){
    <div class="steps">${[1,2,3,4].map(k=>`<span class="${s>=k?'on':''}"></span>`).join('')}</div><b class="stt">${esc(dLabel(o))}</b>${(q=>q?`<div style="margin-top:6px">${q}</div>`:'')(quen(o))}${pickNote(o)}
    <div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">Lấy hàng</small>${esc(o.from)}<br><span class="mute">${esc(o.sn||'')} · ${esc(showPh(o.sp||''))}</span></span><i style="background:#d9480f"></i><span><small class="cap">Giao đến</small>${esc(o.to)}</span></div>
    <div class="what${o.fd?' hide':''}">📦 ${esc(o.what)}${o.bv?' · bê vác '+esc(o.bv):''}${o.note?` <span class="mute">· Ghi chú: ${esc(o.note)}</span>`:''}</div>
-   ${s<4?fdBox(o):''}${VC.thu?VC.thu.hand(o):''}${o.at&&s===1?atNote(o):''}${s===1?'':waitBox(o,s)}${s<4&&!o.ret?etaHtml(drvEta(o)):''}
+   ${s<4?fdBox(o):''}${VC.thu?VC.thu.hand(o):''}${o.at&&s===1?atNote(o):''}${s===1?'':waitBox(o,s)}${s<4&&!o.ret?gioBox(o,1):''}
    ${o.ret?'':fareNote(o,s)}
    ${o.pics&&o.pics.length?`<div class="thumbs">${o.pics.map((p,k)=>`<img src="${esc(p)}" alt="Ảnh hàng ${k+1}">`).join('')}</div>`:''}
    ${VC.ch.way(o)}${VC.ch.addr(o)}${mapBtn(o)}${rb}${ret||act}${repRow(o,s)}${s===1?`<button class="btnx" data-drop="${esc(o.id)}" style="width:100%;margin-top:10px">Trả đơn</button>`:''}</div>`;
