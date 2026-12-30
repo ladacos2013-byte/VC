@@ -128,17 +128,16 @@ function howSheet(){sheet(`<h2>Tiền được tính thế nào?</h2>
   <div class="row" style="font-weight:800"><span>Kết quả: tiền cầm − thu nhập</span><span>công ty trả bạn ${fmt(NV(15e4)-7e4)}</span></div>
   <p class="mute" style="font-size:13px">300.000 đ thu hộ: bạn đưa người gửi lúc lấy hàng, thu lại của người nhận, không tính vào đây.</p>`)}
 function paySheet(d){const L=ledger(d.id),left=Math.max(0,L.bal-L.wait),b=CTY.nganHang,info=`TX ${d.id} ${d.ph}`;
-  sheet(`<h2>Trả nợ cho NVC68</h2><p class="mute" style="margin:0">Còn nợ <b>${fmt(left)}</b>. Chọn một cách:</p>
-   <div class="box"><h3>Cách 1 · Chuyển khoản (khuyên dùng)</h3>
+  sheet(`<h2>Trả nợ cho NVC68</h2><p class="mute" style="margin:0">Còn nợ <b>${fmt(left)}</b></p>
+   <div class="box"><h3>Chuyển khoản vào tài khoản công ty</h3>
     <label for="payAmt" style="margin-top:0">Số tiền chuyển</label><input id="payAmt" inputmode="numeric" value="${left}">
     <img class="qr" id="payQr" src="${esc(qrPay(b,left,info))}" alt="Mã QR chuyển khoản trả nợ cho NVC68">
-    <div class="row"><span class="mute">Ngân hàng</span><span>${esc(b.ten)}</span></div>
+    <div class="row"><span class="mute">Ngân hàng</span><span style="white-space:normal;text-align:right">${esc(b.ten)}</span></div>
     <div class="row"><span class="mute">Số tài khoản</span><span><b>${esc(b.soTk)}</b></span></div>
-    <div class="row"><span class="mute">Chủ tài khoản</span><span>${esc(b.chuTk)}</span></div>
+    <div class="row"><span class="mute">Chủ tài khoản</span><span style="white-space:normal;text-align:right">${esc(b.chuTk)}</span></div>
     <div class="row"><span class="mute">Nội dung</span><span><b>${esc(info)}</b></span></div>
     <div class="err" id="payE"></div><button class="btn1" id="payDone" style="margin-top:8px">Tôi đã chuyển khoản</button>
-    <p class="mute" style="margin:6px 0 0;font-size:13px">NVC kiểm tra tài khoản rồi xác nhận. Trong lúc chờ, khoản này hiện là "Chờ xác nhận". Đang tạm dừng nhận đơn vì nợ thì NVC xác nhận xong là nhận đơn lại được.</p></div>
-   <div class="box"><h3>Cách 2 · Trả tiền mặt tại văn phòng</h3><p style="margin:0">${esc(CTY.diaChi)}</p><p class="mute" style="margin:4px 0 0">Nhân viên nhận tiền sẽ ghi nhận trên hệ thống, bạn thấy ngay trong Lịch sử.</p></div>`,r=>{
+    <p class="mute" style="margin:6px 0 0;font-size:13px">NVC kiểm tra tài khoản rồi xác nhận. Trong lúc chờ, khoản này hiện là "Chờ xác nhận". Đang tạm dừng nhận đơn vì nợ thì NVC xác nhận xong là nhận đơn lại được.</p></div>`,r=>{
     const amt=()=>+String(r.querySelector('#payAmt').value).replace(/\D/g,'')||0;
     r.querySelector('#payAmt').oninput=()=>{r.querySelector('#payQr').src=qrPay(b,amt(),info)};
     r.querySelector('#payDone').onclick=()=>{const v=amt();if(v<1000){r.querySelector('#payE').textContent='Nhập số tiền đã chuyển.';return}
