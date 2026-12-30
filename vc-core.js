@@ -75,8 +75,9 @@ const save=(k,v)=>store.set(k,MEDIA_K.includes(k)?mPack(v):v);
 const K={orders:'vc_orders',users:'vc_users',sess:'vc_session',promos:'vc_promos',drivers:'vc_drivers',tickets:'vc_tickets',set:'vc_settings',seen:'vc_seen',dev:'vc_dev',dsess:'vc_driver_session'};
 const FEE=0.2; // NVC hưởng 20% tiền khách trả; tài xế nhận phần còn lại sau VAT, và 100% tiền bo
 // o.vt: % VAT nằm trong giá, ghi lúc đặt. Đơn đặt trước bản 2.99.0 không có o.vt: tài xế 80%, làm tròn nghìn như cũ
-const vatIn=(o,x)=>o.vt?Math.round(x*o.vt/(100+o.vt)):0,chia=(o,x,c=FEE)=>o.vt?x-vatIn(o,x)-Math.round(x*c):vnd(x*(1-c));
-const VERSION='2.100.0';
+// o.thue: tài xế thuê xe NVC68 (vc-thue.js), hưởng 100% sau VAT, trả tiền thuê mỗi ngày
+const vatIn=(o,x)=>o.vt?Math.round(x*o.vt/(100+o.vt)):0,chia=(o,x,c=FEE)=>(o.thue&&(c=0),o.vt?x-vatIn(o,x)-Math.round(x*c):vnd(x*(1-c)));
+const VERSION='2.101.0';
 
 // Trạng thái đơn
 const STEPS=['Đang tìm tài xế','Tài xế đang đến lấy hàng','Đã lấy hàng','Đang giao','Giao thành công'];
@@ -139,7 +140,7 @@ const hist=()=>{const a=orders(),x=window.VC&&VC.kho&&VC.kho.cache;return x&&x.l
 // trang khác vừa sửa) thì không đè: giữ bản mới hơn và báo sự kiện 'vc-stale'. Đơn chưa có o.v (đơn mới, dữ liệu
 // nhập) ghi như cũ. Đây là cách máy chủ thật sẽ làm (so phiên bản trước khi ghi).
 function saveOrders(a){const cur=load(K.orders,[]),M=new Map(cur.map(o=>[o.id,o])),now=Date.now(),stale=[];
-  a=a.map(o=>{const c=M.get(o.id);if(!c){if(o.v==null){o.v=1;o.mt=now;if(o.vt==null&&!o.dId&&!o.s&&EX.chiaTien.vatPhanTram>0)o.vt=EX.chiaTien.vatPhanTram}return o}
+  const T=window.VC&&VC.thue;a=a.map(o=>{const c=M.get(o.id);if(T&&(o.dId||c&&c.dId)&&!(c&&o.v<c.v))T.luu(o,c);if(!c){if(o.v==null){o.v=1;o.mt=now;if(o.vt==null&&!o.dId&&!o.s&&EX.chiaTien.vatPhanTram>0)o.vt=EX.chiaTien.vatPhanTram}return o}
     if(o.v!=null&&c.v!=null&&o.v<c.v){stale.push(o.id);return c}
     if(o.v==null||JSON.stringify(o)!==JSON.stringify(c)){o.v=Math.max(o.v||0,c.v||0)+1;o.mt=now}return o});
   if(stale.length)try{dispatchEvent(new CustomEvent('vc-stale',{detail:{ids:stale}}));toast(stale.length>1?`${stale.length} đơn vừa được sửa ở nơi khác: đã giữ bản mới nhất, thử lại thao tác`:`Đơn ${stale[0]} vừa được sửa ở nơi khác: đã giữ bản mới nhất, thử lại thao tác`,4000)}catch(e){}
@@ -333,7 +334,7 @@ const shBlocks=()=>String(EX.caTruc.khung||'').split(/[,;]/).map(s=>s.trim().mat
 const shPeak=k=>String(EX.caTruc.caoDiem||'').split(/[,;]/).map(s=>s.replace(/\s/g,'')).includes(k);
 const dKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const shT=(dt,k)=>{const [a,b]=k.split('-').map(Number),z=new Date(dt+'T00:00:00').getTime();return [z+a*3600e3,z+b*3600e3]};
-const shTrips=(id,s,list)=>{const [a,b]=shT(s.dt,s.b);return (list||hist()).filter(o=>o.drv&&o.drv[3]===id&&stage(o)===4&&doneT(o)>=a&&doneT(o)<b).length};
+const shTrips=(id,s,list)=>{const [a,b]=shT(s.dt,s.b);return (list||hist()).filter(o=>!o.thue&&o.drv&&o.drv[3]===id&&stage(o)===4&&doneT(o)>=a&&doneT(o)<b).length};
 function shState(id,s,list,now){now=now||Date.now();const [a,b]=shT(s.dt,s.b),n=shTrips(id,s,list),C=EX.caTruc,pk=shPeak(s.b),ok=n>=C.soChuyen;
   return {...s,n,pk,need:C.soChuyen,from:a,to:b,ok,bonus:pk&&ok?C.thuong:0,st:ok?'Đạt':now<a?'Sắp tới':now<b?'Đang trong ca':'Không đạt'}}
 // Tổng thưởng ca của tài xế id cho các ca bắt đầu trong [from, to)
@@ -528,7 +529,7 @@ const earn=o=>money(o).inc; // tài xế nhận theo giá trước khuyến mãi
 //   Phí thu hộ nằm trong cước; tài xế hưởng phần codDrv (mặc định 100%), không bị chia hoa hồng.
 // Ví VC, chuyển khoản, thẻ, ví liên kết, công nợ doanh nghiệp → tiền về tài khoản công ty. Tiền bo khách trả qua app → về công ty.
 // Mỗi đơn: net = tiền tài xế cầm − thu nhập tài xế. net > 0: tài xế nộp lại công ty. net < 0: công ty trả tài xế.
-const CASH_PAY=['Tiền mặt','Người nhận trả'];
+const CASH_PAY=['Tiền mặt','Người nhận trả','Chuyển khoản cho tài xế']; // chuyển khoản vào tài khoản riêng của tài xế: tài xế cầm tiền như tiền mặt
 const isCash=o=>CASH_PAY.includes(o.pay);
 function money(o){const cf=o.codFee||0,cd=o.codDrv??cf,rf=o.ret&&o.ret.done?o.ret.fee||0:0,pf=pickPaid(o)?o.pickFee:0,W=o.wait&&o.wait.fee||0,wf=chia(o,W),bt=o.bot||0,A=o.total+(o.disc||0)-(o.hmTx||0)-cf-pf-bt,vat=vatIn(o,A)+vatIn(o,rf)+vatIn(o,W)+(pickShare(o)?vatIn(o,pf+(o.pickDisc||0)):0),fee=chia(o,A)+pickShare(o)+chia(o,rf)+wf+bt,tip=(o.rate&&o.rate.tip)||0,cl=o.claim&&o.claim.st==='Đã bồi thường'?o.claim.drv||0:0,L2=o.lan2&&o.lan2.st==='ok'?o.lan2:{},cash=(isCash(o)?o.fd&&o.vang?0:due(o)-(L2.how==='vi'?L2.fee:0):(o.botCk?0:bt)+(L2.how==='mat'?L2.fee:0))+rf+(W&&o.wait.cash?W:0),cod=o.cod||0;
   return {vat,fee,tip,cd,rf,wf,cl,inc:fee+tip+cd-cl,cash,cod,hold:cash,net:cash-fee-tip-cd+cl}}
@@ -541,12 +542,13 @@ function surge(now){now=now||Date.now();const C=EX.nhuCau,O=orders(),M=load('vc_
   return {p:C.toiDa>0?Math.min(C.toiDa,Math.max(auto,man)):0,auto,man,why:man?M.why||'':'',until:man?M.until:0,w,f,r}}
 const drvDone=(id,list)=>(list||hist()).filter(o=>o.drv&&o.drv[3]===id&&stage(o)===4);
 // Khoản nộp/trả: {id,t,a,how,st,note}. a > 0: tài xế nộp công ty. a < 0: công ty trả tài xế. st: Chờ xác nhận | Đã xác nhận | Từ chối
-function ledger(id,list){const d=drivers().find(x=>x.id===id)||{},S=(d.settle||[]).slice().sort((x,y)=>y.t-x.t),done=drvDone(id,list);
+// luc: tính tiền thuê xe tới lúc này. Chuyến lúc thuê xe (o.thue) không tính thưởng.
+function ledger(id,list,luc){const d=drivers().find(x=>x.id===id)||{},S=(d.settle||[]).slice().sort((x,y)=>y.t-x.t),done=drvDone(id,list);
   const kc=(list||hist()).filter(o=>o.cancel&&o.pkKeep&&o.dId===id); // bù phí chọn khi khách huỷ: NVC trả tài xế
-  const W={};done.forEach(o=>{const w=weekOf(doneT(o));W[w]=(W[w]||0)+1});const shift=shBonus(id,0,Infinity,list),bonus=Object.values(W).reduce((s,n)=>s+bonusFor(n),0)+shift; // thưởng tuần + thưởng ca trực: NVC trả tài xế
-  const owe=done.reduce((s,o)=>s+money(o).net,0)-kc.reduce((s,o)=>s+pkKeepShare(o),0)-bonus,ok=S.filter(x=>x.st==='Đã xác nhận'),wait=S.filter(x=>x.st==='Chờ xác nhận');
+  const rent=VC.thue?VC.thue.no(d,luc):0,W={};done.forEach(o=>{if(o.thue)return;const w=weekOf(doneT(o));W[w]=(W[w]||0)+1});const shift=shBonus(id,0,Infinity,list),bonus=Object.values(W).reduce((s,n)=>s+bonusFor(n),0)+shift; // thưởng tuần + thưởng ca trực: NVC trả tài xế
+  const owe=done.reduce((s,o)=>s+money(o).net,0)-kc.reduce((s,o)=>s+pkKeepShare(o),0)-bonus+rent,ok=S.filter(x=>x.st==='Đã xác nhận'),wait=S.filter(x=>x.st==='Chờ xác nhận');
   const paid=ok.reduce((s,x)=>s+x.a,0);
-  return {done,kc,bonus,shift,S,owe,paid,wait:wait.reduce((s,x)=>s+x.a,0),bal:owe-paid}}
+  return {done,kc,bonus,shift,rent,S,owe,paid,wait:wait.reduce((s,x)=>s+x.a,0),bal:owe-paid}}
 function addSettle(id,e){const a=drivers(),d=a.find(x=>x.id===id);if(!d)return;d.settle=[...(d.settle||[]),{id:'S'+Date.now().toString(36),t:Date.now(),...e}];saveDrivers(a)}
 function setSettle(id,sid,fn){const a=drivers(),d=a.find(x=>x.id===id),x=d&&(d.settle||[]).find(y=>y.id===sid);if(x){fn(x);saveDrivers(a)}}
 // Thông tin công ty nhận tiền (gia-cuoc.json › congTy ghi đè được)

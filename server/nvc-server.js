@@ -53,8 +53,9 @@ const validPh=p=>/^0(3|5|7|8|9)\d{8}$/.test(p);
 const DAY=864e5,TTL={c:365*DAY,d:365*DAY,a:7*DAY,q:180*DAY};
 const ROLES=['chu','kt','cs','dp'];
 // Trường hồ sơ tài xế chỉ quản trị được đổi; trường khách không được thấy
-const D_ADMIN=['del','avS','id','ph','lock','veh','plate','own','qLock','qLockN','docs','docNote','pend','fvHist','fvAdm','fvMiss','fvMode','reg','tin']; // docs: số và hạn giấy tờ NVC đã duyệt (tài xế gửi cập nhật vào docReq)
-const D_PRIVATE=['home','reg','regPic','settle','fvLog','fvHist','fvLock','fv','fvMiss','fvAdm','bank','docs','docReq','mst','mstSt','mstOkT','own','delReq','delNo','onLog','goal','goalW','miss','blkU','qLock','qLockN','cfg','base','wd','pay','debt','note','cost','leave','mnt','quiz','tin','flt'];
+const THUE=require('../vc-thue.js'); // tài xế thuê xe NVC68, tài khoản riêng của tài xế
+const D_ADMIN=['del','avS','id','ph','lock','veh','plate','own','qLock','qLockN','docs','docNote','pend','fvHist','fvAdm','fvMiss','fvMode','reg','tin','thue']; // docs: số và hạn giấy tờ NVC đã duyệt (tài xế gửi cập nhật vào docReq)
+const D_PRIVATE=['home','reg','regPic','settle','fvLog','fvHist','fvLock','fv','fvMiss','fvAdm','bank','docs','docReq','mst','mstSt','mstOkT','own','delReq','delNo','onLog','goal','goalW','miss','blkU','qLock','qLockN','cfg','base','wd','pay','debt','note','cost','leave','mnt','quiz','tin','flt','thue','tkn'];
 const SETTLE_NEW=['Chờ xác nhận','Chờ duyệt rút'];
 const isOpen=o=>!!o&&!o.cancel&&!o.dId&&(o.s||0)===0&&!(o.pre&&!o.paid)&&!(o.fd&&o.fd.st==='cho'); // o.pre: khách phải chuyển khoản trước, tiền về mới mở cho tài xế
 // Chuyến chở người (giống VC.rideOpen, VC.drvBusy trong app): khách 1 chuyến chưa xong; tài xế đang chạy chuyến thì không nhận thêm
@@ -124,8 +125,8 @@ function makeServer(o={}){
   const held=(x,t)=>!!(x&&x.want&&!x.wantNo&&!x.dId&&holdEnd(x)>t);
   const relKey=x=>'rel:'+x.id+':'+x.want+':'+(x.wantT||x.t||0);
   // Bộ lọc đơn của tài xế (tab Đơn mới, d.flt): app đang đóng cũng không báo đơn đã lọc. Chưa biết vị trí thì không lọc theo khoảng cách
-  const phan=vt=>vt>0?1-vt/(100+vt)-.2:.8;
-  const lotLoc=(d,x,t)=>{const f=d.flt;if(!f||typeof f!=='object')return false;const ride=x.kind==='ride',G=(x.gp||[])[0],q=d.idleP;return (f.k==='goods'&&ride)||(f.k==='ride'&&!ride)||(f.k==='nocod'&&+x.cod>0)||(+f.min>0&&((+x.total||0)+(+x.disc||0)-(+x.codFee||0))*phan(x.vt)+(+x.codDrv||0)<+f.min-500)||(+f.km>0&&Array.isArray(G)&&!!q&&Array.isArray(q.p)&&t-q.t<9e5&&hav(q.p,G)*1.35>+f.km)};
+  const phan=(vt,th)=>(th?1:.8)-(vt>0?vt/(100+vt):0);
+  const lotLoc=(d,x,t)=>{const f=d.flt;if(!f||typeof f!=='object')return false;const ride=x.kind==='ride',G=(x.gp||[])[0],q=d.idleP;return (f.k==='goods'&&ride)||(f.k==='ride'&&!ride)||(f.k==='nocod'&&+x.cod>0)||(+f.min>0&&((+x.total||0)+(+x.disc||0)-(+x.codFee||0))*phan(x.vt,THUE.la(d))+(+x.codDrv||0)<+f.min-500)||(+f.km>0&&Array.isArray(G)&&!!q&&Array.isArray(q.p)&&t-q.t<9e5&&hav(q.p,G)*1.35>+f.km)};
   // rel = hết giờ giữ: báo các tài xế còn lại (trừ tài xế được chọn và những người đã từ chối)
   function pushNew(L,rel,lai){if(o.push===false)return;if(!lai)ON.moi(L,rel);const D=S.tbl.all('drivers').map(r=>P(r.rec)).filter(Boolean),has=new Set(S.pAll.all().map(r=>r.did)),t=now(),BU={},ban=id=>BU[id]??(BU[id]=S.byDh.all('%,'+id+',%').some(r=>{const z=P(r.rec);return z&&z.dId===id&&rideBusy(z,t)}));
     for(const x of L){if(rel)S.kvPut.run(relKey(x),'1');const no=new Set(rel?[x.want,...(x.wantHist||[]).map(h=>h&&h.id)]:[]);
@@ -659,6 +660,7 @@ function makeServer(o={}){
     if(t==='drivers'){
       if(!v.d||v.d!==k||!cur||!nr)return null;
       const x={...nr};for(const f of D_ADMIN){if(f in cur)x[f]=cur[f];else delete x[f]}
+      if('tkn' in x&&!(x.tkn=THUE.sach(x.tkn)))delete x.tkn;
       fixFace(x,cur,now());
       if(cur.fvLock&&cur.fvLock.st==='Chờ duyệt')x.fvLock=cur.fvLock; // chờ quản trị duyệt ảnh khuôn mặt: tài xế không tự mở khoá
       if(cur.settle||x.settle)x.settle=CK.gop(fixSettle(x.settle,cur.settle),cur.settle); // đối soát: tài xế chỉ thêm yêu cầu mới, không tự xác nhận
@@ -667,7 +669,7 @@ function makeServer(o={}){
 
   // % VAT nằm trong giá (vt) quyết định phần tài xế hưởng: máy chủ ghi lúc đơn mới vào, sau đó không ai đổi được. Đơn cũ không có vt giữ cách chia 80%
   function ghiVt(x,c){if(!c&&(x.dId||x.s))return;const p=c?+c.vt:+((exGet().chiaTien||{}).vatPhanTram??10);if(p>0)x.vt=p;else delete x.vt}
-  function store(t,k,rec,by,old){if(t==='orders'&&rec)ghiVt(rec,recOf(old));if(rec==null&&(t==='users'||t==='drivers'||t==='tickets'))nbDrop(t[0]+':'+k);const sv=++seq,ow=rec&&t!=='promos'&&t!=='drivers'?String(t==='users'?k:rec.uid||''):(old&&old.ow)||'';
+  function store(t,k,rec,by,old){if(t==='orders'&&rec){ghiVt(rec,recOf(old));THUE.gan(rec,recOf(old),id=>recOf(row('drivers',id)),/^a:/.test(by||''))}if(rec==null&&(t==='users'||t==='drivers'||t==='tickets'))nbDrop(t[0]+':'+k);const sv=++seq,ow=rec&&t!=='promos'&&t!=='drivers'?String(t==='users'?k:rec.uid||''):(old&&old.ow)||'';
     const wo=t==='orders'?((old&&old.wo)||(isOpen(rec)?1:0)):0;
     const dh=t==='orders'?[...new Set([...String((old&&old.dh)||'').split(','),rec&&rec.dId||''].filter(Boolean))].join(','):'';
     S.put.run(t,k,rec==null?null:J(rec),sv,by,now(),ow,wo,dh);if(t==='orders'&&rec){const b=recOf(old);if(rec.biz)DN.changed(rec,b);AT.changed(rec,b);TI.changed(rec,b,by)}if(rec&&(t==='orders'||t==='users')){GL.changed(t,k,rec,recOf(old),by);if(t==='orders'){DP.changed(rec,recOf(old),by);QH.changed(rec,recOf(old),by);GHF.changed(rec,recOf(old));CHG.tin(rec,recOf(old));SMS.changed(rec,recOf(old));DA.changed(rec,recOf(old),by)}}if(t==='drivers'&&rec&&rec.del&&!(recOf(old)||{}).del)xoaTx(k);else if(t==='drivers'&&rec&&by!=='máy chủ'){const c=new Set(((recOf(old)||{}).settle||[]).map(x=>x&&x.id));for(const x of Array.isArray(rec.settle)?rec.settle:[])if(x&&x.st==='Chờ xác nhận'&&!c.has(x.id))baoNop(rec,x)}if(t==='users'){CHG.user(k,rec);GI.user(k,rec)}return sv}
@@ -754,7 +756,7 @@ function makeServer(o={}){
         else if(held(cur,tn)&&!held(x,tn)&&!S.kvGet.get(relKey(cur)))rel.push(cur.want===x.want?x:{...x,want:cur.want}) } // tài xế được chọn bấm không nhận: mở cho người khác
       if(t==='orders'&&g.rec&&g.rec.hmOff&&!(cur&&cur.hmOff))g.rec=hmCap(g.rec,k);
       if(t==='drivers'&&v.d===k&&g.rec&&cur){const L=(g.rec.idleLog||[]).slice(-1)[0],C0=(cur.idleLog||[]).slice(-1)[0];if(L&&C0&&L.t===C0.t&&L.inv==='auto'&&L.ans==='no'&&C0.ans!=='no'&&now()-L.t<18e5&&Array.isArray(L.p))reinv.push({p:L.p,a:String(L.a||''),n:L.n,ex:k})} // vừa từ chối lời mời tự động
-      const sv=store(t,k,g.rec,who,w),fixed=J(g.rec)!==J(nr);
+      const nj=J(nr),sv=store(t,k,g.rec,who,w),fixed=J(g.rec)!==nj;
       const q0=fixed?vis(v,t,k,g.rec,w):0;ok.push(fixed?{tbl:t,key:k,sv,rec:q0===undefined?g.rec:q0}:{tbl:t,key:k,sv});mine.add(t+'\t'+k);for(const h of TI.hit)mine.delete('users\t'+h);TI.hit.clear()}
       db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}
     if(bulkN)try{bulk(v.a,bulkN)}catch(e){}
@@ -834,12 +836,13 @@ function makeServer(o={}){
   // Đăng ký làm tài xế: xác nhận số bằng mã OTP, lưu hồ sơ chờ quản trị duyệt (chưa đăng nhập, chưa nhận đơn được)
   const VEHN={bike:'Xe máy',van:'Xe van',t1:'Xe tải 1 tấn',t2:'Xe tải 2 tấn',c4:'Ô tô 4 chỗ',c5:'Ô tô 5 chỗ',c7:'Ô tô 7 chỗ',c16:'Xe 16 chỗ',c29:'Xe 29 chỗ',tow:'Xe cứu hộ'},VEHS=Object.keys(VEHN); // giống VC.VEHN (trừ xm)
   function apply(b,ip){if(tatAll().reg)return [403,{err:'off'}];const ph=normPh(b&&b.ph),code=String((b&&b.code)||'').replace(/\D/g,''),str=(x,n)=>String(x==null?'':x).replace(/[<>]/g,'').trim().slice(0,n);
-    const n=str(b&&b.n,60),veh=String(b&&b.veh||''),plate=str(b&&b.plate,20),area=str(b&&b.area,80),yr=Math.floor(+(b&&b.yr)||0),Y=new Date(now()).getFullYear();
+    const n=str(b&&b.n,60),veh=String(b&&b.veh||''),plate=str(b&&b.plate,20),area=str(b&&b.area,80),yr=Math.floor(+(b&&b.yr)||0),Y=new Date(now()).getFullYear(),
+      thue=b&&b.thue&&typeof b.thue==='object'?+b.thue.th:0,tkn=THUE.sach(b&&b.tkn); // thuê xe NVC68: chưa có biển số, NVC ghi lúc ký hợp đồng
     if(!validPh(ph))return [400,{err:'ph'}];
-    if(n.length<2||!plate||!VEHS.includes(veh)||(yr&&(yr<1970||yr>Y)))return [400,{err:'form'}];
+    if(n.length<2||(!plate&&!thue)||(thue&&(!THUE.KY.includes(thue)||!tkn))||!VEHS.includes(veh)||(yr&&(yr<1970||yr>Y)))return [400,{err:'form'}];
     // Ảnh hồ sơ: chân dung kiểu ảnh thẻ, CCCD 2 mặt, bằng lái, cà vẹt; ảnh JPEG/PNG đã thu nhỏ trên máy (mỗi ảnh dưới 1,5 MB)
     const pin=(b&&b.pics)||{},pics={};
-    for(const k of ['av','cf','cb','bl','dk']){const u=pin[k];if(typeof u!=='string'||u.length>1.5e6||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u))return [400,{err:'pics'}];pics[k]=u}
+    for(const k of ['av','cf','cb','bl',...(thue?[]:['dk'])]){const u=pin[k];if(typeof u!=='string'||u.length>1.5e6||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u))return [400,{err:'pics'}];pics[k]=u}
     const o=S.otpGet.get(ph,'r');
     if(!o||now()>o.exp)return [400,{err:'exp'}];
     if(o.tries>=5)return [400,{err:'tries'}];
@@ -849,9 +852,9 @@ function makeServer(o={}){
     if(D.some(d=>d.ph===ph))return [409,{err:'exists'}];
     const gm=/^TX(\d{1,6})$/.exec(String(b.gt||'').toUpperCase()),gt=gm&&D.some(d=>d.id==='D'+gm[1]&&!d.pend)?'D'+gm[1]:'';
     const id='D'+(Math.max(0,...D.map(d=>+String(d.id).slice(1)||0))+1);
-    store('drivers',id,{id,n,ph,plate,veh,on:false,lock:true,pend:true,reg:{t:now(),...(area?{area}:{}),...(gt?{ref:gt}:{})},regPic:pics,own:{loai:'canhan'},...(yr?{yr}:{})},'r:'+ph,null);
-    audit('r:'+ph,'Đăng ký làm tài xế',`${n} · ${veh} · ${plate} · ${ip}`);say(`[ĐĂNG KÝ] tài xế mới ${n} ${ph} (${id}) chờ duyệt`);
-    try{pushAdm({title:'🆕 Tài xế mới đăng ký',body:`${n} · ${VEHN[veh]||veh} · ${plate}. Xem ảnh giấy tờ và duyệt hồ sơ.`,url:'admin.html?tab=drv',tag:'reg'+id})}catch(e){say('[PUSH] '+(e&&e.message||e))}
+    store('drivers',id,{id,n,ph,plate:thue?'':plate,veh,on:false,lock:true,pend:true,reg:{t:now(),...(area?{area}:{}),...(gt?{ref:gt}:{})},regPic:pics,own:{loai:thue?'cty':'canhan'},...(thue?{thue:{hd:[],th:thue}}:{}),...(tkn?{tkn}:{}),...(yr?{yr}:{})},'r:'+ph,null);
+    audit('r:'+ph,'Đăng ký làm tài xế',`${n} · ${veh} · ${thue?'thuê xe NVC68 '+thue+' tháng':plate} · ${ip}`);say(`[ĐĂNG KÝ] tài xế mới ${n} ${ph} (${id}) chờ duyệt`);
+    try{pushAdm({title:'🆕 Tài xế mới đăng ký',body:`${n} · ${VEHN[veh]||veh} · ${thue?'thuê xe NVC68 '+thue+' tháng':plate}. Xem ảnh giấy tờ và duyệt hồ sơ.`,url:'admin.html?tab=drv',tag:'reg'+id})}catch(e){say('[PUSH] '+(e&&e.message||e))}
     return [200,{ok:true,id}]}
   const pOff=h=>{S.pDelS.run(h);S.pshDel.run(h)};
   function logout(b){if(b&&b.tok){const h=sha(b.tok);S.sDel.run(h);pOff(h)}return [200,{ok:true}]}

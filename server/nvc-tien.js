@@ -22,7 +22,7 @@ module.exports=x=>{const {S,P,J,row,recOf,now,limit,store,audit,viewer,exGet,pus
   // Đơn đổi (không phải do quản trị): các khoản hoàn vào ví và thưởng giới thiệu
   function changed(o,old,by){if(!o||o.demo||!o.uid)return;const adm=String(by).startsWith('a:'),D=o.dId&&recOf(row('drivers',o.dId)),drv=!!(D&&old&&old.dId===o.dId&&by==='d:'+o.dId&&D.ph!==o.uid);
     if(!adm){if(D&&+o.hmWal>0&&!(old&&old.hmWal)&&o.hmWal<=(+o.hmOff||0))xinHoan(o,'hm:'+o.id,'Giảm cuốc thuận đường',o.hmWal);
-      if(old&&o.pickRef&&!old.pickRef&&+old.pickFee>0&&!['Tiền mặt','Người nhận trả'].includes(o.pay))xinHoan(o,'pk:'+o.id,'Phí chọn tài xế',old.pickFee);
+      if(old&&o.pickRef&&!old.pickRef&&+old.pickFee>0&&!['Tiền mặt','Người nhận trả','Chuyển khoản cho tài xế'].includes(o.pay))xinHoan(o,'pk:'+o.id,'Phí chọn tài xế',old.pickFee);
       // Đơn trả bằng ví: chỉ hoàn số máy chủ thật sự đã trừ cho đơn này
       if(old&&o.cancel&&!old.cancel&&old.pay==='Ví NVC'&&(old.s|0)<2){const u=usr(o.uid)||{},d=net(u,o.id);if(d>0)credit(o.uid,'cx:'+o.id,'Hoàn tiền đơn huỷ '+o.id,Math.max(0,d-Math.max(0,+o.pkKeep||0)))}
       // Đổi điểm giao, đổi giờ hẹn: không đổi được thì trả lại đúng khoản ví đã giữ; đổi mà rẻ hơn thì chờ duyệt hoàn

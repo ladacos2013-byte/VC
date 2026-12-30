@@ -293,5 +293,6 @@
   "xacThuc": {"bat": 1, "ngauNhien": 7, "toiDa": 30, "thuLai": 3, "giuAnh": 20},
   "taiKhoan": {"hanMuc": 200000, "hanMucMon": 1000000, "khoaQuaNgay": 1, "rutToiThieu": 50000},
   "chiaTien": {"vatPhanTram": 10},
+  "thueXe": {"bike": 55000, "c4": 400000, "c5": 500000, "c7": 600000, "c16": 1200000, "c29": 0, "van": 500000, "t1": 600000, "t2": 800000, "tow": 0},
   "duong": {"tinhGia": 1}
 }

@@ -3,7 +3,7 @@
 (function(){const X=VC.tkx,{esc,showPh,VN,meD,when,$,toast,applyTheme,drivers,saveDrivers,dmy,stage,fmt,settings}=X;
 function meTab(d,all,mine,ds,m){
     m.innerHTML=`<div class="card"><h2>${esc(d.n)}</h2><div class="row"><span class="mute">Số điện thoại</span><span>${esc(showPh(d.ph))}</span></div>
-     <div class="row"><span class="mute">Xe</span><span>${esc(VN[d.veh]||d.veh)} · ${esc(d.plate)}</span></div><div class="row"><span class="mute">Đánh giá</span><span>★ ${String(ds.rate).replace('.',',')} · ${ds.trips} chuyến</span></div></div>
+     <div class="row"><span class="mute">Xe</span><span>${esc(VN[d.veh]||d.veh)} · ${esc(d.plate)}</span></div><div class="row"><span class="mute">Loại tài xế</span><span>${VC.thue.la(d)?'Thuê xe NVC68':'Xe chính chủ'}</span></div><div class="row"><span class="mute">Đánh giá</span><span>★ ${String(ds.rate).replace('.',',')} · ${ds.trips} chuyến</span></div></div>
      ${pickCard(d,all)}${VC.dw.miss(d)}${VC.home?VC.home.card(d):''}${VC.tn?VC.tn.me(d,VC.ordersAll()):''}${VC.tx.navCard()}${VC.ch.glove()}
      <div class="card" id="noInvC"><label style="display:flex;gap:10px;align-items:center;margin:0"><input type="checkbox" id="noInvT"${d.noInv?'':' checked'} style="width:22px;height:22px"><span><b>Nhận lời mời tới khu đông</b><br><span class="mute" style="font-size:14px">NVC mời bạn tới khu giờ tới thường đông đơn. Tắt nếu bạn chỉ muốn chạy quanh khu quen.</span></span></label></div>
      ${qCard(d,all)}

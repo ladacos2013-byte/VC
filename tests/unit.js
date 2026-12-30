@@ -18,7 +18,7 @@ function env(){const mem=new Map(),ev=[];
     matchMedia:()=>({matches:false,addEventListener(){}}),fetch:()=>Promise.reject(new Error('no net')),atob:s=>Buffer.from(s,'base64').toString('binary'),btoa:s=>Buffer.from(s,'binary').toString('base64'),
     Notification:undefined,performance:{now:()=>Date.now()},StorageEvent:class{constructor(t,o){this.type=t;this.key=o&&o.key}}};
   w.window=w;w.self=w;w.globalThis=w;const ctx=vm.createContext(w);
-  for(const f of ['vc-core.js','vc-data.js','vc-ops.js'])vm.runInContext(fs.readFileSync(path.join(ROOT,f),'utf8'),ctx,{filename:f});
+  for(const f of ['vc-core.js','vc-thue.js','vc-data.js','vc-ops.js'])vm.runInContext(fs.readFileSync(path.join(ROOT,f),'utf8'),ctx,{filename:f});
   return {VC:w.VC,mem,ev,ctx}}
 
 const D1=['Minh','59-X1 234.56','0901000001','D1'];
@@ -235,4 +235,26 @@ console.log('8. Đồng bộ với máy chủ (hàng đợi, gộp khi hai nơi 
  ok(a.kho.pick(O,now,0,{}).length===0,'catThang = 0: tắt cất đơn');
  a.kho.cache=[{...mkO('Z1',now-9*M,old(now-9*M)),dId:'D1',drv:D1,total:50000,sub:50000,lines:[['Cước',50000]]}];
  ok(a.ordersAll().some(o=>o.id==='Z1')&&!a.orders().some(o=>o.id==='Z1')&&a.drvDone('D1').some(o=>o.id==='Z1'),'đơn đã cất vẫn tính vào thu nhập, đối soát (ordersAll)');
+ // Hai loại tài xế: xe chính chủ (20%) và thuê xe NVC68 (tiền thuê mỗi ngày, 100% sau VAT)
+ {const T=require('../vc-thue.js'),e=env().VC,H=864e5,c=T.chu,n0=T.nay();
+  ok(T.denNgay('2027-01-01',3)==='2027-03-31'&&T.denNgay('2026-11-30',3)==='2027-02-28'&&T.denNgay('2027-01-31',3)==='2027-04-30'&&T.denNgay('2027-03-15',12)==='2028-03-14','hợp đồng 3 tháng, 12 tháng: ngày cuối đúng cả khi tháng ngắn');
+  const d={id:'T1',n:'Thuê',veh:'c4',plate:'51A-1'};ok(T.ky1(d,{tu:'2027-01-01',th:5,gia:4e5})&&T.ky1(d,{tu:'2027-01-01',th:3,gia:0})&&!d.thue,'thời hạn lạ hoặc thiếu giá: không ký');
+  T.ky1(d,{tu:'2027-01-01',th:3,gia:4e5});const h=d.thue.hd[0],g=(a,b)=>T.tien(d,T.so(a),T.so(b));
+  ok(g('2026-12-01','2027-06-01')===90*4e5,'tính mọi ngày trong hợp đồng: 90 ngày × 400.000');
+  T.doiGia(h,45e4,'2027-01-11');h.nghi['2027-01-12']='Xe hỏng';ok(g('2027-01-01','2027-01-14')===10*4e5+2*45e4,'đổi giá giữa chừng: ngày cũ giữ giá cũ; ngày miễn không tính');
+  ok(/tới hết ngày 31\/03\/2027/.test(T.ky1(d,{tu:'2027-03-31',th:3,gia:4e5}))&&T.ky1(d,{tu:'2027-04-01',th:6,gia:5e5})===''&&T.tinh(d,new Date(2027,2,30)).con===2&&T.tinh(d,new Date(2027,2,30)).nx,'gia hạn: bắt đầu sau hợp đồng cũ, không chồng ngày');
+  ok(T.tinh(d,new Date(2026,11,30)).st==='sap'&&T.chan(d,new Date(2026,11,30))&&!T.chan(d,new Date(2027,0,1))&&T.tinh(d,new Date(2027,9,1)).st==='het','chưa tới ngày hoặc hết hợp đồng: dừng nhận đơn');
+  // Chia tiền và đối soát
+  ok(e.chia({vt:10},1e5)===70909&&e.chia({vt:10,thue:1},1e5)===90909,'khách trả 100.000: xe chính chủ 70.909, thuê xe 90.909 (VAT 9.091)');
+  const k={maBin:'970436',ten:'Vietcombank',soTk:'0071000',chuTk:'nguyen van a'},Z={id:'T2',n:'Thuê 2',ph:'0905555555',veh:'c4',plate:'51A-2',own:{loai:'cty'},tkn:T.sach(k)};T.ky1(Z,{tu:c(n0-2),th:3,gia:4e5});
+  const D3={id:'T3',n:'Chủ',ph:'0906666666',veh:'c4',plate:'51A-3',tkn:T.sach(k)},D4={id:'T4',n:'Chưa TK',ph:'0907777777',veh:'c4',plate:'51A-4'};e.saveDrivers([Z,D3,D4]);
+  const dat=(id,dr,x)=>{e.saveOrders([mkO(id,Date.now(),{pay:'Chuyển khoản',manual:true,kind:'ride',vt:10,total:1e5,sub:1e5,s:0,...x}),...e.orders()]);e.updOrder(id,o=>{o.dId=dr;o.drv=['x','','',dr];o.s=1});return e.orders().find(o=>o.id===id)};
+  const a1=dat('K1','T2'),a2=dat('K2','T3'),a3=dat('K3','T4'),a4=dat('K4','T3',{pre:1}),a5=dat('K5','T3',{pay:'Ví NVC'});
+  ok(a1.thue===1&&a1.pay===T.TX&&a1.tkTx.soTk==='0071000'&&a1.tkTx.chuTk==='NGUYEN VAN A'&&!a2.thue&&a2.pay===T.TX,'có tài xế nhận: khách chuyển khoản vào tài khoản riêng của tài xế',[a1.pay,a2.pay]);
+  ok(a3.pay===T.CK&&!a3.tkTx&&a4.pay===T.CK&&a5.pay==='Ví NVC','tài xế chưa có tài khoản, đơn trả trước, Ví NVC: tiền vẫn về công ty');
+  e.updOrder('K2',o=>{o.dId=null;o.drv=null;o.s=0});const b2=e.orders().find(o=>o.id==='K2');ok(b2.pay===T.CK&&!b2.tkTx&&T.cho(b2),'tài xế trả đơn: bỏ tài khoản cũ, chờ tài xế khác');
+  e.updOrder('K1',o=>{o.s=4;o.ts=[0,1,2,3,4].map(()=>Date.now())});const L=e.ledger('T2');
+  ok(L.rent===2*4e5&&L.bonus===0&&L.bal===8e5+1e5-90909,'đối soát người thuê xe: nợ = 2 ngày thuê + VAT 9.091 của chuyến khách trả thẳng',[L.rent,L.bonus,L.bal]);
+  e.updOrder('K3',o=>{o.s=4;o.ts=[0,1,2,3,4].map(()=>Date.now())});ok(e.ledger('T4').bal===-70909,'xe chính chủ chưa có tài khoản: công ty cầm 100.000, trả tài xế 70.909',e.ledger('T4').bal);
+  const p=e.profit(n0*H-864e5*3,Date.now()+H);ok(p.rent===8e5,'báo cáo lợi nhuận cộng tiền thuê xe',p.rent)}
  console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});
