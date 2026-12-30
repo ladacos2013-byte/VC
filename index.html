@@ -423,7 +423,16 @@ label[for=from] span,label[for=to] span,.rnh,#rEdit,#rtB:not(.on) span,#mode .ch
     <p class="mute" style="font-size:13px;margin:8px 0 0">Giá tính theo quãng đường từ vị trí xe hỏng đến gara: phí mở cửa đã gồm 10 km đầu, cộng giá mỗi km tiếp theo. Phí trạm BOT tính theo vé thực tế, tài xế báo trong lúc chở.</p>
   </div>
 
-  <div class="card goods">
+  <div class="card" id="vehCard">
+    <h2 class="st notow">Chọn xe <span class="mute" id="dist" style="font-weight:600"></span></h2>
+    <div class="chips nolich notow" id="mode" style="margin:0 0 10px"><button class="chip on" data-m="now"><span class="goods nhg">Giao ngay</span><span class="rideonly">Đi ngay</span></button><button class="chip goods" data-m="pool"><span class="nhg">Ghép đơn · rẻ hơn 30%</span></button><button class="chip rideonly notow" id="rtB" aria-pressed="false"><span>Khứ hồi</span></button></div>
+    <div class="smart hide" id="poolNote" style="margin:0 0 10px"></div>
+    <div class="veh" id="veh"></div>
+    <button type="button" id="howB" aria-expanded="false" aria-controls="howP" class="hide" style="background:none;border:0;color:var(--ink);font:inherit;font-size:14px;padding:8px 0;min-height:44px;cursor:pointer;text-decoration:underline">ⓘ Chi tiết xe và giá</button><div class="smart hide" id="howP" style="display:block"><div id="howI"></div><div id="bill"></div></div>
+    <div class="smart hide" id="peak"></div><div class="smart hide" id="surgeN" role="status"></div>
+  </div>
+
+  <div class="card goods" id="whatCard">
     <h2 class="st">Bạn gửi gì?</h2>
     <label for="what">Loại hàng <span class="req" aria-hidden="true">*</span></label>
     <input id="what" placeholder="Tài liệu" aria-required="true">
@@ -452,15 +461,6 @@ label[for=from] span,label[for=to] span,.rnh,#rEdit,#rtB:not(.on) span,#mode .ch
     <label class="opt" style="margin:0;color:inherit"><span>Bảo hiểm hàng hoá<small id="insNote"></small></span><input type="checkbox" id="ins"></label>
     <div class="opts" id="opts2"></div>
     </div>
-  </div>
-
-  <div class="card">
-    <h2 class="st notow">Chọn xe <span class="mute" id="dist" style="font-weight:600"></span></h2>
-    <div class="chips nolich notow" id="mode" style="margin:0 0 10px"><button class="chip on" data-m="now"><span class="goods nhg">Giao ngay</span><span class="rideonly">Đi ngay</span></button><button class="chip goods" data-m="pool"><span class="nhg">Ghép đơn · rẻ hơn 30%</span></button><button class="chip rideonly notow" id="rtB" aria-pressed="false"><span>Khứ hồi</span></button></div>
-    <div class="smart hide" id="poolNote" style="margin:0 0 10px"></div>
-    <div class="veh" id="veh"></div>
-    <button type="button" id="howB" aria-expanded="false" aria-controls="howP" class="hide" style="background:none;border:0;color:var(--ink);font:inherit;font-size:14px;padding:8px 0;min-height:44px;cursor:pointer;text-decoration:underline">ⓘ Chi tiết xe và giá</button><div class="smart hide" id="howP" style="display:block"><div id="howI"></div><div id="bill"></div></div>
-    <div class="smart hide" id="peak"></div><div class="smart hide" id="surgeN" role="status"></div>
   </div>
 
   <div class="card hide" id="pickCard"></div>
