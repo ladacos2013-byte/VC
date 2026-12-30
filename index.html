@@ -137,6 +137,7 @@ label[for=from] span,label[for=to] span,.rnh,#rEdit,#rtB:not(.on) span,#mode .ch
 .bar{position:fixed;left:0;right:0;bottom:64px;z-index:5;pointer-events:none}
 .bar .in{max-width:520px;margin:0 auto;padding:0 16px 10px;pointer-events:auto}
 .cta{width:100%;background:var(--brand);color:#fff;border:0;border-radius:16px;min-height:58px;font-weight:800;font-size:18px;display:flex;justify-content:space-between;align-items:center;padding:0 20px;box-shadow:0 8px 24px rgb(11 16 36/.25)}
+@media(max-width:350px){#go{font-size:16px;padding:0 14px}}
 .cta:disabled{opacity:.55}#go:disabled{opacity:1;background:#4a6a88;box-shadow:none}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);z-index:6;padding-bottom:env(safe-area-inset-bottom,0)}
 nav .in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
@@ -847,7 +848,7 @@ function bill(){veRn();ctRn();
   $('promoErr').textContent=c&&c.perr?c.perr:'';
   $('promoGo').textContent=st.promo&&c&&!c.perr?'Bỏ mã':'Áp dụng';{const d=c&&c.disc&&st.promo,e=$('promoOk');e.classList.toggle('hide',!d);e.innerHTML=d?`<span>Đã giảm</span> ${fmt(c.disc)}`:''}
   $('promo').value=st.promo||$('promo').value;payRender(c?c.total:0);
-  $('go').disabled=!ok;$('goP').textContent=c?fmt(c.total):'';$('goP').parentElement.classList.toggle('hide',!c);$('go').firstElementChild.textContent=!c?'Nhập địa chỉ để xem giá':st.when==='later'?(ride()?'Đặt lịch':'Hẹn giao'):'Đặt xe';if(VC.gv)VC.gv.rn();
+  $('go').disabled=!ok;$('goP').textContent=c?fmt(c.total):'';$('goP').parentElement.classList.toggle('hide',!c);$('go').firstElementChild.textContent=!c?'Nhập địa chỉ để xem giá':st.when==='later'?(ride()?'Đặt lịch':'Hẹn giao'):ride()?'Đặt xe':'Đặt '+c.v.n.replace(/^X/,'x');if(VC.gv)VC.gv.rn();
 }
 // Chỉ gợi ý mã cấp riêng cho khách; mã chung thì khách tự gõ
 function promoChips(){
