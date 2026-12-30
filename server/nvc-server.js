@@ -459,7 +459,8 @@ function makeServer(o={}){
   // ---- Ai được sửa bản ghi nào. Trả về {rec} (có thể đã sửa lại vài trường) hoặc null = không cho
   function fixSettle(nl,cl){const C=new Map((Array.isArray(cl)?cl:[]).filter(x=>x&&x.id).map(x=>[x.id,x])),out=[],seen=new Set();
     for(const x of Array.isArray(nl)?nl:[]){if(!x||typeof x!=='object')continue;if(x.id&&C.has(x.id)){if(!seen.has(x.id))out.push(C.get(x.id));seen.add(x.id);continue}
-      out.push(SETTLE_NEW.includes(x.st)?x:{...x,st:'Chờ xác nhận'});if(x.id)seen.add(x.id)}
+      const y={...x};delete y.bk;delete y.rp;if(!SETTLE_NEW.includes(y.st))y.st='Chờ xác nhận';out.push(y); // bk, rp: dấu ngân hàng đã ghi nhận, chỉ máy chủ được đặt
+      if(x.id)seen.add(x.id)}
     for(const [id,x] of C)if(!seen.has(id))out.push(x);
     return out}
   // ---- Ảnh (ảnh khuôn mặt, ảnh lấy/giao hàng…): trong bản ghi chỉ có "mã ảnh" (#m=khoá, khoá = mHash(ảnh), cùng cách tính với app).
@@ -660,7 +661,7 @@ function makeServer(o={}){
       const x={...nr};for(const f of D_ADMIN){if(f in cur)x[f]=cur[f];else delete x[f]}
       fixFace(x,cur,now());
       if(cur.fvLock&&cur.fvLock.st==='Chờ duyệt')x.fvLock=cur.fvLock; // chờ quản trị duyệt ảnh khuôn mặt: tài xế không tự mở khoá
-      if(cur.settle||x.settle)x.settle=fixSettle(x.settle,cur.settle); // đối soát: tài xế chỉ thêm yêu cầu mới, không tự xác nhận
+      if(cur.settle||x.settle)x.settle=CK.gop(fixSettle(x.settle,cur.settle),cur.settle); // đối soát: tài xế chỉ thêm yêu cầu mới, không tự xác nhận
       return {rec:x}}
     return null}
 

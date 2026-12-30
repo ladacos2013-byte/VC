@@ -69,3 +69,5 @@ Object.assign(VCEN.D,{'✅ Không có khoản nào chờ xác nhận.':'✅ No p
 VCEN.P.unshift([/^🆕 Hồ sơ đăng ký tài xế \((\d+)\)$/,'🆕 Driver applications ($1)'],[/^💰 Xác nhận tiền tài xế đã nộp \((\d+)\)$/,'💰 Confirm driver payments ($1)'],[/^⏱ Chờ (\d+) phút$/,'⏱ Waiting $1 min'],[/^⏱ Chờ (\d+) giờ$/,'⏱ Waiting $1 h'],[/^⏱ Chờ (\d+) ngày$/,'⏱ Waiting $1 days'],[/^(\d+) khoản tài xế báo đã nộp, chờ xác nhận$/,'$1 driver payments waiting for confirmation']);
 Object.assign(VCEN.D,{'🗑️ Xoá':'🗑️ Delete','Còn khoản tài xế báo đã nộp chờ xác nhận.':'A reported driver payment is still waiting for confirmation.','Chưa xoá: cần gõ đúng chữ XOA':'Not deleted: you must type XOA'});
 Object.assign(VCEN.D,{'Đã nhận chuyển khoản':'Transfer received'});
+VCEN.D['Cùng một lần chuyển thì bấm Chưa nhận được, để không trừ nợ hai lần.']='If it is the same transfer, press Not received so the debt is not reduced twice.';
+VCEN.P.unshift([/^Ngân hàng đã tự ghi nhận (.+) của tài xế này lúc (.+)\.$/,'The bank already recorded $1 from this driver at $2.']);

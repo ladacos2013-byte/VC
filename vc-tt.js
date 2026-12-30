@@ -141,6 +141,6 @@ function paySheet(d){const L=ledger(d.id),left=Math.max(0,L.bal-L.wait),b=CTY.ng
     const amt=()=>+String(r.querySelector('#payAmt').value).replace(/\D/g,'')||0;
     r.querySelector('#payAmt').oninput=()=>{r.querySelector('#payQr').src=qrPay(b,amt(),info)};
     r.querySelector('#payDone').onclick=()=>{const v=amt();if(v<1000){r.querySelector('#payE').textContent='Nhập số tiền đã chuyển.';return}
-      addSettle(d.id,{a:v,how:'Chuyển khoản',st:'Chờ xác nhận',note:'Nội dung: '+info});closeSheet();toast('Đã gửi, chờ công ty xác nhận '+fmt(v));app()}})}
+      const co=ledger(d.id).S.some(x=>x.bk&&!x.rp&&x.a===v&&Date.now()-x.t<1728e5);addSettle(d.id,{a:v,how:'Chuyển khoản',st:'Chờ xác nhận',note:'Nội dung: '+info});closeSheet();toast(co?`NVC đã nhận được ${fmt(v)}, đã trừ vào nợ`:'Đã gửi, chờ công ty xác nhận '+fmt(v),co?4000:2500);app()}})}
 const S=f=>(...a)=>{sync();return f(...a)};
 return {day:S(dayCard),claim:S(claimCard),soon:S(cfgSoonD),inv:S(invMine),money:S(moneyTab),month:S(monthCard),how:S(howSheet),pay:S(paySheet)}};
