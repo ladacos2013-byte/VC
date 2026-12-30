@@ -14,7 +14,7 @@ function xe(o){const r=VC.realPos(o);if(r)return {p:r,k:'r'};if(tren(o)&&MY&&Dat
 const chang=(o,x)=>!lenXe(o)&&!o.arr?(x?[[x.p,o.gp[0]]]:[]):noi([lenXe(o)&&x?x.p:o.gp[0],...dich(o)]);
 // Chặng nào chưa biết đường thật thì đi hỏi rồi vẽ lại
 function hoi(o,A){const T=A.filter(c=>!D().lay(o,c));if(!T.length||ban||nghi>Date.now())return;ban=1;D().nap(o,T).then(ok=>{ban=0;if(!ok)nghi=Date.now()+3e4;H.redraw()})}
-const tong=(o,A)=>{const Z=A.map(c=>D().lay(o,c)).map(z=>z&&z.z);return A.length&&Z.every(Boolean)?[Z.reduce((s,z)=>s+z[0],0),Z.reduce((s,z)=>s+z[1],0)]:null};
+const tong=(o,A)=>{const Z=A.map(c=>D().lay(o,c)).map(z=>z&&z.z);return A.length&&Z.every(Boolean)?[Z.reduce((s,z)=>s+z[0],0),lenXe(o)&&VC.gioCon(o)||Z.reduce((s,z)=>s+z[1],0)]:null};
 const gio=m=>{const t=new Date(Date.now()+m*6e4);return [t.getHours(),t.getMinutes()].map(n=>String(n).padStart(2,'0')).join(':')};
 // Xe còn cách điểm đón bao xa theo đường thật: {km, ph, h} hoặc null (vc-gap.js ghi vào dòng trên bản đồ)
 function den(o){if(!on(o)||lenXe(o)||o.arr||!VC.realPos(o))return null;const t=tong(o,chang(o,xe(o)));return t&&{km:t[0],ph:D().ph(t[1]),h:gio(t[1])}}

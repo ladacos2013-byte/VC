@@ -59,4 +59,4 @@ module.exports=x=>{const {S,P,J,now,audit,viewer,limit,pushChu,gon}=x,kv=k=>P((S
       for(const z in NGHI)if(z!=='nen'||T.nen==='ok')delete NGHI[z];put('vme',{});audit(who,'Bật VIETMAP',`tối đa ${m} lượt/ngày`);return out({T})}
     if(b.op==='xoa'){put('vmc',{});put('vme',{});audit(who,'Xoá khoá VIETMAP','');return out()}
     return [400,{err:'op'}]}
-  return {api,timApi,duongApi,gia,nenApi,giai}};
+  return {api,timApi,duongApi,gia,chang,on,nenApi,giai}};

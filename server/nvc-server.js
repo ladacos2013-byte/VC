@@ -961,7 +961,9 @@ function makeServer(o={}){
   const ON=require('./nvc-on.js')({S,P,row,recOf,now,isOpen,en:EN.en,store:(...a)=>store(...a),last:id=>LAST.get(id)||0,thay:id=>LAST.set(id,now()),pushTo:toP,pushNew:(...a)=>pushNew(...a)});
   const GHF=require('./nvc-gh.js')({row,recOf,now,exGet,credit:TI.credit,pushTo:toP});
   const DP=require('./nvc-dp.js')({S,P,J,audit,viewer,pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
-  const AT=require('./nvc-at.js')({nhay:GL.nhay,S,P,J,row,recOf,now,limit,audit,viewer,pushAdm,ntOk,pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
+  // Đường cho giờ giao dự kiến (nvc-gio.js): VIETMAP trước, không được thì bản đồ của NVC
+  const GIO=require('./nvc-gio.js')({now,duong:async(c,v)=>{if(VM.on())try{return await VM.chang(c,v)}catch(e){}const r=await BD.duongApi({c:[c],v,ve:1},null),z=r[0]===200&&r[1].r[0];return z?z[v]:null}});
+  const AT=require('./nvc-at.js')({GIO,nhay:GL.nhay,S,P,J,row,recOf,now,limit,audit,viewer,pushAdm,ntOk,pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
   const SMS=require('./nvc-sms.js')({S,P,J,now,audit,viewer,pushChu,say:m=>say(m),sig:id=>AT.sig(id),site:String(o.site||'https://nvc68.com').replace(/\/$/,''),normPh,fetch:o.smsFetch,bao:DV.bao});
   const VM=require('./nvc-vm.js')({S,P,J,now,audit,viewer,limit,pushChu:chuP,gon:require('./nvc-bd.js').gon,fetch:o.vmFetch}); // VIETMAP; trả null thì dùng bản đồ dự phòng BD
   const CK=require('./nvc-ck.js')({bao:DV.bao,S,P,J,db,row,recOf,now,limit,store,audit,viewer,pushAdm:d=>{pushAdm(d);if(o.onPush)o.onPush('adm',d)},pushNew,isOpen,TI,locked:m=>!!soGet().lock[m],pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});

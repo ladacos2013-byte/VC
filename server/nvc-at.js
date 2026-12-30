@@ -14,7 +14,7 @@ const dung=(L,t)=>{const e=L[L.length-1];if(!e||t-e[0]>3*MIN)return false;const 
 const night=t=>{const h=new Date(t+VN).getUTCHours();return h>=22||h<5};
 const TXT={lech:'Xe đi lệch đường',dung:'Xe đứng yên hơn 10 phút'};
 
-module.exports=x=>{const {S,P,J,row,recOf,now,limit,audit,viewer,pushTo,pushAdm,ntOk}=x,kv=k=>P((S.kvGet.get(k)||{}).v)||null,put=(k,v)=>S.kvPut.run(k,J(v??null)),ord=id=>recOf(row('orders',String(id||'').slice(0,40)));
+module.exports=x=>{const {S,P,J,row,recOf,now,limit,audit,viewer,pushTo,pushAdm,ntOk,GIO}=x,kv=k=>P((S.kvGet.get(k)||{}).v)||null,put=(k,v)=>S.kvPut.run(k,J(v??null)),ord=id=>recOf(row('orders',String(id||'').slice(0,40)));
   // Khoá của link theo dõi: mã ngẫu nhiên trong đơn (o.tk) hoặc chữ ký của máy chủ
   let sec=(S.kvGet.get('tksec')||{}).v;if(!sec){sec=crypto.randomBytes(24).toString('hex');S.kvPut.run('tksec',sec)}
   const sig=id=>crypto.createHmac('sha256',sec).update('theo:'+id).digest('base64url').slice(0,16);
@@ -22,9 +22,13 @@ module.exports=x=>{const {S,P,J,row,recOf,now,limit,audit,viewer,pushTo,pushAdm,
   // Người nhận mở link: chỉ thấy trạng thái, tài xế và điểm giao của mình; không có mã nhận hàng, số người khác, giá cước (trừ tiền chính họ phải trả)
   function theo(b,ip){const o=ord(b&&b.id),k=String(b&&b.k||''),d=Math.max(0,Math.min(50,b&&b.d|0));if(!o||!k||!((typeof o.tk==='string'&&o.tk.length>=12&&k===o.tk)||k===sig(o.id)))return limit('theo:'+ip,40,10*MIN)?[429,{err:'wait'}]:[404,{err:'none'}];
     const e=endT(o),t=now();if(e&&t-e>7*DAY)return [410,{err:'old'}];const n=(o.drops||[o.to]).length,one=n===1,on=!e&&(o.s|0)>=1,g=on&&kv('gps:'+o.id),z=g&&g.d===o.dId&&g.L[g.L.length-1],D=o.drv||null,my=(o.okd||[])[d]||(o.nok||[])[d];
-    return [200,{o:{id:o.id,t:o.t,at:o.at||0,kind:o.kind||'',tow:o.tow||0,cho:o.cho?{n:o.cho.n}:undefined,pax:o.pax||0,manual:true,s:o.s|0,ts:o.ts||[],from:o.from,to:o.to&&one?o.to:'',drops:(o.drops||[o.to]).map((a,i)=>i===d?a:''),rcv:(o.rcv||[]).map((r,i)=>i===d?{n:r&&r.n||''}:{}),rn:o.rn||'',sn:o.sn||'',vid:o.vid,veh:o.veh,eta:o.eta||0,arr:o.arr||0,pay:o.pay==='Người nhận trả'?o.pay:'',total:d===0&&o.pay==='Người nhận trả'?o.total:0,cod:d===0?o.cod||0:0,
+    return [200,{o:{id:o.id,t:o.t,at:o.at||0,kind:o.kind||'',tow:o.tow||0,cho:o.cho?{n:o.cho.n}:undefined,pax:o.pax||0,manual:true,s:o.s|0,ts:o.ts||[],from:o.from,to:o.to&&one?o.to:'',drops:(o.drops||[o.to]).map((a,i)=>i===d?a:''),rcv:(o.rcv||[]).map((r,i)=>i===d?{n:r&&r.n||''}:{}),rn:o.rn||'',sn:o.sn||'',vid:o.vid,veh:o.veh,eta:GIO.moc(o),arr:o.arr||0,pay:o.pay==='Người nhận trả'?o.pay:'',total:d===0&&o.pay==='Người nhận trả'?o.total:0,cod:d===0?o.cod||0:0,
       dId:o.dId||'',drv:D?[D[0],D[1],on?D[2]:'',D[3]]:null,okd:o.okd?o.okd.map((v,i)=>i===d?v:0):undefined,nok:o.nok?o.nok.map((v,i)=>i===d?v:null):undefined,lan2:o.lan2&&o.lan2.st==='ok'?{st:'ok',at:o.lan2.at,how:o.lan2.how,fee:o.lan2.how==='mat'?o.lan2.fee:0}:undefined,ret:o.ret?{why:o.ret.why,done:o.ret.done,part:o.ret.part,drops:o.ret.drops?1:undefined}:undefined,cancel:o.cancel?{by:o.cancel.by,why:o.cancel.why,t:o.cancel.t}:undefined,...(one&&Array.isArray(o.gp)?{gp:o.gp}:{})},
-      pos:z&&!my&&t-z[0]<60*MIN?{t:z[0],p:[z[1],z[2]]}:null}]}
+      pos:z&&!my&&t-z[0]<60*MIN?{t:z[0],p:[z[1],z[2]]}:null,gio:z&&!my?gioCua(o,g,d):null}]}
+  // Giờ giao dự kiến đang có của đơn; d: chỉ một điểm giao
+  const gioCua=(o,g,d)=>{const e=g&&g.d===o.dId&&GIO.chay(o)?g.gio:null;if(!e||d===undefined)return e||null;return e.e[d]?{t:e.t,e:{[d]:e.e[d]},f:{[d]:e.f[d]}}:null};
+  // Tính lại sau khi có vị trí mới. Tính xong đọc lại bản ghi vì trong lúc hỏi đường có thể đã có vị trí mới hơn
+  function tinhGio(o,g){if(!GIO.chay(o))return;const K='gps:'+o.id;GIO.tinh(o,g.L,g.gio).then(z=>{const c=z&&kv(K);if(c&&c.d===o.dId)put(K,{...c,gio:z})}).catch(()=>{})}
 
   const open=()=>kv('at')||[],save=L=>put('at',L.slice(-300));
   function raise(o,k,p){const L=open(),t=now();if(L.some(a=>a.id===o.id&&a.k===k&&(!a.done||t-a.done<30*MIN)))return;const a={key:o.id+'-'+k+'-'+t,id:o.id,k,t,p,uid:o.uid};L.push(a);save(L);audit('máy chủ',TXT[k],o.id);
@@ -35,10 +39,10 @@ module.exports=x=>{const {S,P,J,row,recOf,now,limit,audit,viewer,pushTo,pushAdm,
     pushTo('c:'+o.uid,{title:`${D[0]||'Tài xế'} sắp tới ${R||o.tow?'điểm đón':'điểm lấy hàng'}`,body:R&&!o.tow?`Bạn chuẩn bị ra xe.${bx}${c?' Mã lên xe: '+c:''}`:o.tow?`Xe cứu hộ còn cách khoảng 500 m.${bx}`:`Bạn chuẩn bị sẵn hàng.${bx}`,url:'index.html?o='+encodeURIComponent(o.id),tag:'c'+o.id,icon:'icon-192.png'});return true}
   // Tài xế gửi vị trí (30 giây một lần, chỉ khi đang chạy đơn)
   function gps(b){const {v}=viewer(b&&b.toks);if(!v.d)return [401,{err:'login'}];const p=b.p,o=ord(b.id);if(!o||o.dId!==v.d||o.cancel||(o.s|0)<1||(o.s|0)>3)return [403,{err:'order'}];
-    if(!Array.isArray(p)||!(p[0]>=8&&p[0]<=24&&p[1]>=102&&p[1]<=118))return [400,{err:'pos'}];if(+b.ac>300)return [200,{ok:true,skip:1}];const K='gps:'+o.id,t=now(),c=kv(K),g=c&&c.d===v.d?c:{d:v.d,L:[]},l=g.L[g.L.length-1];if(l&&t-l[0]<2e4)return [200,{ok:true,skip:1}];
-    if(l&&x.nhay)x.nhay(o,g,l,[t,+p[0],+p[1]]);g.L.push([t,+(+p[0]).toFixed(5),+(+p[1]).toFixed(5)]);if(g.L.length>900)g.L=g.L.filter((_,i)=>i%2||i>600);if(!g.near&&ganToi(o,p,t))g.near=t;put(K,g);
+    if(!Array.isArray(p)||!(p[0]>=8&&p[0]<=24&&p[1]>=102&&p[1]<=118))return [400,{err:'pos'}];if(+b.ac>300)return [200,{ok:true,skip:1}];const K='gps:'+o.id,t=now(),c=kv(K),g=c&&c.d===v.d?c:{d:v.d,L:[]},l=g.L[g.L.length-1];if(l&&t-l[0]<2e4)return [200,{ok:true,skip:1,gio:gioCua(o,g)}];
+    if(l&&x.nhay)x.nhay(o,g,l,[t,+p[0],+p[1]]);g.L.push([t,+(+p[0]).toFixed(5),+(+p[1]).toFixed(5)]);if(g.L.length>900)g.L=g.L.filter((_,i)=>i%2||i>600);if(!g.near&&ganToi(o,p,t))g.near=t;put(K,g);tinhGio(o,g);
     if(o.kind==='ride'&&o.s===3&&!o.cho&&!(o.sos||[]).some(s=>s.st==='Mới')){const T=(o.ts||[])[3]||0,L=g.L.filter(q=>q[0]>=T),G=(o.gp||[]).filter(Array.isArray);if(o.gk===1&&G.length>1&&lech(L,G))raise(o,'lech',p);if(dung(L,t))raise(o,'dung',p)}
-    return [200,{ok:true}]}
+    return [200,{ok:true,gio:gioCua(o,g)}]}
   // Đơn đang chạy mà quá 5 phút không nhận được vị trí. RUN: mã đơn đang chạy, đọc kho một lần rồi cập nhật theo từng lần lưu
   let RUN=null;const chay=o=>!!o&&!o.cancel&&!o.demo&&!!o.dId&&(o.s|0)>=1&&(o.s|0)<=3;
   const mat=o=>{const g=kv('gps:'+o.id),z=g&&g.d===o.dId?g.L[g.L.length-1]:null;return {z,b:Math.max(z?z[0]:0,+(o.ts||[])[1]||0,+(o.hand&&o.hand.t)||0,(o.s|0)===1&&o.at?o.at-60*MIN:0)}};
@@ -57,7 +61,7 @@ module.exports=x=>{const {S,P,J,row,recOf,now,limit,audit,viewer,pushTo,pushAdm,
       return [200,{al:open().filter(a=>!a.done&&t-a.t<DAY),im:im(t)}]}
     if(!v.c)return [401,{err:'login'}];const o=ord(b.id);if(!o||o.uid!==v.c)return [404,{err:'none'}];const L=open(),M=L.filter(a=>a.id===o.id&&!a.done&&!a.help);
     if(b.op==='on'){for(const a of M){a.done=t;a.by='khách';a.note='Khách báo vẫn ổn'}save(L);return [200,{ok:true,al:[]}]}
-    const g=(o.s|0)>=1&&(o.s|0)<4&&!o.cancel?kv('gps:'+o.id):null,z=g&&g.d===o.dId&&g.L[g.L.length-1];return [200,{ok:true,al:M.map(a=>({k:a.k,t:a.t})),pos:z&&t-z[0]<60*MIN?{t:z[0],p:[z[1],z[2]]}:null}]}
+    const g=(o.s|0)>=1&&(o.s|0)<4&&!o.cancel?kv('gps:'+o.id):null,z=g&&g.d===o.dId&&g.L[g.L.length-1];return [200,{ok:true,al:M.map(a=>({k:a.k,t:a.t})),pos:z&&t-z[0]<60*MIN?{t:z[0],p:[z[1],z[2]]}:null,gio:gioCua(o,g)}]}
   // Đơn đổi trạng thái: khách đã lên xe ban đêm thì gửi link cho người thân có app NVC và đang bật thông báo (khách tự bật ở mục An toàn)
   function changed(o,old){if(!o)return;if(RUN)chay(o)?RUN.add(o.id):RUN.delete(o.id);const s=o.s|0;if(endT(o)){const L=open();if(L.some(a=>a.id===o.id&&!a.done)){for(const a of L)if(a.id===o.id&&!a.done){a.done=now();a.by='máy chủ';a.note='Chuyến đã kết thúc'}save(L)}return}
     if(o.kind!=='ride'||o.tow||o.demo||s<2||(old&&(old.s|0)>=2)||!night(now()))return;const u=recOf(row('users',o.uid));if(!u||!u.autoN||!(u.trust||[]).length)return;const key='an:'+o.id;if(kv(key))return;
