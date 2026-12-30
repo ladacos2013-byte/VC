@@ -53,7 +53,7 @@ const validPh=p=>/^0(3|5|7|8|9)\d{8}$/.test(p);
 const DAY=864e5,TTL={c:365*DAY,d:365*DAY,a:7*DAY,q:180*DAY};
 const ROLES=['chu','kt','cs','dp'];
 // Trường hồ sơ tài xế chỉ quản trị được đổi; trường khách không được thấy
-const D_ADMIN=['avS','id','ph','lock','veh','plate','own','qLock','qLockN','docs','docNote','pend','fvHist','fvAdm','fvMiss','fvMode','reg','tin']; // docs: số và hạn giấy tờ NVC đã duyệt (tài xế gửi cập nhật vào docReq)
+const D_ADMIN=['del','avS','id','ph','lock','veh','plate','own','qLock','qLockN','docs','docNote','pend','fvHist','fvAdm','fvMiss','fvMode','reg','tin']; // docs: số và hạn giấy tờ NVC đã duyệt (tài xế gửi cập nhật vào docReq)
 const D_PRIVATE=['home','reg','regPic','settle','fvLog','fvHist','fvLock','fv','fvMiss','fvAdm','bank','docs','docReq','mst','mstSt','mstOkT','own','delReq','delNo','onLog','goal','goalW','miss','blkU','qLock','qLockN','cfg','base','wd','pay','debt','note','cost','leave','mnt','quiz','tin','flt'];
 const SETTLE_NEW=['Chờ xác nhận','Chờ duyệt rút'];
 const isOpen=o=>!!o&&!o.cancel&&!o.dId&&(o.s||0)===0&&!(o.pre&&!o.paid)&&!(o.fd&&o.fd.st==='cho'); // o.pre: khách phải chuyển khoản trước, tiền về mới mở cho tài xế
@@ -103,7 +103,7 @@ function makeServer(o={}){
     log:q('INSERT INTO log VALUES(?,?,?,?)'),
     mPut:q('INSERT OR IGNORE INTO med VALUES(?,?,?,?)'),mGet:q('SELECT d FROM med WHERE k=?'),mHas:q('SELECT 1 FROM med WHERE k=?'),mOld:q('SELECT k FROM med WHERE t<?'),mDel:q('DELETE FROM med WHERE k=?'),
     kvGet:q('SELECT v FROM kv WHERE k=?'),kvLike:q('SELECT k FROM kv WHERE k LIKE ?'),kvDel:q('DELETE FROM kv WHERE k=?'),kvPut:q('INSERT OR REPLACE INTO kv VALUES(?,?)'),
-    pPut:q('INSERT OR REPLACE INTO push VALUES(?,?,?,?)'),dcPut:q('INSERT INTO dcn(k,la,lo,t,by,x) VALUES(?,?,?,?,?,?)'),dcGet:q('SELECT id,by,x FROM dcn WHERE k=? OR (la BETWEEN ? AND ? AND lo BETWEEN ? AND ?) ORDER BY t DESC LIMIT 3'),dcAll:q('SELECT * FROM dcn ORDER BY t DESC LIMIT 200'),dcDel:q('DELETE FROM dcn WHERE id=?'),dcDelBy:q('DELETE FROM dcn WHERE id=? AND by=?'),dcOld:q('DELETE FROM dcn WHERE t<?'),dhT:q("SELECT key,rec FROM rec WHERE tbl='orders' AND rec IS NOT NULL AND dh<>'' AND t>=?"),svUp:q("UPDATE rec SET sv=? WHERE tbl='orders' AND key=?"),pshPut:q('INSERT OR REPLACE INTO psh VALUES(?,?)'),pshDel:q('DELETE FROM psh WHERE h=? OR ep NOT IN (SELECT ep FROM push)'),pDelS:q('DELETE FROM push WHERE ep IN (SELECT ep FROM psh WHERE h=?)'),sOf:q('SELECT * FROM sess WHERE role=? AND uid=? AND exp>? ORDER BY seen DESC'),pDel:q('DELETE FROM push WHERE ep=?'),pAll:q('SELECT * FROM push'),pkPut:q('INSERT OR REPLACE INTO pk VALUES(?,?,?,?,?,?,?)'),pkGet:q('SELECT * FROM pk WHERE id=?'),pkOf:q('SELECT * FROM pk WHERE did=? ORDER BY t DESC'),pkDel:q('DELETE FROM pk WHERE id=?'),pkCnt:q('UPDATE pk SET cnt=? WHERE id=?'),pOf:q('SELECT ep FROM push WHERE did=? ORDER BY t DESC'),
+    pDelDr:q('DELETE FROM push WHERE did=?'),pPut:q('INSERT OR REPLACE INTO push VALUES(?,?,?,?)'),dcPut:q('INSERT INTO dcn(k,la,lo,t,by,x) VALUES(?,?,?,?,?,?)'),dcGet:q('SELECT id,by,x FROM dcn WHERE k=? OR (la BETWEEN ? AND ? AND lo BETWEEN ? AND ?) ORDER BY t DESC LIMIT 3'),dcAll:q('SELECT * FROM dcn ORDER BY t DESC LIMIT 200'),dcDel:q('DELETE FROM dcn WHERE id=?'),dcDelBy:q('DELETE FROM dcn WHERE id=? AND by=?'),dcOld:q('DELETE FROM dcn WHERE t<?'),dhT:q("SELECT key,rec FROM rec WHERE tbl='orders' AND rec IS NOT NULL AND dh<>'' AND t>=?"),svUp:q("UPDATE rec SET sv=? WHERE tbl='orders' AND key=?"),pshPut:q('INSERT OR REPLACE INTO psh VALUES(?,?)'),pshDel:q('DELETE FROM psh WHERE h=? OR ep NOT IN (SELECT ep FROM push)'),pDelS:q('DELETE FROM push WHERE ep IN (SELECT ep FROM psh WHERE h=?)'),sOf:q('SELECT * FROM sess WHERE role=? AND uid=? AND exp>? ORDER BY seen DESC'),pDel:q('DELETE FROM push WHERE ep=?'),pAll:q('SELECT * FROM push'),pkPut:q('INSERT OR REPLACE INTO pk VALUES(?,?,?,?,?,?,?)'),pkGet:q('SELECT * FROM pk WHERE id=?'),pkOf:q('SELECT * FROM pk WHERE did=? ORDER BY t DESC'),pkDel:q('DELETE FROM pk WHERE id=?'),pkCnt:q('UPDATE pk SET cnt=? WHERE id=?'),pOf:q('SELECT ep FROM push WHERE did=? ORDER BY t DESC'),
     byOw:q("SELECT key,rec FROM rec WHERE tbl='orders' AND ow=? AND rec IS NOT NULL"),byDh:q("SELECT key,rec FROM rec WHERE tbl='orders' AND (','||dh||',') LIKE ? AND rec IS NOT NULL"),
     wants:q("SELECT key,rec FROM rec WHERE tbl='orders' AND rec IS NOT NULL AND t>? AND instr(rec,'\"want\":\"')>0")};
   let seq=Number((q('SELECT MAX(sv) m FROM rec').get()||{}).m||0);
@@ -285,6 +285,8 @@ function makeServer(o={}){
     return [200,{ok:true}]}
   // Báo quản trị (mọi tài khoản quản trị đã bật thông báo)
   function pushChu(data){if(o.push===false)return;try{for(const a of S.aAll.all())if(a.role==='chu'&&!a.off)pushTo('a:'+a.u,{icon:'icon-192.png',...data})}catch(e){}}
+  // Tài khoản tài xế vừa bị xoá: báo một lần rồi đăng xuất mọi máy, bỏ vân tay và thông báo. Muốn chạy lại thì đăng ký từ đầu
+  function xoaTx(id){const m={title:'Tài khoản tài xế của bạn đã được xoá',body:'Muốn chạy lại, mở app và đăng ký từ đầu.',url:'driver.html',tag:'xoa',icon:'icon-d-192.png'};if(o.onPush)o.onPush(id,m);if(o.push!==false)try{pushTo(id,m)}catch(e){}S.sDelD.run(id);S.pkDelD.run(id);S.pDelDr.run(id)}
   // Tài xế báo đã nộp tiền: báo quản trị ngay cả khi đã đóng trang, để xác nhận sớm (đang bị khoá vì nợ thì xác nhận xong mới nhận đơn lại)
   function baoNop(d,x){const m={title:`💰 Tài xế ${d.n} báo đã nộp ${Math.round(+x.a||0).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.')} đ`,body:'Kiểm tra sao kê rồi xác nhận ở tab Tài xế.',url:'admin.html?tab=drv',tag:'nop'+x.id};if(o.onPush)o.onPush('adm',m);try{pushAdm(m)}catch(e){say('[PUSH] '+(e&&e.message||e))}}
   function pushAdm(data){if(o.push===false)return;for(const w of new Set(S.pAll.all().map(r=>r.did).filter(x=>String(x).startsWith('a:'))))pushTo(w,{icon:'icon-192.png',...data})}
@@ -640,7 +642,7 @@ function makeServer(o={}){
       for(const k of ['inT','outT'])if(f[k]!==(same?c[k]:undefined)&&!okT.has(f[k])){if(same&&c[k])f[k]=c[k];else delete f[k]}
       x.fv=f}else if(cur.fv)x.fv=cur.fv}
   function canWrite(v,t,k,nr,cur){
-    if(v.a)return {rec:nr};
+    if(v.a){if(t==='drivers'&&nr&&nr.del&&cur&&!cur.del&&!cur.delReq&&v.a.role!=='chu')return null;return {rec:nr}} // tài xế không xin xoá: chỉ chủ xoá được
     if(t==='promos')return null;
     if(t==='users')return v.c&&v.c===k&&(!nr||nr.ph===k)?{rec:TI.fixW(DN.fixUser(nr,cur),cur)}:null;
     if(t==='tickets'){if(!v.c)return null;if(cur&&cur.uid!==v.c)return null;if(nr&&nr.uid!==v.c)return null;return {rec:nr}}
@@ -667,7 +669,7 @@ function makeServer(o={}){
   function store(t,k,rec,by,old){if(t==='orders'&&rec)ghiVt(rec,recOf(old));if(rec==null&&(t==='users'||t==='drivers'||t==='tickets'))nbDrop(t[0]+':'+k);const sv=++seq,ow=rec&&t!=='promos'&&t!=='drivers'?String(t==='users'?k:rec.uid||''):(old&&old.ow)||'';
     const wo=t==='orders'?((old&&old.wo)||(isOpen(rec)?1:0)):0;
     const dh=t==='orders'?[...new Set([...String((old&&old.dh)||'').split(','),rec&&rec.dId||''].filter(Boolean))].join(','):'';
-    S.put.run(t,k,rec==null?null:J(rec),sv,by,now(),ow,wo,dh);if(t==='orders'&&rec){const b=recOf(old);if(rec.biz)DN.changed(rec,b);AT.changed(rec,b);TI.changed(rec,b,by)}if(rec&&(t==='orders'||t==='users')){GL.changed(t,k,rec,recOf(old),by);if(t==='orders'){DP.changed(rec,recOf(old),by);QH.changed(rec,recOf(old),by);GHF.changed(rec,recOf(old));CHG.tin(rec,recOf(old));SMS.changed(rec,recOf(old));DA.changed(rec,recOf(old),by)}}if(t==='drivers'&&rec&&by!=='máy chủ'){const c=new Set(((recOf(old)||{}).settle||[]).map(x=>x&&x.id));for(const x of Array.isArray(rec.settle)?rec.settle:[])if(x&&x.st==='Chờ xác nhận'&&!c.has(x.id))baoNop(rec,x)}if(t==='users'){CHG.user(k,rec);GI.user(k,rec)}return sv}
+    S.put.run(t,k,rec==null?null:J(rec),sv,by,now(),ow,wo,dh);if(t==='orders'&&rec){const b=recOf(old);if(rec.biz)DN.changed(rec,b);AT.changed(rec,b);TI.changed(rec,b,by)}if(rec&&(t==='orders'||t==='users')){GL.changed(t,k,rec,recOf(old),by);if(t==='orders'){DP.changed(rec,recOf(old),by);QH.changed(rec,recOf(old),by);GHF.changed(rec,recOf(old));CHG.tin(rec,recOf(old));SMS.changed(rec,recOf(old));DA.changed(rec,recOf(old),by)}}if(t==='drivers'&&rec&&rec.del&&!(recOf(old)||{}).del)xoaTx(k);else if(t==='drivers'&&rec&&by!=='máy chủ'){const c=new Set(((recOf(old)||{}).settle||[]).map(x=>x&&x.id));for(const x of Array.isArray(rec.settle)?rec.settle:[])if(x&&x.st==='Chờ xác nhận'&&!c.has(x.id))baoNop(rec,x)}if(t==='users'){CHG.user(k,rec);GI.user(k,rec)}return sv}
 
   // Thao tác hàng loạt: một tài khoản quản trị xoá hoặc sửa nhiều hồ sơ (tài xế, khách, ...) / xoá nhiều đơn trong 10 phút thì báo chủ
   const BULK=new Map(),BULK_N=+(process.env.NVC_BULK||o.bulk||20);

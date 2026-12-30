@@ -1,0 +1,20 @@
+// Mục 77: chủ xoá tài khoản tài xế ở danh sách tài xế; tài xế phải đăng ký lại từ đầu
+module.exports=async T=>{const {nc,page,ok,phone,until,SH}=T;console.log('77. Xoá tài khoản tài xế');
+  const x=await nc(phone),a=await page(x,'admin.html');let tra='',noi=[];a.on('dialog',z=>{noi.push(z.message());return z.type()==='prompt'?(tra===null?z.dismiss():z.accept(tra)):z.accept()});
+  await a.fill('#pw','matkhau1');await a.fill('#pw2','matkhau1');await a.fill('#ra','abc');await a.fill('#rpin','123456');await a.fill('#rph','0912345678');await a.fill('#rem','a@b.vn');await a.click('#pgo');await until(a,()=>!!(window.VC&&VC.fvAdm&&VC.regCard&&VC.todo));
+  const ph=await a.evaluate(()=>{const n=Date.now(),D=VC.drivers();D.forEach(d=>d.settle=[]);Object.assign(D[0],{regPic:{cf:'data:x'},bank:{no:'123'},settle:[{id:'S1',t:n,a:50000,how:'Chuyển khoản',st:'Chờ xác nhận'}]});VC.saveDrivers(D);
+    VC.saveOrders(VC.orders().filter(o=>o.dId!=='D1'&&!(o.drv&&o.drv[3]==='D1')));show('drv');return D[0].ph});
+  const nut='[data-dxoa="D1"]',con=()=>a.evaluate(()=>!VC.drivers().find(d=>d.id==='D1').del);
+  await a.locator(nut).scrollIntoViewIfNeeded();if(SH)await a.screenshot({path:SH+'/77-nut-xoa.png'});
+  ok(await a.locator('[data-dxoa]').count()===await a.locator('[id^="dr_"]').count(),'mỗi tài xế có một nút xoá');
+  await a.click(nut);ok(await con()&&/chờ xác nhận/.test(noi.at(-1)),'còn khoản nộp chờ xác nhận: chưa cho xoá, nói rõ vì sao',noi);
+  await a.evaluate(()=>{const D=VC.drivers();D[0].settle=[];VC.saveDrivers(D);show('dash');show('drv')});
+  tra=null;await a.click(nut);ok(await con()&&/đăng ký từ đầu/.test(noi.at(-1)),'bấm Huỷ: không xoá');
+  tra='abc';await a.click(nut);ok(await con(),'gõ sai chữ: không xoá');
+  tra='xoá';await a.click(nut);ok(await until(a,()=>!!VC.drivers().find(d=>d.id==='D1').del),'gõ XOA (có dấu cũng được): đã xoá');
+  const d=await a.evaluate(()=>VC.drivers().find(z=>z.id==='D1'));ok(!d.ph&&!d.plate&&!d.regPic&&!d.bank&&d.lock,'mất số điện thoại, biển số, ảnh giấy tờ, tài khoản ngân hàng',d);
+  ok(await a.locator('#dr_D1').count()===0,'không còn trong danh sách tài xế');
+  await a.evaluate(()=>{sessionStorage.setItem('vc_adm_who',JSON.stringify({id:'z',srv:1,role:'dp',n:'z'}));show('dash');show('drv')});ok(await a.locator('[id^="dr_"]').count()>0&&await a.locator('[data-dxoa]').count()===0,'nhân viên không thấy nút xoá');
+  const t=await page(x,'driver.html');await t.evaluate(()=>localStorage.removeItem(VC.K.dsess));await t.reload();await t.waitForSelector('#ph');await t.fill('#ph',ph);await t.locator('#ph').press('Enter');
+  if(!await until(t,()=>!!document.getElementById('erReg'),null,1500))await t.locator('#go,#lgo,button.btn').first().click().catch(()=>{});
+  ok(await until(t,()=>!!document.getElementById('erReg')),'tài xế đăng nhập lại số cũ: app mời đăng ký từ đầu');await x.close()};

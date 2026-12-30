@@ -353,6 +353,15 @@ function apply(){console.log('4. Đăng ký làm tài xế');
   ok(A('otp',{ph:F.ph,role:'d'})[1].err==='pending','chưa duyệt: không đăng nhập app tài xế được');
   sync({a:ta},[{tbl:'drivers',key:'D2',rec:{...d,_sv:undefined,pend:undefined,lock:false},base:d._sv}]);
   t+=60000;const x=A('otp',{ph:F.ph,role:'d'})[1];ok(!!x.demo&&!!A('login',{ph:F.ph,code:x.demo,role:'d'})[1].tok,'quản trị duyệt xong: tài xế đăng nhập được');
+  // Xoá tài khoản tài xế: chỉ chủ, đăng xuất hết máy, số điện thoại đăng ký lại từ đầu
+  {t+=60000;const tk=A('login',{ph:F.ph,code:A('otp',{ph:F.ph,role:'d'})[1].demo,role:'d'})[1].tok,cur=()=>S.dump().tables.drivers.D2;S.admSet('dp1','matkhau456','dp');const tp=A('login',{role:'a',u:'dp1',pw:'matkhau456'})[1].tok;
+   const e=require('crypto').createECDH('prime256v1');e.generateKeys();A('push',{toks:{d:tk},role:'d',sub:{endpoint:'https://fcm.googleapis.com/fcm/send/d2',keys:{p256dh:e.getPublicKey().toString('base64url'),auth:Buffer.alloc(16,1).toString('base64url')}}});
+   const np=()=>S.db.prepare("SELECT COUNT(*) n FROM push WHERE did='D2'").get().n,p0=np(),xoa=k=>sync({a:k},[{tbl:'drivers',key:'D2',rec:{id:'D2',n:'Tài xế đã xoá',ph:'',plate:'',veh:'c4',on:false,lock:true,del:t,settle:[]},base:cur()._sv}]);
+   xoa(tp);ok(!cur().del&&cur().ph===F.ph&&!A('me',{toks:{d:tk}})[1].bad.includes('d'),'điều phối không xoá được tài khoản tài xế',cur().del);
+   xoa(ta);ok(cur().del&&!cur().ph&&!cur().regPic&&!cur().reg,'chủ xoá được: mất số điện thoại, ảnh giấy tờ, hồ sơ',Object.keys(cur()));
+   ok(A('me',{toks:{d:tk}})[1].bad.includes('d')&&p0===1&&np()===0,'tài xế bị đăng xuất mọi máy, thôi nhận thông báo',[p0,np()]);
+   t+=60000;ok(A('otp',{ph:F.ph,role:'d'})[1].err==='not-driver','số đã xoá: không đăng nhập được, app mời đăng ký');
+   const z=A('apply',{...F,code:A('otp',{ph:F.ph,role:'r'})[1].demo});ok(z[1].id==='D3'&&S.dump().tables.drivers.D3.pend&&cur().del,'đăng ký lại từ đầu: mã mới, chờ duyệt như người mới',z)}
   S.db.close()}
 async function desk(){console.log('5. Mã đăng nhập không hiện trên màn hình (chưa có SMS: quản trị đọc mã)');
   let t=Date.now();const got=[],log=[];
