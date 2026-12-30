@@ -77,7 +77,7 @@ const goi=()=>({...F,img:F.img||undefined,giay:F.giay||undefined}),phi=q=>`${so(
 async function ra(){if(!confirm('Đăng xuất khỏi quán?'))return;if(srv())await VC.srv.logout('q');else localStorage.removeItem(SK);Q=null;F=null;tab='quan';vao()}
 function dangKy(){$('nav').classList.add('hide');$('ten').textContent='Đăng ký quán';if(!F)F=F0();
   if(!C.dk){$('main').innerHTML='<div class="card"><h2>NVC tạm ngưng nhận quán mới</h2><p>Bạn thử lại sau.</p><button class="btn2" id="ra">Đăng xuất</button></div>';$('ra').onclick=ra;return}
-  $('main').innerHTML=`<div class="card"><h2>Đăng ký quán</h2>${mauH(null)}<h3>Phí của NVC</h3><p style="margin:0"><span>NVC giữ</span> <b>${phi(C)}</b>. <span>Tiền món còn lại chuyển vào tài khoản của quán:</span> <b>${KT.KY[C.ky]}</b>.</p>
+  $('main').innerHTML=`<div class="card"><h2>Đăng ký quán</h2>${mauH(null)}<h3>Phí của NVC</h3><p style="margin:0"><span>Phí NVC</span> <b>${phi(C)}</b>. <span>Tài xế trả quán đủ tiền món lúc lấy. Quán nộp phí cho NVC:</span> <b>${KT.KY[C.ky]}</b>.</p>
    <label class="ck" style="margin-top:6px"><input type="checkbox" id="dy"><span class="rq">Tôi đồng ý mức phí này</span></label><div class="err" id="er" role="alert"></div><button class="btn1" id="gui" style="margin-top:12px">Gửi hồ sơ</button><button class="btn2" id="ra" style="width:100%;margin-top:8px">Đăng xuất</button></div>`;
   mauOn();$('ra').onclick=ra;$('gui').onclick=()=>khoa($('gui'),async()=>{if(!du())return;
     const r=await api('dk',{x:goi(),dy:C.pct});if(!r.ok){if(r.err==='exists')return tai();if(r.err==='dy'&&r.cfg){C=r.cfg;gom();dangKy()}sai(r);return}F=null;tab='quan';ve();scrollTo(0,0);toast('Đã gửi hồ sơ quán');if(srv())VC.srv.pushSub()})}

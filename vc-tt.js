@@ -45,11 +45,11 @@ function moneyTab(d,H){H=H||VC.ordersAll();
   const bal=L.bal,left=bal-L.wait; // số còn lại sau khi trừ khoản đang chờ xác nhận
   const DS=VC.debtState(d,undefined,H);
   const hero=bal>0?`<div class="hero owe"><div class="lb">Bạn đang nợ NVC</div><div class="amt">${fmt(bal)}</div>
-      <p>${TH()?'Tiền thuê xe và VAT các chuyến bạn cầm tiền':'Hoa hồng của các chuyến khách trả tiền mặt'}, đã tự trừ thu nhập từ chuyến khách trả qua app. ${DS.lim>0?`Hạn mức nợ ${fmt(DS.lim)}. `:''}Vượt hạn mức${VC.EX.taiKhoan.khoaQuaNgay?' hoặc sang ngày mới còn nợ':''} thì tạm dừng nhận đơn tới khi NVC nhận được tiền.</p>
+      <p>${TH()?'Tiền thuê xe và VAT các chuyến bạn cầm tiền':'Phí dịch vụ và VAT các chuyến bạn đã thu tiền khách'}, đã trừ các khoản NVC trả bạn. ${DS.lim>0?`Hạn mức nợ ${fmt(DS.lim)}. `:''}Vượt hạn mức${VC.EX.taiKhoan.khoaQuaNgay?' hoặc sang ngày mới còn nợ':''} thì tạm dừng nhận đơn tới khi NVC nhận được tiền.</p>
       ${L.wait>0?`<p style="margin-top:6px">⏳ Đang chờ công ty xác nhận ${fmt(L.wait)} bạn đã nộp.${left>0?` Còn phải nộp ${fmt(left)}.`:''}</p>`:''}
       <div class="hb">${left>0?`<button class="w" data-pay="1">Chuyển khoản trả nợ</button>`:''}<button data-how="1">Cách tính</button></div></div>`
    :bal<0?`<div class="hero get"><div class="lb">Số dư tài khoản</div><div class="amt">${fmt(-bal)}</div>
-      <p>Thu nhập từ các chuyến khách trả qua app (ví, chuyển khoản, thẻ) và tiền bo, đã trừ hoa hồng chuyến tiền mặt. Rút về ngân hàng, NVC duyệt rồi chuyển.</p>
+      <p>Thưởng và các khoản NVC trả bạn, đã trừ phí dịch vụ, VAT. Rút về ngân hàng, NVC duyệt rồi chuyển.</p>
       ${DS.wd?`<p style="margin-top:6px">⏳ Đang chờ NVC duyệt rút ${fmt(DS.wd)}.</p>`:''}
       ${L.wait<0?`<p style="margin-top:6px">⏳ Công ty đã ghi nhận chuyển ${fmt(-L.wait)}, chờ bạn kiểm tra.</p>`:''}
       <div class="hb">${DS.avail>=VC.EX.taiKhoan.rutToiThieu?'<button class="w" data-wd="1">Rút về ngân hàng</button>':''}<button data-how="1">Cách tính</button></div></div>`
@@ -118,15 +118,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-dy],[data-
   dy=+b.dataset.dy;if(dy>=d0(Date.now()))dy=0;app();if(b.closest('#dyL')){const c=$('dyC');if(c)c.scrollIntoView({block:'start'})}});
 function howSheet(){sheet(`<h2>Tiền được tính thế nào?</h2>
   <div class="box"><h3><i style="background:var(--ok)"></i>Bạn được hưởng</h3><p style="margin:0">Khách trả bao nhiêu thì tách VAT ${VT()}% đã nằm trong giá, ${TH()?'phần còn lại là của bạn, không trừ hoa hồng':`NVC68 hưởng ${Math.round(FEE*100)}% tổng tiền, phần còn lại là của bạn`}. Tính trên giá gốc, kể cả khi khách dùng mã giảm giá. Tiền bo và phí thu hộ bạn hưởng 100%.</p>${cutTb({P:1e5,dis:0,vat:1e5-NV(1e5)-(TH()?0:2e4),nvc:TH()?0:2e4,drv:NV(1e5),p20:1},VT())}</div>
-  <div class="box"><h3><i style="background:#d9480f"></i>Tiền bạn cầm</h3><p style="margin:0">Khi khách trả <b>tiền mặt</b> hoặc <b>chuyển khoản cho bạn</b>, bạn giữ tiền cước.<br>Khi khách trả qua <b>Ví NVC</b> hoặc là <b>công nợ doanh nghiệp</b>, bạn không cầm gì.</p></div>
+  <div class="box"><h3><i style="background:#d9480f"></i>Tiền bạn cầm</h3><p style="margin:0">Khi khách trả <b>tiền mặt</b> hoặc <b>chuyển khoản cho bạn</b>, bạn giữ tiền cước.<br>Công ty không giữ tiền của khách. Riêng khách doanh nghiệp có hợp đồng trả công ty theo tháng, công ty trả lại phần của bạn.</p></div>
   <div class="box"><h3><i style="background:var(--mute)"></i>Thu hộ (COD)</h3><p style="margin:0">Công ty không giữ tiền hàng. Bạn <b>ứng trước</b> tiền hàng cho người gửi lúc lấy hàng, rồi <b>thu lại</b> của người nhận. Bạn được hưởng phí thu hộ: đến 1.000.000 đ là 30.000 đ, đến 2.000.000 đ là 50.000 đ.<br></p></div>
   <div class="box"><h3><i style="background:#b45309"></i>Người nhận không nhận hàng</h3><p style="margin:0">Bấm <b>Người nhận không nhận hàng</b>, mang hàng về người gửi. Người gửi trả bạn <b>cước chiều về</b> (bằng cước chính của đơn) bằng tiền mặt, cộng cước chiều đi nếu đơn là Người nhận trả, và trả lại tiền thu hộ bạn đã ứng. Cước chiều về chia như cước thường.</p></div>
   <div class="box res"><h3>Đối soát</h3><p style="margin:0">Tiền bạn cầm − thu nhập của bạn${TH()?' + tiền thuê xe':''}:<br>• Ra số <b>dương</b> → bạn nộp phần đó cho công ty.<br>• Ra số <b>âm</b> → công ty chuyển phần đó cho bạn.</p></div>
   <h3 style="margin:14px 0 4px">Ví dụ một ngày</h3>
   <div class="row"><span>Đơn 1: khách trả tiền mặt 100.000 đ</span><span>cầm 100.000 đ</span></div>
-  <div class="row"><span>Đơn 2: Ví NVC 80.000 đ (cước 50.000 đ + phí thu hộ 30.000 đ), thu hộ 300.000 đ</span><span>cầm 0 đ</span></div>
+  <div class="row"><span>Đơn 2: khách chuyển khoản cho bạn 80.000 đ (cước 50.000 đ + phí thu hộ 30.000 đ), thu hộ 300.000 đ</span><span>cầm 80.000 đ</span></div>
   <div class="row"><span>Thu nhập: phần bạn hưởng của 150.000 đ + phí thu hộ 30.000 đ</span><span>${fmt(NV(15e4)+3e4)}</span></div>
-  <div class="row" style="font-weight:800"><span>Kết quả: tiền cầm − thu nhập</span><span>công ty trả bạn ${fmt(NV(15e4)-7e4)}</span></div>
+  <div class="row" style="font-weight:800"><span>Kết quả: tiền cầm − thu nhập</span><span>bạn nộp công ty ${fmt(15e4-NV(15e4))}</span></div>
   <p class="mute" style="font-size:13px">300.000 đ thu hộ: bạn đưa người gửi lúc lấy hàng, thu lại của người nhận, không tính vào đây.</p>`)}
 function paySheet(d){const L=ledger(d.id),left=Math.max(0,L.bal-L.wait),b=CTY.nganHang,info=`TX ${d.id} ${d.ph}`;
   sheet(`<h2>Trả nợ cho NVC68</h2><p class="mute" style="margin:0">Còn nợ <b>${fmt(left)}</b></p>

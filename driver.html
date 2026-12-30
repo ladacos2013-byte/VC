@@ -366,7 +366,7 @@ function app0(){
        <div class="pt"><i style="background:var(--blue)"></i><span><small class="cap">${VC.isTow(o)?'Xe hỏng ở':VC.isRide(o)?'Đón khách':'Lấy hàng'}</small>${esc(o.from)}</span><i style="background:#d9480f"></i><span><small class="cap">${VC.isTow(o)?'Gara':VC.isRide(o)?'Đến':'Giao đến'}</small>${esc(o.to)}</span></div>
        <div class="what${o.fd?' hide':''}">${VC.isTow(o)?'🚙':VC.isRide(o)?'👤':'📦'} ${esc(o.what)}${o.bv?' · bê vác '+esc(o.bv):''}${o.note?` <span class="mute">· ${esc(o.note)}</span>`:''}</div>${VC.isRide(o)?towPic(o)+rideExtras(o)+choNote(o):fdBox(o,0)}
        ${o.cod?`<div class="note">💵 <b>Thu hộ ${fmt(o.cod)}</b>: bạn ứng trước tiền mặt cho người gửi lúc lấy hàng, rồi thu lại của người nhận. Phí thu hộ <b>+${fmt(money(o).cd)}</b> cho bạn.</div>${VC.thu?VC.thu.rk(o):''}`:''}${VC.tx.cod(o)}
-       <span class="tag ${isCash(o)?'cash':'online'}">${VC.ckCho(o)||o.tkTx?TX.tag(o,d):isCash(o)?`💵 Thu tiền mặt ${fmt(VC.due(o))}${VC.isRide(o)?' khi khách xuống xe':o.pay==='Người nhận trả'?' của người nhận':''}`:'✅ Khách trả qua app'}</span>
+       <span class="tag ${isCash(o)?'cash':'online'}">${VC.ckCho(o)||o.tkTx?TX.tag(o,d):isCash(o)?`💵 Thu tiền mặt ${fmt(VC.due(o))}${VC.isRide(o)?' khi khách xuống xe':o.pay==='Người nhận trả'?' của người nhận':''}`:'✅ Không thu tiền khách'}</span>
        <div class="g2" style="margin-top:10px"><button class="btn2" data-${forMe(o)?'nowant':'skip'}="${esc(o.id)}">${forMe(o)?'Không nhận được':'Bỏ qua'}</button>${busy?`<button class="btn1" disabled style="min-height:44px;font-size:15px">Đang chở khách</button>`:`<button class="btn1" data-take="${esc(o.id)}" style="min-height:44px;font-size:16px"${offNet()?' disabled':''}>${forMe(o)&&o.at?'Xác nhận lịch':'Nhận đơn'}</button>`}</div></div>`).join('')+(pool.length>JN?`<button class="btn2" id="jobM" style="width:100%;margin:0 0 12px">Xem thêm ${pool.length-JN} đơn</button>`:'')
      :`<div class="card" style="text-align:center"><h2>Chưa có đơn mới</h2><p class="mute">Đơn ${esc(VN[d.veh]||d.veh)} sẽ hiện ở đây ngay khi khách đặt.</p>
        ${sim?'<div class="note">App khách đang bật <b>Tài xế mô phỏng</b> nên đơn tự chạy, không về đây. Tắt ở app khách: Tài khoản › Cài đặt › Chạy thử.</div>':''}</div>`)+restNote(d)+(VC.gi?VC.gi.card():'')+VC.ch.road(d,all)+VC.tx.rest()+(busy||!VC.dw?'':VC.dw.mapCard(d))+goalCard(d);
@@ -497,7 +497,7 @@ function cashInSheet(id){const o=VC.orders().find(z=>z.id===id);if(!o||!VC.ckCho
 // Ô cước trên thẻ chuyến, theo người trả và theo bước
 function fareNote(o,s){if(o.tkTx)return TX.box(o,s);
   if(VC.ckCho(o))return ckNote(o,s);
-  if(!isCash(o))return cashBox('none','✅','Khách đã trả qua app','Không thu tiền cước',esc(o.pay));
+  if(!isCash(o))return cashBox('none','✅','NVC trả bạn tiền chuyến này','Không thu tiền cước',esc(o.pay));
   if(o.fd)return cashBox('in','💵','Thu của khách khi giao',VC.due(o),`= tiền món ${fmt(o.fd.tien)} + phí giao ${fmt(o.total)}`);
   if(o.pay==='Người nhận trả')return cashBox('in','💵','Thu của người nhận khi giao',o.total+(o.cod&&!(o.drops&&o.drops.length>1)?o.cod:0),o.cod&&!(o.drops&&o.drops.length>1)?`= cước ${fmt(o.total)} + tiền hàng thu hộ ${fmt(o.cod)}`:'Tiền mặt, tiền cước chuyến');
   if(s>=2)return cashBox('none','✅',`Đã thu cước ${fmt(o.total-(o.lan2&&o.lan2.fee||0))} lúc lấy hàng`,'Không thu cước người nhận','');
@@ -566,7 +566,7 @@ let qU=null;const quen=o=>{const d=meD();if(!d)return '';if(!qU){qU=VC.users();q
 const pickNote=o=>{const d=meD();if(d&&o.want&&o.want!==d.id&&o.dId===d.id)return `<div class="note" style="margin:10px 0 0">🔄 Khách đã chọn tài xế ${esc(o.wantN||'khác')} nhưng tài xế đó bận, bạn nhận thay. Gọi chào khách sớm để khách yên tâm.</div>`;return pickNote0(o)};
 const pickNote0=o=>chosen(o)?`<div class="pickb" style="margin:10px 0 0">⭐ <b>Khách đã chọn bạn</b><small>${o.at&&o.at>Date.now()?`✅ Bạn đã xác nhận lịch ${esc(when(o.at))}. `:''}${o.pickDisc?`🎁 Khách quen được NVC giảm ${fmt(o.pickDisc)} phí chọn, bạn vẫn hưởng đủ. `:''}${o.pickFee?`Khách trả thêm ${fmt(o.pickFee)} để được bạn phục vụ (bạn nhận ${fmt(VC.chia(o,o.pickFee,VC.pickCut(o)))}, NVC giữ ${Math.round(VC.pickCut(o)*100)}%). `:''}Phục vụ chu đáo để khách đánh giá 5★ và chọn bạn lần sau.</small></div>`:'';
 // Ô tiền chuyến chở khách: khách trả tiền mặt khi xuống xe
-function cashNote(o,s){if(o.tkTx)return TX.box(o,s);if(VC.ckCho(o))return ckNote(o,s);if(o.cashIn)return cashBox('none','✅','Đã nhận tiền mặt',fmt(o.cashIn.a),'');if(!isCash(o))return cashBox('none','✅','Khách đã trả qua app','Không thu tiền',esc(o.pay));
+function cashNote(o,s){if(o.tkTx)return TX.box(o,s);if(VC.ckCho(o))return ckNote(o,s);if(o.cashIn)return cashBox('none','✅','Đã nhận tiền mặt',fmt(o.cashIn.a),'');if(!isCash(o))return cashBox('none','✅','NVC trả bạn tiền chuyến này','Không thu tiền',esc(o.pay));
   return cashBox('in','💵',s>=3?'Thu của khách khi xuống xe':'Khách trả tiền mặt khi xuống xe',o.total,'Tiền mặt, tiền chuyến đi')}
 // Thẻ một chuyến đang chạy
 // Báo khẩn cấp (chuyến chở khách): NVC thấy ngay trên trang quản trị
