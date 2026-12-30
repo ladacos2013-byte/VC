@@ -128,7 +128,7 @@ ok(await d.evaluate(()=>!VC.faceSolo(VC.drivers().find(x=>x.id==='D1'))),'xe đ�
    ok((await d.evaluate(()=>VC.debtState(VC.drivers().find(x=>x.id==='D1')).bal))===-20000,'chuyến trả qua app tự trừ vào nợ: 60.000 − 80.000 = số dư 20.000 đ');
    await d.evaluate(o=>{const L=JSON.parse(localStorage.vc_orders);L.push(o);localStorage.vc_orders=JSON.stringify(L)},mkO('VC810003',0.2,1500000,'Tiền mặt'));await d.evaluate(()=>app());
    ok(await see(d.locator('#debtCard'),/vượt hạn mức 200\.000/)&&await d.locator('#debtCard img[alt*="QR"]').count()===1,'nợ 280.000 đ vượt hạn mức 200.000 đ: tạm dừng nhận đơn, hiện mã QR chuyển khoản');
-   await d.click('#debtCard [data-pay]');await d.click('#payDone');await d.waitForTimeout(400);
+   await d.click('#debtCard [data-pay]');{const h=await d.locator('#shBody').innerText();ok(/Chuyển khoản vào tài khoản công ty/.test(h)&&!/tiền mặt|văn phòng|Cách 1/i.test(h),'trả nợ: chỉ có chuyển khoản, không còn tiền mặt tại văn phòng',h);ok(await d.evaluate(()=>{const b=document.querySelector('#shBody .box').getBoundingClientRect();return [...document.querySelectorAll('#shBody .row span')].every(x=>x.getBoundingClientRect().right<=b.right)}),'tên ngân hàng, chủ tài khoản không tràn khung');if(process.env.SHOTS)await d.screenshot({path:process.env.SHOTS+'/23-tra-no.png'})}await d.click('#payDone');await d.waitForTimeout(400);
    ok(await see(d.locator('#debtCard'),/Đang chờ NVC xác nhận 280\.000/),'tài xế báo đã chuyển: vẫn khoá tới khi NVC xác nhận');
    const sid=await d.evaluate(()=>VC.drivers().find(x=>x.id==='D1').settle[0].id);
    await d.evaluate(sid=>VC.setSettle('D1',sid,x=>{x.st='Đã xác nhận'}),sid);await d.evaluate(()=>app());

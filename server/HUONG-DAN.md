@@ -135,6 +135,7 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.99.4**: tài xế trả nợ chỉ còn chuyển khoản, bỏ cách trả tiền mặt tại văn phòng. Ở Đối soát tiền với tài xế, nút Thu tiền mặt đổi thành **Đã nhận chuyển khoản**: dùng khi tiền đã về tài khoản mà tài xế quên báo. Khoản tiền mặt đã ghi trước đây vẫn giữ trong lịch sử.
 - **Bản 2.99.3**: tab Tài xế, danh sách tài xế có nút **🗑️ Xoá** dưới tên. Chỉ chủ thấy và xoá được, phải gõ XOA để xác nhận.
   - Còn chuyến đang chạy, còn nợ hai bên, hoặc còn khoản nộp chờ xác nhận thì chưa xoá được. Cần chặn ngay thì bấm Khoá.
   - Xoá xong: mất tên, số điện thoại, biển số, ảnh CCCD, bằng lái, khuôn mặt, số tài khoản. Chuyến cũ và tiền đã đối soát vẫn giữ theo mã tài xế. Cần số liệu thuế có tên thì tải file ở tab Báo cáo trước khi xoá.
