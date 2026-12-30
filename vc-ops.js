@@ -151,9 +151,11 @@ function drvExport(id){const d=drivers().find(x=>x.id===id);if(!d)return null;re
   chuyen:ordersAll().filter(o=>o.drv&&o.drv[3]===id).map(o=>({id:o.id,t:o.t,trangThai:stage(o),tu:o.from,den:o.drops||[o.to],km:o.km,thuNhap:money(o).inc}))}}
 function drvDelBlock(id){const d=drivers().find(x=>x.id===id);if(!d)return 'Không tìm thấy tài xế.';
   if(orders().some(o=>o.dId===id&&!o.cancel&&stage(o)>=0&&stage(o)<4))return 'Tài xế còn chuyến đang chạy.';
-  const L=ledger(id);if(L&&Math.round(L.bal||0)!==0)return `Còn ${fmt(Math.abs(L.bal))} chưa đối soát với tài xế.`;return ''}
+  const L=ledger(id);if(L&&Math.round(L.bal||0)!==0)return `Còn ${fmt(Math.abs(L.bal))} chưa đối soát với tài xế.`;return L&&L.wait?'Còn khoản tài xế báo đã nộp chờ xác nhận.':''}
 function drvDelete(id,who){const why=drvDelBlock(id);if(why)return why;const A=drivers(),d=A.find(x=>x.id===id),ph=d.ph,now=Date.now();
-  Object.assign(d,{n:'Tài xế đã xoá',ph:'',plate:'',docs:{},docReq:{},mst:'',mstSt:'',avatar:null,pic:null,on:false,lock:true,del:now,delReq:null});saveDrivers(A);
+  // Chỉ giữ mã, loại xe và các khoản đối soát; ảnh CCCD, bằng lái, khuôn mặt, tài khoản ngân hàng… bỏ hết
+  for(const k in d)if(!['id','v','mt','veh','settle'].includes(k))delete d[k];
+  Object.assign(d,{n:'Tài xế đã xoá',ph:'',plate:'',docs:{},docReq:{},on:false,lock:true,del:now,settle:(d.settle||[]).map(({note,...s})=>s)});saveDrivers(A);
   saveOrders(orders().map(o=>o.drv&&o.drv[3]===id?{...o,drv:['Tài xế đã xoá','','',id],chat:[]}:o));arch(o=>o.drv&&o.drv[3]===id?{...o,drv:['Tài xế đã xoá','','',id],chat:[]}:null);
   audit('Xoá tài khoản tài xế',`${id} · ${maskPh(ph)}`,'',who||'Theo yêu cầu của tài xế');return ''}
 // ---- Thời hạn lưu trữ (› luuTru, 0 = tắt):

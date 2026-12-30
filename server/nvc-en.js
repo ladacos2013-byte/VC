@@ -7,7 +7,7 @@ const DOC={'Bằng lái xe':'Driving licence','Đăng kiểm xe':'Vehicle inspec
 const W=w=>w.toLowerCase()==='chuyến'?'trip':'order',nm=n=>n==='Tài xế'?'Your driver':n,num=s=>s.replace(/\./g,',');
 const D={
   // Tài xế
-  'Có chuyến cứu hộ mới':'New towing job','Có chuyến chở khách mới':'New passenger trip','Có đơn mới':'New order',
+  'Có chuyến cứu hộ mới':'New towing job','Tài khoản tài xế của bạn đã được xoá':'Your driver account has been deleted','Muốn chạy lại, mở app và đăng ký từ đầu.':'To drive again, open the app and register from the start.','Có chuyến chở khách mới':'New passenger trip','Có đơn mới':'New order',
   '✅ Quán của bạn đã được duyệt':'✅ Your restaurant has been approved','Kiểm tra thực đơn và giờ mở cửa trong trang quán.':'Check your menu and opening hours on the restaurant page.','📝 Hồ sơ quán cần sửa':'📝 Your restaurant details need changes','🔒 Quán của bạn đang tạm khoá':'🔒 Your restaurant is locked for now','🔓 Quán của bạn đã được mở lại':'🔓 Your restaurant is unlocked','💰 NVC đổi phí hoặc kỳ trả tiền của quán':'💰 NVC changed your fee or payout schedule',
   'Không nhận được':"Can't take it",'Bỏ qua':'Skip','Nhận chuyến':'Accept trip','Nhận đơn':'Accept order',
   '⏰ Hôm nay bạn đã nhận đơn 9 giờ':'⏰ You have been online for 9 hours today','Nghỉ ngơi cho an toàn. Quá 10 giờ một ngày NVC sẽ nhắc bạn dừng.':'Take a rest to stay safe. After 10 hours a day NVC will ask you to stop.',
