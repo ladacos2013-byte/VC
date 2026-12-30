@@ -14,11 +14,11 @@ module.exports=x=>{const {S,P,J,row,recOf,now,store,audit,viewer,exGet,pushTo,pu
   const may=uid=>cust(uid).slice(0,5).flatMap(p=>ords(p).filter(o=>!o.cancel).map(o=>String(o.promo||'').toUpperCase())).slice(0,200);
   function flag(k,id,t,w){const L=kv('gl')||[],key=k+':'+id;if(L.some(z=>z.key===key))return false;L.push({key,k,id:String(id),t:now(),x:tx(t,300),...(w||{})});put('gl',L.filter(z=>!z.done||now()-z.t<90*DAY).slice(-1000));return true}
 
-  // Khách gửi đơn: giữ các trường chỉ NVC hoặc tài xế được ghi. Đơn mới của khách hay huỷ sát giờ phải chuyển khoản trước
+  // Khách gửi đơn: giữ các trường chỉ NVC hoặc tài xế được ghi. Khách không trả trước cho NVC: khách trả thẳng tài xế
   const preOn=u=>!!(u&&u.pre&&u.pre.t&&now()-u.pre.t<30*DAY);
   function guard(nr,cur,v){if(!nr)return nr;const own=cur&&v.d&&(cur.dId===v.d||cur.want===v.d||!cur.dId),y={...nr};for(const f of own?LOCK3:LOCK)if(cur&&cur[f]!==undefined)y[f]=cur[f];else delete y[f];
     if(own)return y;if(cur){if(y.manual&&(y.s|0)>(cur.s|0)){y.s=cur.s;y.ts=cur.ts}if(y.manual&&y.dId&&y.dId!==cur.dId){y.dId=cur.dId;y.drv=cur.drv}return y}
-    const u=usr(y.uid);if(preOn(u)&&y.pay!=='Công nợ doanh nghiệp'){y.pay='Chuyển khoản';y.pre=1}
+    delete y.pre;const u=usr(y.uid);
     const r=risk(y,u);if(r)y.rk=r;return y}
   const guardD=(nr,cur)=>{const y={...nr};for(const f of LOCK3)if(cur&&cur[f]!==undefined)y[f]=cur[f];else delete y[f];return y}; // tài xế không tự xác nhận tiền chuyển khoản
   // Điểm rủi ro đơn thu hộ lớn. Tài xế ứng tiền cho người gửi lúc lấy hàng nên đây là chỗ dễ mất tiền nhất
@@ -47,16 +47,16 @@ module.exports=x=>{const {S,P,J,row,recOf,now,store,audit,viewer,exGet,pushTo,pu
     if(r.cancel&&!old.cancel&&old.dId&&tinh(r)&&r.uid)late(r.uid)}
   // Tính cả lần khách không ra xe, không có hàng; bỏ qua khi vị trí cuối của tài xế còn cách xa điểm đón (cancel.xa)
   const tinh=o=>o.cancel.by==='Khách'||!!o.cancel.ra&&!o.cancel.xa;
-  // Khách huỷ khi tài xế đã nhận: quá số lần cho phép thì 30 ngày tới phải chuyển khoản trước
+  // Khách huỷ khi tài xế đã nhận: quá số lần cho phép thì nhắc khách và báo quản lý, 30 ngày một lần (u.pre)
   function late(uid){const c=cfg(),w=row('users',uid),u=recOf(w);if(!u||preOn(u)||!(c.huyLan>0))return;const from=Math.max(now()-c.huyNgay*DAY,+(u.pre||{}).off||0),N=ords(uid).filter(o=>o.cancel&&o.dId&&tinh(o)&&o.cancel.t>from),n=N.length,h=N.some(o=>o.cancel.ra)?'huỷ hoặc để tài xế chờ':'huỷ';if(n<c.huyLan)return;
-    const ti='Đơn tới cần chuyển khoản trước',b=`Bạn đã ${h} ${n} đơn sau khi tài xế nhận trong ${c.huyNgay} ngày. Trong 30 ngày tới, NVC nhận được chuyển khoản rồi mới tìm tài xế.`;store('users',uid,{...u,pre:{t:now(),n},inbox:[{t:now(),ti,b,rd:false},...(u.inbox||[])]},'máy chủ',w);hit.add(uid);audit('máy chủ','Khách phải trả trước',uid+' · '+n+' lần '+h);flag('huy',uid+':'+day(now()),`${h[0].toUpperCase()+h.slice(1)} ${n} đơn sau khi tài xế nhận trong ${c.huyNgay} ngày.`,{uid});pushTo('c:'+uid,{title:ti,body:b,url:'index.html',tag:'pre',icon:'icon-192.png'})}
+    const ti='Bạn đã huỷ nhiều đơn',b=`Bạn đã ${h} ${n} đơn sau khi tài xế nhận trong ${c.huyNgay} ngày. Huỷ thêm thì NVC có thể tạm khoá tài khoản.`;store('users',uid,{...u,pre:{t:now(),n},inbox:[{t:now(),ti,b,rd:false},...(u.inbox||[])]},'máy chủ',w);hit.add(uid);audit('máy chủ','Nhắc khách huỷ nhiều',uid+' · '+n+' lần '+h);flag('huy',uid+':'+day(now()),`${h[0].toUpperCase()+h.slice(1)} ${n} đơn sau khi tài xế nhận trong ${c.huyNgay} ngày.`,{uid});pushTo('c:'+uid,{title:ti,body:b,url:'index.html',tag:'pre',icon:'icon-192.png'})}
   // Nhân viên cộng tiền cho khách, giảm cước: ghi sổ theo ngày, vượt mức thì báo chủ
   function staff(u,ph,a,why){const K='nv:'+day(now()),D=kv(K)||{},z=D[u]||{n:0,a:0,L:[]};z.n++;z.a+=Math.round(a);z.L=[{t:now(),ph:String(ph||''),a:Math.round(a),x:tx(why,100)},...z.L].slice(0,100);const c=cfg(),r=(S.aAll.all().find(q=>q.u===u)||{}).role;if(c.nvNgay>0&&z.a>=c.nvNgay&&!z.told&&r!=='chu'){z.told=1;flag('nv',u+':'+day(now()),`${u} đã cộng hoặc giảm cho khách ${fm(z.a)} trong ngày, ${z.n} lần.`,{nv:1});pushChu({title:'⚠️ Nhân viên cộng tiền nhiều bất thường',body:`${u}: ${fm(z.a)} trong hôm nay, ${z.n} lần.`,url:'admin.html?tab=dash',tag:'nv'+u})}D[u]=z;put(K,D)}
 
   function api(b){b=b||{};const {v}=viewer(b.toks);if(!v.a)return v.c?[200,{may:may(v.c),pre:preOn(usr(v.c))}]:[401,{err:'login'}];const chu=v.a.role==='chu',L=kv('gl')||[];
     if(b.op==='xong'){const z=L.find(q=>q.key===b.key&&!q.done);if(!z||z.nv&&!chu)return [404,{err:'none'}];z.done=now();z.by=v.a.u;z.note=tx(b.note,200);if(b.kq==='d'||b.kq==='s')z.kq=b.kq;put('gl',L);audit('a:'+v.a.u,'Xử lý cảnh báo gian lận',z.key+(z.kq?z.kq==='d'?' · đúng':' · báo nhầm':'')+(z.note?' · '+z.note:''));return [200,{ok:true}]}
     if(b.op==='tk'){const K={};for(const z of L){if(z.nv&&!chu)continue;const q=K[z.k]=K[z.k]||{k:z.k,n:0,d:0,s:0,cho:0};q.n++;if(!z.done)q.cho++;else if(z.kq)q[z.kq]++}return [200,{K:Object.values(K).sort((a,b)=>b.n-a.n)}]}
-    if(b.op==='bo'){const w=row('users',String(b.ph||'')),u=recOf(w);if(!u||!preOn(u))return [404,{err:'none'}];store('users',u.ph,{...u,pre:{off:now()}},'máy chủ',w);audit('a:'+v.a.u,'Bỏ yêu cầu trả trước',u.ph);return [200,{ok:true}]}
+    if(b.op==='bo'){const w=row('users',String(b.ph||'')),u=recOf(w);if(!u||!preOn(u))return [404,{err:'none'}];store('users',u.ph,{...u,pre:{off:now()}},'máy chủ',w);audit('a:'+v.a.u,'Bỏ nhắc huỷ nhiều',u.ph);return [200,{ok:true}]}
     if(b.op==='cfg'){if(!chu)return [403,{err:'role'}];const c=cfg();for(const [k,lo,hi] of [['codTu',1e5,1e9],['huyLan',0,50],['nvNgay',0,1e9]])if(b[k]!==undefined){const n=Math.round(+b[k]);if(!(n>=lo&&n<=hi))return [400,{err:k}];c[k]=n}put('glc',c);audit('a:'+v.a.u,'Đổi mức cảnh báo gian lận',J(c));return [200,{cfg:c}]}
     if(b.op==='may'){const G=[];for(const [id,m] of idx()){const c=[...m].filter(w=>w[0]==='c'),d=[...m].filter(w=>w[0]==='d');if(c.length<3&&!(c.length&&d.length))continue;G.push({id:id.slice(0,6),c:c.slice(0,20).map(w=>({ph:w.slice(2),n:(usr(w.slice(2))||{}).n||''})),d:d.slice(0,20).map(w=>({id:w.slice(2),n:(recOf(row('drivers',w.slice(2)))||{}).n||''}))})}return [200,{G:G.sort((a,b)=>b.c.length+b.d.length-a.c.length-a.d.length).slice(0,50)}]}
     if(b.op==='nv'){if(!chu)return [403,{err:'role'}];const R={};for(let i=0;i<30;i++){const D=kv('nv:'+day(now()-i*DAY))||{};for(const u in D){const z=R[u]=R[u]||{u,n:0,a:0,L:[]};z.n+=D[u].n;z.a+=D[u].a;z.L.push(...D[u].L)}}return [200,{N:Object.values(R).sort((a,b)=>b.a-a.a).map(z=>({...z,L:z.L.slice(0,50)}))}]}

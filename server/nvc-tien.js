@@ -22,7 +22,7 @@ module.exports=x=>{const {S,P,J,row,recOf,now,limit,store,audit,viewer,exGet,pus
   // Đơn đổi (không phải do quản trị): các khoản hoàn vào ví và thưởng giới thiệu
   function changed(o,old,by){if(!o||o.demo||!o.uid)return;const adm=String(by).startsWith('a:'),D=o.dId&&recOf(row('drivers',o.dId)),drv=!!(D&&old&&old.dId===o.dId&&by==='d:'+o.dId&&D.ph!==o.uid);
     if(!adm){if(D&&+o.hmWal>0&&!(old&&old.hmWal)&&o.hmWal<=(+o.hmOff||0))xinHoan(o,'hm:'+o.id,'Giảm cuốc thuận đường',o.hmWal);
-      if(old&&o.pickRef&&!old.pickRef&&+old.pickFee>0&&!['Tiền mặt','Người nhận trả','Chuyển khoản cho tài xế'].includes(o.pay))xinHoan(o,'pk:'+o.id,'Phí chọn tài xế',old.pickFee);
+      if(old&&o.pickRef&&!old.pickRef&&+old.pickFee>0&&!['Tiền mặt','Người nhận trả','Chuyển khoản cho tài xế'].includes(o.pay)&&(o.pay!=='Chuyển khoản'||o.paid))xinHoan(o,'pk:'+o.id,'Phí chọn tài xế',old.pickFee);
       // Đơn trả bằng ví: chỉ hoàn số máy chủ thật sự đã trừ cho đơn này
       if(old&&o.cancel&&!old.cancel&&old.pay==='Ví NVC'&&(old.s|0)<2){const u=usr(o.uid)||{},d=net(u,o.id);if(d>0)credit(o.uid,'cx:'+o.id,'Hoàn tiền đơn huỷ '+o.id,Math.max(0,d-Math.max(0,+o.pkKeep||0)))}
       // Đổi điểm giao, đổi giờ hẹn: không đổi được thì trả lại đúng khoản ví đã giữ; đổi mà rẻ hơn thì chờ duyệt hoàn
@@ -59,9 +59,10 @@ module.exports=x=>{const {S,P,J,row,recOf,now,limit,store,audit,viewer,exGet,pus
         z.st='xong';z.by=v.a.u;z.dt=t;z.no=slip('chi',{a:z.a,who:z.n,ph:z.ph,why:'Khách rút Ví NVC '+z.id,how:'Chuyển khoản',ref:'vi:'+z.id},v.a.u).no;save(L);pushTo('c:'+z.ph,{title:`NVC đã chuyển ${fm(z.a)} cho bạn`,body:`Mã yêu cầu ${z.id}.`,url:'index.html',tag:z.id,icon:'icon-192.png'});return [200,{no:z.no}]}
       if(b.op==='tuchoi'){const w=tx(b.why,200);if(w.length<3)return [400,{err:'why'}];z.st='tuchoi';z.by=v.a.u;z.dt=t;z.why=w;save(L);audit('a:'+v.a.u,'Từ chối yêu cầu ví',z.id+' · '+w);pushTo('c:'+z.ph,{title:'Yêu cầu ví chưa được duyệt',body:`Mã yêu cầu ${z.id}. Mở app để xem lý do.`,url:'index.html',tag:z.id,icon:'icon-192.png'});return [200,{ok:true}]}return [400,{err:'op'}]}
     if(!v.c)return [401,{err:'login'}];const u=usr(v.c),mine=()=>[200,{bal:+((usr(v.c)||{}).pays||{}).wallet||0,L:all().filter(z=>z.ph===v.c).slice(-10).reverse()}];if(!u)return [404,{err:'none'}];
-    if(b.op==='nap'||b.op==='rut'){const a=Math.round(+b.a),nap=b.op==='nap',cho=L.filter(z=>z.ph===v.c&&z.st==='cho');if(u.lock)return [403,{err:'lock'}];if(!(a>=(nap?1e4:5e4)&&a<=5e7))return [400,{err:'amt'}];if(cho.some(z=>z.k===b.op))return [409,{err:'cho'}];if(limit('vi:'+v.c,10,DAY))return [429,{err:'wait'}];
-      let bank;if(!nap){const q=b.bank||{};bank={ten:tx(q.ten,40),no:String(q.no||'').replace(/[^\w]/g,'').slice(0,24),chu:tx(q.chu,60)};if(bank.ten.length<2||bank.no.length<6||bank.chu.length<2)return [400,{err:'bank'}];if(a>(+(u.pays||{}).wallet||0)-ao(u))return [400,{err:'bal'}]}
-      const s=(kv('napn')||1000)+1;put('napn',s);L.push({id:'NV'+s,k:b.op,ph:v.c,n:tx(u.n,60)||v.c,a,t,st:'cho',...(bank?{bank}:{})});save(L);pushAdm({title:nap?'💰 Khách xin nạp ví':'💸 Khách xin rút ví',body:`${tx(u.n,40)} · ${fm(a)} · NV${s}`,url:'admin.html?tab=rep',tag:'vi'+s});return mine()}
+    if(b.op==='nap')return [403,{err:'off'}]; // khách không chuyển tiền cho NVC nữa
+    if(b.op==='rut'){const a=Math.round(+b.a),cho=L.filter(z=>z.ph===v.c&&z.st==='cho');if(u.lock)return [403,{err:'lock'}];if(!(a>=5e4&&a<=5e7))return [400,{err:'amt'}];if(cho.some(z=>z.k===b.op))return [409,{err:'cho'}];if(limit('vi:'+v.c,10,DAY))return [429,{err:'wait'}];
+      const q=b.bank||{},bank={ten:tx(q.ten,40),no:String(q.no||'').replace(/[^\w]/g,'').slice(0,24),chu:tx(q.chu,60)};if(bank.ten.length<2||bank.no.length<6||bank.chu.length<2)return [400,{err:'bank'}];if(a>(+(u.pays||{}).wallet||0)-ao(u))return [400,{err:'bal'}];
+      const s=(kv('napn')||1000)+1;put('napn',s);L.push({id:'NV'+s,k:b.op,ph:v.c,n:tx(u.n,60)||v.c,a,t,st:'cho',bank});save(L);pushAdm({title:'💸 Khách xin rút ví',body:`${tx(u.n,40)} · ${fm(a)} · NV${s}`,url:'admin.html?tab=rep',tag:'vi'+s});return mine()}
     if(b.op==='huy'){const z=L.find(q=>q.id===b.id&&q.ph===v.c&&q.st==='cho'&&q.k!=='hoan');if(!z)return [404,{err:'none'}];z.st='huy';z.dt=t;save(L);return mine()}
     return mine()}
   return {fixW,changed,phieu,vi,hit,credit,choNap,napOk}};

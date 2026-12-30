@@ -178,7 +178,7 @@ const DOCS={
   <h3>2. Tài khoản</h3><p>Bạn đăng ký bằng số điện thoại chính chủ và chịu trách nhiệm về mọi đơn đặt từ tài khoản của mình. Không chia sẻ mã xác nhận cho người khác.</p>
   <h3>3. Đặt và huỷ đơn</h3><p>Giá hiện trước khi đặt là giá cuối cùng, trừ khi bạn thay đổi điểm giao hoặc thêm dịch vụ. Huỷ miễn phí trước khi tài xế lấy hàng.</p>
   <h3>4. Trách nhiệm của người gửi</h3><p>Khai báo đúng loại hàng, khối lượng và giá trị. Không gửi hàng cấm. Đóng gói phù hợp với hàng dễ vỡ.</p>
-  <h3>5. Thanh toán</h3><p>Phí giao trả bằng tiền mặt, Ví NVC, ví điện tử, thẻ, chuyển khoản hoặc công nợ doanh nghiệp. Tiền thu hộ được chuyển trong 24 giờ sau khi giao.</p>
+  <h3>5. Thanh toán</h3><p>Khách trả thẳng cho tài xế bằng tiền mặt hoặc chuyển khoản vào tài khoản của tài xế. NVC không thu tiền của khách. Riêng khách doanh nghiệp có hợp đồng trả theo hoá đơn tháng. Tiền thu hộ được chuyển trong 24 giờ sau khi giao.</p>
   <h3>6. Khiếu nại</h3><p>Gửi khiếu nại trong 7 ngày kể từ khi giao. NVC phản hồi trong 24 giờ và giải quyết trong 7 ngày làm việc.</p>`],
  privacy:['Chính sách bảo mật',`<h3>Dữ liệu NVC thu thập</h3><p>Số điện thoại, tên, email, địa chỉ lấy và giao, thông tin người nhận, ảnh hàng, vị trí khi bạn cho phép, lịch sử đơn và thanh toán.</p>
   <h3>Mục đích</h3><p>Thực hiện đơn hàng, liên lạc giữa bạn và tài xế, xuất hoá đơn, chăm sóc khách hàng, phòng chống gian lận. NVC không bán dữ liệu cá nhân.</p>
@@ -187,7 +187,7 @@ const DOCS={
   <h3>Lưu trữ</h3><p>Hoá đơn được lưu theo quy định về kế toán. Dữ liệu khác bị xoá sau khi bạn xoá tài khoản.</p>`],
  comp:['Chính sách bồi thường',`<h3>Có mua bảo hiểm</h3><p>Đền theo giá trị khai báo khi hàng hư hỏng hoặc mất do lỗi vận chuyển, tối đa theo mức bảo hiểm.</p>
   <h3>Không mua bảo hiểm</h3><p>Hỗ trợ tối đa 4 lần phí giao của đơn đó.</p><h3>Không bồi thường</h3><p>Hàng cấm, khai sai giá trị, đóng gói không đúng, hư hỏng do bản chất hàng (hàng tươi sống quá hạn…).</p>`],
- company:['Thông tin công ty',`<ul><li>Tên công ty: ${esc(CTY().ten)}</li><li>Mã số thuế: ${esc(CTY().mst)}</li><li>Địa chỉ trụ sở: ${esc(CTY().diaChi)}</li><li>Email: ${esc(CTY().email)}</li><li>Tài khoản nhận thanh toán: ${esc(CTY().nganHang.soTk)} – ${esc(CTY().nganHang.ten)}</li>${VC.EX.lienHe.hotline?`<li>Hotline: ${esc(VC.EX.lienHe.hotline)}</li>`:''}</ul>`],
+ company:['Thông tin công ty',`<ul><li>Tên công ty: ${esc(CTY().ten)}</li><li>Mã số thuế: ${esc(CTY().mst)}</li><li>Địa chỉ trụ sở: ${esc(CTY().diaChi)}</li><li>Email: ${esc(CTY().email)}</li><li>Tài khoản công ty (dành cho tài xế và khách doanh nghiệp): ${esc(CTY().nganHang.soTk)} – ${esc(CTY().nganHang.ten)}</li>${VC.EX.lienHe.hotline?`<li>Hotline: ${esc(VC.EX.lienHe.hotline)}</li>`:''}</ul>`],
  ban:['Quy định hàng cấm',`<ul><li>Ma tuý, chất cấm, vũ khí, đạn dược</li><li>Chất cháy nổ, hoá chất độc hại, bình gas</li><li>Động vật hoang dã, động vật sống nguy hiểm</li><li>Tiền mặt, vàng bạc, đá quý giá trị lớn</li><li>Hàng giả, hàng lậu, hàng không rõ nguồn gốc</li><li>Văn hoá phẩm đồi truỵ, phản động</li></ul>`]};
 function docs(k,fromLogin){
   pg(()=>['Điều khoản & Chính sách',`<div class="seg" style="grid-auto-flow:row;grid-template-columns:1fr 1fr">${Object.entries(DOCS).map(([id,d])=>`<button data-doc2="${id}" class="${id===k?'on':''}">${d[0]}</button>`).join('')}</div>

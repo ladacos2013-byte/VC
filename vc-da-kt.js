@@ -1,6 +1,8 @@
 // NVC – đồ ăn: quy tắc của đơn món (giá, phí giao, nhận, trả lại, chấm điểm). Máy chủ (server/nvc-da.js) và bản chạy thử dùng chung.
-// Đơn món là một đơn giao hàng thường có thêm o.fd. o.total chỉ là phí giao (tài xế hưởng theo đó); tiền món ở o.fd.tien. Khách chuyển khoản cả hai (VC.due).
-// fd.st: cho (chờ quán nhận) → lam (quán đã nhận; khách chuyển khoản xong quán mới nấu) → xong (món đã xong)
+// Đơn món là một đơn giao hàng thường có thêm o.fd. o.total chỉ là phí giao (tài xế hưởng theo đó); tiền món ở o.fd.tien. Khách trả cả hai cho tài xế khi nhận món (VC.due).
+// fd.tq=1: tài xế trả đủ tiền món cho quán lúc lấy, rồi thu lại của khách. NVC không giữ tiền món; phần trăm của NVC ghi vào sổ là số quán phải nộp.
+// Đơn cũ (trước 2.101.0) không có fd.tq: khách trả NVC, NVC trả quán theo kỳ.
+// fd.st: cho (chờ quán nhận) → lam (quán đã nhận, đang nấu) → xong (món đã xong)
 (function(R,F){if(typeof module==='object'&&module.exports)module.exports=F(require('./vc-quan-kt.js'));else if(R.VC)R.VC.daKt=F(R.VC.quanKt)})(typeof self!=='undefined'?self:this,KT=>{'use strict';
 const VN=7*36e5,CHO=3e5,TRA=9e5,TOIDA=5e6,PHUT=[10,15,20,30,45],vnd=n=>Math.round(n/1000)*1000,obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
 const tx=(s,n)=>String(s==null?'':s).replace(/[<>]/g,'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,n),E=(c,err,x)=>[c,{err,...x}];
@@ -21,7 +23,7 @@ function gio(q,M,t){if(!Array.isArray(M)||!M.length||M.length>40)return {err:'gi
   for(const x of M){const d=(q.menu||[]).find(z=>z.id===String(obj(x).id));if(!d||KT.het(d,t))return {err:'het',mon:d?d.n:tx(obj(x).n,80)};const sl=Math.round(+x.sl),B=d.cb||[],T=d.tc||[],c=B.length?B.find(z=>z.n===x.cb):null,Z=[...new Set(Array.isArray(x.tc)?x.tc.map(String):[])].map(n=>T.find(z=>z.n===n));
     if(!(sl>=1&&sl<=50))return {err:'gio'};if(B.length&&!c||Z.some(z=>!z))return {err:'doi',mon:d.n};const p=d.p+(c?c.p:0)+Z.reduce((s,z)=>s+z.p,0);tien+=p*sl;L.push({id:d.id,n:d.n,sl,p,...(c?{cb:c.n}:{}),...(Z.length?{tc:Z.map(z=>z.n)}:{}),...(tx(x.gc,100)?{gc:tx(x.gc,100)}:{})})}
   return tien>TOIDA?{err:'nhieu'}:{L,tien}}
-const tmOk=(C,g)=>!!C.tm&&g.tien<=C.tmTd,san=o=>!!(o.paid||o.fd.tm); // đơn tiền mặt: quán nhận là nấu, không chờ chuyển khoản
+const tmOk=(C,g)=>g.tien<=C.tmTd,san=o=>!!(o.paid||o.fd.tm); // trả khi nhận món: quán nhận là nấu
 const sauPhi=f=>f.tien-vnd(f.tien*f.pct/100); // tròn nghìn để số hiện trên màn hình đúng bằng số chuyển khoản
 const mota=L=>L.map(m=>`${m.sl} ${m.n}`).join(', ').slice(0,120),chay=o=>!o.cancel&&(o.s|0)<4;
 // K: {now, ex() bảng giá, cfg() {kh, xa}, Q() các quán, get(id), putQ, don(uid), row(id), luu(đơn, đơn cũ, ai), usr(số), dong(số), otp(), bao(việc, đơn, quán)}
@@ -34,15 +36,15 @@ function khach(K,w,b){const t=K.now(),C=K.cfg(),op=String(b.op||''),p=diem(b.p);
   if(op==='xem')return [200,{ok:true,q:{...xemQ(K,q,p),menu:q.menu.map(d=>({id:d.id,n:d.n,d:d.d,p:d.p,g:d.g,img:d.img,cb:d.cb,tc:d.tc,...(KT.het(d,t)?{het:1}:{})})),dg:(q.dg&&q.dg.L||[]).slice(0,5)}}];
   if(op!=='gia'&&op!=='dat')return E(400,'bad');
   const m=KT.mo(q,t);if(!m.mo)return E(409,'dong',{mo:m});const g=gio(q,b.M,t);if(g.err)return E(400,g.err,g.mon?{mon:g.mon}:{});if(!p)return E(400,'p');const km=kmQ(K,q,p);if(km>C.xa)return E(400,'xa',{km,xa:C.xa});
-  const S=ship(K,km),xau=!!w.c&&K.don(w.c).some(o=>o.fd&&o.fd.tm&&o.vang),gia={tien:g.tien,ship:S.s,tong:g.tien+S.s,km,tm:tmOk(C,g)&&!xau?1:0,tmTd:C.tm&&!xau?C.tmTd:0};if(op==='gia')return [200,{ok:true,...gia}];
-  if(!w.c)return E(401,'login');const u=K.usr(w.c);if(!u)return E(409,'chua');if(u.lock)return E(403,'lock');if(K.dong(w.c))return E(503,'ngung');if(K.don(w.c).filter(o=>o.fd&&chay(o)&&!o.paid).length>=2)return E(409,'cho');const tm=b.tm?1:0;if(tm&&!gia.tm)return E(400,'tm');if(tm&&K.don(w.c).some(o=>o.fd&&o.fd.tm&&chay(o)))return E(409,'tm1');
+  const S=ship(K,km),xau=!!w.c&&K.don(w.c).some(o=>o.fd&&o.fd.tm&&o.vang&&t-o.t<30*DAY),gia={tien:g.tien,ship:S.s,tong:g.tien+S.s,km,tm:tmOk(C,g)&&!xau?1:0,tmTd:C.tmTd,...(xau?{xau:1}:{})};if(op==='gia')return [200,{ok:true,...gia}];
+  if(!w.c)return E(401,'login');const u=K.usr(w.c);if(!u)return E(409,'chua');if(u.lock)return E(403,'lock');if(K.dong(w.c))return E(503,'ngung');if(K.don(w.c).filter(o=>o.fd&&chay(o)&&!o.paid).length>=2)return E(409,'cho');if(xau)return E(403,'xau');if(!gia.tm)return E(400,'tm',{tmTd:C.tmTd});if(K.don(w.c).some(o=>o.fd&&o.fd.tm&&chay(o)))return E(409,'tm1');
   if(+b.tong!==gia.tong)return E(409,'gia',gia);const a=tx(b.a,160),n=tx(b.n,60)||u.n||'Khách',ph=String(b.ph||w.c).replace(/\D/g,'');if(a.length<4)return E(400,'p');if(!/^0\d{9}$/.test(ph))return E(400,'ph');
   let i=0,id;do{id='VC'+String(t+i++).slice(-6)}while(K.row(id));const gc=tx(b.gc,200),v=K.ex().xe.bike;
-  const o={id,t,at:null,uid:w.c,sn:q.n,sp:q.ph,from:q.addr,to:a,drops:[a],rcv:[{n,p:ph,...(gc?{note:gc}:{})}],otp:[K.otp()],pics:[],val:0,ins:false,what:'Đồ ăn: '+mota(g.L),vid:'bike',veh:v.ten,km,lines:S.L,sub:S.s,disc:0,promo:'',off:0,memD:0,biz:'',total:S.s,retFee:0,cod:0,codFee:0,codDrv:0,note:'',pay:tm?'Người nhận trả':'Chuyển khoản',...(tm?{}:{pre:1}),
-    pool:'',bv:'',geo:{a:q.gp,b:p},gp:[q.gp,p],gk:1,gx:1,manual:true,want:'',wantN:'',pickFee:0,s:0,ts:[t],drv:null,chat:[],fd:{q:q.id,n:q.n,ma:id.slice(-4),mon:g.L,tien:g.tien,pct:q.pct,st:'cho',t,...(tm?{tm:1}:{})}};
+  const o={id,t,at:null,uid:w.c,sn:q.n,sp:q.ph,from:q.addr,to:a,drops:[a],rcv:[{n,p:ph,...(gc?{note:gc}:{})}],otp:[K.otp()],pics:[],val:0,ins:false,what:'Đồ ăn: '+mota(g.L),vid:'bike',veh:v.ten,km,lines:S.L,sub:S.s,disc:0,promo:'',off:0,memD:0,biz:'',total:S.s,retFee:0,cod:0,codFee:0,codDrv:0,note:'',pay:'Người nhận trả',
+    pool:'',bv:'',geo:{a:q.gp,b:p},gp:[q.gp,p],gk:1,gx:1,manual:true,want:'',wantN:'',pickFee:0,s:0,ts:[t],drv:null,chat:[],fd:{q:q.id,n:q.n,ma:id.slice(-4),mon:g.L,tien:g.tien,pct:q.pct,st:'cho',t,tm:1,tq:1}};
   K.luu(o,null,'c:'+w.c);K.bao('moi',o,q);return [200,{ok:true,o}]}
 // Quán xem đơn: không có mã nhận hàng, địa chỉ, số điện thoại của khách
-const xemD=o=>({id:o.id,t:o.t,ma:o.fd.ma,mon:o.fd.mon,tien:o.fd.tien,nhan:sauPhi(o.fd),st:o.fd.st,kh:((o.rcv||[])[0]||{}).n||'',gc:((o.rcv||[])[0]||{}).note||'',phut:o.fd.phut||0,paid:o.paid||(o.fd.tm&&o.fd.nT)||0,tm:o.fd.tm||0,s:o.s|0,ts:o.ts||[],drv:o.dId&&o.drv?[o.drv[0],o.drv[1]]:null,huy:o.cancel?{by:o.cancel.by,why:o.cancel.why||''}:null,sao:o.fd.sao||null});
+const xemD=o=>({id:o.id,t:o.t,ma:o.fd.ma,mon:o.fd.mon,tien:o.fd.tien,nhan:sauPhi(o.fd),...(o.fd.tq?{tq:1}:{}),st:o.fd.st,kh:((o.rcv||[])[0]||{}).n||'',gc:((o.rcv||[])[0]||{}).note||'',phut:o.fd.phut||0,paid:o.paid||(o.fd.tm&&o.fd.nT)||0,tm:o.fd.tm||0,s:o.s|0,ts:o.ts||[],drv:o.dId&&o.drv?[o.drv[0],o.drv[1]]:null,huy:o.cancel?{by:o.cancel.by,why:o.cancel.why||''}:null,sao:o.fd.sao||null});
 function quan(K,w,b){const t=K.now(),op=String(b.op||''),q=K.Q().find(z=>z.ph===w.q);if(!q)return E(404,'none');
   if(op==='don')return [200,{ok:true,t,L:K.cua(q.id).filter(o=>o.t>t-2*864e5).sort((a,b)=>b.t-a.t).slice(0,200).map(xemD)}];
   if(q.st==='khoa')return E(403,'khoa');const o=K.row(String(b.id||''));if(!o||!o.fd||o.fd.q!==q.id)return E(404,'don');if(o.cancel)return E(409,'huy');const f=o.fd,who='q:'+w.q,ok=(x,v)=>{K.luu(x,o,who);K.bao(v,x,q);return [200,{ok:true,o:xemD(x)}]};
@@ -52,12 +54,13 @@ function quan(K,w,b){const t=K.now(),op=String(b.op||''),q=K.Q().find(z=>z.ph===
   return E(400,'bad')}
 // Quá giờ: quán không nhận trong 5 phút, khách không chuyển khoản trong 15 phút sau khi quán nhận (khách báo đã chuyển thì để người xem)
 function quet(K,L){const t=K.now();let n=0;for(const o of L){if(!o.fd||o.cancel||o.dId||o.paid)continue;const f=o.fd,y=f.st==='cho'&&t-o.t>CHO?'Quán chưa nhận đơn sau 5 phút':f.st==='lam'&&!f.tm&&!o.ckBao&&t-f.nT>TRA?'Chưa nhận được chuyển khoản sau 15 phút':'';if(!y)continue;const x={...o,cancel:{t,by:'NVC',why:y}};K.luu(x,o,'máy chủ');K.bao('het',x,K.get(f.q));n++}return n}
-// ---- Sổ tiền của quán. Mỗi đơn giao xong ghi một dòng 'don' (tiền món trừ phần trăm lúc đặt); 'chinh' là NVC cộng trừ tay; 'tra' là NVC đã chuyển khoản
+// ---- Sổ tiền của quán. Mỗi đơn giao xong ghi một dòng 'don' (tiền món trừ phần trăm lúc đặt); 'chinh' là NVC cộng trừ tay; 'tra' là đã chuyển khoản (âm: NVC trả quán, dương: quán nộp phí)
 // Kỳ trả: chỉ trả các khoản trước mốc đầu kỳ này (0 giờ hôm nay, thứ 2, ngày 1), để không trả thiếu đơn đang chạy trong ngày
 const DAY=864e5,d0=t=>Math.floor((t+VN)/DAY)*DAY-VN;
 function moc(ky,t){const a=d0(t),d=new Date(a+VN);return ky==='ngay'?a:ky==='thang'?a-(d.getUTCDate()-1)*DAY:a-(d.getUTCDay()+6)%7*DAY}
 function ke(ky,t){const m=moc(ky,t);if(ky==='ngay')return m+DAY;if(ky==='tuan')return m+7*DAY;const d=new Date(m+VN);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1)-VN}
-const dong=(o,t)=>({id:'D'+o.id,q:o.fd.q,t,k:'don',a:sauPhi(o.fd),m:o.fd.tien,od:o.id,ma:o.fd.ma});
+// Tài xế đã trả quán (fd.tq): quán đã cầm đủ tiền món nên dòng này chỉ là phí nợ NVC (số âm), m=0 để m-a vẫn là phí NVC
+const dong=(o,t)=>({id:'D'+o.id,q:o.fd.q,t,k:'don',...(o.fd.tq?{a:sauPhi(o.fd)-o.fd.tien,m:0,mon:o.fd.tien}:{a:sauPhi(o.fd),m:o.fd.tien}),od:o.id,ma:o.fd.ma});
 // K.tong(q, mốc) → {truoc, sau, tra}: tổng khoản trước mốc, từ mốc trở đi, đã trả (số âm)
 function so(K,q){const t=K.now(),m=moc(q.ky,t),s=K.tong(q.id,m),no=s.truoc+s.tra;return {no,sau:s.sau,tong:no+s.sau,moc:m,ke:ke(q.ky,t)}}
 function tien(K,w,b){const t=K.now(),op=String(b.op||'');
@@ -67,6 +70,7 @@ function tien(K,w,b){const t=K.now(),op=String(b.op||'');
   const q=K.get(String(b.id||''));if(!q)return E(404,'none');
   if(op==='so')return [200,{ok:true,L:K.ds(q.id,t-400*DAY,t+1)}];
   if(op==='tra'){const s=so(K,q),a=Math.min(s.no,s.tong);if(!(a>0))return E(409,'het');if(+b.a!==a)return E(409,'doi',{a});const e={id:'T'+t.toString(36)+q.id,q:q.id,t,k:'tra',a:-a,den:s.moc,by:w.a,n:q.n,bank:q.bank};K.ghi(e);K.baoTien('tra',q,e);return [200,{ok:true,e}]}
+  if(op==='thu'){const s=so(K,q),a=-Math.max(s.no,s.tong);if(!(a>0))return E(409,'het');if(+b.a!==a)return E(409,'doi',{a});const e={id:'N'+t.toString(36)+q.id,q:q.id,t,k:'tra',a,den:s.moc,by:w.a,n:q.n};K.ghi(e);K.baoTien('thu',q,e);return [200,{ok:true,e}]}
   if(op==='chinh'){const a=Math.round(+b.a),x=tx(b.x,160);if(!a||a%1000||Math.abs(a)>1e7)return E(400,'a');if(x.length<3)return E(400,'x');const e={id:'C'+t.toString(36)+q.id,q:q.id,t,k:'chinh',a,x,by:w.a};K.ghi(e);K.baoTien('chinh',q,e);return [200,{ok:true,e}]}
   return E(400,'bad')}
 // Bản chạy thử: đơn nằm trong VC.orders() của trình duyệt này

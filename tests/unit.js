@@ -251,10 +251,13 @@ console.log('8. Đồng bộ với máy chủ (hàng đợi, gộp khi hai nơi 
   const dat=(id,dr,x)=>{e.saveOrders([mkO(id,Date.now(),{pay:'Chuyển khoản',manual:true,kind:'ride',vt:10,total:1e5,sub:1e5,s:0,...x}),...e.orders()]);e.updOrder(id,o=>{o.dId=dr;o.drv=['x','','',dr];o.s=1});return e.orders().find(o=>o.id===id)};
   const a1=dat('K1','T2'),a2=dat('K2','T3'),a3=dat('K3','T4'),a4=dat('K4','T3',{pre:1}),a5=dat('K5','T3',{pay:'Ví NVC'});
   ok(a1.thue===1&&a1.pay===T.TX&&a1.tkTx.soTk==='0071000'&&a1.tkTx.chuTk==='NGUYEN VAN A'&&!a2.thue&&a2.pay===T.TX,'có tài xế nhận: khách chuyển khoản vào tài khoản riêng của tài xế',[a1.pay,a2.pay]);
-  ok(a3.pay===T.CK&&!a3.tkTx&&a4.pay===T.CK&&a5.pay==='Ví NVC','tài xế chưa có tài khoản, đơn trả trước, Ví NVC: tiền vẫn về công ty');
+  ok(a3.pay==='Tiền mặt'&&a3.hetCk===1&&!a3.tkTx&&a4.pay===T.CK&&a5.pay==='Ví NVC','tài xế chưa có tài khoản: khách trả tiền mặt, không chuyển cho công ty');
+  {const f=x=>({pay:'Người nhận trả',s:1,fd:{tq:1,tm:1,tien:1e5},total:2e4,sub:2e4,...x}),g1=T.gan(f({dId:'T3'}),null,()=>D3),m=e.money({...g1,vt:10}),v=e.money({...g1,vt:10,vang:1});ok(g1.pay===T.TX&&m.cash===12e4&&m.net===2e4-m.fee&&v.net===-1e5-v.fee,'đơn món: thu 120.000, tiền món đã trả quán không tính nợ; khách bỏ đơn thì NVC bù tiền món',[g1.pay,m,v]);
+   const g2=T.gan(f({dId:'T4'}),null,()=>D4);ok(g2.pay==='Người nhận trả'&&!g2.hetCk&&T.gan({...g1,dId:null,s:0},g1,()=>null).pay==='Người nhận trả','đơn món: tài xế chưa có tài khoản hoặc trả đơn thì về tiền mặt');
+   const h={...a3,dId:'T3',s:1},w=T.gan({...h},a3,()=>D3),z=T.gan({...mkO('K9',1,{pay:'Tiền mặt',dId:'T4',s:1}),hetCk:1},{pay:'Tiền mặt',dId:'T4'},()=>D4);ok(w.pay===T.TX&&!w.hetCk&&z.pay==='Tiền mặt','đổi sang tài xế có tài khoản: lại chuyển khoản được; đơn tiền mặt không bị đổi',[w.pay,z.pay])}
   e.updOrder('K2',o=>{o.dId=null;o.drv=null;o.s=0});const b2=e.orders().find(o=>o.id==='K2');ok(b2.pay===T.CK&&!b2.tkTx&&T.cho(b2),'tài xế trả đơn: bỏ tài khoản cũ, chờ tài xế khác');
   e.updOrder('K1',o=>{o.s=4;o.ts=[0,1,2,3,4].map(()=>Date.now())});const L=e.ledger('T2');
   ok(L.rent===2*4e5&&L.bonus===0&&L.bal===8e5+1e5-90909,'đối soát người thuê xe: nợ = 2 ngày thuê + VAT 9.091 của chuyến khách trả thẳng',[L.rent,L.bonus,L.bal]);
-  e.updOrder('K3',o=>{o.s=4;o.ts=[0,1,2,3,4].map(()=>Date.now())});ok(e.ledger('T4').bal===-70909,'xe chính chủ chưa có tài khoản: công ty cầm 100.000, trả tài xế 70.909',e.ledger('T4').bal);
+  e.updOrder('K3',o=>{o.s=4;o.ts=[0,1,2,3,4].map(()=>Date.now())});ok(e.ledger('T4').bal===1e5-70909,'xe chính chủ chưa có tài khoản: cầm 100.000 tiền mặt, nộp NVC 29.091',e.ledger('T4').bal);
   const p=e.profit(n0*H-864e5*3,Date.now()+H);ok(p.rent===8e5,'báo cáo lợi nhuận cộng tiền thuê xe',p.rent)}
  console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});

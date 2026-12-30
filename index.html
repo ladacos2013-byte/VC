@@ -883,8 +883,7 @@ function payLabel(x,bal){const en=settings().lang==='en';
   const m=x==='Ví NVC'?(en?'NVC Wallet':'Ví NVC')+(bal!=null?` (${en?'balance':'số dư'} ${fmt(bal)})`:''):x==='Tiền mặt'&&en?'Cash':x==='Chuyển khoản'&&en?'Bank transfer':x;
   return (en?'Sender pays – ':'Người gửi trả – ')+m}
 function payOpts(){
-  const u=me(),p=u?.pays||{},multi=multiDrop(),o=VC.srv&&VC.srv.on?['Tiền mặt','Chuyển khoản',...(multi||ride()?[]:['Người nhận trả'])]:['Tiền mặt','Ví NVC',...(p.links||[]),...(p.cards||[]).map(c=>c.n),'Chuyển khoản',...(multi||ride()?[]:['Người nhận trả'])];if(VC.gl){if(VC.gl.pre(u))o.splice(0,9,'Chuyển khoản');VC.gl.pay(u)}
-  if(u&&VC.bizOf(u.ph)&&!VC.bizLock(VC.bizOf(u.ph).ph))o.push('Công nợ doanh nghiệp');st.payMulti=multi+'|'+st.svc; // đơn nhiều điểm: không rõ người nhận nào trả nên bỏ "Người nhận trả"
+  const u=me(),p=u?.pays||{},multi=multiDrop(),o=VC.srv&&VC.srv.on?['Tiền mặt','Chuyển khoản',...(multi||ride()?[]:['Người nhận trả'])]:['Tiền mặt','Ví NVC',...(p.links||[]),...(p.cards||[]).map(c=>c.n),'Chuyển khoản',...(multi||ride()?[]:['Người nhận trả'])];  if(u&&VC.bizOf(u.ph)&&!VC.bizLock(VC.bizOf(u.ph).ph))o.push('Công nợ doanh nghiệp');st.payMulti=multi+'|'+st.svc; // đơn nhiều điểm: không rõ người nhận nào trả nên bỏ "Người nhận trả"
   if(multi&&!ride()&&$('pay').value==='Người nhận trả'&&$('pay').dataset.touched)toast('Đơn nhiều điểm giao không dùng "Người nhận trả". Đã chuyển sang người gửi chuyển khoản.',3500);
   const cur=$('pay').dataset.touched?$('pay').value:payDef(p);
   $('pay').innerHTML=o.map(x=>`<option value="${esc(x)}">${esc(payLabel(x,u?p.wallet||0:null))}</option>`).join('');
@@ -1152,7 +1151,7 @@ function track(id,from){
   show('vTrack',null,()=>{show(from||'vOrders')});clearInterval(timer);paintKey='';paint();timer=setInterval(paint,500);
 }
 // Hồ sơ tài xế được chọn (sao, 5★, năm lái xe, chuyến xa, khen nhiệt tình), dùng ở thẻ tài xế khi theo dõi
-const isCashO=o=>VC.isCash(o);
+const isCashO=o=>VC.thang(o);
 function pickProf(id){const d=VC.drivers().find(z=>z.id===id);if(!d)return '';const p=VC.drvProfile(d,orders),n1=v=>String(v).replace('.',',');
   return `<div class="mute pkpro">${[p.nrev?`<b style="color:#f5a623">★ ${n1(p.rate)}</b> · ${p.five} lần 5★`:'Tài xế mới, chưa có đánh giá',p.exp?`🚗 ${p.exp} năm lái xe`:'',p.far?`${p.far} chuyến xa`:'',p.warm?`💛 ${p.warm} lần được khen nhiệt tình`:''].filter(Boolean).join(' · ')}</div>${(v=>v.n?`<div class="mute pkpro">⭐ Khách chọn riêng chấm <b style="color:#f5a623">★ ${v.txt}</b> · ${v.n} đánh giá${v.hi?' '+pkHi:''}</div>`:'')(pkRv(id))}`}
 // Phí chờ: tài xế bấm "Đã đến" thì bắt đầu đếm; miễn vài phút đầu, chốt lúc lấy hàng / đón khách
@@ -1614,7 +1613,7 @@ function pgProfile(){const u=me();return ['Hồ sơ',`<div class="card">
 const WALLETS=['MoMo','ZaloPay','ShopeePay'];
 function pgPay(){const u=me(),p=u.pays,SV=!!(VC.srv&&VC.srv.on),opts=SV?['Chuyển khoản','Người nhận trả',...(VC.bizOf(u.ph)&&!VC.bizLock(VC.bizOf(u.ph).ph)?['Công nợ doanh nghiệp']:[])]:['Ví NVC',...(p.links||[]),...(p.cards||[]).map(c=>c.n),'Chuyển khoản','Người nhận trả',...(VC.bizOf(u.ph)&&!VC.bizLock(VC.bizOf(u.ph).ph)?['Công nợ doanh nghiệp']:[])];
   return ['Thanh toán',`<div class="card"><h2>Ví NVC</h2><div class="big">${fmt(p.wallet||0)}</div><p class="mute" style="margin:4px 0 0">${SV?'Hoàn tiền, thưởng và bồi thường của NVC được cộng vào ví.':'Trả phí giao 1 chạm, hoàn tiền ngay khi huỷ đơn.'}</p>
-   ${SV?(VC.vi?VC.vi.card(u):(VC.need('vc-vi.js').then(()=>{VC.vi.init({me,bank:()=>CTY().nganHang});if($('viWait'))rePg()}).catch(()=>{}),'<p class="mute" id="viWait">Tính năng ví đang tải…</p>')):`<label>Nạp tiền</label><div class="chips">${[100000,200000,500000,1000000].map(v=>`<button class="chip" data-top="${v}">${fmt(v)}</button>`).join('')}</div>`}
+   ${SV?(VC.vi?VC.vi.card(u):(VC.need('vc-vi.js').then(()=>{VC.vi.init({me});if($('viWait'))rePg()}).catch(()=>{}),'<p class="mute" id="viWait">Tính năng ví đang tải…</p>')):`<label>Nạp tiền</label><div class="chips">${[100000,200000,500000,1000000].map(v=>`<button class="chip" data-top="${v}">${fmt(v)}</button>`).join('')}</div>`}
    ${(p.tx||[]).length?`<h3>Giao dịch gần đây</h3>${p.tx.slice(0,6).map(t=>`<div class="row"><span>${esc(t.x)}<br><span class="mute">${when(t.t)}</span></span><span style="color:${t.a>0?'var(--ok)':'inherit'};font-weight:600">${t.a>0?'+':''}${fmt(t.a)}</span></div>`).join('')}`:''}</div>
   ${SV?'':`<div class="card"><h2>Ví điện tử liên kết</h2>${WALLETS.map(w=>{const on=(p.links||[]).includes(w);return `<div class="opt"><span>${w}<small>${on?'Đã liên kết':'Chưa liên kết'}</small></span><button class="btn2" data-link="${w}">${on?'Huỷ liên kết':'Liên kết'}</button></div>`}).join('')}</div>
   <div class="card"><h2>Thẻ ngân hàng</h2>${(p.cards||[]).map((c,i)=>`<div class="opt"><span>${esc(c.n)}<small>Thêm ngày ${day(c.t)}</small></span><button class="btn2" data-rmcard="${i}">Xoá</button></div>`).join('')||'<p class="mute" style="margin:0">Chưa có thẻ nào.</p>'}

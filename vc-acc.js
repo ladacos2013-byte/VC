@@ -104,7 +104,7 @@ function debtState(d,now,H){const C=EX.taiKhoan;H=H||ordersAll();const L=ledger(
   // Tiền thuê xe của hôm qua ghi nợ lúc 0h: có cả hôm nay để trả, chưa tính là nợ hôm trước và không lấn hạn mức
   const L0=ledger(d.id,H.filter(o=>stage(o)!==4||doneT(o)<t0),t0-1),old=Math.max(0,L0.bal),bal=L.bal;
   // Tiền món thu hộ quán hôm nay (đơn trả tiền mặt) tính hạn mức riêng, không lấn vào hạn mức nợ thường
-  const mon=L.done.reduce((s,o)=>s+(o.fd&&o.fd.tm&&!o.vang&&doneT(o)>=t0?o.fd.tien:0),0),lim=C.hanMuc>0?(mon>C.hanMucMon?C.hanMucMon:C.hanMuc+mon)+L.rent-L0.rent:0;
+  const mon=L.done.reduce((s,o)=>s+(o.fd&&o.fd.tm&&!o.fd.tq&&!o.vang&&doneT(o)>=t0?o.fd.tien:0),0),lim=C.hanMuc>0?(mon>C.hanMucMon?C.hanMucMon:C.hanMuc+mon)+L.rent-L0.rent:0;
   const over=lim>0&&bal>lim,stale=!!C.khoaQuaNgay&&old>=1000&&bal>0,lock=over||stale;
   const pay=lock?Math.min(bal,Math.max(over?bal-lim:0,stale?old:0)):0;
   const wd=(d.settle||[]).filter(x=>x.st==='Chờ duyệt rút').reduce((s,x)=>s-x.a,0);
