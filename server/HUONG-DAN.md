@@ -135,6 +135,7 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.99.6**: giá giao hàng xe van: mở cửa 110.000 đ gồm 2 km đầu; km 3 đến km 7 là 11.000 đ/km; km 8 đến km 14 là 9.000 đ/km; từ km 15 là 8.000 đ/km.
 - **Bản 2.99.5**: khi bật tự nhận tiền chuyển khoản, một lần chuyển chỉ trừ nợ một lần.
   - Tiền về trước, tài xế bấm "Tôi đã chuyển khoản" sau (đúng số tiền, trong 2 ngày): app gộp vào khoản ngân hàng đã ghi, không hiện thêm khoản chờ.
   - Bạn đã xác nhận tay rồi ngân hàng mới báo (trong 3 ngày): không trừ thêm, chuyển vào **Cần xem**. Nếu là lần chuyển khác thì bấm **Đã nhận chuyển khoản** ở tab Tài xế.
