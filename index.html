@@ -425,32 +425,32 @@ label[for=from] span,label[for=to] span,.rnh,#rEdit,#rtB:not(.on) span,#mode .ch
 
   <div class="card goods">
     <h2 class="st">Bạn gửi gì?</h2>
-    <input id="what" placeholder="Tài liệu" aria-label="Loại hàng">
-    <label for="kg">Khối lượng ước tính (kg)</label>
-    <input id="kg" type="number" inputmode="decimal" min="0" placeholder="Không rõ thì bỏ trống">
+    <label for="what">Loại hàng <span class="req" aria-hidden="true">*</span></label>
+    <input id="what" placeholder="Tài liệu" aria-required="true">
+    <label for="kg">Khối lượng ước tính (kg) <span class="req" aria-hidden="true">*</span></label>
+    <input id="kg" type="number" inputmode="decimal" min="0" placeholder="Ví dụ: 5" aria-required="true">
     <div class="smart hide" id="tip"></div>
-    <button type="button" class="addBtn" id="ctB" aria-expanded="false" style="margin-top:12px">＋ Thêm chi tiết</button>
-    <p class="mute" id="ctN" style="font-size:13px;margin:4px 0 0">Hoả tốc, ảnh hàng, bê vác, bảo hiểm, thu hộ, kích thước.</p>
-    <div class="ct" id="ct">
-    <label>Ảnh hàng hoá (tối đa 3 ảnh)</label>
-    <input id="pics" class="sr" type="file" accept="image/*" multiple>
-    <label for="pics" class="addBtn" style="margin-top:0">Chụp hoặc chọn ảnh hàng</label>
-    <div class="mute" style="font-size:13px;margin-top:4px">Giúp tài xế chuẩn bị đúng xe và làm bằng chứng tình trạng hàng khi có tranh chấp.</div>
+    <label>Ảnh hàng hoá (bắt buộc chụp) <span class="req" aria-hidden="true">*</span></label>
+    <div class="ad2"><input id="picC" class="sr" type="file" accept="image/*" capture="environment"><label for="picC" class="addBtn">📷 Chụp ảnh hàng</label>
+    <input id="pics" class="sr" type="file" accept="image/*" multiple><label for="pics" class="addBtn">Chọn ảnh có sẵn</label></div>
     <div class="thumbs" id="thumbs"></div>
+    <div class="mute" style="font-size:13px;margin-top:4px">Tối đa 3 ảnh. Giúp tài xế chuẩn bị đúng xe và làm bằng chứng khi có tranh chấp.</div>
+    <div class="opts" id="opts"></div>
+    <div id="gtr"><label for="val">Giá trị hàng hoá</label>
+    <input id="val" type="number" inputmode="numeric" min="0" placeholder="Ví dụ: 5000000">
+    <label for="cod">Thu hộ tiền hàng (COD)</label>
+    <input id="cod" type="number" inputmode="numeric" min="0" placeholder="0 đ" aria-describedby="codNote">
+    <div class="mute" id="codNote" style="font-size:14px;margin-top:4px"></div></div>
     <h2 class="sub">Cần bác tài hỗ trợ bê vác cùng</h2>
     <div class="g3">
       <div><label for="pcs">Số kiện hàng</label><input id="pcs" type="number" inputmode="numeric" min="1" placeholder="1"></div>
       <div><label for="bv">Khối lượng cần bê vác</label><select id="bv"></select></div>
     </div>
-    <div class="opts" id="opts"></div>
-    <div class="goods">
-    <label for="val">Giá trị hàng hoá</label>
-    <input id="val" type="number" inputmode="numeric" min="0" placeholder="Ví dụ: 5000000">
+    <button type="button" class="addBtn" id="ctB" aria-expanded="false" style="margin-top:12px">＋ Thêm chi tiết</button>
+    <p class="mute" id="ctN" style="font-size:13px;margin:4px 0 0">Kích thước, bảo hiểm, quay về điểm lấy.</p>
+    <div class="ct" id="ct">
     <label class="opt" style="margin:0;color:inherit"><span>Bảo hiểm hàng hoá<small id="insNote"></small></span><input type="checkbox" id="ins"></label>
-    <label for="cod">Thu hộ tiền hàng (COD)</label>
-    <input id="cod" type="number" inputmode="numeric" min="0" placeholder="0 đ" aria-describedby="codNote">
-    <div class="mute" id="codNote" style="font-size:14px;margin-top:4px"></div>
-    </div>
+    <div class="opts" id="opts2"></div>
     </div>
   </div>
 
@@ -695,7 +695,7 @@ function suggest(){
 }
 
 // Thêm chi tiết (giao hàng): thu gọn, bấm mới mở. Mục nào đã có giá trị thì luôn mở, để khách không bị tính khoản mà không thấy
-const CTI=['pcs','val','cod','tkL','tkW','tkH'],ctCo=()=>CTI.some(i=>$(i)&&$(i).value)||+$('bv').value>0||$('ins').checked||st.pics.length>0||['fast','fragile','back','ride'].some(k=>st.opt[k]);
+const CTI=['tkL','tkW','tkH'],ctCo=()=>CTI.some(i=>$(i)&&$(i).value)||$('ins').checked||!!st.opt.back||!!st.opt.ride;
 function ctRn(){const B=$('vBook'),co=ctCo();if(co)B.classList.add('ctmo');const mo=B.classList.contains('ctmo');$('ctB').classList.toggle('hide',co);$('ctN').classList.toggle('hide',mo);$('ctB').setAttribute('aria-expanded',mo);$('ctB').textContent=mo?'− Thu gọn chi tiết':'＋ Thêm chi tiết'}
 $('ctB').addEventListener('click',()=>{$('vBook').classList.toggle('ctmo');ctRn()});
 // Giá trên ô xe: đúng bằng số ở nút Đặt xe nếu chọn xe đó (gồm phụ phí, tuỳ chọn, mã giảm giá). Chưa có địa chỉ thì ghi giá mở cửa
@@ -708,7 +708,7 @@ function render(){if(VC.kh)VC.kh.rn();if(lich())lkUI();
   $('dist').textContent=k?`· ${String(d).replace('.',',')} km`:'';
   const truck=st.veh!=='bike';
   $('rtB').classList.toggle('on',!!st.opt.rt);$('rtB').setAttribute('aria-pressed',!!st.opt.rt);
-  $('opts').innerHTML=OPTS.filter(o=>!o.svc&&!ride()&&(!o.truck||truck)&&!(o.id==='fast'&&st.mode!=='now')).map(o=>`<label class="opt" style="margin:0;color:inherit"><span>${o.n}<small>${esc(typeof o.s==='function'?o.s():o.s)}</small></span><input type="checkbox" data-o="${o.id}"${st.opt[o.id]?' checked':''}></label>`).join('');
+  for(const [i,q] of [['opts',/^f/],['opts2',/^[br]/]])$(i).innerHTML=OPTS.filter(o=>q.test(o.id)&&!o.svc&&!ride()&&(!o.truck||truck)&&!(o.id==='fast'&&st.mode!=='now')).map(o=>`<label class="opt" style="margin:0;color:inherit"><span>${o.n}<small>${esc(typeof o.s==='function'?o.s():o.s)}</small></span><input type="checkbox" data-o="${o.id}"${st.opt[o.id]?' checked':''}></label>`).join('');
   if(st.mode!=='now')delete st.opt.fast;
   if(!truck){delete st.opt.ride}
   const pk=$('peak');
@@ -1098,6 +1098,7 @@ function book(){
     const box=$('rbox'+idx);
     if(!d.n){toast(`Nhập tên người nhận${dl.length>1?' ở điểm giao '+(i+1):''}`);box?.classList.add('bad');$('re'+idx).textContent='Nhập họ tên người nhận';box?.scrollIntoView({block:'center',behavior:'smooth'});$('rn'+idx)?.focus({preventScroll:true});return}
     if(!validPh(d.p)){toast(`Số điện thoại người nhận${dl.length>1?' ở điểm giao '+(i+1):''} chưa đúng`);box?.classList.add('bad');rcvCheck(idx,true);if(!d.p)$('re'+idx).textContent='Nhập số điện thoại người nhận';box?.scrollIntoView({block:'center',behavior:'smooth'});$('rp'+idx)?.focus({preventScroll:true});return}}
+  for(const [i,ok,m] of [['what',$('what').value.trim(),'Nhập loại hàng cần gửi'],['kg',+$('kg').value>0,'Nhập khối lượng hàng'],['picC',st.pics.length,'Chụp ảnh hàng hoá để đặt đơn']])if(!ok){toast(m,4000);$(i).scrollIntoView({block:'center',behavior:'smooth'});$(i).focus({preventScroll:true});return}
   if(st.sOv&&(!st.sOv.n.trim()||!validPh(st.sOv.p))){toast('Nhập đủ tên và số điện thoại người gửi');$('sn')?.focus();return}
   auth(u=>confirmBook(u),'Đăng nhập để đặt xe. Thông tin bạn đã nhập vẫn được giữ nguyên.');
 }
@@ -1895,7 +1896,7 @@ $('pcs').addEventListener('input',render);
 $('bv').addEventListener('change',render);
 ['from','to','what','kg','cod'].forEach(i=>$(i).addEventListener('input',()=>{if(i==='what'||i==='kg')st.auto=true;render()}));
 $('veh').addEventListener('click',e=>{const b=e.target.closest('.v');if(b&&!b.disabled){st.veh=b.dataset.id;st.auto=false;render()}});
-$('opts').addEventListener('change',e=>{const c=e.target.dataset.o;if(c){st.opt[c]=e.target.checked;render()}});
+for(const i of ['opts','opts2'])$(i).addEventListener('change',e=>{const c=e.target.dataset.o;if(c){st.opt[c]=e.target.checked;render()}});
 $('go').addEventListener('click',book);
 $('pickCard').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.psort){st.psort=b.dataset.psort;render();return}
@@ -1935,7 +1936,7 @@ $('promoGo').addEventListener('click',()=>{const c=calc();if(st.promo&&c&&!c.per
 $('promo').addEventListener('input',()=>{if(st.promo){st.promo='';bill();promoChips()}$('promoErr').textContent=''});
 $('promo').addEventListener('keydown',e=>{if(e.key==='Enter')$('promoGo').click()});
 $('promoChips').addEventListener('click',e=>{const b=e.target.closest('[data-pc]');if(!b)return;if(st.promo===b.dataset.pc){st.promo='';$('promo').value=''}else{st.promo=b.dataset.pc;$('promo').value=st.promo}bill();promoChips()});
-$('pics').addEventListener('change',async e=>{for(const f of [...e.target.files].slice(0,3-st.pics.length)){const d=await shrink(f);if(d)st.pics.push(d)}e.target.value='';thumbs();
+for(const i of ['pics','picC'])$(i).addEventListener('change',async e=>{for(const f of [...e.target.files].slice(0,3-st.pics.length)){const d=await shrink(f);if(d)st.pics.push(d);else toast('Không mở được ảnh này. Bạn chọn ảnh khác.')}e.target.value='';thumbs();
   if(st.pics.length>=3)toast('Đã đủ 3 ảnh')});
 $('tp').addEventListener('change',async e=>{const k=e.target.dataset.tp,f=e.target.files&&e.target.files[0];if(!k||!f)return;const d=await shrink(f,900);if(!d){toast('Không mở được ảnh này. Bạn chọn ảnh khác.');return}st.tp[k]=d;tpRender()});
 $('tp').addEventListener('click',e=>{const b=e.target.closest('[data-tpx]');if(b){delete st.tp[b.dataset.tpx];tpRender()}});tpRender();
