@@ -5,7 +5,7 @@ module.exports=async T=>{const {nc,page,ok,phone,until,SH}=T;console.log('77. Xo
   const ph=await a.evaluate(()=>{const n=Date.now(),D=VC.drivers();D.forEach(d=>d.settle=[]);Object.assign(D[0],{regPic:{cf:'data:x'},bank:{no:'123'},settle:[{id:'S1',t:n,a:50000,how:'Chuyển khoản',st:'Chờ xác nhận'}]});VC.saveDrivers(D);
     VC.saveOrders(VC.orders().filter(o=>o.dId!=='D1'&&!(o.drv&&o.drv[3]==='D1')));show('drv');return D[0].ph});
   const nut='[data-dxoa="D1"]',con=()=>a.evaluate(()=>!VC.drivers().find(d=>d.id==='D1').del);
-  await a.locator(nut).scrollIntoViewIfNeeded();if(SH)await a.screenshot({path:SH+'/77-nut-xoa.png'});
+  await a.evaluate(s=>document.querySelector(s).scrollIntoView({block:"center"}),nut);if(SH)await a.screenshot({path:SH+'/77-nut-xoa.png'});
   ok(await a.locator('[data-dxoa]').count()===await a.locator('[id^="dr_"]').count(),'mỗi tài xế có một nút xoá');
   await a.click(nut);ok(await con()&&/chờ xác nhận/.test(noi.at(-1)),'còn khoản nộp chờ xác nhận: chưa cho xoá, nói rõ vì sao',noi);
   await a.evaluate(()=>{const D=VC.drivers();D[0].settle=[];VC.saveDrivers(D);show('dash');show('drv')});
