@@ -3,16 +3,18 @@
 // Lỗi, chậm, hết tiền: thử nhà kế tiếp, hết nhà thì trả lỗi, app dùng tiếp phần tự hiểu, phiếu còn nguyên. Không ghi xuống đĩa câu khách nói. Số điện thoại bị che trước khi gửi.
 // Khoá: chủ dán ở tab AI, hoặc biến môi trường NVC_CLAUDE_KEY, NVC_GROQ_KEY. Không trả khoá về trình duyệt. Chỉ gửi tới nhà mà khách đã đồng ý (b.dy).
 // kv: clc, mpc = {key, off, max: số câu mỗi ngày, model} · cle, mpe = {t, e: lỗi gần nhất}
+// Khách chưa đăng ký dùng được bằng mã máy (b.may), giới hạn riêng ở nvc-ql.js; đổi mã máy liên tục thì bị chặn theo địa chỉ mạng.
 'use strict';
+const sha=s=>require('crypto').createHash('sha256').update(s).digest('hex');
 const URL0='https://api.anthropic.com/v1/messages',VER='2026-10-21',MODEL='claude-haiku-5-5',VN=7*36e5;
 const URLG='https://api.groq.com/openai/v1/chat/completions',MODELG=['openai/gpt-oss-120b','openai/gpt-oss-20b'];
 // gia: đô la mỗi 1 triệu token; du: nhiều nhất một câu có thể tốn
 const NHA={claude:{k:'clc',e:'cle',env:'NVC_CLAUDE_KEY',max:3000,re:/^sk-ant-[A-Za-z0-9_-]{20,300}$/,gia:{i:.1,o:.5},du:.001},mp:{k:'mpc',e:'mpe',env:'NVC_GROQ_KEY',max:100,re:/^gsk_[A-Za-z0-9]{20,200}$/,gia:{i:0,o:0},du:0}}
-const LOAI=['thong_tin','doc_lai','dung','cuu_ho','do_an','dai_ngay','huy','theo_doi','huong_dan','ho_tro','ngoai_viec','khong_ro'],XE=['xm','oto','c4','c5','c7','bike','van','t1','t2'],HL=['khong','it','nhieu'],TRA=['chuyen_khoan','tien_mat','nguoi_nhan','vi_nvc'],DV=['di_xe','giao_hang'],
- HOI={dv:'cần đặt xe đi lại hay giao hàng',don:'điểm đón hoặc điểm lấy hàng',den:'điểm đến hoặc điểm giao',khach:'mấy người đi, hành lý nhiều không',gio:'giờ đón',hang:'gửi hàng gì',kg:'hàng nặng bao nhiêu cân',ten:'tên người nhận',tenDi:'tên người đi',xn:'có đồng ý đặt với giá vừa đọc không',doi:'muốn đổi gì trên phiếu',chon:'chọn nơi nào trong danh sách'};
+const LOAI=['thong_tin','doc_lai','dung','cuu_ho','do_an','dai_ngay','huy','theo_doi','huong_dan','ho_tro','lam_tai_xe','ngoai_viec','khong_ro'],XE=['xm','oto','c4','c5','c7','bike','van','t1','t2'],HL=['khong','it','nhieu'],TRA=['chuyen_khoan','tien_mat','nguoi_nhan','vi_nvc'],DV=['di_xe','giao_hang'],
+ HOI={dv:'cần đặt xe đi lại hay giao hàng',don:'điểm đón hoặc điểm lấy hàng',den:'điểm đến hoặc điểm giao',khach:'mấy người đi, hành lý nhiều không',gio:'giờ đón',xe:'chở bằng xe máy, xe van hay xe tải',luc:'đi ngay hay hẹn giờ',hang:'gửi hàng gì',kg:'hàng nặng bao nhiêu cân',ten:'tên người nhận',tenDi:'tên người đi',xn:'có đồng ý đặt với giá vừa đọc không',doi:'muốn đổi gì trên phiếu',chon:'chọn nơi nào trong danh sách'};
 const S=(description,x)=>({type:'string',description,...x});
 const KHUON={type:'object',additionalProperties:false,required:['loai'],properties:{
- loai:S('thong_tin: câu có thông tin cho phiếu. doc_lai: khách muốn nghe lại phiếu hoặc hỏi giá. dung: khách chưa muốn đặt, muốn dừng, muốn nghĩ thêm. cuu_ho: ô tô hỏng cần kéo. do_an: muốn đặt món ăn. dai_ngay: thuê xe nhiều ngày hoặc khứ hồi. huy: muốn huỷ chuyến hoặc đơn đã đặt. theo_doi: hỏi tài xế, chuyến đang tới đâu. huong_dan: hỏi cách dùng app. ho_tro: muốn gặp nhân viên, khiếu nại, báo sự cố. ngoai_viec: chuyện không liên quan tới đặt xe, giao hàng. khong_ro: tiếng ồn, câu vô nghĩa, câu chỉ là đồng ý, hoặc không chắc.',{enum:LOAI}),
+ loai:S('thong_tin: câu có thông tin cho phiếu. doc_lai: khách muốn nghe lại phiếu hoặc hỏi giá. dung: khách chưa muốn đặt, muốn dừng, muốn nghĩ thêm. cuu_ho: ô tô hỏng cần kéo. do_an: muốn đặt món ăn. dai_ngay: thuê xe nhiều ngày hoặc khứ hồi. huy: muốn huỷ chuyến hoặc đơn đã đặt. theo_doi: hỏi tài xế, chuyến đang tới đâu. huong_dan: hỏi cách dùng app. ho_tro: muốn gặp nhân viên, khiếu nại, báo sự cố. lam_tai_xe: muốn đăng ký làm tài xế, chạy xe cho NVC68. ngoai_viec: chuyện không liên quan tới đặt xe, giao hàng. khong_ro: tiếng ồn, câu vô nghĩa, câu chỉ là đồng ý, hoặc không chắc.',{enum:LOAI}),
  dich_vu:S('Chỉ khi câu cho biết rõ',{enum:DV}),
  don:S('Điểm đón hoặc lấy hàng, đúng tên nơi khách nói. "current" khi khách nói đón ở chỗ đang đứng.'),den:S('Điểm đến hoặc điểm giao đầu tiên, đúng tên nơi khách nói'),them:{type:'array',items:{type:'string'},description:'Các điểm đến sau điểm đầu tiên'},
  gio:S('"now" là đi ngay, hoặc giờ Việt Nam dạng 2026-01-31T15:30. Bỏ trống mục này khi không rõ sáng hay chiều, ngày nào.'),
@@ -56,18 +58,18 @@ module.exports=x=>{const {S:D,P,J,now,audit,viewer,limit,recOf,row,QL}=x,env=x.e
   async function luot(u,p,c,q,cho,cau){const N=NHA[p];QL.goi(u,p);QL.giuTien(N.du);let r,z=null;try{r=await hoi(p,c,q,cho);if(!r.e)z=loc(r.o_,cau)}finally{QL.giuTien(-N.du)}
     QL.tien(u,p,r.e==='cham'||r.e==='mang'?N.du/5:((r.i||0)*N.gia.i+(r.o||0)*N.gia.o)/1e6,z&&z.loai!=='khong_ro'?1:0);return {...r,z}}
   const gio=()=>{const d=new Date(now()+VN);return ['Chủ nhật','Thứ hai','Thứ ba','Thứ tư','Thứ năm','Thứ sáu','Thứ bảy'][d.getUTCDay()]+' '+d.toISOString().slice(0,16)};
-  function hieu(b,u){if(x.maint&&x.maint())return [503,{err:'maint'}];
+  function hieu(b,u,ip){if(x.maint&&x.maint())return [503,{err:'maint'}];
     const t=typeof b.t==='string'?b.t.replace(/[\u0000-\u001f]/g,' ').replace(/(?:\+?84|0)(?:[ .-]?\d){7,11}/g,'[số điện thoại]').replace(/\s+/g,' ').trim():'';if(t.length<3||t.length>400||!/\p{L}/u.test(t))return [400,{err:'t'}];
     const U=recOf(row('users',u));if(U&&U.lock)return [403,{err:'lock'}];
     const dy=Array.isArray(b.dy)?b.dy:['claude'],h=Object.hasOwn(HOI,b.hoi)?b.hoi:'',L=QL.thu().filter(p=>NHA[p]&&dy.includes(p));if(!L.length)return [503,{err:'tat'}];
     const k=J([u,t.toLowerCase(),h,b.sv||'',L]),cu=NHO.get(k);if(cu&&now()-cu.t<6e4)return cu.r;
-    const cam=QL.khach(u);if(cam)return [429,{err:cam}];if(limit('cl:'+u,30,6e5))return [429,{err:'nhieu'}];
+    const cam=QL.khach(u);if(cam)return [429,{err:cam}];if(limit('cl:'+u,30,6e5)||u.startsWith('m:')&&limit('clm:'+ip,200,864e5))return [429,{err:'nhieu'}];
     const r=doc(b,u,t,h,L);NHO.set(k,{t:now(),r});if(NHO.size>300)for(const [y,z] of NHO)if(now()-z.t>6e4||NHO.size>600)NHO.delete(y);r.then(z=>{if(z[0]!==200)NHO.delete(k)},()=>NHO.delete(k));return r}
   async function doc(b,u,t,h,L){const q={bay_gio:gio(),dich_vu:b.sv==='goods'?'giao hàng':b.sv?'đi xe':'chưa chọn',app_vua_hoi:h?HOI[h]:'cần giúp gì',cau:t};let e='tat',da=0;
     for(const p of L){const cam=QL.xin(u,p,NHA[p].du);if(cam){e=cam;if(cam==='phien'||cam==='ngay')break;continue}
       const r=await luot(u,p,cfg(p),q,da?3500:4500,t);da=1;if(r.e){hong(p,r.e);e='loi';continue}QL.tot(p);if(kv(NHA[p].e).e)put(NHA[p].e,{});return [200,{ok:true,...(r.z||{loai:'khong_ro',a:{}})}]}
     return e==='loi'?[502,{err:e}]:e==='phien'||e==='ngay'?[429,{err:e}]:[503,{err:'tat'}]}
-  function api(b){b=b||{};const {v}=viewer(b.toks);if(b.ad)return chu(b,v);if(!v.c)return [401,{err:'login'}];return b.op==='don'?[200,{ok:QL.don(v.c,b.id)}]:hieu(b,v.c)}
+  function api(b,ip){b=b||{};const {v}=viewer(b.toks);if(b.ad)return chu(b,v);if(b.op==='don')return v.c?[200,{ok:QL.don(v.c,b.id)}]:[401,{err:'login'}];const u=v.c||(typeof b.may==='string'&&/^[a-f0-9]{24}$/.test(b.may)?'m:'+sha(b.may).slice(0,16):'');return u?hieu(b,u,ip||''):[401,{err:'login'}]}
   // ---- Chủ: dán khoá, giới hạn số câu mỗi ngày, xem chi phí. nha: claude hoặc mp
   async function chu(b,v){if(!v.a)return [401,{err:'login'}];if(v.a.role!=='chu')return [403,{err:'chu'}];const p=b.nha==='mp'?'mp':'claude',N=NHA[p],ten=p==='mp'?'Groq':'Claude',who='a:'+v.a.u,ra=m=>{const c=cfg(p),e=kv(N.e);return [200,{ok:true,co:!!c.key,env:c.env||0,on:co(p),duoi:c.key?c.key.slice(-4):'',max:c.max,n:QL.nay(p),...(p==='mp'?{model:c.model,models:MODELG}:{}),...(e.e&&now()-e.t<864e5?{e}:{}),tk:QL.tk(p),...m}]};
     if(!b.op)return ra();

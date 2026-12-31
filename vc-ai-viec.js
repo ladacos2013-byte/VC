@@ -65,7 +65,7 @@ async function capNhat(a){a=a&&typeof a==='object'?a:{};nhoLui();const er=[],ch=
   if(g('goods')){$('what').value=tx(a.goods,80);A.hang=1;if(!A.xe)st.auto=true;doi.push('hang')}if(g('weight_kg')){$('kg').value=so(a.weight_kg,.1,20000)||'';if(!A.xe)st.auto=true;doi.push('hang')}if(g('parcels'))$('pcs').value=Math.round(so(a.parcels,1,999)||1);
   if(Array.isArray(a.size_cm)&&$('tkL')){['tkL','tkW','tkH'].forEach((i,n)=>$(i).value=Math.round(so(a.size_cm[n],1,2000)||0)||'');if(!A.xe)st.auto=true}
   if(g('goods_value')){$('val').value=Math.round(so(a.goods_value,0,1e10)||0)||'';doi.push('tt')}if(g('insurance')){if(a.insurance&&!(+$('val').value>0))er.push('Mua bảo hiểm cần giá trị hàng. Hỏi khách.');$('ins').checked=!!a.insurance}
-  if(g('cod')){const v=Math.round(so(a.cod,0,1e10)||0),q=X.codOk(),T=X.TH();if(v&&!q.ok)er.push(`Thu hộ chỉ dành cho tài khoản đã giao thành công ${q.need} đơn, khách có ${q.n} đơn.`);else if(v>T.toiDa)er.push(`Thu hộ tối đa ${fmt(T.toiDa)} mỗi đơn. Chưa ghi vào phiếu.`);else{$('cod').value=v||'';doi.push('cod')}}
+  if(g('cod')){const v=Math.round(so(a.cod,0,1e10)||0),q=X.codOk(),T=X.TH();if(v&&!q.ok)er.push(`Thu hộ chỉ dành cho tài khoản đã giao thành công ${q.need} đơn${X.me()?`, khách có ${q.n} đơn`:''}.`);else if(v>T.toiDa)er.push(`Thu hộ tối đa ${fmt(T.toiDa)} mỗi đơn. Chưa ghi vào phiếu.`);else{$('cod').value=v||'';doi.push('cod')}}
   if(g('loading_kg')){const k=so(a.loading_kg,0,1e5)||0,B=X.beVac(),i=k?B.findIndex(b=>k<=(b.denKg||Infinity)):-1;$('bv').value=String(i+1);doi.push('hang')}
   if(g('pooled')){if(a.pooled&&st.svc!=='goods')er.push('Ghép đơn chỉ có ở giao hàng.');else X.setMode(a.pooled?'pool':'now')}
   for(const [k,o] of [['express','fast'],['fragile','fragile'],['return_to_pickup','back']])if(g(k)){if(a[k]){if(o==='fast'&&st.mode==='pool')er.push('Ghép đơn không dùng được giao hoả tốc.');else st.opt[o]=true}else delete st.opt[o];doi.push('hang')}
@@ -102,7 +102,7 @@ async function tom(){const s=svc();if(s!=='food'){X.render();if(!(VC.ai&&VC.ai.S
     if(s==='goods'){if(A.hang)o.goods=$('what').value;if($('kg').value)o.weight_kg=+$('kg').value;o.recipients=L.map(d=>d.n||d.p?`${d.n} ${s3(d.p)}`.trim():null);if(X.codVal())o.cod=X.codVal();if(st.mode==='pool')o.pooled=true}
     if(s==='tow')o.car=[$('carT').value,$('carP').value,A.hong?$('carS').value:''].filter(Boolean).join(', ');o.payment=$('pay').value;if(A.note)o.note=A.note;
     c=X.calc();if(c&&!(st.svc==='lich'&&!A.gio)){tong=c.total;o.price={total:c.total,km:c.k.d,parts:c.lines.map(l=>`${l[0]}: ${VC.vnd(l[1])}`)};if(st.promo)o.promo=c.perr?`mã ${st.promo} không dùng được: ${c.perr}`:`đã giảm ${c.disc}`;if(c.perr)E1.push(`Mã ${st.promo}: ${c.perr}`)}else if(!M.some(m=>/điểm|chỗ|gara|địa chỉ|ngày giờ/.test(m)))E1.push('Chưa tính được giá, thử lại sau ít giây.')}
-  if(M.length)o.missing=M;if(E1.length)o.errors=E1;if(!u)o.errors=[...(o.errors||[]),'Khách chưa đăng nhập.'];
+  if(M.length)o.missing=M;if(E1.length)o.errors=E1;/* Khách chưa có tài khoản vẫn xem được giá; bấm hoặc nói đồng ý thì mới đăng nhập (vc-ai.js › datXe) */
   if(!o.missing&&!o.errors&&tong!=null){const k=khoa(c,tong);if(!A.q||A.q.k!==k)A.q={id:'Q'+(++A.qn),k,tong,doc:0,t:Date.now()};o.quote_id=A.q.id;o.next='Đọc lại phiếu và giá, hỏi khách xác nhận.'}else A.q=null;return o}
 // ---- Tạo đơn. Gọi nhiều lần cùng lúc chỉ tạo một đơn; đang chờ máy chủ thì không tạo đơn khác
 const doc=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
