@@ -10,7 +10,7 @@
 <meta name="claude:search" content="App đặt xe giao hàng NVC chạy trên điện thoại. Khách nhập điểm lấy, điểm giao, người nhận, mô tả hàng, app gợi ý xe, báo giá, áp mã khuyến mãi, đăng nhập bằng số điện thoại và mã OTP khi đặt xe, theo dõi đơn, nhắn và gọi tài xế, huỷ đơn, báo sự cố, xem hoá đơn. Tab Tài khoản có hồ sơ, thanh toán, địa chỉ, ưu đãi, tài khoản doanh nghiệp, giới thiệu bạn bè, cài đặt, trung tâm hỗ trợ, điều khoản, đăng xuất, xoá tài khoản. Giao diện xanh dương, thanh điều hướng dưới cùng.">
 <link rel="canonical" href="https://nvc68.com/"><script type="application/ld+json">{"@context":"https://schema.org","@type":"MovingCompany","name":"NVC68","legalName":"Công ty CP Ladacos Việt Nam","url":"https://nvc68.com/","logo":"https://nvc68.com/icon-512.png","image":"https://nvc68.com/og.png","areaServed":"VN","address":{"@type":"PostalAddress","streetAddress":"14-15A, Tầng 7, Tòa nhà Charmvit, 117 Trần Duy Hưng, Phường Yên Hòa","addressLocality":"Hà Nội","addressCountry":"VN"}}</script>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0078d4">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#13283f" media="(prefers-color-scheme:dark)">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -18,8 +18,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#f3f6fa,#0a1a2b);--card:light-dark(#fff,#13283f);--ink:light-dark(#0b1024,#eef1ff);--mute:light-dark(#5b6380,#9aa3c7);
---line:light-dark(#dfe7f0,#23405e);--brand:#0078d4;--brand2:light-dark(#e5f1fb,#10304d);--acc:light-dark(#0078d4,#4cc2ff);--ok:light-dark(#12813f,#3ccf7a);--warn:#d9480f;--bad:light-dark(#c42b1c,#ff8a80)}
+--bg:light-dark(#e4f2fe,#0a1a2b);--card:light-dark(#fff,#13283f);--ink:light-dark(#0b1024,#eef1ff);--mute:light-dark(#5b6380,#9aa3c7);
+--line:light-dark(#dfe7f0,#23405e);--brand:#006ee6;--brand2:light-dark(#e2f1ff,#10304d);--acc:light-dark(#0066d6,#4cc2ff);--ok:light-dark(#12813f,#3ccf7a);--warn:#d9480f;--bad:light-dark(#c42b1c,#ff8a80)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -28,25 +28,25 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .app{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;background:var(--bg)}
-header{background:var(--brand);color:#fff;padding:14px 16px 64px;position:relative;overflow:hidden}
+header{background:var(--card);color:var(--acc);padding:12px 16px;position:relative;overflow:hidden}
 header .top{display:flex;justify-content:space-between;align-items:center;gap:10px;position:relative;z-index:1}
 header .tl{display:flex;align-items:center;gap:8px}
 header .tl,.logo,.logo .tag{min-width:0}header .tl{flex:1 1 auto}header .top>div:last-child{flex:none}.logo .tag{overflow-wrap:anywhere}
 @media(max-width:360px){html.vc-big .logo .tag{display:none}}html.vc-big .logo .tag{font-size:14px}
 .logo{font-weight:800;font-size:26px;letter-spacing:-.5px;display:flex;align-items:center;gap:8px}
-.logo b{background:#fff;color:#0078d4;border-radius:10px;padding:0 8px}
-@media(max-width:400px){.logo b{font-size:21px;padding:0 6px}.logo{gap:8px}}@media(max-width:340px){.logo b{font-size:18px;padding:0 5px}} /* logo NVC68 dài hơn: thu nhỏ trên điện thoại hẹp */
-.logo b{flex:none;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}.logo .tag{font-size:14.5px;font-weight:700;letter-spacing:0;line-height:1.2;margin:0;padding:0;text-wrap:balance}@media(min-width:460px){.logo .tag{font-size:17px}}
-header h1{font-size:25px;line-height:1.15;margin:14px 0 0;font-weight:700;max-width:calc(100% - 110px);position:relative;z-index:1}
+.logo b{font-style:italic;letter-spacing:-1px;padding:0 12px 0 0;border-right:1.5px solid var(--acc)}.logo{gap:12px}
+@media(max-width:400px){.logo b{font-size:23px;padding-right:9px}.logo{gap:9px}}@media(max-width:340px){.logo b{font-size:19px;padding-right:6px}.logo{gap:6px}} /* logo NVC68 dài hơn: thu nhỏ trên điện thoại hẹp */
+.logo b{flex:none;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}.logo .tag{background:none;color:inherit;border-radius:0;font-size:14.5px;font-weight:700;letter-spacing:0;line-height:1.2;margin:0;padding:0;text-wrap:balance}@media(min-width:460px){.logo .tag{font-size:17px}}
+header h1{font-size:25px;line-height:1.2;margin:10px 0 0;font-weight:800;max-width:calc(100% - 118px);position:relative;z-index:1}
 @media(max-width:375px){header h1{font-size:22px}}
-header svg.road{position:absolute;right:-10px;bottom:40px;width:170px;opacity:.95}
+.pho{position:absolute;right:0;bottom:0;width:136px;aspect-ratio:305/124;background:url(pho.webp) center/contain no-repeat}
 header:has(#hBack:not(.hide)) #help{display:none} /* trang con: chỉ giữ nút quay lại và chuông */
-.hbtn{background:rgb(255 255 255/.16);border:0;color:#fff;border-radius:12px;width:44px;height:44px;display:grid;place-items:center;position:relative;flex:none}
+.hbtn{background:none;border:0;color:inherit;border-radius:12px;width:44px;height:44px;display:grid;place-items:center;position:relative;flex:none}
 .badge{position:absolute;top:3px;right:3px;background:var(--warn);color:#fff;font-size:11px;font-weight:800;border-radius:99px;min-width:18px;height:18px;padding:0 5px;display:grid;place-items:center;line-height:1}
 /* Chuông thông báo: chấm đỏ to, nhấp nháy khi có tin chưa đọc; chuông rung khi có tin mới */
-#bellN{top:-4px;right:-4px;min-width:22px;height:22px;font-size:12px;background:#e5341b;box-shadow:0 0 0 2px var(--brand)}
+#bellN{top:-4px;right:-4px;min-width:22px;height:22px;font-size:12px;background:#e5341b;box-shadow:0 0 0 2px var(--card)}
 #bellN:not(.hide){animation:pulse 1.8s ease-out infinite}
-@keyframes pulse{0%{box-shadow:0 0 0 2px var(--brand),0 0 0 2px rgb(229 52 27/.7)}100%{box-shadow:0 0 0 2px var(--brand),0 0 0 12px rgb(229 52 27/0)}}
+@keyframes pulse{0%{box-shadow:0 0 0 2px var(--card),0 0 0 2px rgb(229 52 27/.7)}100%{box-shadow:0 0 0 2px var(--card),0 0 0 12px rgb(229 52 27/0)}}
 #bell.ring svg{animation:ring .9s ease}
 @keyframes ring{0%,100%{transform:rotate(0)}15%{transform:rotate(18deg)}30%{transform:rotate(-16deg)}45%{transform:rotate(12deg)}60%{transform:rotate(-8deg)}75%{transform:rotate(4deg)}}
 /* Thẻ thông báo nổi ở đầu màn hình */
@@ -57,7 +57,7 @@ header:has(#hBack:not(.hide)) #help{display:none} /* trang con: chỉ giữ nút
 .nbn b{display:block;font-size:16px;font-weight:800;line-height:1.3}.nbn span{display:block;font-size:14px;color:var(--mute);margin-top:2px;line-height:1.4}
 .nbn .nx{flex:none;background:none;border:0;color:var(--mute);font-size:22px;width:32px;height:32px;margin:-6px -4px 0 0;cursor:pointer}
 
-main{flex:1;padding:0 16px 150px;margin-top:-44px;position:relative}
+main{flex:1;padding:0 16px 150px;position:relative}main>section:not(#vBook){margin-top:14px}#vBook{margin:0 -6px}#rideBar,#ckBar{margin-top:12px!important}
 .card{background:var(--card);border-radius:18px;padding:16px;box-shadow:0 6px 24px rgb(11 16 36/.08);margin-bottom:14px}
 /* Tiêu đề thẻ: to, đậm, vạch xanh bên trái (màn đặt xe dùng vòng số thay vạch) */
 .card h2{font-size:20px;font-weight:800;line-height:1.25;margin:0 0 12px}
@@ -76,11 +76,10 @@ main{flex:1;padding:0 16px 150px;margin-top:-44px;position:relative}
 .paysum{margin-top:12px;border-radius:14px;padding:12px 14px;background:light-dark(#e3f6ea,#123d27);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font-size:15px}
 .paysum b{font-size:22px;font-weight:800;color:var(--ok)}
 .paysum.low{background:light-dark(#fff1e0,#3d2a12);color:light-dark(#a14d00,#ffb870);font-weight:600;display:block}
-/* Màn đặt xe: đánh số từng bước, tiêu đề to và đậm để dễ dò */
-#vBook{counter-reset:st}
+/* Màn đặt xe theo mẫu nền trắng – xanh nhạt */
 #vBook .card{margin-bottom:18px}
-#vBook h2.st{counter-increment:st;font-size:21px;font-weight:800;line-height:1.25;display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:0 0 14px}
-#vBook h2.st::before{content:counter(st);flex:none;width:30px;height:30px;border-radius:50%;background:var(--brand);color:#fff;font-size:16px;font-weight:800;display:grid;place-items:center}
+#vBook h2.st{font-size:21px;font-weight:800;line-height:1.25;display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:0 0 14px}
+.hr{display:flex;justify-content:space-between;align-items:center;gap:8px}
 #vBook h2.sub{font-size:18px;font-weight:800;margin:22px 0 4px;padding-top:16px;border-top:1px solid var(--line)}
 #vBook .g3 label{font-size:14px}
 #vBook .rbox label{font-size:13px}
@@ -94,19 +93,18 @@ input.bad{border-color:var(--bad)}
 #addrCard h2.st{margin-bottom:4px}
 .addr{display:grid;grid-template-columns:32px minmax(0,1fr);gap:0 6px;align-items:start}
 .addr>.dot{margin-top:41px}#addrCard .addr label{margin:6px 0 2px}#addrCard .addr input{min-height:44px;padding:9px 12px}
-/* Nút đổi chiều: mũi tên xuống nằm dưới chấm xanh, mũi tên lên nằm trên chấm đỏ, nối bằng một đường kẻ */
+/* Nút đổi chiều: nằm trên đường kẻ nối điểm đón và điểm đến */
 .addr>.dot.a,.swp{grid-area:1/1}
-.swp{align-self:stretch;justify-self:center;margin:57px 0 -39px;display:flex}
+.swp{align-self:stretch;justify-self:center;margin:57px 0 -35px;display:flex}
 .swp button{width:44px;min-height:44px;border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;cursor:pointer}.swp button:active{opacity:.6}
-.swp svg{flex:none;display:block}.swp .dn{color:var(--brand)}.swp .up{color:var(--warn)}.swp i{flex:1;width:2px;min-height:4px;margin:2px 0;border-radius:2px;background:var(--line)}
+.swp svg{flex:none;display:block;color:var(--mute);margin:2px 0}.swp i{flex:1;width:4px;min-height:4px;border-radius:4px;background:light-dark(#c9cfdb,#3b5673)}
 .dot{width:14px;height:14px;border-radius:50%;margin:auto}
-.dot.a{background:var(--brand)}.dot.b{background:var(--warn)}
+.dot.a{background:var(--brand)}.dot.b{width:18px;height:24px;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 24'%3E%3Cpath d='M9 0a9 9 0 0 0-9 9c0 6 9 15 9 15s9-9 9-15a9 9 0 0 0-9-9z' fill='%23f97300'/%3E%3Ccircle cx='9' cy='9' r='3.4' fill='white'/%3E%3C/svg%3E") center/contain no-repeat}.addr>.dot.b{margin-top:36px}
 .lrow{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
 .lrow label{margin-bottom:4px}
-/* Nhãn điểm đi, điểm đến nhấp nháy cho dễ thấy; máy bật "giảm chuyển động" (hay gặp ở Xiaomi) thì chỉ đổi màu chậm, không mờ chớp */
+/* Chữ cần chú ý nhấp nháy; máy bật "giảm chuyển động" (hay gặp ở Xiaomi) thì chỉ đổi màu chậm, không mờ chớp */
 @keyframes nhay{0%,45%{color:var(--nh,var(--ink));opacity:1}60%{color:var(--bad);opacity:.25}75%,100%{color:var(--bad);opacity:1}}
-#rEdit{--nh:var(--acc)}
-label[for=from] span,label[for=to] span,.rnh,#rEdit,#rtB:not(.on) span,#mode .chip:not(.on) .nhg{animation:nhay 1.2s ease-in-out infinite alternate}
+.rnh,#rtB:not(.on) span,#mode .chip:not(.on) .nhg{animation:nhay 1.2s ease-in-out infinite alternate}
 /* Giao ngay, Ghép đơn: ô đang chọn nền xanh nên nháy trắng – vàng, nền đậm hơn để cả hai màu đều rõ */
 #mode .chip.on{background:#005a9e;border-color:#005a9e}#mode .on .nhg{animation:nhayO 1.2s ease-in-out infinite alternate}
 @keyframes nhayO{0%,45%{color:#fff;opacity:1}60%{color:#ffe600;opacity:.25}75%,100%{color:#ffe600;opacity:1}}
@@ -135,7 +133,7 @@ label[for=from] span,label[for=to] span,.rnh,#rEdit,#rtB:not(.on) span,#mode .ch
 .opt input[type=checkbox]:not(.sw){width:24px;height:24px;min-height:0;accent-color:var(--brand);flex:none}
 .opt span small{display:block;color:var(--mute);font-size:13px}
 .bar{position:fixed;left:0;right:0;bottom:64px;z-index:5;pointer-events:none}
-.bar .in{max-width:520px;margin:0 auto;padding:0 16px 10px;pointer-events:auto}
+.bar .in{max-width:520px;margin:0 auto;padding:0 10px 10px;pointer-events:auto}
 .cta{width:100%;background:var(--brand);color:#fff;border:0;border-radius:16px;min-height:58px;font-weight:800;font-size:18px;display:flex;justify-content:space-between;align-items:center;padding:0 20px;box-shadow:0 8px 24px rgb(11 16 36/.25)}
 @media(max-width:350px){#go{font-size:16px;padding:0 14px}}
 .cta:disabled{opacity:.55}#go:disabled{opacity:1;background:#4a6a88;box-shadow:none}
@@ -244,27 +242,22 @@ label.addBtn{display:grid;place-items:center;cursor:pointer}
 .etab .day{font-size:16px;font-weight:700;color:var(--ink);margin-left:4px}
 .etab .sub{display:block;font-size:14px;font-weight:600;margin-top:2px;color:var(--ink)}
 .etab.sm{padding:10px 12px;gap:10px;margin:6px 0 0;grid-column:1/-1}.etab.sm .ei{width:36px;height:36px}.etab.sm .ei svg{width:20px;height:20px}.etab.sm .big{font-size:24px}.etab.sm .day{font-size:14px}.etab.sm .lb,.etab.sm .sub{font-size:13px}
-.svc{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:16px}
-.svc button{display:flex;gap:6px;align-items:center;text-align:left;background:var(--card);border:2.5px solid transparent;border-radius:14px;padding:4px 6px;min-height:50px;box-shadow:0 6px 24px rgb(11 16 36/.12);color:var(--ink)}
-.svc .si{flex:none;width:24px;height:24px;border-radius:8px;background:var(--brand2);display:grid;place-items:center;font-size:14px}
-.svc b{display:block;font-size:clamp(13px,3.7vw,17px);font-weight:800;letter-spacing:-.2px;line-height:1.2}.svc small{display:block;font-size:12px;color:var(--mute);line-height:1.25;margin-top:1px}
-.svc button.on{border-color:var(--brand);background:var(--brand2)}.svc button.on .si{background:var(--brand)}
-.svc button{position:relative}
-.svc button[data-svc=ride]{background:linear-gradient(135deg,#6d28d9,#9b6bff);color:#fff;border-color:transparent}
-.svc button[data-svc=ride] small{color:#ffffffe0}.svc button[data-svc=ride] .si{background:#ffffff2e}
-.svc button[data-svc=ride].on{border-color:#fff;box-shadow:0 0 0 3px #6d28d9,0 8px 26px rgb(109 40 217/.45)}.svc button[data-svc=ride].on .si{background:#ffffff40}
-.svc button[data-svc=lich]{background:linear-gradient(135deg,#004d40,#00796b);color:#fff;border-color:transparent}
-.svc button[data-svc=lich] small{color:#ffffffe6}.svc button[data-svc=lich] .si{background:#ffffff2e}
-.svc button[data-svc=lich].on{border-color:#fff;box-shadow:0 0 0 3px #00695c,0 8px 26px rgb(0 105 92/.45)}
-.svc button[data-svc=tow]{background:linear-gradient(135deg,#c62828,#ef5350);color:#fff;border-color:transparent}
-.svc button[data-svc=tow] small{color:#ffffffe6}.svc button[data-svc=tow] .si{background:#ffffff2e}
-.svc button[data-svc=food]{grid-column:1/-1;background:linear-gradient(135deg,#a63c00,#c75300);color:#fff;border-color:transparent}.svc button[data-svc=food] small{color:#fff}.svc button[data-svc=food] .si{background:#ffffff2e}.svc button[data-svc=food].on{border-color:#fff;box-shadow:0 0 0 3px #a63c00}
+.svc{display:grid;grid-template-columns:1fr 1fr;gap:9px 7px;margin:14px 0}
+.svc button{display:flex;gap:6px;align-items:center;text-align:left;position:relative;background:var(--card);border:1.5px solid transparent;border-radius:14px;padding:4px 7px;min-height:50px;box-shadow:0 1px 4px rgb(40 80 160/.16);color:var(--ink)}
+.svc .si{flex:none;width:50px;height:30px;background:url(dv.webp) 0 0/300px 30px no-repeat}
+.svc b{font-size:clamp(13px,3.8vw,16.5px);font-weight:700;letter-spacing:-.45px;line-height:1.2}
+.svc button.on{border-color:var(--brand);background:var(--brand2)}.svc button.on::after{content:"";flex:none;width:6px;height:11px;margin:-4px 2px 0 auto;border:solid var(--acc);border-width:0 2.5px 2.5px 0;border-radius:1px;transform:rotate(45deg)}
+.svc [data-svc=ride] .si{background-position-x:-50px}.svc [data-svc=lich] .si{background-position-x:-100px}.svc [data-svc=tow] .si{background-position-x:-150px}.svc [data-svc=food] .si{background-position-x:-200px}.svc [data-sap] .si{background-position-x:-250px}
+.svc small{display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.25;letter-spacing:0}
+@media(max-width:350px){.svc button{gap:4px;padding:4px 5px}.svc .si{width:42px;background-size:252px 25px;height:25px}.svc [data-svc=ride] .si{background-position-x:-42px}.svc [data-svc=lich] .si{background-position-x:-84px}.svc [data-svc=tow] .si{background-position-x:-126px}.svc [data-svc=food] .si{background-position-x:-168px}.svc [data-sap] .si{background-position-x:-210px}}
+/* Ô đặt xe bằng AI, nút xem giá trong khung địa chỉ */
+.aiH{background:var(--card);margin:0 -10px;padding:0 10px 10px}.aiH button{width:100%;display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 10px 4px 18px;border:1.5px solid light-dark(#b9bfcc,#45617f);border-radius:99px;background:none;color:var(--acc);font-size:18px;font-weight:700;text-align:left}.aiH span{flex:1}.aiH i{flex:none;width:34px;height:34px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center}.aiH svg{flex:none}
+#goC{min-height:46px;border-radius:12px;font-size:17px;margin-top:12px;padding:0 16px;background:linear-gradient(#0a75ea,#0067dc);box-shadow:none}
+#addrCard{padding:14px 12px}#addrCard .ad2{margin-top:12px}#addrCard .nhc{flex:none;display:flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border:0;border-radius:10px;background:var(--brand2);color:var(--ink);font-weight:600;font-size:15px;box-shadow:0 1px 3px rgb(40 80 160/.2)}#addrCard .nhc svg{color:var(--acc)}#addrCard .ad2 .addBtn{flex:1 1 40%}
 #vBook.food>*:not(#svc):not(#daB),#vBook:not(.food) #daB{display:none!important}
 .svc button[data-tat],[data-tat]{opacity:.45;filter:grayscale(1)}
-.svc button[data-svc=tow].on{border-color:#fff;box-shadow:0 0 0 3px #c62828,0 8px 26px rgb(198 40 40/.4)}
 #vBook.lich .nolich,#vBook:not(.lich) .lichonly,#vBook.tow .notow,#vBook:not(.tow) .towonly{display:none!important}
 .ngay{display:flex;align-items:center;gap:12px;margin-top:8px}.ngay button{width:48px;min-height:48px;font-size:24px;font-weight:700}.ngay b{min-width:86px;text-align:center;font-size:18px}
-.svc .new{position:absolute;top:-11px;right:8px;background:#ffb300;color:#2b1a00;font-size:10px;line-height:1.2;font-weight:800;letter-spacing:.3px;padding:1px 7px;border-radius:99px;box-shadow:0 2px 6px rgb(0 0 0/.2)}
 #vBook:not(.ride):not(.ctmo) .ct{display:none!important}
 #vBook.ride .goods,#vBook:not(.ride) .rideonly,#vBook.ride:not(.lich):not(.tow) .noride{display:none!important}
 .v:disabled{opacity:.45;cursor:not-allowed}
@@ -335,15 +328,10 @@ details p{margin:0 0 8px;color:var(--mute)}
 .sheet .shx{position:absolute;top:8px;right:8px}
 .sheet h2{margin:0 40px 6px 0;font-size:20px}
 @keyframes up{from{transform:translateY(30px);opacity:0}}
-/* Khách bấm một trong 4 mục chính: mục đang chọn nhấp nháy cả chữ và viền */
-@keyframes nhayV{0%,45%{border-color:var(--v1,#fff)}75%,100%{border-color:var(--v2,#ffe600)}}
-.svc button[data-svc=goods]{--v1:var(--brand);--v2:var(--bad)}
-.svc.nh button.on{animation:nhayV 1.2s ease-in-out infinite alternate}.svc.nh button.on b{animation:nhayO 1.2s ease-in-out infinite alternate}.svc.nh button[data-svc=goods].on b{animation-name:nhay}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}
 @keyframes nhay2{0%,49.9%{color:var(--nh,var(--ink))}50%,100%{color:var(--bad)}}
-label[for=from] span,label[for=to] span,.rnh,#rEdit,#rtB:not(.on) span,#mode .chip:not(.on) .nhg{animation:nhay2 1.8s linear infinite!important}
-@keyframes nhayO2{0%,49.9%{color:#fff}50%,100%{color:#ffe600}}#mode .on .nhg,.svc.nh button.on b{animation:nhayO2 1.8s linear infinite!important}.svc.nh button[data-svc=goods].on b{animation-name:nhay2!important}
-@keyframes nhayV2{0%,49.9%{border-color:var(--v1,#fff)}50%,100%{border-color:var(--v2,#ffe600)}}.svc.nh button.on{animation:nhayV2 1.8s linear infinite!important}}
+.rnh,#rtB:not(.on) span,#mode .chip:not(.on) .nhg{animation:nhay2 1.8s linear infinite!important}
+@keyframes nhayO2{0%,49.9%{color:#fff}50%,100%{color:#ffe600}}#mode .on .nhg{animation:nhayO2 1.8s linear infinite!important}}
 @media print{.app,nav,.bar,.sheet .bg,.sheet .shx,.noprint{display:none!important}.sheet{position:static;display:block}.sheet .in{max-height:none;box-shadow:none;border-radius:0;max-width:none}body{background:#fff;color:#000}}
 .kho{margin-top:12px}.kho .order.old{margin-top:8px;cursor:default}
 .aiTg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin-bottom:12px;border-radius:14px;background:#d9e8f5}.aiTg button{border:0;border-radius:11px;min-height:46px;padding:4px 6px;background:none;color:#102a43;font-weight:700;font-size:13px;line-height:1.25}.aiTg .on{background:#0078d4;color:#fff}
@@ -356,20 +344,10 @@ label[for=from] span,label[for=to] span,.rnh,#rEdit,#rtB:not(.on) span,#mode .ch
 <header>
   <div class="top">
     <div class="tl"><button class="hbtn hide" id="hBack" aria-label="Quay lại"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="logo"><b title="NVC68 · Người vận chuyển">NVC68</b><span class="tag">NGƯỜI VẬN CHUYỂN</span></div></div>
-    <div style="display:flex;gap:8px"><button class="hbtn" id="help" aria-label="Xem hướng dẫn dùng app" style="font-size:20px;font-weight:800">?</button><button class="hbtn" id="bell" aria-label="Thông báo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg><span class="badge hide" id="bellN"></span></button></div>
+    <div style="display:flex;gap:8px"><button class="hbtn" id="help" aria-label="Xem hướng dẫn dùng app"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.2 9.2a2.9 2.9 0 1 1 4.3 2.6c-1 .6-1.5 1.1-1.5 2.2M12 17.4v.1"/></svg></button><button class="hbtn" id="bell" aria-label="Thông báo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg><span class="badge hide" id="bellN"></span></button></div>
   </div>
   <h1 id="hTitle">Gửi gì hôm nay?</h1>
-  <svg class="road" viewBox="0 0 230 110" aria-hidden="true">
-    <path d="M0 100 Q120 70 230 40" stroke="#fff" stroke-opacity=".18" stroke-width="28" fill="none"/>
-    <path d="M10 98 Q120 70 230 42" stroke="#ffffff" stroke-width="3" stroke-dasharray="10 9" fill="none"/>
-    <g transform="translate(120 32)">
-      <rect x="0" y="6" width="58" height="30" rx="6" fill="#ffffff"/><rect x="0" y="6" width="58" height="9" rx="4" fill="#d6e6f7"/>
-      <text x="29" y="29" font-size="12" font-weight="800" text-anchor="middle" fill="#0078d4" font-family="Be Vietnam Pro,sans-serif" textLength="44" lengthAdjust="spacingAndGlyphs">NVC68</text>
-      <circle cx="10" cy="42" r="8" fill="#0b1024"/><circle cx="10" cy="42" r="3" fill="#cfe6f8"/>
-      <path d="M58 22 h14 l12 10 v10 h-26z" fill="#fff"/><circle cx="74" cy="42" r="8" fill="#0b1024"/><circle cx="74" cy="42" r="3" fill="#cfe6f8"/>
-      <ellipse cx="44" cy="52" rx="44" ry="4" fill="#000" opacity=".2"/>
-    </g>
-  </svg>
+  <span class="pho" aria-hidden="true"></span>
 </header>
 
 <main>
@@ -377,29 +355,30 @@ label[for=from] span,label[for=to] span,.rnh,#rEdit,#rtB:not(.on) span,#mode .ch
 <div id="ckBar" class="note hide" role="status" style="margin:0 0 12px"></div>
 <!-- ĐẶT ĐƠN -->
 <section id="vBook">
-  <div class="aiTg hide" id="aiTg" role="group" aria-label="Cách đặt xe"><button type="button" class="on" aria-pressed="true">ĐẶT XE GÕ CHỮ</button><button type="button" id="aiGo" aria-pressed="false">TRÒ CHUYỆN AI</button></div>
+  <div class="aiH hide" id="aiTg"><button type="button" id="aiGo"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="8.5" y="2" width="7" height="12" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8.5 22h7"/></svg><span>Đặt xe bằng AI</span><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></i></button></div>
   <div class="svc" id="svc" role="tablist" aria-label="Chọn dịch vụ">
-    <button class="on" data-svc="goods" role="tab" aria-selected="true"><span class="si" aria-hidden="true">📦</span><span><b>Giao hàng</b><small>Xe máy, van, tải</small></span></button>
-    <button data-svc="ride" role="tab" aria-selected="false"><span class="si" aria-hidden="true">🚗</span><span><b>Đặt xe đi lại</b><small>Xe máy, 4–7 chỗ</small></span></button>
-    <button data-svc="lich" role="tab" aria-selected="false"><span class="new">MỚI</span><span class="si" aria-hidden="true">📅</span><span><b>Đặt xe dài ngày</b><small>Hẹn giờ, xe chờ</small></span></button>
-    <button data-svc="tow" role="tab" aria-selected="false"><span class="si" aria-hidden="true">🚨</span><span><b>Cứu hộ ô tô</b><small>Xe sàn trượt 24/7</small></span></button>
-    <button data-svc="food" role="tab" aria-selected="false"><span class="si" aria-hidden="true">🍜</span><span><b>Đồ ăn</b><small>Quán gần bạn, giao tận nơi</small></span></button>
+    <button class="on" data-svc="goods" role="tab" aria-selected="true"><span class="si" aria-hidden="true"></span><b>Giao hàng</b></button>
+    <button data-svc="ride" role="tab" aria-selected="false"><span class="si" aria-hidden="true"></span><b>Đặt xe đi lại</b></button>
+    <button data-svc="lich" role="tab" aria-selected="false"><span class="si" aria-hidden="true"></span><b>Xe dài ngày</b></button>
+    <button data-svc="tow" role="tab" aria-selected="false"><span class="si" aria-hidden="true"></span><b>Cứu hộ ô tô</b></button>
+    <button data-svc="food" role="tab" aria-selected="false"><span class="si" aria-hidden="true"></span><b>Đồ ăn</b></button>
+    <button type="button" data-sap="shop"><span class="si" aria-hidden="true"></span><span><b>Cửa hàng</b><small>Sắp có</small></span></button>
   </div>
   <div id="daB"></div>
   <div class="card" id="addrCard">
-    <h2 class="st"><span class="goods">Lấy hàng và giao đến</span><span class="rideonly notow">Đón và đến</span><span class="towonly">Vị trí xe hỏng và gara</span></h2>
+    <div class="hr"><h2 class="st"><span class="goods">Lấy hàng và giao đến</span><span class="rideonly notow">Đón và đến</span><span class="towonly">Vị trí xe hỏng và gara</span></h2><button type="button" class="link rideonly notow" id="rEdit">Đặt hộ người khác</button></div>
     <div class="addr">
       <span class="dot a"></span><div>
-        <div class="lrow"><label for="from"><span class="goods">Lấy hàng tại</span><span class="rideonly notow">Đón tại</span><span class="towonly">Xe đang hỏng ở</span></label><button class="link" id="myLoc"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg> Vị trí của tôi</button></div>
+        <div class="lrow"><label for="from"><span class="goods">Lấy hàng tại</span><span class="rideonly notow">Đón tại</span><span class="towonly">Xe đang hỏng ở</span></label><button class="link" id="myLoc"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22 2 1 11l9 3 3 9z"/></svg> Vị trí của tôi</button></div>
         <input id="from" list="places" placeholder="Nhập địa chỉ lấy hàng" autocomplete="off">
         <div class="sender goods" id="sender"></div><div class="sender rideonly notow" id="rider"></div>
       </div>
-      <div class="swp" id="swp"><button type="button" id="khSwap" aria-label="Đổi chiều" title="Đổi chiều"><svg class="dn" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 14l7 7 7-7"/></svg><i></i><svg class="up" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V3M5 10l7-7 7 7"/></svg></button></div>
+      <div class="swp" id="swp"><button type="button" id="khSwap" aria-label="Đổi chiều" title="Đổi chiều"><i></i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 20V4M4 8l4-4 4 4M16 4v16M12 16l4 4 4-4"/></svg><i></i></button></div>
       <span class="dot b"></span><div><label for="to"><span class="goods">Giao đến</span><span class="rideonly notow">Điểm đến</span><span class="towonly">Gara cần chở xe tới</span></label><input id="to" list="places" placeholder="Nhập địa chỉ giao" autocomplete="off">
         <div id="rcv0" class="goods"></div></div>
     </div>
     <div class="addr" id="stops"></div>
-    <div class="ad2"><button class="addBtn notow" id="addStop"><span class="goods">+ Thêm điểm giao</span><span class="rideonly">+ Thêm điểm đến</span></button><button class="addBtn" id="mapPickB" type="button">🗺️ Mở bản đồ</button></div><div id="pinB" role="status"></div>
+    <div class="ad2"><button type="button" class="nhc" data-nh="Nhà"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Nhà</button><button type="button" class="nhc" data-nh="Công ty"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V4h8v3M3 12.5h18M12 11v3"/></svg>Công ty</button><i style="flex:1 0 100%;margin-top:-8px"></i><button class="addBtn notow" id="addStop"><span class="goods">+ Thêm điểm giao</span><span class="rideonly">+ Thêm điểm đến</span></button><button class="addBtn" id="mapPickB" type="button">Mở bản đồ</button></div><div id="pinB" role="status"></div>
     <datalist id="places"></datalist>
     <div class="chips" id="saved"></div>
     <div class="note goods hide" id="whG" role="status" style="margin-top:12px"></div>
@@ -409,6 +388,7 @@ label[for=from] span,label[for=to] span,.rnh,#rEdit,#rtB:not(.on) span,#mode .ch
     <input id="at" type="datetime-local" class="hide" style="margin-top:8px" aria-label="Giờ hẹn đón" aria-describedby="atErr">
     <div class="lichonly hide" id="lkN"><label id="lkD">Xe chờ mấy ngày?</label><div class="ngay" role="group" aria-labelledby="lkD"><button class="btn2" type="button" data-ng="-1" aria-label="Bớt một ngày">−</button><b id="ngN" role="status"></b><button class="btn2" type="button" data-ng="1" aria-label="Thêm một ngày">+</button></div><p class="mute" id="ngV" style="margin:8px 0 0"></p></div></div>
     <div class="err" id="atErr" role="alert"></div>
+    <button type="button" class="cta" id="goC"><span>Nhập địa chỉ để xem giá</span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
   </div>
 
   <div class="card towonly" id="towCard">
@@ -850,7 +830,7 @@ function bill(){veRn();ctRn();
   $('promoErr').textContent=c&&c.perr?c.perr:'';
   $('promoGo').textContent=st.promo&&c&&!c.perr?'Bỏ mã':'Áp dụng';{const d=c&&c.disc&&st.promo,e=$('promoOk');e.classList.toggle('hide',!d);e.innerHTML=d?`<span>Đã giảm</span> ${fmt(c.disc)}`:''}
   $('promo').value=st.promo||$('promo').value;payRender(c?c.total:0);
-  $('go').disabled=!ok;$('goP').textContent=c?fmt(c.total):'';$('goP').parentElement.classList.toggle('hide',!c);$('go').firstElementChild.textContent=!c?'Nhập địa chỉ để xem giá':st.when==='later'?(ride()?'Đặt lịch':'Hẹn giao'):ride()?'Đặt xe':'Đặt '+c.v.n.replace(/^X/,'x');if(VC.gv)VC.gv.rn();
+  $('go').disabled=!ok;$('go').classList.toggle('hide',!c);$('goC').classList.toggle('hide',!!c);$('goP').textContent=c?fmt(c.total):'';$('goP').parentElement.classList.toggle('hide',!c);$('go').firstElementChild.textContent=!c?'Nhập địa chỉ để xem giá':st.when==='later'?(ride()?'Đặt lịch':'Hẹn giao'):ride()?'Đặt xe':'Đặt '+c.v.n.replace(/^X/,'x');if(VC.gv)VC.gv.rn();
 }
 // Chỉ gợi ý mã cấp riêng cho khách; mã chung thì khách tự gõ
 function promoChips(){
@@ -862,9 +842,9 @@ function chips(){if((me()?.kho||[]).length)setTimeout(()=>khoLd().catch(()=>{}))
 }
 // Người đi mặc định là người đặt (không ghi lại tên, số), có thể đặt hộ người khác
 function riderRender(){
-  const el=$('rider');
+  const el=$('rider');$('rEdit').classList.toggle('hide',!!st.rOv);
   if(st.rOv){el.innerHTML=`<div class="rcv"><input id="rdn" placeholder="Tên người đi" value="${esc(st.rOv.n)}" aria-label="Tên người đi"><input id="rdp" type="tel" inputmode="tel" placeholder="SĐT người đi" value="${esc(st.rOv.p)}" aria-label="Số điện thoại người đi"></div>${VC.de?VC.de.quen():''}<button class="link" id="rMe">Tôi đi</button>`;return}
-  el.innerHTML='<button class="link" id="rEdit">Đặt hộ người khác</button>';
+  el.innerHTML='';
 }
 function senderRender(){riderRender();
   const u=me(),el=$('sender');
@@ -1877,8 +1857,8 @@ function setSvc(s){if(daDang())doAn(false);
   $('note').placeholder=T?'Ví dụ: xe đỗ sát lề phải, bật đèn khẩn cấp':R?'Ví dụ: đón ở cổng số 2, mặc áo xanh':'Ví dụ: gọi trước khi đến';$('at').setAttribute('aria-label',T?'Giờ hẹn xe cứu hộ đến':'Giờ hẹn đón');
   if(view==='vBook')$('hTitle').textContent=T?'Cứu hộ ô tô':s==='lich'?'Đặt xe dài ngày':R?'Bạn muốn đi đâu?':TITLES.vBook;
   stopsRender();payOpts();render()}
-$('svc').addEventListener('click',e=>{const b=e.target.closest('[data-svc]');if(b)$('svc').classList.add('nh');if(b&&b.dataset.svc==='food'){doAn(true);return}if(b&&(b.dataset.svc!==st.svc||daDang())){setSvc(b.dataset.svc);$('addrCard').scrollIntoView({block:'nearest',behavior:'smooth'})}});
-$('rider').addEventListener('click',e=>{if(e.target.id==='rEdit'){st.rOv={n:'',p:''};riderRender();$('rdn').focus()}if(e.target.id==='rMe'){st.rOv=null;riderRender()}});
+$('svc').addEventListener('click',e=>{const b=e.target.closest('[data-svc]');if(e.target.closest('[data-sap]')){sheet('<h2 id="shT">Cửa hàng</h2><p>Mua hàng ở cửa hàng gần bạn, tài xế giao tận nơi. Mục này sắp có. Bây giờ bạn đặt được đồ ăn, hoặc gửi hàng từ cửa hàng ở mục Giao hàng.</p>',()=>{});return}if(b&&b.dataset.svc==='food'){doAn(true);return}if(b&&(b.dataset.svc!==st.svc||daDang())){setSvc(b.dataset.svc);$('addrCard').scrollIntoView({block:'nearest',behavior:'smooth'})}});
+$('rEdit').onclick=()=>{st.rOv={n:'',p:''};riderRender();$('rdn').focus()};$('rider').addEventListener('click',e=>{if(e.target.id==='rMe'){st.rOv=null;riderRender()}});
 
 // ====== Sự kiện màn hình đặt đơn ======
 $('pcs').addEventListener('input',render);
@@ -1887,6 +1867,13 @@ $('bv').addEventListener('change',render);
 $('veh').addEventListener('click',e=>{const b=e.target.closest('.v');if(b&&!b.disabled){st.veh=b.dataset.id;st.auto=false;render()}});
 for(const i of ['opts','opts2'])$(i).addEventListener('change',e=>{const c=e.target.dataset.o;if(c){st.opt[c]=e.target.checked;render()}});
 $('go').addEventListener('click',book);
+// Nút trong khung địa chỉ khi chưa có giá: đưa tới ô còn thiếu
+$('goC').addEventListener('click',()=>{const L=[$('from'),$('to'),...document.querySelectorAll('#stops input[data-i]')],e=L.find(i=>!i.value.trim())||$('to');e.focus();e.scrollIntoView({block:'center',behavior:'smooth'})});
+// Nhà, Công ty: đã lưu thì điền vào ô đang chọn (mặc định là điểm đến), chưa lưu thì hỏi địa chỉ rồi lưu
+let oNh='to';for(const i of ['from','to'])$(i).addEventListener('focus',()=>oNh=i);
+const nhDien=a=>{const i=$(oNh);i.value=a;i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}));oNh='to';render()};
+$('addrCard').addEventListener('click',e=>{const b=e.target.closest('[data-nh]');if(!b)return;const n=b.dataset.nh;auth(()=>{const s=(me().saved||[]).find(x=>x.n.trim().toLowerCase()===n.toLowerCase());if(s)return nhDien(s.a);
+  sheet(`<h2 id="shT">Lưu địa chỉ ${n}</h2><p class="mute" style="margin:0 0 8px">Nhập một lần, lần sau chỉ cần bấm ${n}.</p><label for="nhA">Địa chỉ</label><input id="nhA" list="places" placeholder="Nhập địa chỉ" autocomplete="off"><div class="err" id="nhE" role="alert"></div><button class="btn1" id="nhS" style="margin-top:12px">Lưu và dùng</button>`,()=>{$('nhS').onclick=()=>{const a=$('nhA').value.trim();if(!a){$('nhE').textContent='Nhập địa chỉ.';return}updUser(me().ph,x=>x.saved=[...(x.saved||[]).filter(z=>z.n!==n),{n,a}]);closeSheet();nhDien(a);toast('Đã lưu '+n)}})})});
 $('pickCard').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.psort){st.psort=b.dataset.psort;render();return}
   if(b.dataset.rvs){rvSheet(b.dataset.rvs);return}
@@ -1979,7 +1966,7 @@ VC.need('vc-lh.js').catch(()=>{});VC.need('vc-cp.js').then(()=>VC.cp.init('c',{r
 {let aiP=null,dau=1;const aiLd=()=>aiP||(aiP=Promise.all([VC.need('vc-ai-viec.js').then(()=>VC.need('vc-ai.js')),VC.need('vc-kh.js')]).then(()=>VC.ai.init({st,$,me,auth,place,pinSet,dropList,drops,km,calc,giaO,render,setSvc,setWhen,setMode,rcvRender,stopsRender,riderRender,senderRender,payOpts,paySet,thumbs,promoChips,codOk,codVal,TH,atTime,atBad,book,again,chips,doAn,daOn,daLd,myOrders,show,sheet,closeSheet,veh:()=>VEH,beVac:()=>CFG.beVac,food:daDang,tat:tatOn,bao:()=>!!(VC.srv&&VC.srv.maint),quenThuoc:a=>PLACES.some(p=>p[0]===a),ten:a=>{const p=PLK[aN(a)];return p&&!PINS[aK(a)]?p[0]:a},huy:cancelSheet,mo:()=>!$('sheet').classList.contains('hide'),
   don:()=>{orders=VC.orders();if(cur){cur=orders.find(o=>o.id===cur.id)||cur;paintKey='';paint()}},ve:()=>{orders=VC.orders();show('vBook')},xem:id=>track(id)})).catch(e=>{aiP=null;throw e})),
  aiOn=()=>!!(VC.srv&&VC.srv.on),aiMo=()=>aiLd().then(()=>VC.ai.open()).catch(()=>toast('Không tải được. Kiểm tra mạng rồi thử lại.')),nho=()=>(load('vc_ai',null)||{}).m,
- aiUI=()=>{const on=aiOn();$('aiTg').classList.toggle('hide',!on);$('aiGo').textContent=on&&VC.srv.ai?'TRÒ CHUYỆN AI':'ĐẶT BẰNG GIỌNG NÓI';if(on&&dau){dau=0;dauVao();if(nho()&&view==='vBook'&&!/[?&](o|go|svc)=/.test(location.search))aiMo()}},
+ aiUI=()=>{const on=aiOn();$('aiTg').classList.toggle('hide',!on);if(on&&dau){dau=0;dauVao();if(nho()&&view==='vBook'&&!/[?&](o|go|svc)=/.test(location.search))aiMo()}},
  // Khách mới, chưa có tài khoản: trợ lý đón ngay khi mở app. Khách đang có chuyến: hiện chuyến đó trước
  dauVao=()=>{const u=me(),x=u&&VC.orders().find(o=>o.uid===u.ph&&!o.cancel&&VC.stage(o)>=0&&VC.stage(o)<4&&!(o.at>Date.now()+36e5));if(view!=='vBook'||location.hash||/[?&](o|go|svc|veh|from|to)=/.test(location.search))return;
   if(x)return track(x.id);if(u){if(load('vc_chao',0)&&!localStorage.vc_tour_c)save('vc_tour_c',1);return}if(localStorage.vc_tour_c)return;save('vc_chao',1);VC.need('vc-chao.js').then(()=>VC.chao.mo({nap:aiLd,auth,setSvc,daOn})).catch(()=>{})};

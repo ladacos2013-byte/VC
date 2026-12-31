@@ -7,8 +7,8 @@ module.exports=async T=>{const {nc,page,ok,phone,until,see,SH}=T;
   ok(!await vis('#when')&&!await vis('#at')&&!await vis('#whG'),'giao hàng: không có mục Đặt xe đi lại và Thời gian lấy hàng');
   ok(await val('#what')==='Tài liệu'&&!await vis('#tip')&&await c.locator('#tkT,#quick').count()===0,'Bạn gửi gì: chỉ có chữ Tài liệu, không có gợi ý');
   await c.fill('#kg','300');ok(await see(c.locator('#tip'),/300 kg/)&&await c.locator('#veh .v.on').getAttribute('data-id')==='van','nhập cân nặng: vẫn tự chọn xe đủ tải');await c.fill('#kg','');
-  const a=await box('#from'),s=await box('#khSwap'),b=await box('#to');const da=await box('#addrCard .dot.a'),dn=await box('#khSwap .dn'),up=await box('#khSwap .up'),dB=await box('#addrCard .dot.b'),giua=(x,y)=>Math.abs(x.x+x.width/2-y.x-y.width/2)<2;
-  ok(dn.y>=da.y+da.height&&up.y>dn.y+dn.height&&up.y+up.height<=dB.y&&dB.y-up.y-up.height<8&&dn.y-da.y-da.height<8&&giua(dn,da)&&giua(up,dB)&&s.width>=44&&s.height>=44&&s.x+s.width<=a.x+6&&b.y>a.y,'mũi tên xuống ngay dưới chấm xanh, mũi tên lên ngay trên chấm đỏ, đủ to để bấm',[da,dn,up,dB,s]);
+  const a=await box('#from'),s=await box('#khSwap'),b=await box('#to');const da=await box('#addrCard .dot.a'),dB=await box('#addrCard .dot.b'),giua=(x,y)=>Math.abs(x.x+x.width/2-y.x-y.width/2)<2;
+  ok(s.y>=da.y+da.height&&s.y+s.height<=dB.y+1&&giua(s,da)&&giua(s,dB)&&s.width>=44&&s.height>=44&&s.x+s.width<=a.x+6&&b.y>a.y,'nút đổi chiều nằm giữa điểm đón và điểm đến, đủ to để bấm',[da,dB,s]);
   const f=await val('#from'),t=await val('#to');await c.click('#khSwap');ok(await val('#from')===t&&await val('#to')===f,'bấm nút: đổi chiều');if(SH)await c.screenshot({path:SH+'/55-giao-hang.png',fullPage:true});
   await c.click('#addStop');ok(!await vis('#khSwap'),'nhiều điểm giao: ẩn nút đổi chiều');await c.click('#stops [data-rm]');ok(await vis('#khSwap'),'bỏ điểm thêm: nút hiện lại');
   // Có giờ hẹn (từ kho, chờ giờ rẻ): ghi rõ và bỏ được
