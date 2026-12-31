@@ -830,7 +830,7 @@ function bill(){veRn();ctRn();
   $('promoErr').textContent=c&&c.perr?c.perr:'';
   $('promoGo').textContent=st.promo&&c&&!c.perr?'Bỏ mã':'Áp dụng';{const d=c&&c.disc&&st.promo,e=$('promoOk');e.classList.toggle('hide',!d);e.innerHTML=d?`<span>Đã giảm</span> ${fmt(c.disc)}`:''}
   $('promo').value=st.promo||$('promo').value;payRender(c?c.total:0);
-  $('go').disabled=!ok;$('go').classList.toggle('hide',!c);$('goC').classList.toggle('hide',!!c);$('goP').textContent=c?fmt(c.total):'';$('goP').parentElement.classList.toggle('hide',!c);$('go').firstElementChild.textContent=!c?'Nhập địa chỉ để xem giá':st.when==='later'?(ride()?'Đặt lịch':'Hẹn giao'):ride()?'Đặt xe':'Đặt '+c.v.n.replace(/^X/,'x');if(VC.gv)VC.gv.rn();
+  $('go').disabled=!ok;{const thieu=!c&&!($('from').value.trim()&&$('to').value.trim());$('go').classList.toggle('hide',thieu);$('goC').classList.toggle('hide',!thieu)}$('goP').textContent=c?fmt(c.total):'';$('goP').parentElement.classList.toggle('hide',!c);$('go').firstElementChild.textContent=!c?'Nhập địa chỉ để xem giá':st.when==='later'?(ride()?'Đặt lịch':'Hẹn giao'):ride()?'Đặt xe':'Đặt '+c.v.n.replace(/^X/,'x');if(VC.gv)VC.gv.rn();
 }
 // Chỉ gợi ý mã cấp riêng cho khách; mã chung thì khách tự gõ
 function promoChips(){
