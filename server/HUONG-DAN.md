@@ -135,6 +135,7 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.105.0**: Claude giúp hiểu câu khó khi đặt bằng giọng nói. Câu dễ app vẫn tự hiểu, miễn phí. Chưa dán khoá Claude thì mọi thứ như cũ. Xem mục "Claude hiểu câu khó".
 - **Bản 2.104.0**: đặt bằng giọng nói trả lời nhanh hơn. App tự nhận ra khách đã nói xong, hỏi câu tiếp trong lúc bản đồ tính đường, đọc nhanh hơn và chỉ đọc chỗ vừa đổi.
 - **Bản 2.103.1**: đặt bằng giọng nói hiểu "ô tô", "xe hơi", "taxi". App chọn cỡ ô tô vừa số khách. Đi một mình mà không nói loại xe thì app chọn xe máy và nhắc cách đổi sang ô tô.
 - **Bản 2.103.0**: **đặt xe đi lại và giao hàng bằng giọng nói miễn phí**. Khi chưa bật khoá OpenAI, khách thấy nút ĐẶT BẰNG GIỌNG NÓI. Xem mục Đặt bằng giọng nói miễn phí ở dưới.
@@ -612,6 +613,21 @@ Không cần cài gì, không mất phí theo cuộc. App dùng phần nghe và 
 - Trình duyệt có thể gửi giọng nói qua dịch vụ của Google hoặc Apple để chuyển thành chữ. NVC không ghi âm.
 - Đơn chỉ tạo khi khách nghe đủ phiếu và giá rồi nói đồng ý rõ ràng, hoặc bấm nút vàng.
 - Bật khoá OpenAI ở mục dưới thì khách tự chuyển sang trợ lý AI có tính phí. Tắt hoặc xoá khoá thì quay về bản miễn phí.
+
+### Claude hiểu câu khó
+
+Bổ sung cho bản giọng nói miễn phí. App tự hiểu câu dễ. Câu nào app không hiểu, hoặc không tìm ra nơi khách nói, thì máy chủ gửi phần chữ cho Claude Haiku 5.5 đọc giúp. Bật một lần:
+
+1. Vào https://platform.claude.com, tạo tài khoản, nạp tiền ở mục Billing. Gói Claude Pro không dùng được cho việc này. Nên đặt hạn mức chi mỗi tháng.
+2. Mục API keys › Create key. Chép khoá bắt đầu bằng `sk-ant-`.
+3. Trang quản lý › Bảng giá › thẻ **Claude hiểu câu khó**: dán khoá, chọn số câu tối đa mỗi ngày, bấm **Lưu và thử**. Thấy "Claude nhận khoá, sẵn sàng" là xong; trong khoảng 2 phút máy khách bắt đầu dùng.
+
+Thay cho bước 3 có thể đặt `NVC_CLAUDE_KEY=sk-ant-...` trong `/etc/nvc/nvc.env` rồi `systemctl restart nvc`.
+- Claude chỉ giúp điền phiếu. Giá do app tính. Claude không có cách nào báo "khách đồng ý": khách vẫn phải tự nói đồng ý hoặc bấm nút vàng.
+- Khoá chỉ nằm trên máy chủ. Số điện thoại trong câu bị che trước khi gửi. Máy chủ không lưu câu khách nói. Khách được báo và phải đồng ý trước lần dùng đầu tiên.
+- Claude trả lời chậm quá 5 giây, lỗi, hết tiền, hết lượt: app tự làm như bản miễn phí. Khoá hỏng hoặc hết tiền thì chủ nhận thông báo, mỗi ngày một lần.
+- Mỗi khách tối đa 30 câu trong 10 phút, 120 câu mỗi ngày. Chi phí ước tính xem ở thẻ này.
+- Đang bật trợ lý OpenAI ở mục dưới thì phần này không dùng tới.
 
 ### Trợ lý NVC68 AI (đặt xe bằng giọng nói)
 
