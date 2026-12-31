@@ -24,7 +24,9 @@ function xoa(dv){nhoLui();for(const i of ['to','kg','pcs','cod','val','note','ca
 // ---- Địa chỉ: chữ khách nói → nơi thật trên bản đồ. Không chắc thì trả danh sách để hỏi, không tự chọn
 const uv=(t,p,r,x)=>{for(const [k,v] of A.UV)if(v.t===t)return k;const id='N'+(++A.uv);A.UV.set(id,{t,p,r,...x});if(A.UV.size>60)A.UV.delete(A.UV.keys().next().value);return id};
 async function chon(u){if(!u.p&&u.r){const z=await VC.srv.mo('tim',{ref:u.r},6000).catch(()=>({}));if(z.ok)u.p=z.p}if(!u.p)return null;if(!X.place(u.t))X.pinSet(u.t,u.p);return u.t}
-async function oDay(){const g=navigator.geolocation;if(!g)return {errors:['Máy không có định vị. Hỏi khách địa chỉ.']};const c=await new Promise(r=>g.getCurrentPosition(z=>r(z.coords),e=>r({hong:e.code}),{enableHighAccuracy:true,timeout:12000,maximumAge:15000}));
+// Bấm mic: khách đã cho phép định vị từ trước thì lấy sẵn vị trí trong máy, lúc nói "ở đây" khỏi chờ
+async function layCho(){try{if((await navigator.permissions.query({name:'geolocation'})).state==='granted')navigator.geolocation.getCurrentPosition(()=>{},()=>{},{enableHighAccuracy:true,timeout:12000,maximumAge:15000})}catch(e){}}
+async function oDay(){const g=navigator.geolocation;if(!g)return {errors:['Máy không có định vị. Hỏi khách địa chỉ.']};const c=await new Promise(r=>g.getCurrentPosition(z=>r(z.coords),e=>r({hong:e.code}),{enableHighAccuracy:true,timeout:12000,maximumAge:30000}));
   if(c.hong)return {errors:[c.hong===1?'Khách chưa cho phép định vị. Hỏi khách địa chỉ điểm đón.':'Chưa lấy được vị trí. Hỏi khách địa chỉ điểm đón.']};const p=[+c.latitude.toFixed(5),+c.longitude.toFixed(5)];let a='';if(srv())try{await VC.need('vc-dg.js');a=await VC.dg.dc(p)}catch(e){}
   const t=a||`📍 ${p[0]}, ${p[1]}`;if(a)X.pinSet(a,p);return {t,p,s:Math.round(+c.accuracy||0)}}
 async function tim(q){q=tx(q,100);const R=[],co=new Set(),them=(t,p,r,g)=>{const k=N(t);if(!k||co.has(k))return;co.add(k);R.push({t,p,r,g})},W=N(q).split(' ').filter(Boolean),hop=t=>{const T=' '+N(t);return W.every(w=>T.includes(' '+w))};
@@ -74,7 +76,7 @@ async function capNhat(a){a=a&&typeof a==='object'?a:{};nhoLui();const er=[],ch=
   if(g('payment')&&PAY[a.payment]){if(X.food())er.push('Đồ ăn trả tài xế khi nhận món, bằng tiền mặt hoặc chuyển khoản.');else if(pay(PAY[a.payment])){X.paySet(PAY[a.payment]);doi.push('tra')}else er.push(a.payment==='nguoi_nhan'?'Người nhận trả chỉ dùng cho giao hàng một điểm.':'Cách trả này chưa dùng được.')}
   X.render();moc();const z=await tom();if(er.length)z.errors=[...new Set([...er,...(z.errors||[])])];if(Object.keys(ch).length)z.choose=ch;if(er.length||z.choose){delete z.quote_id;A.q=null}z.doi=[...new Set(doi)];return z}
 // ---- Chờ bản đồ tính xong đường rồi mới đọc giá
-async function choGia(){X.render();for(let i=0;i<45&&VC.dg&&VC.dg.dang();i++)await ngu(200);X.render()}
+async function choGia(){X.render();for(let i=0;i<180&&VC.dg&&VC.dg.dang();i++)await ngu(50);X.render()}
 async function giaAn(){const d=D(),k=JSON.stringify([d.G.q,d.G.M,d.D&&d.D.p]);if(A.gia&&A.gia.k===k&&Date.now()-A.gia.t<12e4)return A.gia.r;const r=await d.gia();if(r.ok)A.gia={k,r,t:Date.now()};return r}
 // Mục còn thiếu và lỗi, đúng các điều kiện của book() và confirmBook() trong trang
 function thieu(){const M=[],E1=[],s=svc(),u=X.me(),p=v=>v&&X.place(v);if(!A.dv&&!$('to').value.trim())return {M:['dịch vụ khách cần, điểm đi, điểm đến'],E1};if(X.bao())E1.push('NVC đang bảo trì, tạm chưa nhận đơn mới.');if(u&&u.lock)E1.push('Tài khoản đang bị tạm khoá, gọi hỗ trợ NVC.');
@@ -93,7 +95,7 @@ function thieu(){const M=[],E1=[],s=svc(),u=X.me(),p=v=>v&&X.place(v);if(!A.dv&&
 const khoa=(c,t)=>JSON.stringify([svc(),VC.kh.snap(),st.opt,st.mode,st.promo,$('pay').value,$('ins').checked,$('bv').value,A.pax,A.lug,A.note,t,c&&c.k&&c.k.d,st.pics.length,!!st.tp.x,!!st.tp.b,X.food()&&D()?[D().G,D().D]:0]);
 const s3=p=>p?'…'+String(p).slice(-3):'';
 // Phiếu gửi cho AI: chỉ thông tin cần để nói chuyện; số điện thoại chỉ 3 số cuối
-async function tom(){const s=svc();if(s!=='food')await choGia();const {M,E1}=thieu(),o={ok:true,service:A.dv||$('to').value.trim()?NG[s]:null},u=X.me();let tong=null,c=null;
+async function tom(){const s=svc();if(s!=='food'){X.render();if(!(VC.ai&&VC.ai.S&&VC.ai.S.mp&&thieu().M.length))await choGia()}/* bản miễn phí còn thiếu mục thì hỏi luôn, đường đi tính sau lưng */const {M,E1}=thieu(),o={ok:true,service:A.dv||$('to').value.trim()?NG[s]:null},u=X.me();let tong=null,c=null;
   if(s==='food'){const d=D();o.dropoff=d&&d.D?d.D.a:null;if(d&&d.D&&!d.tay)o.dropoff_auto=true;if(d&&d.G.M.length){o.restaurant=d.G.n;o.items=d.G.M.map(m=>`${m.sl} ${m.n}${m.cb?' '+m.cb:''}`);if(d.D){const r=await giaAn();if(r.ok&&r.tong){o.price={food:r.tien,delivery:r.ship,total:r.tong,km:r.km};tong=r.tong;if(!r.tm)E1.push(d.loi({err:r.xau?'xau':'tm',tmTd:r.tmTd}))}else E1.push(d.loi(r))}}}
   else{const f=$('from').value.trim(),L=X.dropList();if(f)o.pickup=f;if(f&&!A.donTay&&(VC.load('vc_vt',null)||{}).a===f)o.pickup_auto=true;if(L.length)o.dropoffs=L.map(d=>d.a);o.time=st.when==='later'&&X.atTime()&&(st.svc!=='lich'||A.gio)?VC.when(X.atTime()):st.svc==='lich'?null:'đi ngay';const v=veh();o.vehicle=ten(v)+(A.xeTu?' (hệ thống gợi ý vì vừa số khách)':'');
     if(s==='ride'||s==='lich'){o.passengers=A.pax||null;o.luggage=HLN[A.lug];if(st.opt.rt)o.trip='khứ hồi trong ngày';if(s==='lich')o.trip=st.lk===2?`đi về, xe chờ ${st.ng} ngày`:'một chiều';if(st.rOv)o.rider=`${st.rOv.n} ${s3(st.rOv.p)}`}
@@ -145,10 +147,10 @@ function dong(){const s=svc(),R=[],r=(k,n,v,t)=>{if(v||t)R.push([k,n,v||'',!v])}
   if(s==='tow')r('oto','Xe cần cứu hộ',$('carP').value.trim()||A.hong?[$('carT').value,$('carP').value.trim().toUpperCase(),A.hong?$('carS').value:''].filter(Boolean).join(' · '):'',1);
   if(s==='goods'||s==='tow'){const n=s==='goods'?st.pics.length:(st.tp.x?1:0)+(st.tp.b?1:0),d=s==='goods'?n>0:n===2;r('anh','Ảnh',d?'Đã có ảnh':'',1)}
   if(s!=='tow')r('xe','Loại xe',A.xe||A.oto||A.pax||s==='goods'&&L.length&&+$('kg').value>0?v.n:'');if(A.pax)r('khach','Hành khách',`${A.pax} khách${A.lug?', '+HLN[A.lug].toLowerCase():''}`);if(st.rOv&&(st.rOv.n||st.rOv.p))r('nguoi','Người đi',[st.rOv.n,showPh(st.rOv.p)].filter(Boolean).join(' · '));
-  if(s==='goods'&&X.codVal())r('cod','Thu hộ',fmt(X.codVal()));r('ghi','Ghi chú',A.note);if(c&&!(s==='lich'&&!A.gio)){r('tra','Thanh toán',$('pay').value);if(c.disc&&st.promo)r('ma','Mã khuyến mại',`${st.promo} −${fmt(c.disc)}`);r('gia','Giá cước',`${fmt(c.total)} · ${String(c.k.d).replace('.',',')} km`)}
+  if(s==='goods'&&X.codVal())r('cod','Thu hộ',fmt(X.codVal()));r('ghi','Ghi chú',A.note);if(c&&!(s==='lich'&&!A.gio)){r('tra','Thanh toán',$('pay').value);if(c.disc&&st.promo)r('ma','Mã khuyến mại',`${st.promo} −${fmt(c.disc)}`);if(!(VC.dg&&VC.dg.dang()))r('gia','Giá cước',`${fmt(c.total)} · ${String(c.k.d).replace('.',',')} km`)}
   return R}
 const banDo=()=>{if(X.food())return null;const P=[$('from').value,...X.drops()].map(X.place);return P.length>1&&P.every(Boolean)&&X.km()?{id:'nhap',kind:st.svc==='goods'?'':'ride',tow:st.svc==='tow'?1:0,t:Date.now(),s:0,manual:true,ts:[Date.now()],from:$('from').value,to:'',drops:X.drops(),gp:P.map(p=>[p.lat,p.lng])}:null};
 $('at').addEventListener('input',()=>{A.gio=1});$('what').addEventListener('input',()=>{A.hang=1});$('carS').addEventListener('change',()=>{A.hong=1});$('veh').addEventListener('click',()=>{A.xe=1;A.oto=0;A.xeTu=0});$('svc').addEventListener('click',()=>{A.dv=1});
 if(+$('kg').value>0)A.hang=1;
-return {A,lam:async(n,a)=>VIEC[n]?VIEC[n](a||{}):{ok:false,errors:['Không có việc này.']},co:n=>n in VIEC,tom,capNhat,dat,dong,dongY,thieu,xoa,donMo,ttDon,svc,noi,banDo,conDung:()=>{if(!A.q)return false;const c=X.food()?null:X.calc();return X.food()?!!(A.gia&&A.q.k===khoa(null,A.gia.r.tong)):!!c&&A.q.k===khoa(c,c.total)},DV,TEN,HLN,PAY}};
+return {A,lam:async(n,a)=>VIEC[n]?VIEC[n](a||{}):{ok:false,errors:['Không có việc này.']},co:n=>n in VIEC,tom,layCho,capNhat,dat,dong,dongY,thieu,xoa,donMo,ttDon,svc,noi,banDo,conDung:()=>{if(!A.q)return false;const c=X.food()?null:X.calc();return X.food()?!!(A.gia&&A.q.k===khoa(null,A.gia.r.tong)):!!c&&A.q.k===khoa(c,c.total)},DV,TEN,HLN,PAY}};
 VC.aiDongY=dongY})();
