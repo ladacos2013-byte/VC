@@ -462,7 +462,7 @@ $('logout').onclick=()=>{sessionStorage.removeItem('vc_adm_ok');sessionStorage.r
 
 // ===== Chuyển tab =====
 const TT={disp:['Điều phối','Đơn chờ lâu chưa có tài xế, đơn sắp trễ hoặc đã trễ, tài xế rảnh gần điểm lấy. Gán hoặc đổi tài xế ngay tại đây.'],log:['Nhật ký thao tác','Ai đã làm gì, lúc nào, giá trị trước và sau. Dùng để đối soát khi có tranh chấp.'],dash:['Tổng quan','Số liệu từ dữ liệu trên trình duyệt này (bản chạy thử chưa có máy chủ).'],ord:['Đơn hàng','Theo dõi, gán tài xế, huỷ đơn.'],drv:['Tài xế','Thêm, khoá tài xế, xem thu nhập và đánh giá.'],
-  cus:['Khách hàng','Duyệt tài khoản doanh nghiệp, khoá tài khoản.'],quan:['Quán ăn','Duyệt quán đăng ký, xem thực đơn, đặt phần trăm NVC giữ.'],pro:['Khuyến mãi','Tạo và tắt mã giảm giá.'],tk:['Khiếu nại','Trả lời khách và cập nhật trạng thái.'],price:['Bảng giá cước','Sửa giá, xem thử, rồi lưu lên GitHub.'],sec:['Bảo mật','Mật khẩu quản trị và cách lấy lại khi quên.'],rep:['Báo cáo','Doanh thu, số đơn theo giờ, tuyến, lý do huỷ, tài xế nổi bật trong 30 ngày.'],bak:['Sao lưu dữ liệu','Tải bản sao lưu toàn bộ dữ liệu về máy và khôi phục khi cần.']};
+  cus:['Khách hàng','Duyệt tài khoản doanh nghiệp, khoá tài khoản.'],quan:['Quán ăn','Duyệt quán đăng ký, xem thực đơn, đặt phí NVC.'],pro:['Khuyến mãi','Tạo và tắt mã giảm giá.'],tk:['Khiếu nại','Trả lời khách và cập nhật trạng thái.'],price:['Bảng giá cước','Sửa giá, xem thử, rồi lưu lên GitHub.'],sec:['Bảo mật','Mật khẩu quản trị và cách lấy lại khi quên.'],rep:['Báo cáo','Doanh thu, số đơn theo giờ, tuyến, lý do huỷ, tài xế nổi bật trong 30 ngày.'],bak:['Sao lưu dữ liệu','Tải bản sao lưu toàn bộ dữ liệu về máy và khôi phục khi cần.']};
 const PAGES={dash:'pDash',ord:'pOrd',drv:'pDrv',cus:'pCus',quan:'pQuan',pro:'pPro',tk:'pTk',price:'pPrice',sec:'pSec',rep:'pRep',bak:'pBak',log:'pLog',disp:'pDisp'};
 const BK_T='vc_backup_t';
 const bkDays=()=>{const t=load(BK_T,0);return t?Math.floor((Date.now()-t)/864e5):Infinity};
@@ -623,8 +623,8 @@ function payCard(O,D,w){
   return `<div class="card"><h2>Thanh toán</h2><p class="hint">Các khoản tiền cần xử lý. Ô màu cam, tím là việc cần làm; ô xanh là đã xong.</p>
    <div class="cashs">${cashBox('🏦','Chuyển khoản chờ nhận',sum(CK),`${CK.length} đơn · kiểm tra sao kê rồi bấm Đã nhận`,'--pp','<button class="btn b1 sm" data-go="ck">Xem đơn chờ tiền</button>')}
     ${cashBox('🧾','Tài xế báo đã nộp',SW.reduce((s,x)=>s+x.a,0),`${SW.length} khoản chờ xác nhận`,'--pp','<button class="btn b1 sm" data-go="drv">Xác nhận</button>')}
-    ${cashBox('💵','Tài xế còn phải nộp',owe,'Tiền cước khách trả tiền mặt','--po','<button class="btn b2 sm" data-go="drv">Đối soát</button>')}
-    ${cashBox('💸','Công ty còn phải trả tài xế',pay,'Thu nhập từ đơn trả qua app','--po','<button class="btn b2 sm" data-go="drv">Đối soát</button>')}</div>
+    ${cashBox('💵','Tài xế còn phải nộp',owe,'Phí dịch vụ, VAT, tiền thuê xe','--po','<button class="btn b2 sm" data-go="drv">Đối soát</button>')}
+    ${cashBox('💸','Công ty còn phải trả tài xế',pay,'Thưởng, đơn của khách doanh nghiệp','--po','<button class="btn b2 sm" data-go="drv">Đối soát</button>')}</div>
    <h3 style="margin:6px 0 2px">Khách trả bằng gì · 7 ngày</h3><p class="small" style="margin:0">Tổng ${fmt(tot)} · ${ok.length} đơn không huỷ</p>
    ${R.length?`<div class="pbar">${R.map(r=>{const [ic,c]=PAYC[r.k]||['💳','--pb'];return `<div class="prow"><span class="lb">${ic} ${esc(r.k)}</span><span class="v">${fmt(r.v)}<small>${r.a.length} đơn · ${tot?Math.round(r.v/tot*100):0}%</small></span><span class="tr" style="--pc:var(${c})"><span style="width:${Math.max(2,r.v/mx*100)}%"></span></span></div>`}).join('')}</div>`:'<p class="small">Chưa có đơn nào trong 7 ngày.</p>'}</div>`}
 // ===== Khách chọn tài xế (chuyến xa) =====
@@ -780,7 +780,7 @@ $('pOrd').addEventListener('change',e=>{const id=e.target.dataset.asg;if(!id||!e
   updOrder(id,o=>{if(o.dId||o.cancel)return;VC.pickMiss(o,d);o.dId=d.id;o.drv=[d.n,d.plate,d.ph,d.id];o.s=1;o.ts=[o.ts?.[0]||o.t,Date.now()]});toast('Đã gán '+d.n);ord()});
 
 // ===== Tài xế =====
-// Đối soát tiền: tài xế cầm cước tiền mặt, công ty giữ tiền khách trả qua app. Thu hộ do tài xế tự ứng và thu lại, không qua công ty. Xem VC.money / VC.ledger.
+// Đối soát tiền: tài xế cầm mọi khoản khách trả (tiền mặt, chuyển khoản), nộp công ty phí dịch vụ, VAT, tiền thuê xe. Chỉ công nợ doanh nghiệp về công ty. Thu hộ do tài xế tự ứng và thu lại, không qua công ty. Xem VC.money / VC.ledger.
 // Bảng kê tuần cho từng tài xế: cước, phí khách chọn, bù khách huỷ, bị hoàn phí, bo. "Đã thanh toán" ghi một khoản đối soát gắn tuần đó.
 let stWk=VC.weekOf(Date.now());
 function stmtCard(D,O){const W=[0,1,2,3].map(i=>VC.weekOf(Date.now())-i*7*864e5),R=D.map(d=>VC.weekStmt(d.id,stWk,O)).filter(r=>r.trips||r.keep||r.rent),T=k=>R.reduce((s,r)=>s+r[k],0);
@@ -811,8 +811,8 @@ function settleCard(D,O){
   const WD=R.flatMap(r=>r.L.S.filter(x=>x.st==='Chờ duyệt rút').map(x=>({...x,d:r.d})));
   const owe=R.reduce((s,r)=>s+Math.max(0,r.L.bal),0),pay=R.reduce((s,r)=>s+Math.max(0,-r.L.bal),0);
   return `<div class="card" id="settC"><h2>Đối soát tiền với tài xế</h2>
-   <p class="hint">Tài khoản tài xế không ký quỹ. Hạn mức nợ ${VC.EX.taiKhoan.hanMuc?fmt(VC.EX.taiKhoan.hanMuc):'không giới hạn'}: vượt hạn mức${VC.EX.taiKhoan.khoaQuaNgay?' hoặc sang ngày còn nợ':''} thì tài xế tạm dừng nhận đơn tới khi bạn xác nhận đã nhận tiền. Tài xế giữ tiền cước khách trả tiền mặt. Công ty giữ tiền khách trả qua app. Thu hộ (COD) tài xế tự ứng trước và thu lại của người nhận, không qua công ty; phí thu hộ là thu nhập của tài xế. Còn lại = tiền tài xế cầm − thu nhập tài xế − các lần đã nộp/trả.</p>
-   <div class="cashs">${cashBox('💵','Tài xế còn phải nộp',owe,'Tiền cước khách trả tiền mặt','--po')}${cashBox('💸','Công ty còn phải trả tài xế',pay,'Thu nhập từ đơn trả qua app','--po')}</div>
+   <p class="hint">Tài khoản tài xế không ký quỹ. Hạn mức nợ ${VC.EX.taiKhoan.hanMuc?fmt(VC.EX.taiKhoan.hanMuc):'không giới hạn'}: vượt hạn mức${VC.EX.taiKhoan.khoaQuaNgay?' hoặc sang ngày còn nợ':''} thì tài xế tạm dừng nhận đơn tới khi bạn xác nhận đã nhận tiền. Tài xế giữ toàn bộ tiền khách trả, tiền mặt hay chuyển khoản. Công ty không giữ tiền khách trả qua app. Tài xế chuyển khoản cho công ty phí dịch vụ, VAT và tiền thuê xe nếu thuê xe NVC68. Riêng khách doanh nghiệp có hợp đồng trả công ty theo tháng. Thu hộ (COD) tài xế tự ứng trước và thu lại của người nhận, không qua công ty; phí thu hộ là thu nhập của tài xế. Còn lại = tiền tài xế cầm − thu nhập tài xế − các lần đã nộp/trả.</p>
+   <div class="cashs">${cashBox('💵','Tài xế còn phải nộp',owe,'Phí dịch vụ, VAT, tiền thuê xe','--po')}${cashBox('💸','Công ty còn phải trả tài xế',pay,'Thưởng, đơn của khách doanh nghiệp','--po')}</div>
    ${WD.length?`<h3 style="margin:12px 0 4px">Tài xế xin rút tiền (${WD.length})</h3>${WD.map(x=>`<div class="tk pay"><b>${esc(x.d.n)} xin rút</b> <span class="big">${fmt(-x.a)}</span><div class="small">${when(x.t)} · ${esc(x.note||'')}</div>
      <div class="small">Số dư hiện có ${fmt(Math.max(0,-VC.ledger(x.d.id,HS).bal))}. Duyệt rồi chuyển khoản đúng tài khoản trên.</div>
      <div class="chips" style="margin-top:6px"><button class="btn b1 sm" data-wdok="${x.d.id}|${x.id}">Duyệt, đã chuyển</button><button class="btn b3 sm" data-wdno="${x.d.id}|${x.id}">Từ chối</button></div></div>`).join('')}`:''}

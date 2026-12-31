@@ -18,5 +18,5 @@ async function xem(box){if(!(VC.srv&&VC.srv.on)){box.innerHTML='<p class="note">
   box.innerHTML=bang('dgM','Chuyến mẫu trong Hà Nội',A)+(B.length?`<p class="small" id="dgT" style="margin:12px 0 4px">Tổng cước ${fmt(a)} → ${fmt(b)} (${pc(a,b)}). ${B.filter(x=>x.b>x.a).length} đơn tăng, ${B.filter(x=>x.b<x.a).length} đơn giảm.</p>`+bang('dgO','Đơn thật gần nhất',B.slice(0,20)):'<p class="small" style="margin:12px 0 0">Chưa có đơn nào để so.</p>')+'<p class="small" style="margin:8px 0 0">Giờ thường, chưa gồm phụ phí và mã giảm giá. Km mới theo VIETMAP, lúc VIETMAP không dùng được thì theo bản đồ của NVC.</p>'}
 function gan(){const i=document.getElementById('f_duong.tinhGia');if(!i||document.getElementById('dgB'))return;i.closest('.card').insertAdjacentHTML('beforeend','<button type="button" class="btn b2" id="dgB" style="margin-top:10px">Xem giá cũ và giá mới</button><div id="dgX" aria-live="polite" style="margin-top:8px"></div>');
   document.getElementById('dgB').onclick=e=>{const b=e.currentTarget;b.disabled=true;xem(document.getElementById('dgX')).finally(()=>{b.disabled=false})};
-  VC.need('vc-vmq.js').then(()=>VC.vmq.gan()).catch(()=>{})}
+  VC.need('vc-vmq.js').then(()=>{VC.vmq.gan();return VC.need('vc-aiq.js')}).then(()=>VC.aiq.gan()).catch(()=>{})}
 VC.dgq={gan}})();

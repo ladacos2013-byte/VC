@@ -67,5 +67,5 @@ function init(x){X=x;$=x.$;tools();offer();base=snap();rn();
   const L=$('list');L.addEventListener('change',e=>{if(e.target.id==='khM')H.m=e.target.value;else if(e.target.id==='khK')H.k=e.target.value;else return;const id=e.target.id;X.list();$(id)?.focus()});
   let q=0;L.addEventListener('input',e=>{if(e.target.id!=='khQ')return;H.q=e.target.value;clearTimeout(q);q=setTimeout(()=>{X.list();const i=$('khQ');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},300)});
   L.addEventListener('click',e=>{if(e.target.closest('#khCsv')){dl('lich-su-don-nvc.csv',csv(),'text/csv;charset=utf-8');X.toast('Đã tải lịch sử đơn')}});X.after()}
-VC.kh={init,rn,ok,done,drop,bar,hf,csv,back,ics,cal,draft};
+VC.kh={init,snap,fill,rn,ok,done,drop,bar,hf,csv,back,ics,cal,draft};
 })();
