@@ -88,7 +88,7 @@ function notiCard(){const S={...settings(),lite:VC.lite()},np=('Notification' in
    <label for="dQuiet">Giờ yên lặng</label><select id="dQuiet" data-dset="quiet" style="width:100%">${[['','Tắt'],['22-6','22:00 – 6:00'],['23-6','23:00 – 6:00'],['0-6','0:00 – 6:00']].map(([v,t])=>`<option value="${v}"${(S.quiet||'')===v?' selected':''}>${t}</option>`).join('')}</select>
    <p class="mute" style="font-size:13px;margin:4px 0 0">Trong giờ yên lặng app không kêu, không rung, không hiện thông báo trên máy. Tin vẫn vào chuông 🔔.</p>
    <button class="btn2" data-tbm="mo" style="width:100%;margin-top:8px">Cách bật thông báo theo từng hãng máy</button>${np==='granted'?'<button class="btn2" id="dTest" style="width:100%;margin-top:8px">Gửi thử thông báo</button>':''}
-   ${sw('lite','Tiết kiệm dữ liệu','Không tải ảnh nền bản đồ, gửi ảnh nhỏ hơn')}<button class="btn2" style="width:100%;margin:8px 0" id="tuB">Giải thích từ khó</button>${sw('big','Chữ to','Phóng to chữ và nút cả app 125%')}${sw('still','Giảm chuyển động','Tắt hiệu ứng trượt, nhấp nháy')}
+   ${sw('lite','Tiết kiệm dữ liệu','Không tải ảnh nền bản đồ, gửi ảnh nhỏ hơn')}<button class="btn2" style="width:100%;margin:8px 0" id="tuB">Giải thích từ khó</button>${sw('big','Chữ to','Đang bật sẵn. Tắt đi nếu muốn chữ nhỏ như trước')}${sw('still','Giảm chuyển động','Tắt hiệu ứng trượt, nhấp nháy')}
    <label for="dLang">Ngôn ngữ</label><select id="dLang" data-dset="lang" style="width:100%"><option value="vi"${S.lang!=='en'?' selected':''}>Tiếng Việt</option><option value="en"${S.lang==='en'?' selected':''}>English</option></select></div>`}
 Object.assign(window,{meTab,qCard,docsCard,docSheet,pickCard,reviews,notiCard});
 })();

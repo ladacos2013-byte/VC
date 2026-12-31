@@ -33,10 +33,10 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,seed,T,U,SH,ERR})=>{
    await c.evaluate(()=>show('vOrders'));await c.waitForTimeout(1700);
    await c.evaluate(()=>VC.updOrder('VC982001',o=>{o.s=2;o.ts=[...o.ts,Date.now()]}));
    ok(await see(c.locator('#srLive'),/Đơn VC982001: Đã lấy hàng/),'trạng thái đơn đổi: vùng đọc to (aria-live) báo "Đơn …: Đã lấy hàng"',await c.locator('#srLive').innerText().catch(()=>''));
-   ok(await c.evaluate(()=>{const r=document.getElementById('srLive');return r.getAttribute('aria-live')==='polite'&&r.getBoundingClientRect().width<=1}),'vùng đọc to ẩn trên màn hình, chỉ trình đọc màn hình nghe thấy');
+   ok(await c.evaluate(()=>{const r=document.getElementById('srLive');return r.getAttribute('aria-live')==='polite'&&r.getBoundingClientRect().width<=1.25}),'vùng đọc to ẩn trên màn hình, chỉ trình đọc màn hình nghe thấy');
    // --- Chữ to, giảm chuyển động
    await c.evaluate(()=>{show('vMe');pg(pgSettings)});await c.waitForSelector('[data-set="big"]');
-   await c.locator('[data-set="big"]').check();await c.locator('[data-set="still"]').check();
+   ok(await c.locator('[data-set="big"]').isChecked(),'chữ to bật sẵn');await c.locator('[data-set="big"]').uncheck();ok(await c.evaluate(()=>!document.documentElement.classList.contains('vc-big')&&VC.settings().big===false),'tắt Chữ to: về cỡ chữ cũ, lưu lại');await c.locator('[data-set="big"]').check();await c.locator('[data-set="still"]').check();
    const a1=await c.evaluate(()=>({big:document.documentElement.classList.contains('vc-big'),still:document.documentElement.classList.contains('vc-still'),z:getComputedStyle(document.body).zoom,
      tr:getComputedStyle(document.querySelector('.btn1,.btn2,button')).transitionDuration,S:VC.settings()}));
    ok(a1.big&&a1.z==='1.25'&&a1.S.big===true,'bật Chữ to: cả app phóng 125%, lưu trong cài đặt',a1);

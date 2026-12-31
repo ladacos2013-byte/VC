@@ -77,7 +77,7 @@ const FEE=0.2; // NVC hưởng 20% tiền khách trả; tài xế nhận phần 
 // o.vt: % VAT nằm trong giá, ghi lúc đặt. Đơn đặt trước bản 2.99.0 không có o.vt: tài xế 80%, làm tròn nghìn như cũ
 // o.thue: tài xế thuê xe NVC68 (vc-thue.js), hưởng 100% sau VAT, trả tiền thuê mỗi ngày
 const vatIn=(o,x)=>o.vt?Math.round(x*o.vt/(100+o.vt)):0,chia=(o,x,c=FEE)=>(o.thue&&(c=0),o.vt?x-vatIn(o,x)-Math.round(x*c):vnd(x*(1-c)));
-const VERSION='2.108.2';
+const VERSION='2.109.0';
 
 // Trạng thái đơn
 const STEPS=['Đang tìm tài xế','Tài xế đang đến lấy hàng','Đã lấy hàng','Đang giao','Giao thành công'];
@@ -717,13 +717,13 @@ const tickets=()=>load(K.tickets,[]);
 const saveTickets=a=>save(K.tickets,a);
 
 // Cài đặt trên máy này
-const SET0={notiOrder:true,notiPromo:true,sound:true,lang:'vi',theme:'auto',defVeh:'auto',sim:true};
+const SET0={notiOrder:true,notiPromo:true,sound:true,lang:'vi',theme:'auto',defVeh:'auto',sim:true,big:!/admin/.test(location.pathname)}; // chữ to bật sẵn, trừ trang quản lý
 // Chạy với máy chủ thật (vc-srv.js): đơn do tài xế thật nhận nên luôn tắt tài xế mô phỏng
 const srvOn=()=>!!(load('vc_srv',null)||{}).on;
 const settings=()=>{const s={...SET0,...load(K.set,{})};if(srvOn())s.sim=false;return s};
-function setSetting(k,v){const s=settings();s[k]=v;save(K.set,s)}
+function setSetting(k,v){save(K.set,{...load(K.set,{}),[k]:v})}
 // Trợ năng: S.big = chữ to (phóng cả trang 125%), S.still = giảm chuyển động (tắt hiệu ứng; máy đặt "giảm chuyển động" thì cũng tắt)
-const A11Y_CSS=`html.vc-big body{zoom:1.25}
+const A11Y_CSS=`html.vc-big body{zoom:1.25}html.vc-big dialog{max-width:77vw!important;max-height:75dvh!important}html.vc-big .sheet .in{max-height:73vh}html.vc-big .nbn{width:min(500px,calc(80vw - 20px))}
 html.vc-still *,html.vc-still *::before,html.vc-still *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 .vc-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;margin:-1px;padding:0;border:0}`;
