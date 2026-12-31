@@ -21,7 +21,7 @@ const CC=[
   dropoff:S_('Điểm đến / điểm giao thứ nhất / gara / nơi nhận món: địa chỉ khách nói hoặc id'),
   stops:{type:'array',items:{type:'string'},description:'Toàn bộ điểm đến hoặc điểm giao thêm sau điểm thứ nhất, đúng thứ tự (tối đa 4). Mảng rỗng là bỏ hết.'},
   time:S_('"now" là đi ngay, hoặc giờ Việt Nam dạng 2026-01-31T15:30'),
-  vehicle:S_('Loại xe. Đi xe: xm xe máy, c4, c5, c7; c16, c29 chỉ có ở dai_ngay. Giao hàng: bike xe máy, van, t1 tải 1 tấn, t2 tải 2 tấn. auto: để hệ thống chọn',{enum:['auto','xm','c4','c5','c7','c16','c29','bike','van','t1','t2']}),
+  vehicle:S_('Loại xe. Đi xe: xm xe máy; oto là ô tô khi khách không nói mấy chỗ, hệ thống chọn cỡ vừa số khách; c4, c5, c7; c16, c29 chỉ có ở dai_ngay. Giao hàng: bike xe máy, van, t1 tải 1 tấn, t2 tải 2 tấn. auto: để hệ thống chọn',{enum:['auto','xm','oto','c4','c5','c7','c16','c29','bike','van','t1','t2']}),
   passengers:N_('Số khách đi'),luggage:S_('Hành lý',{enum:['khong','it','nhieu']}),
   trip:S_('one_way một chiều; round_trip khứ hồi trong ngày, xe chờ ngắn (chỉ di_xe); multi_day đi về, xe chờ nhiều ngày (chỉ dai_ngay)',{enum:['one_way','round_trip','multi_day']}),days:N_('Số ngày xe chờ khi multi_day'),
   rider_name:S_('Tên người đi khi đặt hộ; "me" là chính khách đi'),rider_phone:S_('Số điện thoại người đi khi đặt hộ'),
