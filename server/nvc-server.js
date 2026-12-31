@@ -1165,6 +1165,8 @@ function listen(o={}){
     req.on('end',()=>{if(res.headersSent)return;let b;try{b=JSON.parse(Buffer.concat(B).toString('utf8')||'{}')}catch(e){return out([400,{err:'bad json'}])}if(u.startsWith('/api/v1/')){if(!b||typeof b!=='object'||Array.isArray(b))return out([400,{error:'Thân gửi lên phải là một đối tượng JSON'}]);b.key=(/^Bearer (\S+)$/i.exec(req.headers.authorization||'')||[])[1]||''}
       if(u==='/api/ck'){if(!b||typeof b!=='object'||Array.isArray(b))return out([400,{success:false}]);b.key=(/^Apikey (\S+)$/i.exec(req.headers.authorization||'')||[])[1]||String(req.headers['secure-token']||'')}
       Promise.resolve(S.api(req.method,u,b,ip)).then(out,()=>out([500,{err:'server'}]))})});
+  // Đường nối rảnh giữ 65 giây (mặc định 5 giây): đóng sớm quá thì lệnh gửi đúng lúc đó bị ngắt giữa chừng (ECONNRESET)
+  srv.keepAliveTimeout=65e3;srv.headersTimeout=7e4;
   return new Promise(r=>srv.listen(port,host,()=>r({srv,S,port:srv.address().port,close:()=>new Promise(z=>{if(S.BD)S.BD.dong();srv.close(z)})})))}
 
 module.exports={makeServer,listen,openDb,normPh};
