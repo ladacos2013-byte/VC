@@ -180,7 +180,7 @@ details summary{cursor:pointer;color:light-dark(var(--brand),#4fa8f0);font-weigh
   <div class="tabs hide" id="tabs" role="tablist">
     <button role="tab" data-tab="dash" class="on">Tổng quan<span class="n hide" id="nSos"></span></button><button role="tab" data-tab="ord">Đơn hàng</button><button role="tab" data-tab="disp">🎯 Điều phối<span class="n hide" id="nDisp"></span></button><button role="tab" data-tab="drv">Tài xế<span class="n hide" id="nAp"></span></button>
     <button role="tab" data-tab="cus">Khách hàng<span class="n hide" id="nCus"></span></button><button role="tab" data-tab="quan">🍜 Quán ăn<span class="n hide" id="nQuan"></span></button><button role="tab" data-tab="pro">Khuyến mãi</button>
-    <button role="tab" data-tab="tk">Khiếu nại<span class="n hide" id="nTk"></span></button><button role="tab" data-tab="price">Bảng giá</button><button role="tab" data-tab="rep">📊 Báo cáo</button><button role="tab" data-tab="bak">💾 Sao lưu<span class="n hide" id="nBak">!</span></button><button role="tab" data-tab="log">📜 Nhật ký</button><button role="tab" data-tab="sec">🔐 Bảo mật<span class="n hide" id="nSec">!</span></button>
+    <button role="tab" data-tab="tk">Khiếu nại<span class="n hide" id="nTk"></span></button><button role="tab" data-tab="price">Bảng giá</button><button role="tab" data-tab="rep">📊 Báo cáo</button><button role="tab" data-tab="ai">🤖 Chi phí AI</button><button role="tab" data-tab="bak">💾 Sao lưu<span class="n hide" id="nBak">!</span></button><button role="tab" data-tab="log">📜 Nhật ký</button><button role="tab" data-tab="sec">🔐 Bảo mật<span class="n hide" id="nSec">!</span></button>
   </div>
 </header>
 
@@ -197,7 +197,7 @@ details summary{cursor:pointer;color:light-dark(var(--brand),#4fa8f0);font-weigh
 <main id="pRep" class="hide"></main>
 <main id="pBak" class="hide"></main>
 <main id="pDisp" class="hide"></main>
-<main id="pLog" class="hide"></main>
+<main id="pLog" class="hide"></main><main id="pAi" class="hide"></main>
 
 <main id="pPrice" class="hide">
   <div class="card hide" id="cfgNow" role="status"></div>
@@ -461,9 +461,9 @@ function vaoTrang(){
 $('logout').onclick=()=>{sessionStorage.removeItem('vc_adm_ok');sessionStorage.removeItem('vc_adm_who');$('whoAmI').classList.add('hide');gate();if(VC.srv&&VC.srv.on)VC.srv.logout('a')};
 
 // ===== Chuyển tab =====
-const TT={disp:['Điều phối','Đơn chờ lâu chưa có tài xế, đơn sắp trễ hoặc đã trễ, tài xế rảnh gần điểm lấy. Gán hoặc đổi tài xế ngay tại đây.'],log:['Nhật ký thao tác','Ai đã làm gì, lúc nào, giá trị trước và sau. Dùng để đối soát khi có tranh chấp.'],dash:['Tổng quan','Số liệu từ dữ liệu trên trình duyệt này (bản chạy thử chưa có máy chủ).'],ord:['Đơn hàng','Theo dõi, gán tài xế, huỷ đơn.'],drv:['Tài xế','Thêm, khoá tài xế, xem thu nhập và đánh giá.'],
+const TT={ai:['Chi phí AI','Bật tắt, giới hạn, ngân sách và nhà cung cấp AI cho đặt xe bằng giọng nói.'],disp:['Điều phối','Đơn chờ lâu chưa có tài xế, đơn sắp trễ hoặc đã trễ, tài xế rảnh gần điểm lấy. Gán hoặc đổi tài xế ngay tại đây.'],log:['Nhật ký thao tác','Ai đã làm gì, lúc nào, giá trị trước và sau. Dùng để đối soát khi có tranh chấp.'],dash:['Tổng quan','Số liệu từ dữ liệu trên trình duyệt này (bản chạy thử chưa có máy chủ).'],ord:['Đơn hàng','Theo dõi, gán tài xế, huỷ đơn.'],drv:['Tài xế','Thêm, khoá tài xế, xem thu nhập và đánh giá.'],
   cus:['Khách hàng','Duyệt tài khoản doanh nghiệp, khoá tài khoản.'],quan:['Quán ăn','Duyệt quán đăng ký, xem thực đơn, đặt phí NVC.'],pro:['Khuyến mãi','Tạo và tắt mã giảm giá.'],tk:['Khiếu nại','Trả lời khách và cập nhật trạng thái.'],price:['Bảng giá cước','Sửa giá, xem thử, rồi lưu lên GitHub.'],sec:['Bảo mật','Mật khẩu quản trị và cách lấy lại khi quên.'],rep:['Báo cáo','Doanh thu, số đơn theo giờ, tuyến, lý do huỷ, tài xế nổi bật trong 30 ngày.'],bak:['Sao lưu dữ liệu','Tải bản sao lưu toàn bộ dữ liệu về máy và khôi phục khi cần.']};
-const PAGES={dash:'pDash',ord:'pOrd',drv:'pDrv',cus:'pCus',quan:'pQuan',pro:'pPro',tk:'pTk',price:'pPrice',sec:'pSec',rep:'pRep',bak:'pBak',log:'pLog',disp:'pDisp'};
+const PAGES={dash:'pDash',ord:'pOrd',drv:'pDrv',cus:'pCus',quan:'pQuan',pro:'pPro',tk:'pTk',price:'pPrice',sec:'pSec',rep:'pRep',bak:'pBak',log:'pLog',disp:'pDisp',ai:'pAi'};
 const BK_T='vc_backup_t';
 const bkDays=()=>{const t=load(BK_T,0);return t?Math.floor((Date.now()-t)/864e5):Infinity};
 const bakDue=()=>(VC.orders().length>0&&bkDays()>=7)||VC.storeUse().pct>=80;
@@ -534,7 +534,7 @@ function show(t){
   tab=t;document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===t);b.setAttribute('aria-selected',b.dataset.tab===t);b.tabIndex=b.dataset.tab===t?0:-1}); // chỉ tab đang mở nằm trong thứ tự phím Tab; ← → chuyển tab
   for(const [k,id] of Object.entries(PAGES))$(id).classList.toggle('hide',k!==t);
   $('hT').textContent=TT[t][0];$('hP').textContent=TT[t][1];
-  if(t==='price'&&!priceInit)lazyTab('vc-gia.js','price',()=>{if(!priceInit){priceInit=true;initPrice()}});
+  if(t==='price'&&!priceInit)lazyTab('vc-gia.js','price',()=>{if(!priceInit){priceInit=true;initPrice()}});if(t==='ai')lazyTab('vc-aql.js','ai',()=>VC.aql.trang());
   draw();
 }
 $('tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)show(b.dataset.tab)};
@@ -550,7 +550,7 @@ function draw(){
    if(dq){$('nAp').classList.remove('hide');$('nAp').textContent=(+$('nAp').textContent||0)*!$('nAp').classList.contains('hide')+dq}
    if(vt){const c=$('nCus'),n0=c.classList.contains('hide')?0:+c.textContent||0;c.classList.remove('hide');c.textContent=n0+vt}}
   {const B=VC.dispatchBoard(Date.now()),n=B.wait.length+B.late.filter(x=>x.kind==='late').length;$('nDisp').classList.toggle('hide',!n);$('nDisp').textContent=n}
-  ({dash,ord,disp:dispPage,drv,cus,quan:()=>VC.quanQl&&VC.quanQl.tab(),pro,tk:tks,price:()=>{},sec:secPage,rep:repPage,bak:bakPage,log:logPage})[tab]();
+  ({dash,ord,disp:dispPage,drv,cus,quan:()=>VC.quanQl&&VC.quanQl.tab(),pro,tk:tks,price:()=>{},ai:()=>{},sec:secPage,rep:repPage,bak:bakPage,log:logPage})[tab]();
 }
 // Khu sắp đông mà không có tài xế rảnh trong 3 km: giờ tới khu đó thường có từ 3 đơn (14 ngày qua), kèm tài xế rảnh gần nhất để gọi điều tới
 function busySoon(O,now=Date.now()){const hr=(new Date(now).getHours()+1)%24,C={};
