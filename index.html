@@ -1643,7 +1643,8 @@ const CTOUR=[['📦','Chào mừng bạn đến NVC','Đặt giao hàng hoặc �
   ['📍','Theo dõi đơn','Sau khi đặt, bạn xem tài xế đang ở bước nào, giờ dự kiến, nhắn tin hoặc gọi tài xế. Chuyến xe có nút SOS và chia sẻ hành trình cho người thân.'],
   ['⭐','Đánh giá hai chiều','Bạn chấm tài xế, tài xế cũng chấm bạn sau mỗi chuyến. Xem điểm của bạn ở Tài khoản. Bấm nút ? trên cùng để xem lại hướng dẫn này.']];
 $('help').onclick=()=>VC.tour('vc_tour_c',CTOUR,true);
-setTimeout(()=>{if(!$('tour'))VC.tour('vc_tour_c',CTOUR)},300);
+// Có máy chủ thì khách mới được trợ lý đón (vc-chao.js), không hiện hướng dẫn này
+setTimeout(()=>Promise.resolve(VC.srv&&VC.srv.biet).then(c=>{if(!$('tour')&&!(c||VC.srv&&VC.srv.on)||VC.srv&&VC.srv.on&&me()&&!load('vc_chao',0)&&!$('tour'))VC.tour('vc_tour_c',CTOUR)}),300);
 function pgSafe(){const u=me(),T=u.trust||[];return ['An toàn khi đi xe',`<div class="card"><h2>Người thân nhận hành trình</h2><p class="mute" style="margin:0 0 8px">Mỗi khi tài xế nhận chuyến đi xe của bạn, app nhắc và soạn sẵn tin nhắn có link theo dõi để bạn gửi cho những người này bằng một lần chạm.</p>
    ${T.map((x,i)=>`<div class="opt"><span>${esc(x.n)}<small>${esc(showPh(x.ph))}</small></span><button class="btn2" data-trm="${i}">Xoá</button></div>`).join('')}
    ${T.length<3?`<div class="g2" style="margin-top:8px"><div><label for="tN">Tên</label><input id="tN" placeholder="Ví dụ: Mẹ"></div><div><label for="tP">Số điện thoại</label><input id="tP" inputmode="tel"></div></div><div class="err" id="tErr"></div><button class="btn1" data-p="trustadd" style="margin-top:8px;width:100%">Thêm người thân</button>`:''}</div>${VC.at&&T.length?VC.at.card(u):''}
@@ -1978,7 +1979,10 @@ VC.need('vc-lh.js').catch(()=>{});VC.need('vc-cp.js').then(()=>VC.cp.init('c',{r
 {let aiP=null,dau=1;const aiLd=()=>aiP||(aiP=Promise.all([VC.need('vc-ai-viec.js').then(()=>VC.need('vc-ai.js')),VC.need('vc-kh.js')]).then(()=>VC.ai.init({st,$,me,auth,place,pinSet,dropList,drops,km,calc,giaO,render,setSvc,setWhen,setMode,rcvRender,stopsRender,riderRender,senderRender,payOpts,paySet,thumbs,promoChips,codOk,codVal,TH,atTime,atBad,book,again,chips,doAn,daOn,daLd,myOrders,show,sheet,closeSheet,veh:()=>VEH,beVac:()=>CFG.beVac,food:daDang,tat:tatOn,bao:()=>!!(VC.srv&&VC.srv.maint),quenThuoc:a=>PLACES.some(p=>p[0]===a),ten:a=>{const p=PLK[aN(a)];return p&&!PINS[aK(a)]?p[0]:a},huy:cancelSheet,mo:()=>!$('sheet').classList.contains('hide'),
   don:()=>{orders=VC.orders();if(cur){cur=orders.find(o=>o.id===cur.id)||cur;paintKey='';paint()}},ve:()=>{orders=VC.orders();show('vBook')},xem:id=>track(id)})).catch(e=>{aiP=null;throw e})),
  aiOn=()=>!!(VC.srv&&VC.srv.on),aiMo=()=>aiLd().then(()=>VC.ai.open()).catch(()=>toast('Không tải được. Kiểm tra mạng rồi thử lại.')),nho=()=>(load('vc_ai',null)||{}).m,
- aiUI=()=>{const on=aiOn();$('aiTg').classList.toggle('hide',!on);$('aiGo').textContent=on&&VC.srv.ai?'TRÒ CHUYỆN AI':'ĐẶT BẰNG GIỌNG NÓI';if(on&&dau){dau=0;if(nho()&&view==='vBook'&&!/[?&](o|go|svc)=/.test(location.search))aiMo()}};
+ aiUI=()=>{const on=aiOn();$('aiTg').classList.toggle('hide',!on);$('aiGo').textContent=on&&VC.srv.ai?'TRÒ CHUYỆN AI':'ĐẶT BẰNG GIỌNG NÓI';if(on&&dau){dau=0;dauVao();if(nho()&&view==='vBook'&&!/[?&](o|go|svc)=/.test(location.search))aiMo()}},
+ // Khách mới, chưa có tài khoản: trợ lý đón ngay khi mở app. Khách đang có chuyến: hiện chuyến đó trước
+ dauVao=()=>{const u=me(),x=u&&VC.orders().find(o=>o.uid===u.ph&&!o.cancel&&VC.stage(o)>=0&&VC.stage(o)<4&&!(o.at>Date.now()+36e5));if(view!=='vBook'||location.hash||/[?&](o|go|svc|veh|from|to)=/.test(location.search))return;
+  if(x)return track(x.id);if(u){if(load('vc_chao',0)&&!localStorage.vc_tour_c)save('vc_tour_c',1);return}if(localStorage.vc_tour_c)return;save('vc_chao',1);VC.need('vc-chao.js').then(()=>VC.chao.mo({nap:aiLd,auth,setSvc,daOn})).catch(()=>{})};
  $('aiGo').addEventListener('click',aiMo);document.querySelector('nav [data-v=vBook]').addEventListener('click',()=>{if(aiOn()&&nho())aiMo()});addEventListener('vc-maint',aiUI);aiUI()}
 VC.tkx={pinClr,esc,fmt,BIZST,pad,users,showPh,TH,normPh,validPh,vnd,codFee,when,tatOn,tatMsg,toast,settings,drivers,RETP,saveOrders,updUser,day,$,khoNo,rePg,tickets,CTY,save,K,saveTickets,get VEH(){return VEH},get orders(){return orders},set orders(z){orders=z},get RC(){return RC},set RC(z){RC=z}};
 }
