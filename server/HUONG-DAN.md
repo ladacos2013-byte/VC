@@ -135,6 +135,7 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.107.1**: nút ĐẶT XE THÔNG THƯỜNG đổi tên thành **ĐẶT XE GÕ CHỮ**. Nút **Gõ chữ** ở màn hình giọng nói và màn hình chào cũng mở màn hình này, phiếu đang nhập giữ nguyên. Ô gõ chữ với trợ lý chỉ còn hiện khi máy không có mic hoặc không nghe được.
 - **Bản 2.107.0**: khách mở app lần đầu, chưa có tài khoản, được trợ lý chào ngay với 4 nút Đi lại, Giao hàng, Đặt đồ ăn, Làm tài xế. Khách xem giá trước, đồng ý đặt mới đăng ký. Xem mục "Trợ lý đón khách mới".
 - **Bản 2.106.0**: thêm tab **Chi phí AI**: giới hạn số lần gọi, ngân sách mỗi ngày, sổ chi phí, thứ tự nhà cung cấp, AI miễn phí Groq. Các thẻ khoá OpenAI, Claude chuyển từ tab Bảng giá sang tab này. Xem mục "Chi phí và giới hạn AI".
 - **Bản 2.105.0**: Claude giúp hiểu câu khó khi đặt bằng giọng nói. Câu dễ app vẫn tự hiểu, miễn phí. Chưa dán khoá Claude thì mọi thứ như cũ. Xem mục "Claude hiểu câu khó".
@@ -615,7 +616,7 @@ Khách mở app lần đầu, chưa có tài khoản, thấy màn hình chào (`
 - **Làm tài xế**: mở trang đăng ký tài xế đang có.
 - **Đăng ký sau cùng**: khách đồng ý đặt thì app mới hỏi số điện thoại, mã và họ tên. Chuyến, đơn hàng, món đã chọn giữ nguyên. Khách xác nhận thêm lần nữa thì mới tạo đơn.
 - App không tự bật mic và không tự đọc câu chào, vì điện thoại chỉ cho phép sau khi khách bấm.
-- Khách đã có tài khoản, đã chọn "Đặt xe thông thường", hoặc mở app từ đường dẫn tới một đơn hay một dịch vụ thì không thấy màn hình này. Khách đang có chuyến thì app mở chuyến đó trước.
+- Khách đã có tài khoản, đã chọn "Đặt xe gõ chữ", hoặc mở app từ đường dẫn tới một đơn hay một dịch vụ thì không thấy màn hình này. Khách đang có chuyến thì app mở chuyến đó trước.
 - Khách chưa đăng ký luôn dùng bản giọng nói miễn phí, không dùng cuộc trò chuyện OpenAI. Câu khó gửi cho Claude hoặc Groq: tối đa 10 lần mỗi máy mỗi ngày, tính chung vào ngân sách ngày. Đổi số này ở Trang quản lý › Chi phí AI. Mỗi địa chỉ mạng tối đa 200 lần một ngày, để không ai đổi mã máy mà gọi mãi. Hết lượt thì khách vẫn đặt được bằng trợ lý nội bộ hoặc đặt tay.
 - Máy chủ chỉ giữ mã máy đã băm trong ngày, qua ngày mới thì gộp lại thành một dòng "Khách chưa đăng ký".
 
