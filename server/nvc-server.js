@@ -1133,7 +1133,7 @@ function makeServer(o={}){
   return {BD,nen:VM.nenApi,daQuet:DA.quet,aiQuet:()=>QL.doi(),QL,quanAnh:QN.anh,xs:XS,nhacDon:t=>ON.nhac(t),nghi:t=>QH.nghi(t),ckNhac:t=>CK.nhac(t),anSweep,rateSweep,chSweep:()=>CHG.sweep(now())+GI.sweep(now())+DV.sweep()+TEP.sweep(),spdAdd,slowSweep,diskSweep,logArch,kiemTra,updSweep,gkSweep,mornSweep,api,sync,hotp:(s,c)=>hotp(b32d(s),c),admSet,admOff,admList:()=>S.aAll.all(),staleCheck,invEff,drvEarnDelta,drvPriceMsg,custMsg,backup,bakOld,bakRun,runOn,cfgSweep,dnFlush:DN.flush,atSweep:AT.sweep,invSweep,clean,dump,db,pub,pushSent:sent,vapid:VK.pub,holdSweep,homeSweep,docSweep,shiftSweep,mediaSweep,mHash,restSweep,weekSweep,weekReport,bizWeek,maintSet,storInfo,storSweep,bakFile,bootNote,mediaMiss,bakNag,nudge,bakCheck,certCheck,offCheck,cerrSum,offTestCheck,staleSweep,nightCheck,secWeek,secText}}
 
 // ---- Phát trang tĩnh khi thử trên máy (NVC_STATIC)
-const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};
+const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.json':'application/json','.css':'text/css','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.ico':'image/x-icon'};
 function serveStatic(dir,req,res){let p;try{p=decodeURIComponent(new URL(req.url,'http://x').pathname)}catch(e){res.writeHead(400);return res.end()}
   if(p.endsWith('/'))p+='index.html';const f=path.join(dir,path.normalize(p).replace(/^(\.\.[/\\])+/,''));
   if(!f.startsWith(path.resolve(dir))){res.writeHead(403);return res.end()}
