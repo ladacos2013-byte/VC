@@ -135,7 +135,8 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
-- **Bản 2.102.0**: **NVC68 AI – trợ lý vận chuyển thông minh**. Đầu trang đặt xe của khách có hai nút ĐẶT XE THÔNG THƯỜNG và TRÒ CHUYỆN AI. Khách nói, trợ lý điền phiếu, đọc giá, khách đồng ý thì đặt. Cách bật xem mục Trợ lý NVC68 AI ở dưới. Chưa dán khoá thì khách không thấy gì khác.
+- **Bản 2.103.0**: **đặt xe đi lại và giao hàng bằng giọng nói miễn phí**. Khi chưa bật khoá OpenAI, khách thấy nút ĐẶT BẰNG GIỌNG NÓI. Xem mục Đặt bằng giọng nói miễn phí ở dưới.
+- **Bản 2.102.0**: **NVC68 AI – trợ lý vận chuyển thông minh**. Đầu trang đặt xe của khách có hai nút ĐẶT XE THÔNG THƯỜNG và TRÒ CHUYỆN AI. Khách nói, trợ lý điền phiếu, đọc giá, khách đồng ý thì đặt. Cách bật xem mục Trợ lý NVC68 AI ở dưới. Chưa dán khoá thì khách dùng bản giọng nói miễn phí (từ bản 2.103.0).
 - **Bản 2.101.2**: sửa chữ ở Đối soát, tab Tiền, Bảng giá, trang quán: tài xế giữ toàn bộ tiền khách trả, công ty chỉ nhận phí dịch vụ, VAT, tiền thuê xe.
 - **Bản 2.101.1**: tệp Báo cáo › Xuất cho phần mềm kế toán có thêm tiền thuê xe, mỗi hợp đồng một dòng mỗi tháng (Nợ 331, Có 5113; đổi số tài khoản ở mục Số tài khoản kế toán). Chỉ tính ngày đã qua, trừ ngày được miễn. Đặt thuế suất GTGT thì tách thêm dòng thuế.
 - **Bản 2.101.0**: hai loại tài xế.
@@ -599,6 +600,16 @@ rclone copy gdrive:nvc-sao-luu/nvc-2026-12-20.db.nvc .
 node /var/www/nvc/server/nvc-giai-ma.js nvc-2026-12-20.db.nvc nvc-2026-12-20.db
 nvc khoi-phuc nvc-2026-12-20.db
 ```
+
+### Đặt bằng giọng nói miễn phí
+
+Không cần cài gì, không mất phí theo cuộc. App dùng phần nghe và đọc tiếng Việt có sẵn của trình duyệt, tự hiểu câu theo quy tắc trong `vc-noi.js`.
+
+- Làm được: đặt xe đi lại (đi ngay hoặc hẹn giờ một chiều) và giao hàng. Cứu hộ, đồ ăn, xe đi nhiều ngày thì app mở màn hình đặt thông thường.
+- Tốt nhất trên Chrome Android. iPhone lúc được lúc không; mở trong Zalo, Facebook thường không nghe được. Khi đó app mời khách gõ chữ hoặc dùng nút mic trên bàn phím.
+- Trình duyệt có thể gửi giọng nói qua dịch vụ của Google hoặc Apple để chuyển thành chữ. NVC không ghi âm.
+- Đơn chỉ tạo khi khách nghe đủ phiếu và giá rồi nói đồng ý rõ ràng, hoặc bấm nút vàng.
+- Bật khoá OpenAI ở mục dưới thì khách tự chuyển sang trợ lý AI có tính phí. Tắt hoặc xoá khoá thì quay về bản miễn phí.
 
 ### Trợ lý NVC68 AI (đặt xe bằng giọng nói)
 
