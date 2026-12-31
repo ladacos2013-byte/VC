@@ -32,13 +32,16 @@ header{background:var(--card);color:var(--acc);padding:12px 16px;position:relati
 header .top{display:flex;justify-content:space-between;align-items:center;gap:10px;position:relative;z-index:1}
 header .tl{display:flex;align-items:center;gap:8px}
 header .tl,.logo,.logo .tag{min-width:0}header .tl{flex:1 1 auto}header .top>div:last-child{flex:none}.logo .tag{overflow-wrap:anywhere}
-@media(max-width:360px){html.vc-big .logo .tag{display:none}}html.vc-big .logo .tag{font-size:14px}
 .logo{font-weight:800;font-size:26px;letter-spacing:-.5px;display:flex;align-items:center;gap:8px}
 .logo b{font-style:italic;letter-spacing:-1px;padding:0 12px 0 0;border-right:1.5px solid var(--acc)}.logo{gap:12px}
 @media(max-width:430px){.logo b{font-size:22px;padding-right:7px}.logo{gap:7px}.logo .tag{font-size:13.5px!important;letter-spacing:-.2px!important}header .top{gap:4px}header .top>div:last-child{gap:0!important;margin-right:-8px}}@media(max-width:340px){.logo b{font-size:19px;padding-right:6px}.logo{gap:6px}} /* logo NVC68 dài hơn: thu nhỏ trên điện thoại hẹp */
 .logo b{flex:none;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}.logo .tag{background:none;color:inherit;border-radius:0;font-size:14.5px;font-weight:700;letter-spacing:0;line-height:1.2;margin:0;padding:0;text-wrap:balance}@media(min-width:460px){.logo .tag{font-size:17px}}
 header h1{font-size:25px;line-height:1.2;margin:10px 0 0;font-weight:800;max-width:calc(100% - 118px);position:relative;z-index:1}
 @media(max-width:375px){header h1{font-size:22px}}
+html header:has(h1.vc-sr) .pho{width:64px;opacity:.7} /* màn hình đặt: ẩn tiêu đề, trình đọc màn hình vẫn đọc */
+/* Chữ to (bật sẵn, phóng 125%) trên điện thoại: giữ tiêu đề, tên mục, thanh dưới gọn một dòng */
+@media(max-width:480px){html.vc-big :is(header h1){font-size:19.5px;max-width:calc(100% - 88px)}html.vc-big header:not(:has(h1.vc-sr)) .pho{width:96px}html.vc-big .logo b{font-size:19.5px;padding-right:6px}html.vc-big .logo{gap:6px}html.vc-big .logo .tag{font-size:11.5px!important;letter-spacing:-.3px!important;white-space:nowrap}html.vc-big .hr h2{font-size:18px;white-space:nowrap}html.vc-big .hr .link{font-size:14px;white-space:nowrap}html.vc-big nav button,html.vc-big nav a{white-space:nowrap;font-size:12.5px}}
+@media(max-width:375px){html.vc-big .logo .tag{display:none}html.vc-big .logo b{border:0}html.vc-big nav button,html.vc-big nav a{font-size:11.5px;letter-spacing:-.2px}html.vc-big .lrow label,html.vc-big .lrow .link{font-size:13.5px;white-space:nowrap}}
 .pho{position:absolute;right:0;bottom:0;width:136px;aspect-ratio:305/124;background:url(pho.webp) center/contain no-repeat}
 header:has(#hBack:not(.hide)) #help{display:none} /* trang con: chỉ giữ nút quay lại và chuông */
 .hbtn{background:none;border:0;color:inherit;border-radius:12px;width:44px;height:44px;display:grid;place-items:center;position:relative;flex:none}
@@ -135,7 +138,7 @@ input.bad{border-color:var(--bad)}
 .bar{position:fixed;left:0;right:0;bottom:64px;z-index:5;pointer-events:none}
 .bar .in{max-width:520px;margin:0 auto;padding:0 10px 10px;pointer-events:auto}
 .cta{width:100%;background:var(--brand);color:#fff;border:0;border-radius:16px;min-height:58px;font-weight:800;font-size:18px;display:flex;justify-content:space-between;align-items:center;padding:0 20px;box-shadow:0 8px 24px rgb(11 16 36/.25)}
-@media(max-width:350px){#go{font-size:16px;padding:0 14px}}
+@media(max-width:350px){#go{font-size:16px;padding:0 14px}}@media(max-width:400px){html.vc-big #go{font-size:15px;padding:0 14px;white-space:nowrap}}@media(max-width:350px){html.vc-big #go{font-size:13.5px;padding:0 10px}}
 .cta:disabled{opacity:.55}#go:disabled{opacity:1;background:#4a6a88;box-shadow:none}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);z-index:6;padding-bottom:env(safe-area-inset-bottom,0)}
 nav .in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
@@ -250,10 +253,11 @@ label.addBtn{display:grid;place-items:center;cursor:pointer}
 .svc [data-svc=ride] .si{background-position-x:-50px}.svc [data-svc=lich] .si{background-position-x:-100px}.svc [data-svc=tow] .si{background-position-x:-150px}.svc [data-svc=food] .si{background-position-x:-200px}.svc [data-sap] .si{background-position-x:-250px}
 .svc small{display:block;font-size:12px;font-weight:600;color:var(--mute);line-height:1.25;letter-spacing:0}
 @media(max-width:350px){.svc button{gap:4px;padding:4px 5px}.svc .si{width:42px;background-size:252px 25px;height:25px}.svc [data-svc=ride] .si{background-position-x:-42px}.svc [data-svc=lich] .si{background-position-x:-84px}.svc [data-svc=tow] .si{background-position-x:-126px}.svc [data-svc=food] .si{background-position-x:-168px}.svc [data-sap] .si{background-position-x:-210px}}
+@media(max-width:480px){html.vc-big .svc button{gap:5px;padding:4px 6px}html.vc-big .svc b{font-size:clamp(11.5px,calc(6.1vw - 9px),16.5px);white-space:nowrap}html.vc-big .svc .si{width:34px;height:20.4px;background-size:204px 20.4px}html.vc-big .svc [data-svc=ride] .si{background-position-x:-34px}html.vc-big .svc [data-svc=lich] .si{background-position-x:-68px}html.vc-big .svc [data-svc=tow] .si{background-position-x:-102px}html.vc-big .svc [data-svc=food] .si{background-position-x:-136px}html.vc-big .svc [data-sap] .si{background-position-x:-170px}html.vc-big .svc button.on::after{position:absolute;top:5px;right:7px;width:4px;height:8px;margin:0}}
 /* Ô đặt xe bằng AI, nút xem giá trong khung địa chỉ */
 .aiH{background:var(--card);margin:0 -10px;padding:0 10px 10px}.aiH button{width:100%;display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 10px 4px 18px;border:1.5px solid light-dark(#b9bfcc,#45617f);border-radius:99px;background:none;color:var(--acc);font-size:17px;font-weight:700;line-height:1.25;text-align:left}.aiH span{flex:1;text-wrap:balance}.aiH i{flex:none;width:34px;height:34px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center}.aiH svg{flex:none}
 #goC{min-height:46px;border-radius:12px;font-size:17px;margin-top:12px;padding:0 16px;background:linear-gradient(#0a75ea,#0067dc);box-shadow:none}
-#addrCard{padding:14px 12px}#addrCard .ad2{margin-top:12px}#addrCard .nhc{flex:none;display:flex;align-items:center;gap:7px;min-height:44px;padding:0 14px;border:0;border-radius:10px;background:var(--brand2);color:var(--ink);font-weight:600;font-size:15px;box-shadow:0 1px 3px rgb(40 80 160/.2)}#addrCard .nhc svg{color:var(--acc)}#addrCard .ad2 .addBtn{flex:1 1 40%}
+#addrCard{padding:14px 12px}#addrCard .ad2{margin-top:12px}#addrCard .ad2 .addBtn{flex:1 1 40%}
 #vBook.food>*:not(#svc):not(#daB),#vBook:not(.food) #daB{display:none!important}
 .svc button[data-tat],[data-tat]{opacity:.45;filter:grayscale(1)}
 #vBook.lich .nolich,#vBook:not(.lich) .lichonly,#vBook.tow .notow,#vBook:not(.tow) .towonly{display:none!important}
@@ -346,7 +350,7 @@ details p{margin:0 0 8px;color:var(--mute)}
     <div class="tl"><button class="hbtn hide" id="hBack" aria-label="Quay lại"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="logo"><b title="NVC68 · Người vận chuyển">NVC68</b><span class="tag">NGƯỜI VẬN CHUYỂN</span></div></div>
     <div style="display:flex;gap:8px"><button class="hbtn" id="help" aria-label="Xem hướng dẫn dùng app"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.2 9.2a2.9 2.9 0 1 1 4.3 2.6c-1 .6-1.5 1.1-1.5 2.2M12 17.4v.1"/></svg></button><button class="hbtn" id="bell" aria-label="Thông báo"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg><span class="badge hide" id="bellN"></span></button></div>
   </div>
-  <h1 id="hTitle">Gửi gì hôm nay?</h1>
+  <h1 id="hTitle" class="vc-sr">Gửi gì hôm nay?</h1>
   <span class="pho" aria-hidden="true"></span>
 </header>
 
@@ -378,7 +382,7 @@ details p{margin:0 0 8px;color:var(--mute)}
         <div id="rcv0" class="goods"></div></div>
     </div>
     <div class="addr" id="stops"></div>
-    <div class="ad2"><button type="button" class="nhc" data-nh="Nhà"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Nhà</button><button type="button" class="nhc" data-nh="Công ty"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V4h8v3M3 12.5h18M12 11v3"/></svg>Công ty</button><i style="flex:1 0 100%;margin-top:-8px"></i><button class="addBtn notow" id="addStop"><span class="goods">+ Thêm điểm giao</span><span class="rideonly">+ Thêm điểm đến</span></button><button class="addBtn" id="mapPickB" type="button">Mở bản đồ</button></div><div id="pinB" role="status"></div>
+    <div class="ad2"><button class="addBtn notow" id="addStop"><span class="goods">+ Thêm điểm giao</span><span class="rideonly">+ Thêm điểm đến</span></button><button class="addBtn" id="mapPickB" type="button">Mở bản đồ</button></div><div id="pinB" role="status"></div>
     <datalist id="places"></datalist>
     <div class="chips" id="saved"></div>
     <div class="note goods hide" id="whG" role="status" style="margin-top:12px"></div>
@@ -940,7 +944,7 @@ function show(v,title,bk,keep){
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(v==='vTrack'&&b.dataset.v==='vOrders')||(v==='vSub'&&b.dataset.v==='vMe')));
   $('bar').classList.toggle('hide',v!=='vBook'||daDang());
   $('hTitle').textContent=title||(v==='vBook'&&daDang()?'Đồ ăn':v==='vBook'&&lich()?'Đặt xe dài ngày':v==='vBook'&&ride()?'Bạn muốn đi đâu?':TITLES[v]);
-  backFn=bk||null;$('hBack').classList.toggle('hide',!bk);
+  $('hTitle').classList.toggle('vc-sr',v==='vBook');backFn=bk||null;$('hBack').classList.toggle('hide',!bk);
   if(v==='vOrders') list();
   rideBar();ckBar();
   if(v==='vMe') meRender();
@@ -1652,7 +1656,7 @@ function pgSettings(){const S=settings(),u=me(),np=('Notification' in window)?No
   <div class="card"><h2>Ngôn ngữ và giao diện</h2>
    <label for="sLang" style="margin-top:0">Ngôn ngữ</label><select id="sLang" data-set="lang"><option value="vi"${S.lang==='vi'?' selected':''}>Tiếng Việt</option><option value="en"${S.lang==='en'?' selected':''}>English</option></select>
    <label>Giao diện</label><div class="seg">${[['auto','Theo máy'],['light','Sáng'],['dark','Tối']].map(([v,t])=>`<button data-theme="${v}" class="${S.theme===v?'on':''}">${t}</button>`).join('')}</div>
-   <h3 style="margin:14px 0 4px">Dễ nhìn, dễ dùng</h3>${swr('gian','Chế độ đơn giản','Chỉ hiện mục cần thiết khi đặt, chữ to, đọc to trạng thái. Hợp với người lớn tuổi')}${swr('big','Chữ to','Phóng to chữ và nút cả app 125%')}${swr('docTo','Đọc to trạng thái','App đọc bằng giọng nói khi đơn đổi trạng thái, lúc app đang mở')}<label class="opt" style="margin:0;color:inherit"><span>Tiết kiệm dữ liệu<small>Không tải ảnh nền bản đồ, gửi ảnh nhỏ hơn</small></span><input type="checkbox" class="sw" data-set="lite"${VC.lite()?' checked':''}></label>${swr('still','Giảm chuyển động','Tắt hiệu ứng trượt, nhấp nháy')}</div>
+   <h3 style="margin:14px 0 4px">Dễ nhìn, dễ dùng</h3>${swr('gian','Chế độ đơn giản','Chỉ hiện mục cần thiết khi đặt, chữ to, đọc to trạng thái. Hợp với người lớn tuổi')}${swr('big','Chữ to','Đang bật sẵn. Tắt đi nếu muốn chữ nhỏ như trước')}${swr('docTo','Đọc to trạng thái','App đọc bằng giọng nói khi đơn đổi trạng thái, lúc app đang mở')}<label class="opt" style="margin:0;color:inherit"><span>Tiết kiệm dữ liệu<small>Không tải ảnh nền bản đồ, gửi ảnh nhỏ hơn</small></span><input type="checkbox" class="sw" data-set="lite"${VC.lite()?' checked':''}></label>${swr('still','Giảm chuyển động','Tắt hiệu ứng trượt, nhấp nháy')}</div>
   <div class="card"><h2>Mặc định khi đặt</h2><label for="sVeh" style="margin-top:0">Loại xe</label>
    <select id="sVeh" data-set="defVeh"><option value="auto">Để NVC gợi ý theo hàng</option>${VEH.map(v=>`<option value="${v.id}"${S.defVeh===v.id?' selected':''}>${esc(v.n)}</option>`).join('')}</select>
    ${u?`<label>Thanh toán</label><button class="btn2" data-go="pay" style="width:100%">${esc(payLabel(payDef(u.pays)))} · đổi ›</button>`:''}</div>
@@ -1869,11 +1873,6 @@ for(const i of ['opts','opts2'])$(i).addEventListener('change',e=>{const c=e.tar
 $('go').addEventListener('click',book);
 // Nút trong khung địa chỉ khi chưa có giá: đưa tới ô còn thiếu
 $('goC').addEventListener('click',()=>{const L=[$('from'),$('to'),...document.querySelectorAll('#stops input[data-i]')],e=L.find(i=>!i.value.trim())||$('to');e.focus();e.scrollIntoView({block:'center',behavior:'smooth'})});
-// Nhà, Công ty: đã lưu thì điền vào ô đang chọn (mặc định là điểm đến), chưa lưu thì hỏi địa chỉ rồi lưu
-let oNh='to';for(const i of ['from','to'])$(i).addEventListener('focus',()=>oNh=i);
-const nhDien=a=>{const i=$(oNh);i.value=a;i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}));oNh='to';render()};
-$('addrCard').addEventListener('click',e=>{const b=e.target.closest('[data-nh]');if(!b)return;const n=b.dataset.nh;auth(()=>{const s=(me().saved||[]).find(x=>x.n.trim().toLowerCase()===n.toLowerCase());if(s)return nhDien(s.a);
-  sheet(`<h2 id="shT">Lưu địa chỉ ${n}</h2><p class="mute" style="margin:0 0 8px">Nhập một lần, lần sau chỉ cần bấm ${n}.</p><label for="nhA">Địa chỉ</label><input id="nhA" list="places" placeholder="Nhập địa chỉ" autocomplete="off"><div class="err" id="nhE" role="alert"></div><button class="btn1" id="nhS" style="margin-top:12px">Lưu và dùng</button>`,()=>{$('nhS').onclick=()=>{const a=$('nhA').value.trim();if(!a){$('nhE').textContent='Nhập địa chỉ.';return}updUser(me().ph,x=>x.saved=[...(x.saved||[]).filter(z=>z.n!==n),{n,a}]);closeSheet();nhDien(a);toast('Đã lưu '+n)}})})});
 $('pickCard').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.psort){st.psort=b.dataset.psort;render();return}
   if(b.dataset.rvs){rvSheet(b.dataset.rvs);return}
