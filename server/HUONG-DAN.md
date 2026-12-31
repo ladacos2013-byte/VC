@@ -135,6 +135,7 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.102.0**: **NVC68 AI – trợ lý vận chuyển thông minh**. Đầu trang đặt xe của khách có hai nút ĐẶT XE THÔNG THƯỜNG và TRÒ CHUYỆN AI. Khách nói, trợ lý điền phiếu, đọc giá, khách đồng ý thì đặt. Cách bật xem mục Trợ lý NVC68 AI ở dưới. Chưa dán khoá thì khách không thấy gì khác.
 - **Bản 2.101.2**: sửa chữ ở Đối soát, tab Tiền, Bảng giá, trang quán: tài xế giữ toàn bộ tiền khách trả, công ty chỉ nhận phí dịch vụ, VAT, tiền thuê xe.
 - **Bản 2.101.1**: tệp Báo cáo › Xuất cho phần mềm kế toán có thêm tiền thuê xe, mỗi hợp đồng một dòng mỗi tháng (Nợ 331, Có 5113; đổi số tài khoản ở mục Số tài khoản kế toán). Chỉ tính ngày đã qua, trừ ngày được miễn. Đặt thuế suất GTGT thì tách thêm dòng thuế.
 - **Bản 2.101.0**: hai loại tài xế.
@@ -598,6 +599,26 @@ rclone copy gdrive:nvc-sao-luu/nvc-2026-12-20.db.nvc .
 node /var/www/nvc/server/nvc-giai-ma.js nvc-2026-12-20.db.nvc nvc-2026-12-20.db
 nvc khoi-phuc nvc-2026-12-20.db
 ```
+
+### Trợ lý NVC68 AI (đặt xe bằng giọng nói)
+
+Trợ lý dùng OpenAI Realtime API, tính tiền theo lượng nói. Bật một lần:
+
+1. Vào https://platform.openai.com, tạo tài khoản, nạp tiền ở mục Billing. Nên đặt hạn mức chi mỗi tháng ở mục Limits.
+2. Mục API keys › Create new secret key. Chép khoá bắt đầu bằng `sk-`.
+3. Trang quản lý › Bảng giá › thẻ **Trợ lý NVC68 AI**: dán khoá, chọn loại trợ lý, số cuộc tối đa mỗi ngày, bấm **Lưu và thử**. Thấy "OpenAI nhận khoá, trợ lý sẵn sàng" là xong; trong khoảng 2 phút máy khách tự hiện nút TRÒ CHUYỆN AI.
+
+Thay cho bước 3 có thể đặt trong `/etc/nvc/nvc.env` rồi `systemctl restart nvc`:
+```
+NVC_AI_KEY=sk-...
+NVC_AI_MODEL=gpt-realtime-2.1-mini
+```
+- Khoá chỉ nằm trên máy chủ. Điện thoại khách không nhận được khoá. Máy chủ quyết định lời dặn và những việc trợ lý được làm.
+- Trợ lý chỉ điền vào phiếu đặt xe có sẵn. Giá, km, điều kiện thu hộ, ảnh hàng, một khách một chuyến đều do app kiểm tra như đặt tay. Đơn chỉ tạo sau khi khách nghe báo giá và nói đồng ý, hoặc bấm nút vàng.
+- Mic chỉ bật khi khách bấm. Im 30 giây thì hỏi, 60 giây thì ngắt. NVC không ghi âm.
+- Mỗi khách: một cuộc một lúc, tối đa 6 cuộc trong 10 phút, 15 cuộc mỗi ngày.
+- Chi phí ước tính của từng cuộc và từng đơn xem ở thẻ này; số đúng ở tài khoản OpenAI. Khoá hỏng hoặc hết tiền thì chủ nhận thông báo, khách tự chuyển sang đặt thông thường.
+- Trang phải chạy HTTPS thì trình duyệt mới cho dùng mic.
 
 ### Tạm tắt máy chủ
 
