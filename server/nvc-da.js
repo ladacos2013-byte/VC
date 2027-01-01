@@ -2,7 +2,7 @@
 'use strict';
 const D=require('../vc-da-kt.js'),KT=require('../vc-quan-kt.js'),crypto=require('crypto'),DAY=864e5;
 module.exports=x=>{const {S,db,P,J,row,recOf,now,limit,store,audit,viewer,exGet,closed,QN,pushNew,isOpen,pushAdm,pushTo,kmGia,kmNha}=x,fm=n=>Math.round(n).toLocaleString('vi-VN')+' đ';
-  const cfg=()=>KT.cfgOf(P((S.kvGet.get('quancfg')||{}).v)),due=o=>(+o.total||0)+(o.fd.tr?0:o.fd.tien),QU=f=>f.ch?'Cửa hàng':'Quán',bt=f=>f.ch?'🛍️':'🍜';
+  const cfg=()=>KT.cfgOf(P((S.kvGet.get('quancfg')||{}).v)),due=o=>(+o.total||0)+(o.fd.tr?0:o.fd.tien),bt=f=>f.ch?'🛍️':'🍜';
   // Mã đơn món 60 ngày gần đây theo quán, khỏi quét cả bảng đơn mỗi lần quán hỏi
   const IX=new Map();for(const r of S.ordSince.all(now()-60*DAY)){const o=P(r.rec);if(o&&o.fd)IX.set(o.id,o.fd.q)}
   const lay=id=>recOf(row('orders',id)),cua=q=>[...IX].filter(([,z])=>!q||z===q).map(([id])=>lay(id)).filter(Boolean);
@@ -15,14 +15,14 @@ module.exports=x=>{const {S,db,P,J,row,recOf,now,limit,store,audit,viewer,exGet,
   function bao(v,o){const f=o.fd;
     if(v==='moi')Q(o,`${bt(f)} Đơn mới ${f.ma} · ${fm(f.tien)}`,'Bấm nhận trong 5 phút, quá giờ đơn tự huỷ.');
     else if(v==='nhan')C(o,`${f.n} đã nhận đơn ${o.id}`,D.san(o)?f.ch?'Cửa hàng đang soạn hàng.':'Quán đang làm món.':f.tr?`Chuyển khoản ${fm(f.tien)} cho cửa hàng trong 15 phút. Mở đơn để xem mã QR.`:`Chuyển khoản ${fm(due(o))} trong 15 phút để quán làm món.`);
-    else if(v==='bao')Q(o,`🏦 Khách báo đã chuyển ${fm(f.tien)} · đơn ${f.ma}`,o.cancel?'Đơn này đã huỷ. Thấy tiền về thì chuyển lại cho khách rồi bấm Đã hoàn tiền.':'Kiểm tra tài khoản. Thấy tiền về thì bấm Đã nhận tiền.');
+    else if(v==='bao')Q(o,`🏦 Khách báo đã chuyển ${fm(f.tien)} · đơn ${f.ma}`,o.cancel?'Đơn này đã huỷ. Thấy tiền về thì chuyển lại cho khách rồi bấm Đã hoàn tiền.':'Kiểm tra tài khoản. Thấy tiền về thì bấm Đã nhận đủ tiền.');
     else if(v==='tien')C(o,`${f.n} đã nhận được tiền`,'Cửa hàng đang soạn hàng. NVC đang tìm tài xế cho bạn.');
     else if(v==='hoan')C(o,f.hs.k==='da'?`${f.n} báo đã hoàn ${fm(f.tien)}`:`${f.n} báo chưa nhận được tiền của đơn ${o.id}`,f.hs.k==='da'?'Kiểm tra tài khoản của bạn. Chưa thấy tiền thì bấm Khiếu nại trong đơn.':'Nếu bạn đã chuyển khoản, bấm Khiếu nại trong đơn và gửi ảnh chuyển khoản.');
-    else if(v==='nhac'){Q(o,`⏰ Khách đang chờ bạn xác nhận tiền · đơn ${f.ma}`,`Khách báo đã chuyển ${fm(f.tien)}. Kiểm tra tài khoản rồi bấm Đã nhận tiền, hoặc huỷ nếu không thấy tiền.`);pushAdm({title:`⏰ Cửa hàng chưa xác nhận tiền · ${o.id}`,body:`${f.n}: khách báo đã chuyển ${fm(f.tien)} hơn 10 phút. Gọi cửa hàng.`,url:'admin.html?tab=quan',tag:'danhac'+o.id})}
+    else if(v==='nhac'){Q(o,`⏰ Khách đang chờ bạn xác nhận tiền · đơn ${f.ma}`,`Khách báo đã chuyển ${fm(f.tien)}. Kiểm tra tài khoản rồi bấm Đã nhận đủ tiền, hoặc huỷ nếu không thấy tiền.`);pushAdm({title:`⏰ Cửa hàng chưa xác nhận tiền · ${o.id}`,body:`${f.n}: khách báo đã chuyển ${fm(f.tien)} hơn 10 phút. Gọi cửa hàng.`,url:'admin.html?tab=quan',tag:'danhac'+o.id})}
     else if(v==='nhacH'){Q(o,`💸 Cần hoàn ${fm(f.tien)} · đơn ${f.ma}`,'Đơn đã huỷ hơn 24 giờ. Chuyển lại tiền cho khách rồi bấm Đã hoàn tiền.');pushAdm({title:`💸 Cửa hàng chưa hoàn tiền · ${o.id}`,body:`${f.n} giữ ${fm(f.tien)} của đơn đã huỷ quá 24 giờ. Gọi cửa hàng.`,url:'admin.html?tab=quan',tag:'danhach'+o.id})}
     else if(v==='xong')C(o,f.ch?`Hàng của đơn ${o.id} đã soạn xong`:`Món của đơn ${o.id} đã xong`,o.dId?f.ch?'Tài xế đang tới lấy hàng.':'Tài xế đang tới lấy món.':'NVC đang tìm tài xế cho bạn.');
     else if(v==='huy')C(o,`${f.n} không làm được đơn ${o.id}`,`Lý do: ${o.cancel.why}.${o.paid?' NVC sẽ hoàn tiền cho bạn.':D.canH(o)?' Cửa hàng sẽ chuyển lại tiền cho bạn.':''}`);
-    else if(v==='het'){C(o,`Đơn ${o.id} đã huỷ`,`${o.cancel.why}. Bạn chưa mất tiền.`);Q(o,`Đơn ${f.ma} đã huỷ`,o.cancel.why)}}
+    else if(v==='het'){C(o,`Đơn ${o.id} đã huỷ`,`${o.cancel.why}. ${f.tr&&f.ck?'Nếu bạn đã chuyển khoản, mở đơn để báo cửa hàng chuyển lại.':'Bạn chưa mất tiền.'}`);Q(o,`Đơn ${f.ma} đã huỷ`,o.cancel.why)}}
   const K={now,ex:exGet,cfg,Q:QN.all,get:QN.get,putQ:QN.put,don:u=>S.byOw.all(u).map(r=>P(r.rec)).filter(Boolean),cua,row:id=>lay(id),luu:(o,cu,ai)=>store('orders',o.id,o,ai,cu?row('orders',o.id):null),usr:p=>recOf(row('users',p)),dong:u=>closed({vid:'bike',uid:u}),ghi,tong:(q,m)=>({...sq.tong.get(m,m,q)}),ds:(q,a,b)=>sq.ds.all(q,a,b).map(r=>P(r.rec)),traDs:n=>sq.tra.all(n).map(r=>P(r.rec)),hh:t=>sq.hh.get(t).n,
     baoTien:(v,q,e)=>{const A=fm(Math.abs(e.a));audit('a:'+e.by,v==='tra'?'Đã trả tiền quán':v==='thu'?'Quán đã nộp phí':'Cộng trừ tiền quán',`${q.id} · ${q.n} · ${e.a<0&&v!=='tra'?'−':''}${A}${e.x?' · '+e.x:''}`);pushTo('q:'+q.ph,{title:v==='tra'?`💸 NVC đã chuyển ${A} cho quán`:v==='thu'?`✅ NVC đã nhận ${A} phí của quán`:`💰 NVC ${e.a>0?'cộng':'trừ'} ${A}`,body:v==='tra'||v==='thu'?'Xem chi tiết ở tab Tiền.':e.x,url:'quan.html?t=tien',tag:'dt'+e.id,icon:'icon-192.png'})},otp:()=>String(crypto.randomInt(1000,10000)),
     bao:(v,o)=>{bao(v,o);if((v==='nhan'||v==='tien')&&isOpen(o))pushNew([o])}};
