@@ -38,7 +38,6 @@ input,textarea{width:100%;font-size:16px;padding:12px;border:1.5px solid var(--l
 input:focus,input:focus-within,select:focus,textarea:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 2px var(--blue)}
 .btn1{background:var(--blue);color:#fff;border:0;border-radius:14px;min-height:54px;padding:0 16px;font-weight:800;width:100%;font-size:17px}
 .btn1:disabled{opacity:.5}
-.btn1:is([data-take],[data-step],#scTake){--c:var(--blue);background:var(--c);margin-bottom:6px;box-shadow:0 6px 0 color-mix(in srgb,var(--c) 60%,#000);transition:.08s}.btn1.xong{--c:#12813f!important}.btn1:is([data-take],[data-step],#scTake):active:enabled{transform:translateY(5px);box-shadow:0 1px 0 color-mix(in srgb,var(--c) 60%,#000)}
 .btn2{background:var(--brand2);color:var(--ink);border:0;border-radius:12px;min-height:44px;padding:0 14px;font-weight:600;text-decoration:none;display:inline-grid;place-items:center}
 .btnx{background:none;border:1.5px solid var(--bad);color:var(--bad);border-radius:12px;min-height:44px;padding:0 14px;font-weight:600}
 .regv select{width:100%;font-size:16px;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);min-height:48px}.regv input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--blue)}
@@ -616,7 +615,7 @@ function trip(o){
       ${o.dp?`<div class="thumbs"><img src="${esc(o.dp)}" alt="Ảnh lúc giao"></div>`:''}
       ${nN&&left===0?`<button class="btn1" data-retgo="${esc(o.id)}" style="margin-top:8px">Giao xong, mang hàng hoàn về người gửi</button>
       <p class="mute" style="margin:6px 0 0">${nN} điểm không nhận. Mang ${nN>1?'các gói':'gói'} hàng đó về trả người gửi.</p>`
-      :`<button class="btn1 xong" data-step="${esc(o.id)}" style="margin-top:8px"${left?' disabled':''}>Hoàn tất đơn</button>
+      :`<button class="btn1" data-step="${esc(o.id)}" style="margin-top:8px"${left?' disabled':''}>Hoàn tất đơn</button>
       ${left?`<p class="mute" style="margin:6px 0 0">${multi?`Còn ${left} điểm. Hỏi mã 4 số, hoặc bấm "Không nhận" nếu người nhận không lấy hàng.`:'Hỏi người nhận mã 4 số để hoàn tất.'}</p>`:''}`}
       ${o.fd?`<button class="btnx" data-vang="${esc(o.id)}" style="width:100%;margin-top:10px">Không gặp được khách</button>`:multi?'':`<button class="btnx" data-refuse="${esc(o.id)}" style="width:100%;margin-top:10px">Người nhận không nhận hàng</button>`}`;
   const ret=o.ret&&s===3?retAct(o):null,rb=multi&&s>=1&&s<4&&!o.ret?routeBox(o):'';
