@@ -109,6 +109,7 @@ input.bad{border-color:var(--bad)}
 @keyframes nhay{0%,45%{color:var(--nh,var(--ink));opacity:1}60%{color:var(--bad);opacity:.25}75%,100%{color:var(--bad);opacity:1}}
 .rnh,#rtB:not(.on) span,#mode .chip:not(.on) .nhg{animation:nhay 1.2s ease-in-out infinite alternate}
 /* Giao ngay, Ghép đơn: ô đang chọn nền xanh nên nháy trắng – vàng, nền đậm hơn để cả hai màu đều rõ */
+#vBook:not(.ride) #mode{flex-wrap:nowrap;gap:6px}#vBook:not(.ride) #mode .chip{padding:8px 7px;text-wrap:balance}#mode .chip[data-m=now]{flex:none}#mode .chip[data-m=pool]{flex:1 1 auto}
 #mode .chip.on{background:#005a9e;border-color:#005a9e}#mode .on .nhg{animation:nhayO 1.2s ease-in-out infinite alternate}
 @keyframes nhayO{0%,45%{color:#fff;opacity:1}60%{color:#ffe600;opacity:.25}75%,100%{color:#ffe600;opacity:1}}
 .snl{display:flex;align-items:center;gap:8px;justify-content:space-between}.snl>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.snl .link{flex:none}.ntw:has(:placeholder-shown):not(.on),.rbox:has(.ntw.on) .ntB,.rbox:has(.ntw input:not(:placeholder-shown)) .ntB{display:none}
@@ -197,7 +198,7 @@ label.addBtn{display:grid;place-items:center;cursor:pointer}
 .ibtn{width:46px;height:46px;border-radius:50%;border:0;background:var(--brand2);color:var(--acc);display:grid;place-items:center;flex:none;position:relative;text-decoration:none}
 .order{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .order:last-child{border:0}
-.order .st{font-size:13px;font-weight:700;color:var(--ok)}
+.order>.mute,.order .st{grid-column:1/-1;overflow-wrap:anywhere}.order .st{font-size:14px;font-weight:700;color:var(--ok)}
 .order .st.run{color:var(--acc)}.order .st.cx{color:var(--bad)}
 .order .ob{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
 .btn2{background:var(--brand2);color:var(--ink);border:0;border-radius:12px;min-height:44px;padding:0 14px;font-weight:600}
