@@ -324,8 +324,8 @@ function otpStep(p,d,demo){
 
 // ---- Khung chính
 // Vẽ lại trang (đồng bộ, đồng hồ) mà không mất mã đang gõ và nút đang chọn
-function app(){const M=$('main'),V=[...M.querySelectorAll('.otpin[id^="c_"],.otpin[id^="bd_"]')].filter(e=>e.value).map(e=>[e.id,e.value]),a=document.activeElement,k=a&&a.dataset&&a.dataset.chk&&M.contains(a)?[a.dataset.chk,a.dataset.k]:null,ai=!k&&a&&a.id&&M.contains(a)?a.id:'';app0();
-  for(const [i,v] of V){const e=$(i);if(e&&!e.value)e.value=v}if(k)M.querySelector(`[data-chk="${CSS.escape(k[0])}"]${k[1]!=null?`[data-k="${CSS.escape(k[1])}"]`:''}`)?.focus({preventScroll:true});if(ai&&!M.contains(a))$(ai)?.focus({preventScroll:true})}
+function app(){const M=$('main'),V=[...M.querySelectorAll('.otpin[id^="c_"],.otpin[id^="bd_"]')].filter(e=>e.value).map(e=>[e.id,e.value]),a=document.activeElement,t=a&&a.dataset&&M.contains(a)&&['chk','take','step','skip','nowant'].find(x=>a.dataset[x]),k=t?[a.dataset[t],a.dataset.k]:null,ai=!k&&a&&a.id&&M.contains(a)?a.id:'';app0();
+  for(const [i,v] of V){const e=$(i);if(e&&!e.value)e.value=v}if(k)M.querySelector(`[data-${t}="${CSS.escape(k[0])}"]${k[1]!=null?`[data-k="${CSS.escape(k[1])}"]`:''}`)?.focus({preventScroll:true});if(ai&&!M.contains(a))$(ai)?.focus({preventScroll:true})}
 let JN=30;
 function app0(){
   const d=meD();if(!d){(/[?&]reg=1/.test(location.search)?reg:login)();return}

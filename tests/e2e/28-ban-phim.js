@@ -42,7 +42,8 @@ module.exports=async({nc,page,phone,ok,until,T})=>{
   {const f=()=>d.evaluate(()=>document.activeElement.dataset.t);await d.keyboard.press('ArrowRight');const r1=await f();await d.keyboard.press('ArrowLeft');await d.keyboard.press('ArrowLeft');const r2=await f();await d.keyboard.press('ArrowRight');
    ok(r1==='run'&&r2==='me'&&await f()==='new','tài xế: ← → đi giữa các nút thanh tab dưới (vòng quanh)',[r1,r2])}
   await d.keyboard.press('Enter');
-  ok(await until(d,id=>!!document.querySelector(`[data-take="${id}"]`),id)&&await tabTo(d,`[data-take="${id}"]`,400),'tài xế: Tab tới nút Nhận đơn của đơn vừa đặt');await d.keyboard.press('Enter');
+  ok(await until(d,id=>!!document.querySelector(`[data-take="${id}"]`),id)&&await tabTo(d,`[data-take="${id}"]`,400),'tài xế: Tab tới nút Nhận đơn của đơn vừa đặt');
+  ok(await d.evaluate(id=>{app();return document.activeElement.dataset.take===id},id),'tài xế: danh sách đơn vẽ lại, nút Nhận đơn vẫn đang được chọn');await d.keyboard.press('Enter');
   ok(await until(c,id=>VC.stage(VC.orders().find(x=>x.id===id))===1,id),'tài xế: nhận đơn bằng phím Enter');
   // Tài xế làm trọn đơn bằng bàn phím: đã lấy hàng → bắt đầu giao → gõ mã người nhận → hoàn tất
   {const st=()=>d.evaluate(id=>VC.stage(VC.orders().find(x=>x.id===id)),id),go=async(n,want,msg)=>{let k=0,w=false;for(let t=0;t<3&&!w;t++){ // trang có thể vẽ lại đúng lúc nhấn Enter (đồng bộ, đồng hồ): thử lại
