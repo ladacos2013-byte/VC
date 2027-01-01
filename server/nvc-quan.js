@@ -9,7 +9,7 @@ module.exports=x=>{const {S,P,J,db,now,limit,audit,viewer,mHash,pushAdm,pushTo}=
   let PUB=null;const pub=()=>{if(!PUB){PUB=new Set();for(const q of M.values()){PUB.add(q.img);for(const d of q.menu)if(d.img)PUB.add(d.img)}}return PUB},keys=()=>[...pub(),...[...M.values()].map(q=>q.giay).filter(Boolean)];
   const doc=k=>{const w=S.mGet.get(k);return w?w.d:''},pc=n=>String(n).replace('.',',');
   const bao=(v,q,e)=>{const Q=(title,body)=>pushTo('q:'+q.ph,{title,body,url:'quan.html',tag:'quan',icon:'icon-192.png'});
-    if(v==='moi')pushAdm({title:'🍜 Quán ăn chờ duyệt',body:`${q.n} · ${q.addr}. Xem hồ sơ và duyệt.`,url:'admin.html?tab=quan',tag:'quan'+q.id});
+    if(v==='moi')pushAdm({title:KT.laCH(q)?'🛍️ Cửa hàng chờ duyệt':'🍜 Quán ăn chờ duyệt',body:`${q.n} · ${q.addr}. Xem hồ sơ và duyệt.`,url:'admin.html?tab=quan',tag:'quan'+q.id});
     else if(v==='bank')pushAdm({title:'🏦 Quán đổi tài khoản nhận tiền',body:`${q.n} vừa đổi tài khoản ngân hàng. Gọi quán xác nhận trước khi chuyển tiền.`,url:'admin.html?tab=quan',tag:'quanb'+q.id});
     else if(v==='duyet')Q('✅ Quán của bạn đã được duyệt','Kiểm tra thực đơn và giờ mở cửa trong trang quán.');
     else if(v==='no')Q('📝 Hồ sơ quán cần sửa',q.why);

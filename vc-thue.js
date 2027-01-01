@@ -44,7 +44,7 @@ const sach=k=>tkOk(k)?{maBin:k.maBin,ten:String(k.ten||'').replace(/[<>]/g,'').s
 // ---- Ghi loại tài xế và tài khoản nhận tiền lên đơn. x: đơn sắp lưu, c: bản đang lưu, lay(id) → hồ sơ tài xế, ad: quản trị sửa
 const NN='Người nhận trả',TM='Tiền mặt';
 // o.hetCk = 1: khách chọn chuyển khoản nhưng tài xế chưa khai tài khoản → trả tiền mặt. Tiền của khách không vào tài khoản công ty.
-function gan(x,c,lay,ad){const fq=!!(x.fd&&x.fd.tq),tra=()=>{if(x.pay===TX)x.pay=fq?NN:CK;if(x.hetCk){if(x.pay===TM)x.pay=CK;delete x.hetCk}delete x.tkTx};
+function gan(x,c,lay,ad){const fq=!!(x.fd&&(x.fd.tq||x.fd.tr)),tra=()=>{if(x.pay===TX)x.pay=fq?NN:CK;if(x.hetCk){if(x.pay===TM)x.pay=CK;delete x.hetCk}delete x.tkTx};
   if(!x.dId){delete x.thue;tra();return x}
   if(c&&c.dId===x.dId){if(!c.hetCk)delete x.hetCk;if(c.thue)x.thue=c.thue;else delete x.thue;if(!ad&&x.pay!==c.pay&&(x.pay===TX||c.pay===TX))x.pay=c.pay;if(c.tkTx&&x.pay===TX)x.tkTx=c.tkTx;else if(c.hetCk&&x.pay===TM)x.hetCk=1;else tra();return x}
   const d=lay(x.dId)||{},s=x.s|0,ride=x.kind==='ride';if(la(d))x.thue=1;else delete x.thue;
@@ -65,13 +65,13 @@ API.luu=(o,c)=>{if(!(VC.srv&&VC.srv.on))gan(o,c,id=>(VC.load(VC.K.drivers,null)|
 // ---- App khách: ô chuyển khoản ở trang theo dõi đơn. X = {b: ngân hàng công ty, no: còn hỏi "Tôi đã chuyển", bao(id), toast}
 API.qr=(o,s,qb,X)=>{const tx=o.pay===TX&&!!o.tkTx,w=cho(o),F=!!o.fd;
   if(o.hetCk&&o.pay===TM&&s!==-2&&!o.cashOk&&!o.cashIn){qb.classList.remove('hide');qb._k='';qb.innerHTML=`<h2>Trả tiền mặt ${fmt(VC.due(o))}</h2><p class="mute" id="qrTm" style="margin:0">Tài xế này chưa có tài khoản nhận tiền. Bạn trả tiền mặt cho tài xế.</p>`;return}
-  if(s===-2||o.paid||(o.fd&&o.fd.st==='cho')||!(tx?!o.cashOk:o.pay===CK)){qb.classList.add('hide');return}
+  if(s===-2||o.paid||(o.fd&&(o.fd.st==='cho'||o.fd.tr&&!o.fd.tm))||!(tx?!o.cashOk:o.pay===CK)){qb.classList.add('hide');return}
   qb.classList.remove('hide');const due=VC.due(o),R=o.kind==='ride';
   if(w){qb._k='';qb.innerHTML=`<h2>${CK} ${fmt(due)}</h2><p class="mute" id="qrCho" style="margin:0">Có tài xế nhận ${R?'chuyến':'đơn'} thì app hiện mã QR của tài xế. Chưa cần chuyển lúc này.</p>`;return}
   const b=tx?o.tkTx:X.b,k=o.id+'|'+s+(tx?'t':''),qd=qb.querySelector('#qrD'),mo=qd&&qb._k===k?qd.open:!!o.pre||s===4||(tx&&(R||F?s>=3:!!o.arr||s>=2));qb._k=k; // khách mở ra thì giữ nguyên
   const row=(a,v,c)=>`<div class="row"><span class="mute">${a}</span><span>${c?`<b>${esc(v)}</b> <button class="link" data-copy="${esc(v)}">Sao chép</button>`:v}</span></div>`;
   qb.innerHTML=`<details id="qrD"${mo?' open':''}><summary><h2>${CK} ${fmt(due)}</h2></summary>${o.pre&&(o.fd||s<1)?'<div class="note">'+(o.fd?'Quán chỉ làm món khi NVC đã nhận được tiền.':'NVC nhận được tiền rồi mới tìm tài xế cho đơn này.')+'</div>':''}
-    <p class="mute" style="margin:0 0 8px">${tx?`Quét mã bằng app ngân hàng. Tiền chuyển thẳng cho <b>tài xế</b>. ${R?'Chuyển khi tới nơi.':F?'Chuyển khi nhận món.':'Chuyển khi tài xế tới lấy hàng.'}`:'Quét mã bằng app ngân hàng. Tiền chuyển vào tài khoản <b>công ty</b>, không chuyển cho tài xế.'}</p>
+    <p class="mute" style="margin:0 0 8px">${tx?`Quét mã bằng app ngân hàng. Tiền chuyển thẳng cho <b>tài xế</b>. ${R?'Chuyển khi tới nơi.':F?o.fd.ch?'Chuyển khi nhận hàng.':'Chuyển khi nhận món.':'Chuyển khi tài xế tới lấy hàng.'}`:'Quét mã bằng app ngân hàng. Tiền chuyển vào tài khoản <b>công ty</b>, không chuyển cho tài xế.'}</p>
     <img src="${esc(VC.qrPay(b,due,o.id))}" alt="Mã QR chuyển khoản đơn ${esc(o.id)}" style="display:block;width:100%;max-width:280px;margin:0 auto 8px;border-radius:12px;background:#fff">
     ${row('Ngân hàng',esc(b.ten))}${row('Số tài khoản',b.soTk,1)}${row('Chủ tài khoản',`<span data-raw>${esc(b.chuTk)}</span>`)}${row('Số tiền',`<b>${fmt(due)}</b>`)}${row('Nội dung',o.id,1)}
     ${tx?'':`<p class="mute" style="margin:8px 0 0">Ghi đúng nội dung <b>${esc(o.id)}</b> để hệ thống khớp tiền với đơn.</p>`}${o.pre?'':'<p class="note" style="margin:8px 0 0">💵 Muốn trả tiền mặt thì đưa tài xế, tài xế xác nhận đã nhận là xong.</p>'}${o.ckBao?`<p class="note" style="margin:8px 0 0">${tx?'✓ Bạn đã báo chuyển khoản. Tài xế đang kiểm tra.':'✓ Bạn đã báo chuyển khoản. NVC đang đối chiếu với sao kê.'}</p>`:(tx?F?s>=3:s>=2||o.arr:X.no)?'<button class="btn2" id="ckB3" style="width:100%;margin-top:8px">Tôi đã chuyển</button>':''}</details>`;

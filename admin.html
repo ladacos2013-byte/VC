@@ -1106,7 +1106,7 @@ setInterval(()=>{if(sessionStorage.getItem('vc_adm_ok')&&(tab==='dash'||tab==='o
 
 sessionStorage.getItem('vc_adm_ok')&&load('vc_admin',null)&&(!VC.srv||!VC.srv.on||VC.srv.has('a'))?vaoTrang():gate();
 {const en=VC.settings().lang==='en',b=$('langB');b.textContent=en?'VI':'EN';b.lang=en?'vi':'en';b.setAttribute('aria-label',en?'VI: Tiếng Việt':'EN: English');b.setAttribute('data-raw','');b.onclick=()=>{VC.setSetting('lang',en?'vi':'en');location.reload()}}
-VC.loadEn(['en-a.js','en-a2.js','en-a3.js','en-t.js']);
+VC.loadEn(['en-a.js','en-a2.js','en-a3.js','en-t.js','en-sh.js']);
 }
 </script>
 </body>
