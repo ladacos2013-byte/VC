@@ -144,7 +144,7 @@ html.vc-big .v{min-height:38px;padding:3px 8px;gap:0 8px}html.vc-big .v .ic{widt
 @media(max-width:350px){#go{font-size:16px;padding:0 14px}}@media(max-width:400px){html.vc-big #go{font-size:15px;padding:0 14px;white-space:nowrap}}@media(max-width:350px){html.vc-big #go{font-size:13.5px;padding:0 10px}}
 #go{position:relative;border:2px solid transparent;border-radius:29px;background:linear-gradient(#0a2a6e,#0a2a6e) padding-box,linear-gradient(90deg,#8a4cff,#18c8f0) border-box}
 .cta:disabled{opacity:.55}#go:disabled{opacity:1;background:#4a6a88;box-shadow:none}
-#promoGo{position:relative;isolation:isolate;overflow:hidden;background:#0052b4;color:#fff;transition:color .2s}#promoGo::before,#promoGo::after{content:"";position:absolute;z-index:-1;left:-15%;top:100%;width:130%;height:170%;border-radius:45% 55% 0 0/22% 30% 0 0;background:#8fdcff;transition:transform .45s}#promoGo::after{background:#eaf6ff;transition-delay:.1s}
+#promoGo{position:relative;isolation:isolate;overflow:hidden;background:#0052b4;color:#fff;transition:color .2s}#promoGo::before,#promoGo::after{content:"";position:absolute;z-index:-1;inset:0;background:#8fdcff;clip-path:ellipse(85% 0% at 40% 100%);transition:clip-path .45s}#promoGo::after{background:#eaf6ff;transition-delay:.1s}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);z-index:6;padding-bottom:env(safe-area-inset-bottom,0)}
 nav .in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
 nav a{text-decoration:none}

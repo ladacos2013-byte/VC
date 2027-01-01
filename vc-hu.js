@@ -3,7 +3,7 @@
 (function(){const VC=window.VC;if(!VC||VC.hu)return;const MS=850,it=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
 document.head.insertAdjacentHTML('beforeend',`<style>
 .aiH .hu{background:linear-gradient(180deg,#0a6fbd,#4438d8 50%,#b3207c);box-shadow:0 0 22px #5a5cff99}.aiH .hu::before,.aiH .hu::after{width:86%}
-#promoGo.hu{color:#004a9f}#promoGo.hu::before,#promoGo.hu::after{transform:translateY(-80%)}
+#promoGo.hu{color:#004a9f}#promoGo.hu::before,#promoGo.hu::after{clip-path:ellipse(130% 190% at 40% 100%)}
 #go.hu{box-shadow:0 0 22px #18c8f0aa,inset 0 0 20px #1a7bff}#go.hu>span{text-shadow:0 0 12px #18c8f0}
 .tia{position:absolute;inset:-14px;width:calc(100% + 28px);height:calc(100% + 28px);pointer-events:none;overflow:visible}.tia polyline{fill:none;stroke:#18c8f0;stroke-width:2.4;stroke-linejoin:round;filter:drop-shadow(0 0 3px #18c8f0)}.tia :nth-child(4n){stroke:#a06bff}</style>`);
 // Tia điện chạy dọc mép trên và mép dưới của nút, vẽ lại mỗi 70 ms
