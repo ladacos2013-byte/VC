@@ -5,9 +5,9 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,seed,T,U,SH,ERR})=>{
   {const ctx=await nc(phone),c=await page(ctx,'index.html');await c.evaluate(seed);const A='0909123456';
    // Dữ liệu 4 tuần: nhiều đơn thứ Sáu 18–22h để có giờ cao điểm
    await c.evaluate(()=>VC.need('vc-ops.js'));const r=await c.evaluate(A=>{const O=VC.orders(),o0=O.find(o=>o.id==='VC400001'),now=Date.now(),z=new Date(now);z.setHours(0,0,0,0);
-     const fri=z.getTime()-((z.getDay()+2)%7||7)*864e5; // thứ Sáu gần nhất trước hôm nay
+     const fri=z.getTime()-((z.getDay()+2)%7||7)*864e5; // thứ Sáu gần nhất trước hôm nay; tính tới hết thứ Bảy đó để chạy vào tối thứ Sáu vẫn đủ 4 tuần trong 28 ngày
      for(let w=0;w<4;w++)for(let k=0;k<6;k++){const t=fri-w*7*864e5+19*3600e3+k*60e3;O.push({...o0,id:'VD'+w+k,t,ts:[0,1,2,3,4].map(i=>t+i*6e5),dId:'D5',drv:['Quang','51K-205.18','0901000005','D5'],rate:null})}
-     VC.saveOrders(O);const D=VC.demand(O),fw=(new Date(fri).getDay()+6)%7;
+     VC.saveOrders(O);const D=VC.demand(O,Math.min(now,fri+2*864e5)),fw=(new Date(fri).getDay()+6)%7;
      const tmr=VC.dKey(now+864e5),e1=VC.shReg('D10',tmr,'18-22',true),e2=VC.shReg('D10',VC.dKey(now-864e5),'18-22',true),e3=VC.shReg('D10',tmr,'7-9',true),e4=VC.shReg('D10',VC.dKey(now+9*864e5),'6-10',true);
      // Ca hôm qua 18–22h đã chạy 2 chuyến (ghi thẳng vào dữ liệu vì không đăng ký được ca đã qua)
      const y=VC.dKey(now-864e5),[ya]=VC.shT(y,'18-22'),DR=VC.drivers(),d10=DR.find(d=>d.id==='D10');d10.shifts=[...(d10.shifts||[]),{dt:y,b:'18-22',t:now-3*864e5}];VC.saveDrivers(DR);
