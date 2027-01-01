@@ -677,7 +677,7 @@ function suggest(){
     if(!id||VEH.findIndex(v=>v.id===id)<VEH.indexOf(fit)){id=fit.id;msg=`${kg} kg: xe nhỏ nhất chở được là ${fit.n.toLowerCase()}.`}}
   {const z=VC.tk&&VC.tk.fit(VEH);if(z&&(!id||VEH.findIndex(v=>v.id===id)<z.i)){id=VEH[z.i].id;msg=z.msg}}
   const tip=$('tip');
-  if(id&&st.auto)st.veh=id;tip.classList.toggle('hide',!msg);
+  if(st.auto)st.veh=(VC.buoc?VC.buoc.xe(id):id)||st.veh;tip.classList.toggle('hide',!msg);
   if(msg)tip.innerHTML=`<svg width="18" height="18" viewBox="0 0 24 24" fill="#0078d4" stroke="#0078d4" stroke-width="1.5"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.8-6.2 3.8 1.6-7L2 9.2l7.1-.6z"/></svg><span><b>NVC gợi ý:</b> ${esc(msg)}</span>`;
   return id;
 }
@@ -1431,7 +1431,7 @@ function again(o){
     if(o.vid){st.veh=o.vid;st.auto=false}st.want=o.dId||'';stopsRender();show('vBook');render();if(VC.buoc)VC.buoc.toi();toast(o.dId&&!st.want?'Đã điền lại chuyến cũ. Chuyến dưới '+PKM()+' km nên NVC tự chọn tài xế.':o.dId?'Đã điền lại chuyến cũ, chọn sẵn tài xế '+o.drv[0]+'.':'Đã điền lại chuyến cũ');return}
   setSvc('goods');
   const ds=o.drops||[o.to];$('from').value=o.from;$('to').value=ds[0];st.stops=ds.slice(1);st.rcv=(o.rcv||[]).map(r=>({...r}));if(!st.rcv.length)st.rcv=[{}];
-  rcvRender();stopsRender();$('what').value=o.what;if(o.vid){st.veh=o.vid;st.auto=false}st.want=o.dId||'';show('vBook');render();toast(o.dId&&!st.want?'Đã điền lại đơn cũ. Đơn dưới '+PKM()+' km nên NVC tự chọn tài xế.':o.dId?'Đã điền lại đơn cũ, chọn sẵn tài xế '+o.drv[0]+'.':'Đã điền lại đơn cũ');
+  rcvRender();stopsRender();$('what').value=o.what;if(o.vid){st.veh=o.vid;st.auto=false}st.want=o.dId||'';show('vBook');render();if(VC.buoc)VC.buoc.toi();toast(o.dId&&!st.want?'Đã điền lại đơn cũ. Đơn dưới '+PKM()+' km nên NVC tự chọn tài xế.':o.dId?'Đã điền lại đơn cũ, chọn sẵn tài xế '+o.drv[0]+'.':'Đã điền lại đơn cũ');
 }
 $('vTrack').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||!cur)return;const o=cur,a=b.dataset.act;
   if(VC.tk&&VC.tk.act(a,o)||VC.qh&&VC.qh.act(a,o)||VC.gh&&VC.gh.act(a,o))return;if((a==='back'||a==='cal')&&VC.kh){VC.kh[a](o);return}if(a==='claim'){claimSheet(o);return}if(a==='blk'){blkToggle(o);return}
@@ -1930,7 +1930,7 @@ VC.loadEn(['en-c.js','en-da.js','en-t.js']);
 
 // ====== Khởi động ======
 $('what').value='Tài liệu'; // hai ô địa chỉ để trống: khách tự nhập, tránh đặt nhầm chỗ
-if(VC.buoc)VC.buoc.init({st,me,place,km,drops,miss,render,setWhen,atTime,icon,myOrders,veh:()=>VEH,don:()=>orders,view:()=>view,hen:henMacDinh});
+if(VC.buoc)VC.buoc.init({rcvFill,poolDay,st,me,place,km,drops,miss,render,setWhen,atTime,icon,myOrders,veh:()=>VEH,don:()=>orders,view:()=>view,hen:henMacDinh});
 applyCfg();setSvc(st.svc);refreshAll();watch();
 // Link đặt sẵn: ?svc=&veh= (trang báo giá) hoặc #dat&from=&to=&n=&p=&what= (nút Giao bằng NVC; phần sau # không gửi lên máy chủ nên không lưu số điện thoại vào nhật ký)
 {const H=location.hash.startsWith('#dat'),q=new URLSearchParams(H?location.hash.slice(5):location.search),g=(k,n)=>(q.get(k)||'').replace(/[<>]/g,'').trim().slice(0,n),v=VEH.find(v=>v.id===g('veh',5));if(H){setSvc('goods');for(const [k,id,n] of [['from','from',160],['to','to',160],['what','what',80]])if(g(k,n))$(id).value=g(k,n);if(g('p',15)||g('n',60))rcvFill(0,g('n',60),VC.normPh(g('p',15)))}if(v){st.veh=v.id;st.auto=false}if(H||v){render();history.replaceState(null,'',location.pathname)}}
