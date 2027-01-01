@@ -13,7 +13,7 @@ D.head.insertAdjacentHTML('beforeend',`<style>
 #vBook.b1 #to::placeholder{color:var(--ink);opacity:1}
 #vBook.b1 .addr>div:has(#from){position:relative;padding:10px 0 0 26px}#vBook.b1 .addr>div:has(#from)::before{content:"";position:absolute;left:4px;top:38px;width:13px;height:13px;border-radius:50%;background:var(--brand)}
 #vBook.b1 label[for=from]{margin:0;font-size:13px;color:var(--mute);font-weight:500}#vBook.b1 .lrow{align-items:center;min-height:24px;padding-right:0}
-#vBook.b1 #from{min-height:44px;padding:4px 10px;font-weight:700;text-overflow:ellipsis}#vBook.b1 #from:not(:placeholder-shown):not(:focus){border-color:transparent;background:none;padding:0 44px 0 0;margin-top:-6px}
+#vBook.b1 #from{min-height:44px;padding:4px 10px;font-weight:700;text-overflow:ellipsis}#vBook.b1 #from:not(:placeholder-shown):not(:focus){border-color:transparent;background:none;padding:0;margin-top:-6px;width:calc(100% - 60px)}#bxF:empty{display:none}
 #vBook.b1 #bxD{display:inline-block;position:absolute;right:0;top:22px;min-width:44px;min-height:44px;text-align:right}#vBook.b1 .addr>div:has(#from:is(:placeholder-shown,:focus)) #bxD,#vBook.b1:not(.doi) .addr>div:has(#from:not(:placeholder-shown)) #myLoc{display:none}#vBook:not(.b1) #bxD{display:none}
 #vBook.b1 .ad2{margin-top:2px;gap:0 4px}#vBook.b1 .ad2 .addBtn{flex:0 1 auto;width:auto;border:0;padding:0 8px;font-size:14px}#vBook.b1.cd #bxS{display:block}
 #vBook.b1.gd #bxG{display:block}#bxG h2{font-size:17px;margin:0 0 4px;padding:0;border:0}#bxG{padding:12px}
@@ -61,7 +61,8 @@ function tom(c){const s=X.st,A=[v('from'),...X.drops()],p=$('pay').value,dong=(i
   const g=c?fmt(c.total):'';if($('bxG2').textContent!==g)$('bxG2').textContent=g}
 function gan(){const t=v('to'),f=v('from'),L=t?[]:di0().N.filter(a=>a!==f).slice(0,3),h=L.map((a,i)=>{const [n,k0]=tach(a),r=di0().NG[a]||{},k=[r.n,k0].filter(Boolean).join(' · ');return `<button type="button" class="bxg" data-gd="${i}" data-a="${esc(a)}"><i>${S(GIO)}</i><span data-raw><b>${esc(n)}</b>${k?`<small>${esc(k)}</small>`:''}</span>${S(PHAI,18)}</button>`}).join('');B.classList.toggle('gd',!!L.length);$('bxG').firstElementChild.textContent=gh()?'Giao gần đây':'Đi gần đây';if($('bxGL')._h!==h){$('bxGL')._h=h;$('bxGL').innerHTML=h}}
 const doiMuc=()=>{if(X.st.svc!==sv){sv=X.st.svc;b=1;cho=0;goc=''}};
-const lop=()=>{for(const i of [1,2,3])B.classList.toggle('b'+i,la()&&b===i)};
+// Bước 1 hiện ô điểm đến trước ô điểm đón: xếp lại cả trong trang để nhấn Tab và trình đọc màn hình đi đúng thứ tự
+let oF;const lop=()=>{for(const i of [1,2,3])B.classList.toggle('b'+i,la()&&b===i);const m=la()&&b===1;if(m!==(oF.parentElement.id==='bxF'))m?$('bxF').append(oF):$('swp').before(oF)};
 function di(n,im){doiMuc();if(n===3&&!goc)goc=X.st.veh;b=n;cho=0;tt=0;if(n<3)tc=0;B.classList.remove('doi');lop();cu='';X.render();if(im)return;scrollTo(0,0);const h=n===2?$('vehCard').querySelector('h2'):n===3?$('bxX').querySelector('h2'):null;if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
 // Gọi sau mỗi lần tính giá (bill() trong index.html). c: giá hoặc null, ok: đủ điều kiện đặt
 function rn(c,ok){if(!X)return;doiMuc();if(!la()){lop();return}
@@ -78,6 +79,7 @@ function init(x){X=x;
   $('addrCard').insertAdjacentHTML('afterend','<div class="card" id="bxG"><h2>Đi gần đây</h2><div id="bxGL"></div></div><div class="card" id="bxX"></div>');
   $('whatCard').insertAdjacentHTML('afterend','<div class="card" id="bxY"></div>');$('tip').insertAdjacentHTML('afterend','<div id="bxC" role="status"></div>');
   $('payCard').insertAdjacentHTML('afterend','<div id="bxT"><span><b>Tổng tiền</b><small>Giá đã chốt</small></span><strong id="bxG2"></strong></div>');
+  $('stops').insertAdjacentHTML('afterend','<div class="addr" id="bxF"></div>');oF=$('from').parentElement;
   $('myLoc').insertAdjacentHTML('afterend','<button type="button" class="link" id="bxD" aria-label="Đổi điểm đón">Đổi</button>');
   $('addStop').insertAdjacentHTML('beforebegin','<button type="button" class="addBtn" id="bxS">⇅ Đổi chiều</button>');
   $('at').insertAdjacentHTML('beforebegin','<label for="at" id="bxL" class="bxL">Ngày giờ đón</label>');
