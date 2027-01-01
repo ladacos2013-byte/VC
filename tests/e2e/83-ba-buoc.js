@@ -1,4 +1,4 @@
-// Mục 83: Đặt xe đi lại theo 3 bước: Đi đâu, Chọn xe, Xác nhận. Các mục khác vẫn một trang
+// Mục 83: Đặt xe đi lại theo 3 bước: Đi đâu, Chọn xe, Xác nhận
 module.exports=async T=>{const {nc,page,ok,until,see,phone,SH}=T;console.log('83. Đặt xe đi lại theo 3 bước');
   const x=await nc(phone);await x.addInitScript(()=>localStorage.setItem('vc_test_trong','1'));const c=await page(x,'index.html'),A='0909123483';
   const vis=s=>c.isVisible(s),B=()=>c.evaluate(()=>VC.buoc.b()),nut=()=>c.locator('#go span').first().innerText(),shot=async n=>{if(SH)await c.screenshot({path:SH+'/83-'+n+'.png',fullPage:true})};
@@ -33,9 +33,8 @@ module.exports=async T=>{const {nc,page,ok,until,see,phone,SH}=T;console.log('83
   const g2=await c.evaluate(()=>calc().total);await c.click('#go');ok(await until(c,()=>VC.orders().some(o=>o.s===0)),'bấm Đặt lịch: có đơn');const o=await c.evaluate(()=>VC.orders().filter(o=>o.s===0));
   ok(o.length===1&&o[0].kind==='ride'&&o[0].vid==='c7'&&o[0].total===g2&&o[0].at===at&&o[0].pay==='Tiền mặt'&&o[0].rn==='Mẹ'&&o[0].rp==='0987000111'&&o[0].note==='Đón ở cổng số 2','đơn đúng xe, giá, giờ hẹn, cách trả, người đi, ghi chú; chỉ một đơn',o);
   await c.evaluate(()=>{show('vBook')});ok(await B()===1&&await c.evaluate(()=>VC.custWhen()==='now'&&!document.getElementById('note').value),'đặt xong: về bước 1, không giữ giờ hẹn và ghi chú cho chuyến sau');
-  // Đơn nhập dở hẹn giờ vẫn ở mục này; đặt lại chuyến cũ sang thẳng chọn xe; mục khác không chia bước
+  // Đơn nhập dở hẹn giờ vẫn ở mục này; đặt lại chuyến cũ sang thẳng chọn xe; các mục khác xem mục 84, 85
   await c.evaluate(()=>again(VC.orders().find(o=>o.id==='VC830002')));ok(await until(c,()=>VC.buoc.b()===2)&&await c.locator('#veh .v.on').getAttribute('data-id')==='c4','đặt lại chuyến cũ: sang thẳng bước chọn xe');
-  for(const s of ['lich','tow']){await c.evaluate(s=>setSvc(s),s);ok(await B()===0&&await vis('header')&&await vis('#from')&&await vis('#vehCard')&&!await vis('#bxM')&&!await vis('#bxX'),s+': vẫn một trang như cũ')}
   ok(!await c.evaluate(()=>window.__x),'địa chỉ lạ không chạy thành mã');
   // Không tải được phần 3 bước: vẫn đặt được trên một trang
   const y=await nc({...phone,serviceWorkers:'block'}),d=await y.newPage();await d.route('**/vc-buoc.js',r=>r.abort());await d.goto(c.url().split('?')[0]);await until(d,()=>!!(window.VC&&VC.kh&&VC.gv));await d.evaluate(()=>setSvc('ride'));await d.fill('#from','Chợ Bến Thành, Quận 1');await d.fill('#to','Landmark 81, Bình Thạnh');ok(!await d.evaluate(()=>!!VC.buoc)&&await d.isVisible('#vehCard')&&await d.locator('#go span').first().innerText()==='Đặt xe','thiếu file 3 bước: mục này hiện một trang, vẫn đặt được');

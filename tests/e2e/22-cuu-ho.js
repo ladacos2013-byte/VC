@@ -6,12 +6,13 @@ module.exports=async({nc,page,phone,ok,see,until,T,SH})=>{
    await c.evaluate(()=>{localStorage.vc_settings=JSON.stringify({sim:false})});await c.reload();await c.waitForTimeout(1500);
    await c.click('[data-svc="tow"]');await c.waitForTimeout(300);
    const bk=T(await c.locator('#vBook').innerText());
-   ok(/Xe đang hỏng ở/.test(bk)&&/Gara cần chở xe tới/.test(bk)&&await c.locator('#towCard').isVisible(),'chọn Cứu hộ ô tô: form vị trí xe hỏng, gara, thông tin xe');
+   ok(/Xe đang hỏng ở/.test(bk)&&await c.getAttribute('#to','placeholder')==='Chở xe về gara nào?'&&!await c.locator('#towCard').isVisible(),'chọn Cứu hộ ô tô: bước 1 hỏi vị trí xe hỏng và gara');
    ok(!(await c.locator('#rider').isVisible())&&!(await c.locator('#addStop').isVisible()),'cứu hộ không có người đi và thêm điểm đến');
    await c.fill('#from','Chợ Bến Thành, Quận 1');await c.fill('#to','Bãi Sau, Vũng Tàu');await c.locator('#to').blur();await c.waitForTimeout(400);
    const p=await c.evaluate(()=>({r:calc(),veh:document.querySelector('#veh .v.on')?.dataset.id}));
    ok(p.r.lines[0][1]>900000,'giá cứu hộ: mở cửa 900.000 đ gồm 10 km đầu, cộng tiền km tiếp theo',{veh:p.veh,l:p.r.lines.slice(0,3)});
-      await c.click('#go');await c.waitForTimeout(300);
+   await c.click('#go');ok(await c.evaluate(()=>VC.buoc.b())===2&&await c.locator('#towCard').isVisible(),'bước 2: thông tin xe cần cứu hộ');
+   await c.click('#go');await c.waitForTimeout(300);
    ok(/biển số/i.test(T(await c.locator('.toast').innerText().catch(()=>''))),'chưa nhập biển số thì nhắc nhập');
    await c.fill('#carP','51h-123.45');await c.selectOption('#carS',{index:2});await c.click('#go');await c.waitForTimeout(400);
    const n0=await c.evaluate(()=>VC.orders().length),chan=async re=>await see(c.locator('.toast'),re)&&!await c.isVisible('#sheet')&&await c.evaluate(()=>VC.orders().length)===n0;
@@ -21,7 +22,7 @@ module.exports=async({nc,page,phone,ok,see,until,T,SH})=>{
    ok(await c.getAttribute('#tp_x','capture')==='environment'&&await c.getAttribute('#tq_x','capture')===null,'một nút mở máy ảnh, một nút chọn ảnh có sẵn');
    await c.setInputFiles('#tp_x',{name:'xe.jpg',mimeType:'image/jpeg',buffer:await anh(10)});await c.setInputFiles('#tq_b',{name:'bien.jpg',mimeType:'image/jpeg',buffer:await anh(200)});ok(await until(c,()=>document.querySelectorAll('#tp img').length===2),'hiện ảnh xe và ảnh biển số đã chọn');
    await c.click('[data-tpx=b]');ok(await c.locator('#tp img').count()===1,'xoá được ảnh chụp hỏng');await c.click('#go');ok(await chan(/Chụp ảnh biển số để đặt/),'mới có ảnh xe: vẫn không đặt được, nhắc ảnh biển số');await c.setInputFiles('#tp_b',{name:'bien.jpg',mimeType:'image/jpeg',buffer:await anh(200)});await until(c,()=>document.querySelectorAll('#tp img').length===2);if(SH)await c.locator('#towCard').screenshot({path:SH+'/22-chup-anh.png'});
-   await c.click('#go');await c.waitForTimeout(400);
+   await c.click('#go');ok(await c.evaluate(()=>VC.buoc.b())===3&&/51H-123\.45/.test(await c.innerText('#bxX'))&&await c.evaluate(()=>VC.orders().length)===n0,'đủ thông tin: sang bước xem lại, chưa đặt');await c.click('#go');await c.waitForTimeout(400);
    if(await c.locator('#lgPh').count()&&await c.locator('#lgPh').isVisible()){await c.fill('#lgPh','0909123456');await c.click('#lgGo');await c.waitForTimeout(300);await c.fill('#otpIn',await c.locator('#demoOtp').textContent());await c.waitForTimeout(300);
      if(await c.locator('#suN').count()){await c.fill('#suN','Nguyễn Văn A');await c.click('#suGo')}await c.waitForTimeout(1200)}
    const o=await c.evaluate(()=>VC.orders()[0]);

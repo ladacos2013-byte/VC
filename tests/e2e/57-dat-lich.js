@@ -6,10 +6,11 @@ module.exports=async T=>{const {nc,page,ok,phone,until,see,SH}=T;
   await c.evaluate(ph=>{VC.putUser({ph,n:'Khách Lịch',pays:{wallet:0,tx:[]},devices:[{id:VC.load(VC.K.dev,null)?.id||VC.load(VC.K.dev,null)}]});VC.save(VC.K.sess,ph);VC.setSetting('sim',false)},A);await c.reload();await until(c,()=>!!(window.VC&&VC.kh&&VC.tk));
   {const B=await c.locator('#svc button:not(.hide)').evaluateAll(L=>L.map(x=>({h:x.offsetHeight,w:x.offsetWidth,b:x.querySelector('b').offsetHeight,i:x.querySelector('.si').offsetWidth})));ok(B.length===6&&B.every(x=>x.h>=44&&x.h<=84&&x.b<24&&x.i<=54),'6 ô dịch vụ thấp gọn, tên nằm trên một dòng, vẫn đủ cao để bấm',B)}
   await c.click('[data-svc="lich"]');
+  ok(!await vis('#lk')&&await c.getAttribute('#to','placeholder')==='Anh/chị muốn đi đâu?','bước 1: chỉ hỏi điểm đến');await c.fill('#from','Chợ Bến Thành, Quận 1');await c.fill('#to','Landmark 81, Bình Thạnh');await c.evaluate(()=>VC.buoc.di(3));await c.click('[data-bx=tc]');
   ok(await vis('#rEdit')&&!/Người đi/.test(await c.textContent('#rider')),'khách tự đi: không ghi lại tên và số, vẫn đặt hộ được');
-  ok(await c.evaluate(()=>{const a=document.getElementById('rEdit').getBoundingClientRect(),h=document.querySelector('#addrCard h2').getBoundingClientRect();return getComputedStyle(document.getElementById('rEdit')).animationName==='none'&&a.left>h.right-1&&Math.abs(a.top+a.height/2-h.top-h.height/2)<12}),'nút Đặt hộ người khác: cùng hàng với tiêu đề, đứng yên');
+  ok(await c.evaluate(()=>getComputedStyle(document.getElementById('rEdit')).animationName==='none'),'nút Đặt hộ người khác đứng yên');await c.click('#bxB');
   ok(await vis('#lk')&&await vis('#at')&&!await vis('#when')&&!await vis('#mode')&&!await vis('#lkN')&&await c.textContent('#hTitle')==='Đặt xe dài ngày','mục Đặt xe dài ngày: chọn kiểu chuyến và ngày giờ đón');
-  ok(await c.getAttribute('#lk [data-lk="1"]','aria-pressed')==='true'&&await c.evaluate(()=>VC.custWhen())==='later'&&await c.textContent('#go span')==='Đặt lịch','mặc định đi một chiều, luôn có giờ hẹn');
+  ok(await c.getAttribute('#lk [data-lk="1"]','aria-pressed')==='true'&&await c.evaluate(()=>VC.custWhen())==='later'&&await c.textContent('#go span')==='Chọn ô tô 4 chỗ','mặc định đi một chiều, luôn có giờ hẹn');
   // Đặt vào 10:30 một ngày thường để không dính giờ cao điểm, cuối tuần
   const at=await c.evaluate(()=>{const d=new Date(Date.now()+2*864e5);while([0,6].includes(d.getDay())||VC.holidays().some(h=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10).endsWith(h)))d.setDate(d.getDate()+1);d.setHours(10,30,0,0);setWhen('later',+d);render();return +d});
   await c.locator('#veh .v[data-id="c7"]').click();const di=await dong(/^Tổng tiền/);ok(di>0&&await c.locator('#bill .row').count()===1,'một chiều: chỉ tính cước đi',await bill());
@@ -22,7 +23,7 @@ module.exports=async T=>{const {nc,page,ok,phone,until,see,SH}=T;
   if(SH)await c.screenshot({path:SH+'/57-dat-lich.png',fullPage:true});
   for(let i=0;i<3;i++)if(!await c.locator('[data-ng="-1"]').isDisabled())await c.click('[data-ng="-1"]');ok(await c.textContent('#ngN')==='1 ngày'&&await c.locator('[data-ng="-1"]').isDisabled(),'ít nhất 1 ngày');for(let i=0;i<2;i++)await c.click('[data-ng="1"]');
   await c.evaluate(()=>{setWhen('later',Date.now()+40*864e5);render()});ok(await c.isDisabled('#go')&&/tối đa 30 ngày/.test(await c.textContent('#atErr')),'quá 30 ngày: không cho đặt, có lý do');
-  await c.evaluate(t=>{setWhen('later',t);render()},at);await c.click('#go');
+  await c.evaluate(t=>{setWhen('later',t);render()},at);await c.click('#go');ok(/Đi về, xe chờ 3 ngày/.test(await c.innerText('#bxX'))&&/Đón lúc 10:30/.test(await c.innerText('#bxX'))&&await c.textContent('#go span')==='Đặt lịch'&&!await c.evaluate(()=>VC.orders().some(o=>o.cho)),'bước xem lại: ghi giờ đón, số ngày chờ, chưa đặt',await c.innerText('#bxX'));await c.click('#go');
   ok(await until(c,()=>VC.orders().some(o=>o.cho)),'đặt được chuyến');const o=await c.evaluate(()=>VC.orders().find(o=>o.cho));
   ok(o.kind==='ride'&&o.at===at&&o.cho.n===3&&o.cho.g===DX.choNgay.c7&&o.total===tong&&!o.eta,'đơn lưu giờ hẹn, số ngày chờ, tổng tiền; không hứa giờ đến nên không tính trễ',o);
   ok(await see(c.locator('#tInfo'),/Đi về, xe chờ 3 ngày · về ngày \d\d\/\d\d/),'màn theo dõi ghi kiểu chuyến, ngày về');
@@ -43,10 +44,10 @@ module.exports=async T=>{const {nc,page,ok,phone,until,see,SH}=T;
   await c.click('[data-v="vOrders"]');await c.click('[data-seg="his"]');{const n=await until(c,()=>/Đặt xe dài ngày/.test(document.getElementById('list').textContent));const t=await c.textContent('#list');ok(n&&!/Đi xe|Chở khách/.test(t)&&/Đặt xe dài ngày/.test(await c.textContent('#khK')),'lịch sử: nhãn đơn và bộ lọc ghi Đặt xe dài ngày',t.slice(0,300))}await c.click('[data-v="vBook"]');
   // Đặt lại đưa về đúng mục; quay lại Đi xe là đi ngay
   await c.evaluate(id=>{orders=VC.orders();again(orders.find(o=>o.id===id))},o.id);ok(await vis('#lkN')&&await c.textContent('#ngN')==='3 ngày'&&await c.locator('#svc .on').getAttribute('data-svc')==='lich','Đặt lại: mở mục Đặt xe dài ngày, giữ số ngày');
-  await c.click('[data-svc="ride"]');ok(await c.evaluate(()=>VC.custWhen())==='now'&&!await vis('#at')&&!/Cước chiều về|Xe chờ/.test(await bill()),'sang Đi xe: đi ngay, không còn tiền chờ');
-  await c.click('[data-svc="tow"]');ok(await vis('#when')&&!await vis('#lk'),'cứu hộ: phần chọn giờ giữ nguyên');
+  await c.click('#bxB');await c.click('[data-svc="ride"]');ok(await c.evaluate(()=>VC.custWhen())==='now'&&!await vis('#at')&&!/Cước chiều về|Xe chờ/.test(await bill()),'sang Đi xe: đi ngay, không còn tiền chờ');
+  await c.click('[data-svc="tow"]');await c.click('#go');ok(await vis('#when')&&!await vis('#lk'),'cứu hộ: phần chọn giờ giữ nguyên');
   // Link mở thẳng, chủ tạm tắt Đi xe hoặc đặt hẹn thì mục này cũng mờ
-  await c.goto(c.url().split('?')[0]+'?svc=lich');await until(c,()=>!!(window.VC&&VC.kh&&VC.tk));ok(await vis('#lk')&&await vis('#at'),'link ?svc=lich mở thẳng mục Đặt xe dài ngày');
+  await c.goto(c.url().split('?')[0]+'?svc=lich');await until(c,()=>!!(window.VC&&VC.kh&&VC.tk));ok(await c.locator('#svc .on').getAttribute('data-svc')==='lich'&&await c.evaluate(()=>VC.buoc.b())===1,'link ?svc=lich mở thẳng mục Đặt xe dài ngày');
   ok(await c.evaluate(()=>{const b=document.querySelector('[data-svc="lich"]'),r=[],tat=v=>Object.defineProperty(VC.srv,'tat',{value:v,configurable:true});for(const k of ['ride','later']){tat({[k]:1});tatUI();r.push(b.dataset.tat===k)}tat({ride:1});book();r.push(/Đặt xe đi lại, dài ngày đang tạm ngưng/.test(document.querySelector('.toast')?.textContent||''));tat({});tatUI();r.push(!b.dataset.tat);return r.every(Boolean)}),'chủ tắt Đi xe hoặc Đặt hẹn giờ: mục Đặt xe dài ngày cũng tạm ngưng');
   const a=await page(ctx,'admin.html');await a.evaluate(()=>document.querySelector('[data-tab="price"]').click());ok(await until(a,()=>document.querySelector('[data-p="diXe.choNgay.c7"]')?.value==='700000')&&await until(a,()=>/số mẫu/.test(document.body.textContent)),'Bảng giá: sửa được tiền chờ mỗi ngày từng loại xe, ghi rõ là số mẫu');
   await ctx.close();

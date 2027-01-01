@@ -1070,14 +1070,16 @@ function tatUI(){const T=tatOn(),f=(el,k)=>{if(!el||!!el.dataset.tat===!!T[k])re
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tat]');if(b&&tatOn()[b.dataset.tat]){e.stopPropagation();e.preventDefault();tatMsg(b.dataset.tat)}},true);
 const tatOf=()=>{const T=tatOn();const s=lich()?'ride':st.svc;return T[s]?s:T.later&&st.when==='later'?'later':T.promo&&st.promo?'promo':T.pick&&st.want?'pick':''};
 addEventListener('vc-maint',()=>{mBar();tatUI();daUI()});setTimeout(()=>{mBar();tatUI();daUI()},300);
+// Cứu hộ thiếu biển số hay ảnh bắt buộc: nhắc và chỉ đúng ô (im: chỉ hỏi có thiếu không)
+function thieuCuu(im){if(!$('carP').value.trim()){if(!im){toast('Nhập biển số xe cần cứu hộ');$('carP').focus()}return true}
+  const k=['x','b'].find(k=>!st.tp[k]);if(k&&!im){toast(k==='x'?'Chụp ảnh xe để đặt cứu hộ':'Chụp ảnh biển số để đặt cứu hộ',4000);$('tpL').scrollIntoView({block:'center',behavior:'smooth'});$('tp_'+k).focus({preventScroll:true})}return !!k}
 function book(){
   if(VC.srv&&VC.srv.maint){mBar();toast('NVC đang bảo trì, tạm chưa nhận đơn mới. Bạn thử lại sau ít phút.',5000);return}
   if(!km()){if(VC.gv)VC.gv.next();return}
   {const k=tatOf();if(k){tatMsg(k);return}}if(VC.kh&&!VC.kh.ok())return;
   const c=calc();if(!c)return;
-  if(tow()&&!$('carP').value.trim()){toast('Nhập biển số xe cần cứu hộ');$('carP').focus();return}
+  if(tow()&&thieuCuu())return;
   if(ride()){if(st.rOv&&(!st.rOv.n.trim()||!validPh(st.rOv.p))){toast('Nhập đủ tên và số điện thoại người đi');$('rdn')?.focus();return}
-    if(tow()){const k=['x','b'].find(k=>!st.tp[k]);if(k){toast(k==='x'?'Chụp ảnh xe để đặt cứu hộ':'Chụp ảnh biển số để đặt cứu hộ',4000);$('tpL').scrollIntoView({block:'center',behavior:'smooth'});$('tp_'+k).focus({preventScroll:true});return}}
     auth(u=>confirmBook(u),'Đăng nhập để đặt xe. Thông tin bạn đã nhập vẫn được giữ nguyên.');return}
   const dl=dropList();
   for(let i=0;i<dl.length;i++){const d=dl[i],idx=i===0?0:st.stops.indexOf(d.a)+1;
@@ -1930,7 +1932,7 @@ VC.loadEn(['en-c.js','en-da.js','en-t.js']);
 
 // ====== Khởi động ======
 $('what').value='Tài liệu'; // hai ô địa chỉ để trống: khách tự nhập, tránh đặt nhầm chỗ
-if(VC.buoc)VC.buoc.init({rcvFill,poolDay,st,me,place,km,drops,miss,render,setWhen,atTime,icon,myOrders,veh:()=>VEH,don:()=>orders,view:()=>view,hen:henMacDinh});
+if(VC.buoc)VC.buoc.init({thieuCuu,rcvFill,poolDay,st,me,place,km,drops,miss,render,setWhen,atTime,icon,myOrders,veh:()=>VEH,don:()=>orders,view:()=>view,hen:henMacDinh});
 applyCfg();setSvc(st.svc);refreshAll();watch();
 // Link đặt sẵn: ?svc=&veh= (trang báo giá) hoặc #dat&from=&to=&n=&p=&what= (nút Giao bằng NVC; phần sau # không gửi lên máy chủ nên không lưu số điện thoại vào nhật ký)
 {const H=location.hash.startsWith('#dat'),q=new URLSearchParams(H?location.hash.slice(5):location.search),g=(k,n)=>(q.get(k)||'').replace(/[<>]/g,'').trim().slice(0,n),v=VEH.find(v=>v.id===g('veh',5));if(H){setSvc('goods');for(const [k,id,n] of [['from','from',160],['to','to',160],['what','what',80]])if(g(k,n))$(id).value=g(k,n);if(g('p',15)||g('n',60))rcvFill(0,g('n',60),VC.normPh(g('p',15)))}if(v){st.veh=v.id;st.auto=false}if(H||v){render();history.replaceState(null,'',location.pathname)}}
@@ -1947,7 +1949,7 @@ VC.custPrice=()=>{const v=VEH.find(v=>v.id===st.veh),k=km();return v&&k?{p:price
 const soon=()=>{const n=VC.srv&&VC.srv.cfgNext&&VC.srv.cfgNext(),el=$('cfgSoon'),on=!!(n&&n.pct>=1&&n.at>Date.now());el.classList.toggle('hide',!on);
   if(on)el.innerHTML=`⏰ Từ ${esc(when(n.at))} cước tăng khoảng ${String(n.pct).replace('.',',')}%. Đặt trước giờ đó vẫn tính giá hiện tại.${st.when==='later'||!ride()?'':' <button type="button" id="soonGo" style="margin-left:4px;background:none;border:0;color:var(--ink);font-weight:700;font:inherit;text-decoration:underline;cursor:pointer;padding:4px 0">Đặt chuyến hẹn giờ ngay</button>'}`};
 // Đặt chuyến hẹn giờ ngay: chuyển sang hẹn giờ, chọn giờ, đặt bây giờ vẫn tính giá hiện tại
-document.addEventListener('click',e=>{if(e.target.id!=='soonGo')return;if(st.svc==='ride')setSvc('lich');else document.querySelector('#when [data-w="later"]').click();soon();setTimeout(()=>{const a=$('at');if(a){a.scrollIntoView({block:'center'});a.focus()}},50)});
+document.addEventListener('click',e=>{if(e.target.id!=='soonGo')return;if(st.svc==='ride')setSvc('lich');else document.querySelector('#when [data-w="later"]').click();soon();if(VC.buoc&&km())VC.buoc.di(2,1);setTimeout(()=>{const a=$(VC.buoc&&!km()?'to':'at');if(a){a.scrollIntoView({block:'center'});a.focus()}},50)});
 addEventListener('vc-cfgsoon',soon);setInterval(soon,6e4);soon(); // lịch có thể đã tải xong trước khi gắn bộ nghe
 let HOLD=null,cfgT0=null;const HOLD_MS=6e5;VC.custHold=()=>HOLD&&{until:HOLD.until,t:HOLD.t};VC.custHoldEnd=()=>holdEnd(); // kiểm thử: không chờ đủ 10 phút
 const holdEnd=quiet=>{if(!HOLD)return;const h=HOLD;HOLD=null;clearTimeout(h.tm);$('cfgHold').classList.add('hide');cfgT0=h.t;if(useCfg(h.j)&&!quiet&&!$('vBook').classList.contains('hide'))toast('Cước đã tính theo bảng giá mới',3500)};
