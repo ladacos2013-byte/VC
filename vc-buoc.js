@@ -13,7 +13,7 @@ D.head.insertAdjacentHTML('beforeend',`<style>
 #vBook.b1 #to::placeholder{color:var(--ink);opacity:1}
 #vBook.b1 .addr>div:has(#from){position:relative;padding:10px 0 0 26px}#vBook.b1 .addr>div:has(#from)::before{content:"";position:absolute;left:4px;top:38px;width:13px;height:13px;border-radius:50%;background:var(--brand)}
 #vBook.b1 label[for=from]{margin:0;font-size:13px;color:var(--mute);font-weight:500}#vBook.b1 .lrow{align-items:center;min-height:24px;padding-right:0}
-#vBook.b1 #from{min-height:44px;padding:4px 10px;font-weight:700;text-overflow:ellipsis}#vBook.b1 #from:not(:placeholder-shown):not(:focus){border-color:transparent;background:none;padding:0;margin-top:-6px;width:calc(100% - 60px)}#bxF:empty{display:none}
+#vBook.b1 #from{min-height:44px;padding:4px 10px;font-weight:700;text-overflow:ellipsis}#vBook.b1 #from:not(:placeholder-shown):not(:focus){border-color:transparent;background:none;padding:0;margin-top:-6px;width:calc(100% - 60px)}#vBook.b1 #from:lang(en):not(:placeholder-shown):not(:focus){width:calc(100% - 92px)}#bxF:empty{display:none}
 #vBook.b1 #bxD{display:inline-block;position:absolute;right:0;top:22px;min-width:44px;min-height:44px;text-align:right}#vBook.b1 .addr>div:has(#from:is(:placeholder-shown,:focus)) #bxD,#vBook.b1:not(.doi) .addr>div:has(#from:not(:placeholder-shown)) #myLoc{display:none}#vBook:not(.b1) #bxD{display:none}
 #vBook.b1 .ad2{margin-top:2px;gap:0 4px}#vBook.b1 .ad2 .addBtn{flex:0 1 auto;width:auto;border:0;padding:0 8px;font-size:14px}#vBook.b1.cd #bxS{display:block}
 #vBook.b1.gd #bxG{display:block}#bxG h2{font-size:17px;margin:0 0 4px;padding:0;border:0}#bxG{padding:12px}
