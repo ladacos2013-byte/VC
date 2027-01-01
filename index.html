@@ -120,12 +120,14 @@ input.bad{border-color:var(--bad)}
 .chip{border:1.5px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;min-height:40px;font-size:14px}
 .chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
 /* Ô chọn xe: hai cột, chỉ tên và giá; sức chở, giờ tới nằm trong Chi tiết xe và giá */
-.veh{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.v{display:grid;grid-template-columns:40px minmax(0,1fr);gap:0 8px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--card);text-align:left;width:100%}
-.v.on{border-color:var(--brand);background:var(--brand2)}.v:only-child{grid-column:1/-1;grid-template-columns:40px minmax(0,1fr) auto}
+.veh{display:grid;gap:8px}
+.v{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:0 10px;align-items:center;min-height:46px;border:2px solid var(--line);border-radius:12px;padding:4px 12px;background:var(--card);text-align:left;width:100%}
+.v.on{border-color:var(--brand);background:var(--brand2)}
 .v .ic{width:40px;height:29px}
-.v .n{font-size:15px;font-weight:600;line-height:1.2}
-.v .p{grid-column:1/-1;font-weight:800;font-size:19px;line-height:1.25;text-align:right;white-space:nowrap}.v:only-child .p{grid-column:auto}
+.v .n{font-size:16px;font-weight:600;line-height:1.2}
+.v .p{font-weight:800;font-size:18px;line-height:1.25;text-align:right;white-space:nowrap}
+.v .p small{font-weight:500}
+html.vc-big .v{min-height:38px;padding:3px 8px;gap:0 8px}html.vc-big .v .ic{width:36px;height:26px}html.vc-big .v .n{font-size:clamp(11.5px,3.6vw,14px)}html.vc-big .v .p{font-size:clamp(12px,4vw,15.5px)}@media(max-width:375px){html.vc-big .v{padding:3px 6px;gap:0 6px}html.vc-big .v .ic{width:30px}}
 .tag{display:inline-block;background:var(--brand);color:#fff;font-size:12px;font-weight:700;border-radius:6px;padding:1px 7px;margin-left:6px}
 .smart{background:var(--brand2);border-radius:14px;padding:12px 14px;font-size:15px;display:flex;gap:10px;align-items:flex-start;margin-top:10px}
 .smart svg{flex:none;margin-top:3px}
