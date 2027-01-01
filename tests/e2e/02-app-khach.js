@@ -4,7 +4,7 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,seed,T,U,SH,ERR})=>{
   console.log('2. App khách');
   {const ctx=await nc(phone),c=await page(ctx,'index.html');await c.evaluate(seed);await c.reload();await c.waitForTimeout(1500);
    await c.locator('[data-svc="ride"]').first().click();await c.waitForTimeout(300);
-   await c.fill('#from','Chợ Bến Thành, Quận 1');await c.fill('#to','Bãi Sau, Vũng Tàu');await c.locator('#to').blur();await c.waitForTimeout(300);await c.click('#veh .v[data-id="c4"]');await c.waitForTimeout(300);
+   await c.fill('#from','Chợ Bến Thành, Quận 1');await c.fill('#to','Bãi Sau, Vũng Tàu');await c.locator('#to').blur();await c.waitForTimeout(300);await c.click('#go');await c.click('#veh .v[data-id="c4"]');await c.waitForTimeout(300);
    ok(await c.locator('[data-m="hour"],#hourBox,#hrs').count()===0&&!/theo giờ/i.test(await c.locator('body').innerText()),'không còn mục đặt xe theo giờ');
    const t0=await c.evaluate(()=>calc().total);await c.click('#pickCard [data-want="D5"]');await c.waitForTimeout(300);const t1=await c.evaluate(()=>calc().total);
    ok(t1-t0===500000,'chọn tài xế Quang cộng 500.000 đ',t1-t0);

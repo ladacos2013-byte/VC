@@ -12,7 +12,7 @@ function save(){clearTimeout(tm);tm=setTimeout(()=>{const j=snap();if(j===base)r
 const drop=()=>{clearTimeout(tm);try{localStorage.removeItem(KD)}catch(e){}const b=$('khDraft');if(b)b.remove()};
 function draft(){let j=null;try{j=JSON.parse(localStorage.getItem(KD)||'null')}catch(e){}if(!j||!j.d||!j.s)return null;const u=X.me();
   if(Date.now()-j.t>DAY||(j.u&&(!u||u.ph!==j.u))){drop();return null}return j}
-function fill(j){const s=j.s,st=X.st;if(s.svc==='ride'&&s.when==='later')s.svc='lich';X.setSvc(['goods','ride','lich','tow'].includes(s.svc)?s.svc:'goods');const hen=$('at').value;for(const k of SK)if(k!=='svc'&&s[k]!==undefined)st[k]=s[k];st.stops=Array.isArray(st.stops)?st.stops.map(String).slice(0,4):[];st.rcv=Array.isArray(st.rcv)&&st.rcv.length?st.rcv.map(r=>r||{}):[{}];
+function fill(j){const s=j.s,st=X.st;if(s.svc==='ride'&&s.when==='later'&&!VC.buoc)s.svc='lich';X.setSvc(['goods','ride','lich','tow'].includes(s.svc)?s.svc:'goods');const hen=$('at').value;for(const k of SK)if(k!=='svc'&&s[k]!==undefined)st[k]=s[k];st.stops=Array.isArray(st.stops)?st.stops.map(String).slice(0,4):[];st.rcv=Array.isArray(st.rcv)&&st.rcv.length?st.rcv.map(r=>r||{}):[{}];
   for(const i of F)if(j.d[i]!=null&&$(i))$(i).value=j.d[i];
   if(st.when==='later'&&new Date(j.d.at||0).getTime()>Date.now()+15*6e4){$('at').classList.remove('hide')}else if(s.svc==='lich'){st.when='later';$('at').value=hen}else{st.when='now';$('at').value='';$('at').classList.add('hide')}
   document.querySelectorAll('#when .chip').forEach(c=>c.classList.toggle('on',c.dataset.w===st.when));X.rcvRender();X.stopsRender();X.senderRender();X.render()}

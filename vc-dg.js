@@ -40,7 +40,7 @@ function go(){const q=el.value.trim(),e=el;clearTimeout(tm);const s=++seq;if(/^�
 async function lua(i){const r=rows[i],e=el;if(!r||!e)return;dong();el=e;
   if(r.r){const s=seq;chon=1;e.value=r.t;chon=0;const z=await VC.srv.mo('tim',{ref:r.r},5000).catch(()=>({}));if(s!==seq||e.value!==r.t||!e.isConnected)return;if(z.ok)r.p=z.p;else r.g='d'} // VIETMAP: chọn rồi mới hỏi chỗ ghim
   if(r.may&&r.p){if(r.g!=='d')X.pinSet(r.t,r.p);else TAM[X.aK(r.t)]=r.p}
-  chon=1;e.value=r.t;e.dispatchEvent(new Event('input',{bubbles:true}));chon=0;if(r.may&&!X.place(r.t))e.blur()}
+  chon=1;e.value=r.t;e.dispatchEvent(new Event('input',{bubbles:true}));chon=0;if(VC.buoc)VC.buoc.chon(e);if(r.may&&!X.place(r.t))e.blur()}
 // Địa chỉ gõ tay → {t: địa chỉ tìm được, p} hoặc null. Phải khớp đủ số nhà và tên đường khách gõ; chỉ biết tên phố dài thì không nhận
 async function ra(a){const f=X.place($('from').value),q=a.trim(),r=await VC.srv.mo('tim',{q,...(f?{p:[f.lat,f.lng]}:{})},5000),W=N(q.split(',')[0]).split(' ').filter(w=>!/^(so|duong|pho)$/.test(w)),x=r.ok&&(r.r||[]).find(x=>{const T=N(x.n+' '+(x.k||'')).split(' ');return x.g!=='d'&&W.length>1&&W.every(w=>T.includes(w))});if(!x)return null;
   const p=x.r?(await VC.srv.mo('tim',{ref:x.r},5000)).p:x.p;return p?{t:x.n+(x.k?', '+x.k:''),p}:null}

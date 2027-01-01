@@ -35,7 +35,8 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,T})=>{
   await c.click('nav [data-v="vBook"]');
   await c.locator('[data-svc="ride"]').first().click();await c.waitForTimeout(400);
   await c.fill('#from','Chợ Bến Thành, Quận 1');await c.fill('#to','Nhà thờ Đức Bà, Quận 1');await c.locator('#to').blur();await c.waitForTimeout(300);
-  await c.click('#go');await c.waitForTimeout(600);
+  for(let i=0;i<3;i++)await c.click('#go'); // Đi đâu, Chọn xe, Xác nhận
+  await c.waitForTimeout(600);
   const sh=T(await c.locator('#shBody').innerText().catch(()=>''));
   ok(/Bạn đang có 1 chuyến chưa xong/.test(sh)&&/VC500001/.test(sh),'đã có 1 chuyến chưa xong: không đặt được chuyến chở người thứ hai',sh.slice(0,120));
   ok(await c.evaluate(A=>VC.orders().filter(o=>o.uid===A&&VC.rideOpen(o)).length,A)===1,'vẫn chỉ có 1 chuyến');
