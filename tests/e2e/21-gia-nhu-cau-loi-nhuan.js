@@ -37,7 +37,7 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,seed,T,U,SH,ERR})=>{
   ok(await a.evaluate(()=>VC.auditLog().some(x=>/Bật tăng giá theo nhu cầu/.test(JSON.stringify(x)))),'nhật ký quản trị ghi lần bật tay');
   if(SH)await a.locator('#sgCard').screenshot({path:SH+'/80-gia-nhu-cau-quan-tri.png'});
   ok(await see(c.locator('#surgeN'),/Trời mưa: giá cao hơn 30%/),'app khách thấy lý do quản trị bật tay',await c.locator('#surgeN').innerText());
-  await c.click('[data-m="pool"]');await c.waitForTimeout(300);
+  await c.evaluate(()=>VC.buoc.di(2));await c.click('[data-m="pool"]');await c.waitForTimeout(300);
   ok(await c.locator('#surgeN.hide').count()===1&&!/nhiều đơn/.test(await c.evaluate(()=>calc().lines[0][0])),'ghép đơn không tính giá tăng');
   await a.click('[data-sgoff]');ok(await see(a.locator('#sgCard'),/Tự động theo nhu cầu/)&&await a.locator('[data-sgon]').count()===1,'tắt bật tay: về tự động');
 

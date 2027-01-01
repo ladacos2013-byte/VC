@@ -35,7 +35,7 @@ module.exports=async T=>{const {nc,page,ok,until,see,phone,SH}=T;console.log('83
   await c.evaluate(()=>{show('vBook')});ok(await B()===1&&await c.evaluate(()=>VC.custWhen()==='now'&&!document.getElementById('note').value),'đặt xong: về bước 1, không giữ giờ hẹn và ghi chú cho chuyến sau');
   // Đơn nhập dở hẹn giờ vẫn ở mục này; đặt lại chuyến cũ sang thẳng chọn xe; mục khác không chia bước
   await c.evaluate(()=>again(VC.orders().find(o=>o.id==='VC830002')));ok(await until(c,()=>VC.buoc.b()===2)&&await c.locator('#veh .v.on').getAttribute('data-id')==='c4','đặt lại chuyến cũ: sang thẳng bước chọn xe');
-  for(const s of ['goods','lich','tow']){await c.evaluate(s=>setSvc(s),s);ok(await B()===0&&await vis('header')&&await vis('#from')&&await vis('#vehCard')&&!await vis('#bxM')&&!await vis('#bxX'),s+': vẫn một trang như cũ')}
+  for(const s of ['lich','tow']){await c.evaluate(s=>setSvc(s),s);ok(await B()===0&&await vis('header')&&await vis('#from')&&await vis('#vehCard')&&!await vis('#bxM')&&!await vis('#bxX'),s+': vẫn một trang như cũ')}
   ok(!await c.evaluate(()=>window.__x),'địa chỉ lạ không chạy thành mã');
   // Không tải được phần 3 bước: vẫn đặt được trên một trang
   const y=await nc({...phone,serviceWorkers:'block'}),d=await y.newPage();await d.route('**/vc-buoc.js',r=>r.abort());await d.goto(c.url().split('?')[0]);await until(d,()=>!!(window.VC&&VC.kh&&VC.gv));await d.evaluate(()=>setSvc('ride'));await d.fill('#from','Chợ Bến Thành, Quận 1');await d.fill('#to','Landmark 81, Bình Thạnh');ok(!await d.evaluate(()=>!!VC.buoc)&&await d.isVisible('#vehCard')&&await d.locator('#go span').first().innerText()==='Đặt xe','thiếu file 3 bước: mục này hiện một trang, vẫn đặt được');

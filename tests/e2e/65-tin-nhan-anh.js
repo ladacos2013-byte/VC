@@ -21,6 +21,6 @@ module.exports=async T=>{const {nc,page,ok,phone,until,SH}=T;console.log('65. Ti
   // Xong đơn thì thôi giữ sáng
   await d.evaluate(()=>closeSheet());await up("o.s=4;o.ts=[1,2,3,4,5].map(()=>Date.now())");ok(await until(d,()=>window.__wl===0,9000),'xong đơn: trả màn hình về như thường');
   // Khung người nhận
-  await c.evaluate(()=>{setSvc('goods');show('vBook')});const vis=s=>c.locator(s).isVisible(),h=await c.locator('#sender').boundingBox();ok(h.height<50&&/phan xuân vinh[\s\S]*Gửi hộ/.test(await c.locator('#sender').innerText()),'dòng người gửi nằm gọn một dòng',h);
+  await c.evaluate(()=>{setSvc('goods');show('vBook');VC.buoc.di(3)});const vis=s=>c.locator(s).isVisible(),h=await c.locator('#sender').boundingBox();ok(h.height<50&&/phan xuân vinh[\s\S]*Gửi hộ/.test(await c.locator('#sender').innerText()),'dòng người gửi nằm gọn một dòng',h);
   ok(await c.getAttribute('#rn0','placeholder')==='Họ tên'&&!await vis('#rnote0')&&await vis('[data-nto="0"]'),'ghi chú thu gọn thành nút');if(SH){await c.locator('#rbox0').scrollIntoViewIfNeeded();await c.screenshot({path:SH+'/65-n.png'})}
   await c.click('[data-nto="0"]');ok(await vis('#rnote0')&&!await vis('[data-nto="0"]')&&await c.evaluate(()=>document.activeElement.id)==='rnote0','bấm + Ghi chú: mở ô và đặt con trỏ');await c.fill('#rnote0','Cổng sau');await c.evaluate(()=>rcvRender());ok(await vis('#rnote0')&&await c.inputValue('#rnote0')==='Cổng sau','đã có ghi chú thì luôn hiện');await x.close()};

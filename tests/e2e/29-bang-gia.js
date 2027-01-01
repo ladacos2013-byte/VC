@@ -30,7 +30,7 @@ module.exports=async({nc,page,phone,ok,until,see,T,U})=>{
   await a.close();
   // App khách: bấm Cách tính giá
   const c=await page(ctx,'index.html');
-  await c.fill('#from','Chợ Bến Thành, Quận 1');await c.fill('#to','Landmark 81, Bình Thạnh');await c.locator('#to').blur();await c.waitForTimeout(400);
+  await c.fill('#from','Chợ Bến Thành, Quận 1');await c.fill('#to','Landmark 81, Bình Thạnh');await c.locator('#to').blur();await c.waitForTimeout(400);await c.click('#go');
   await c.click('#howB');
   const H=await c.evaluate(()=>{const x=VC.custPrice();return {t:document.getElementById('howT').innerText,p:VC.fmt(x.p),b:VC.fmt(x.b),k:x.k}});
   ok(new RegExp(`Giá mở cửa \\(gồm ${H.k} km đầu\\)\\s+${H.b.replace(/\./g,'\\.')}`).test(H.t)&&/km tiếp theo/.test(H.t)&&new RegExp(`Cước\\s+${H.p.replace(/\./g,'\\.')}$`).test(H.t.trim()),'app khách: Cách tính giá hiện giá mở cửa, km tiếp theo, tổng bằng giá xe',H);

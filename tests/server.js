@@ -225,7 +225,7 @@ async function browser(){console.log('2. Ba máy dùng chung máy chủ thật')
     // Khách đặt đơn
     const c=await pg('index.html');ok(await until(c,()=>VC.srv.on&&VC.drivers().length===1&&!VC.drivers()[0].bank),'app khách thấy tài xế từ máy chủ');
     ok(await c.evaluate(()=>![...document.querySelectorAll('#pay option')].some(o=>o.value==='Ví NVC')),'chạy thật: chưa cho trả bằng Ví NVC (ví còn là mô phỏng)');
-    await c.fill('#rn0','Trần B');await c.fill('#rp0','0912345678');await c.click('#go');await c.waitForTimeout(400);
+    await c.evaluate(()=>VC.buoc.di(3));await c.fill('#rn0','Trần B');await c.fill('#rp0','0912345678');await c.click('#go');await c.waitForTimeout(400);
     await c.fill('#lgPh','0909123456');await c.click('#lgGo');await c.waitForSelector('#demoOtp');await c.fill('#otpIn',await c.textContent('#demoOtp'));
     await c.waitForSelector('#suN',{timeout:8000}).catch(()=>{});if(await c.locator('#suN').count()){await c.fill('#suN','Nguyễn Văn A');await c.click('#suGo')}
     ok(await until(c,()=>VC.orders().length===1&&VC.sync.status().pending===0),'khách đặt đơn, đơn lên máy chủ');
@@ -399,7 +399,7 @@ async function browser2(){console.log('6. Trình duyệt: mã không hiện trê
   const until=(p,fn,arg,ms=12000)=>p.waitForFunction(fn,arg,{timeout:ms,polling:200}).then(()=>true,()=>false);
   try{const a=await pg('admin.html');await a.fill('#pu','chu');await a.fill('#pw','matkhau123');await a.click('#pgo');
     await until(a,()=>!document.querySelector('#gate')||document.querySelector('#gate').classList.contains('hide'));
-    const c=await pg('index.html');await c.fill('#rn0','Trần B');await c.fill('#rp0','0912345678');await c.click('#go');await c.waitForTimeout(400);
+    const c=await pg('index.html');await c.evaluate(()=>VC.buoc.di(3));await c.fill('#rn0','Trần B');await c.fill('#rp0','0912345678');await c.click('#go');await c.waitForTimeout(400);
     await c.fill('#lgPh','0909123456');await c.click('#lgGo');
     ok(await until(c,()=>/nhắn Zalo hoặc gọi/.test((document.querySelector('#otpNote')||{}).textContent||'')),'app khách: báo nhân viên NVC sẽ nhắn Zalo / gọi đọc mã');
     ok(await c.locator('#demoOtp').count()===0,'app khách: không hiện mã trên màn hình');
