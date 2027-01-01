@@ -77,7 +77,7 @@ const FEE=0.2; // NVC hưởng 20% tiền khách trả; tài xế nhận phần 
 // o.vt: % VAT nằm trong giá, ghi lúc đặt. Đơn đặt trước bản 2.99.0 không có o.vt: tài xế 80%, làm tròn nghìn như cũ
 // o.thue: tài xế thuê xe NVC68 (vc-thue.js), hưởng 100% sau VAT, trả tiền thuê mỗi ngày
 const vatIn=(o,x)=>o.vt?Math.round(x*o.vt/(100+o.vt)):0,chia=(o,x,c=FEE)=>(o.thue&&(c=0),o.vt?x-vatIn(o,x)-Math.round(x*c):vnd(x*(1-c)));
-const VERSION='2.115.0';
+const VERSION='2.116.0';
 
 // Trạng thái đơn
 const STEPS=['Đang tìm tài xế','Tài xế đang đến lấy hàng','Đã lấy hàng','Đang giao','Giao thành công'];
@@ -105,8 +105,9 @@ const isTow=o=>!!(o&&o.tow);
 // Đặt lịch xe đi về có chờ (o.cho = {n: số ngày xe chờ, g: tiền chờ mỗi ngày}): xe đi cùng khách tới khi đưa về, chuyến kết thúc lúc về tới nơi
 const CSTEPS=['Đang tìm tài xế','Tài xế đang đến đón','Đã đón khách','Đang đi, xe chờ rồi đưa về','Đã đưa về, xong chuyến'];
 // Đơn món ăn (o.fd, quy tắc ở vc-da-kt.js): o.total là phí giao, tiền món ở o.fd.tien, khách trả cả hai
-const FSTEPS=['Đang tìm tài xế','Tài xế đang đến quán','Tài xế đã lấy món','Đang giao món','Đã giao món'],due=o=>(o.total||0)+(o.fd?o.fd.tien:0);
-const stepsOf=o=>o.fd?FSTEPS:isTow(o)?TSTEPS:isRide(o)?(o.cho?CSTEPS:RSTEPS):STEPS;
+const FSTEPS=['Đang tìm tài xế','Tài xế đang đến quán','Tài xế đã lấy món','Đang giao món','Đã giao món'],due=o=>(o.total||0)+(o.fd&&!o.fd.tr?o.fd.tien:0); // fd.tr: khách đã trả tiền hàng thẳng cho cửa hàng, tài xế chỉ thu phí giao
+const MSTEPS=['Đang tìm tài xế','Tài xế đang đến cửa hàng','Tài xế đã lấy hàng','Đang giao hàng','Đã giao hàng'],fst=o=>o.fd.ch?MSTEPS:FSTEPS;
+const stepsOf=o=>o.fd?fst(o):isTow(o)?TSTEPS:isRide(o)?(o.cho?CSTEPS:RSTEPS):STEPS;
 const choVe=o=>o&&o.cho?(o.at||o.t)+o.cho.n*864e5:0,choTxt=o=>o&&o.cho?`Đi về, xe chờ ${o.cho.n} ngày · về ngày ${day(choVe(o)).slice(0,5)}`:'';
 // Chuyến chở người (đi xe, cứu hộ có khách đi cùng): mỗi khách chỉ 1 chuyến chưa xong (kể cả chuyến hẹn giờ);
 // tài xế đang chạy chuyến (từ lúc nhận tới khi kết thúc) thì không nhận thêm cuốc nào. Chuyến hẹn còn xa (quá AT_SOON phút) chưa tính là đang chạy.
@@ -119,7 +120,7 @@ const noDrop=o=>isRide(o)&&(!!o.arr||stage(o)>=2);
 const RIDE_VEH=['xm','c4','c5','c7','c16','c29'];
 const VEHN={bike:'Xe máy',van:'Xe van',t1:'Xe tải 1 tấn',t2:'Xe tải 2 tấn',xm:'Xe máy',c4:'Ô tô 4 chỗ',c5:'Ô tô 5 chỗ',c7:'Ô tô 7 chỗ',c16:'Xe 16 chỗ',c29:'Xe 29 chỗ',tow:'Xe cứu hộ sàn trượt'};
 const canTake=(d,o)=>o.vid===d.veh||(o.vid==='xm'&&d.veh==='bike');
-const stepName=(o,i)=>o.fd&&!o.ret?(i===0&&!o.dId?o.fd.st==='cho'?'Chờ quán nhận đơn':!(o.paid||o.fd.tm)?'Quán đã nhận, chờ chuyển khoản':FSTEPS[0]:FSTEPS[i]):isRide(o)?(i===1&&o.at?pickName(o):stepsOf(o)[i]):o.pool&&i===0?'Đang ghép với đơn cùng hướng':i===1&&o.at?pickName(o):o.ret&&i===3?'Đang hoàn hàng về người gửi':o.ret&&i===4?(o.ret.part?'Giao xong, đã hoàn hàng điểm không nhận':'Đã hoàn hàng cho người gửi'):STEPS[i];
+const stepName=(o,i)=>o.fd&&!o.ret?(i===0&&!o.dId?o.fd.st==='cho'?o.fd.ch?'Chờ cửa hàng nhận đơn':'Chờ quán nhận đơn':!(o.paid||o.fd.tm)?o.fd.ch?'Cửa hàng đã nhận, chờ chuyển khoản':'Quán đã nhận, chờ chuyển khoản':FSTEPS[0]:fst(o)[i]):isRide(o)?(i===1&&o.at?pickName(o):stepsOf(o)[i]):o.pool&&i===0?'Đang ghép với đơn cùng hướng':i===1&&o.at?pickName(o):o.ret&&i===3?'Đang hoàn hàng về người gửi':o.ret&&i===4?(o.ret.part?'Giao xong, đã hoàn hàng điểm không nhận':'Đã hoàn hàng cho người gửi'):STEPS[i];
 // Hoàn hàng: người nhận không nhận → tài xế mang hàng về, người gửi trả cước chiều về (o.ret.fee) bằng tiền mặt cho tài xế.
 // Đơn 'Người nhận trả' bị hoàn: người gửi trả luôn cước chiều đi. Thu hộ: người gửi trả lại tài xế số tiền đã ứng.
 const retFeeOf=o=>o.retFee??vnd(((o.lines&&o.lines[0]&&o.lines[0][1])||o.total));
@@ -128,7 +129,7 @@ const retFeeOf=o=>o.retFee??vnd(((o.lines&&o.lines[0]&&o.lines[0][1])||o.total))
 const delivered=o=>stage(o)===4&&(!o.ret||!!o.ret.part); // giao thành công (đơn hoàn cả đơn không tính, hoàn một phần vẫn tính)
 // Người gửi trả lại tài xế tiền thu hộ đã ứng khi điểm thu hộ (điểm giao 1) không nhận hàng
 const codBack=o=>!!(o.cod&&o.ret&&(!o.ret.part||(o.nok&&o.nok[0])));
-const label=(o,k)=>{const s=stage(o);return k&&s===1&&o.arr?(isTow(o)?'Xe cứu hộ đã đến':isRide(o)?'Tài xế đã đến, mời bạn ra xe':o.fd?'Tài xế đã đến quán':'Tài xế đã đến điểm lấy hàng'):s===-2?'Đã huỷ':s<0?(isRide(o)?'Đã đặt lịch đón lúc ':'Đã hẹn lấy lúc ')+when(o.at):stepName(o,s)};
+const label=(o,k)=>{const s=stage(o);return k&&s===1&&o.arr?(isTow(o)?'Xe cứu hộ đã đến':isRide(o)?'Tài xế đã đến, mời bạn ra xe':o.fd?o.fd.ch?'Tài xế đã đến cửa hàng':'Tài xế đã đến quán':'Tài xế đã đến điểm lấy hàng'):s===-2?'Đã huỷ':s<0?(isRide(o)?'Đã đặt lịch đón lúc ':'Đã hẹn lấy lúc ')+when(o.at):stepName(o,s)};
 
 // Đổi tên thương hiệu VC → NVC: dữ liệu cũ lưu "Ví VC" được đổi một lần sang "Ví NVC"
 try{for(const k of [K.orders,K.users]){const v=localStorage.getItem(k);if(v&&v.includes('Ví VC'))localStorage.setItem(k,v.split('Ví VC').join('Ví NVC'))}}catch(e){}

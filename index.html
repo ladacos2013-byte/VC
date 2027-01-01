@@ -368,7 +368,7 @@ details p{margin:0 0 8px;color:var(--mute)}
     <button data-svc="lich" role="tab" aria-selected="false"><span class="si" aria-hidden="true"></span><b>Xe dài ngày</b></button>
     <button data-svc="tow" role="tab" aria-selected="false"><span class="si" aria-hidden="true"></span><b>Cứu hộ ô tô</b></button>
     <button data-svc="food" role="tab" aria-selected="false"><span class="si" aria-hidden="true"></span><b>Đồ ăn</b></button>
-    <button type="button" data-sap="shop" role="tab" aria-selected="false"><span class="si" aria-hidden="true"></span><span><b>Cửa hàng</b><small>Sắp có</small></span></button>
+    <button type="button" data-sap="shop" role="tab" aria-selected="false"><span class="si" aria-hidden="true"></span><span><b>Cửa hàng</b><small id="chSap">Sắp có</small></span></button>
   </div>
   <div id="daB"></div>
   <div class="card" id="addrCard">
@@ -1227,11 +1227,11 @@ function paint(){
   if((s===4||s===-2)&&!VC.isTow(o))A.push(['back','Đặt chiều ngược lại','<path d="M7 4v16M7 20l-4-4M7 20l4-4M17 20V4M17 4l-4 4M17 4l4 4"/>']);
   if(o.at&&o.at>Date.now()&&s>-2&&s<2)A.push(['cal','Thêm vào lịch','<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>']);
   if(VC.tk)A.push(...VC.tk.acts(o,s));if(VC.qh&&me()&&o.uid===me().ph)A.push(...VC.qh.acts(o,s));
-  if(o.fd)for(let i=A.length;i--;)if(!['cancel','share','issue','blk','again'].includes(A[i][0])||A[i][0]==='cancel'&&(o.paid||o.fd.tm&&o.fd.st!=='cho'))A.splice(i,1);
+  if(o.fd)for(let i=A.length;i--;)if(!['cancel','share','issue','blk','again'].includes(A[i][0])||A[i][0]==='cancel'&&(o.paid||o.fd.bao||o.fd.tm&&o.fd.st!=='cho'))A.splice(i,1);
   $('acts').innerHTML=o.fd?`<div class="acts">${acB(A)}</div>`:`${VC.tk?VC.tk.chgNote(o):''}${VC.qh?VC.qh.note(o):''}${VC.gh&&me()&&o.uid===me().ph?VC.gh.note(o):''}<div class="acts">${acB(A)}</div>
    ${s>=-1&&s<2?`<p class="mute" style="margin:10px 0 0">Huỷ miễn phí trước khi tài xế ${R?'đón':'lấy hàng'}.</p>`:''}${o.manual&&s===0?`<p class="mute" style="margin:10px 0 0">NVC đang tìm tài xế gần bạn.</p>`:''}`;
   {const b=$('daBox');b.classList.toggle('hide',!o.fd);if(o.fd){if(VC.da&&daP){b.innerHTML=VC.da.theo(o);VC.da.gan(b,o)}else daLd().then(()=>{paintKey='';if(view==='vTrack')paint()}).catch(()=>{})}}
-  if(o.fd)$('tInfo').innerHTML=`<h2>Chi tiết</h2><div class="row"><span class="mute">Địa chỉ quán</span><span data-raw>${esc(o.from)}</span></div><div class="row"><span class="mute">Giao đến</span><span data-raw>${esc(o.to)}</span></div><div class="row"><span class="mute">Người nhận</span><span data-raw>${esc((o.rcv||[])[0]?.n||'')} · ${esc(showPh((o.rcv||[])[0]?.p||''))}</span></div>`;
+  if(o.fd)$('tInfo').innerHTML=`<h2>Chi tiết</h2><div class="row"><span class="mute">${o.fd.ch?'Địa chỉ cửa hàng':'Địa chỉ quán'}</span><span data-raw>${esc(o.from)}</span></div><div class="row"><span class="mute">Giao đến</span><span data-raw>${esc(o.to)}</span></div><div class="row"><span class="mute">Người nhận</span><span data-raw>${esc((o.rcv||[])[0]?.n||'')} · ${esc(showPh((o.rcv||[])[0]?.p||''))}</span></div>`;
   else if(R){$('tInfo').innerHTML=`<h2>Chi tiết chuyến đi</h2>${o.rp&&o.rp!==o.sp?`<div class="row"><span class="mute">Người đi</span><span>${esc(o.rn||'')} · ${esc(showPh(o.rp))}</span></div><div class="row"><span class="mute">Người đặt</span><span>${esc(o.sn||'')}</span></div>`:''}
    <div class="row"><span class="mute">Đón</span><span>${esc(o.from)}</span></div>
    ${(o.drops||[o.to]).map((a,i)=>`<div class="row"><span class="mute">Đến${o.drops&&o.drops.length>1?' '+(i+1):''}</span><span>${esc(a)}</span></div>`).join('')}
@@ -1268,7 +1268,7 @@ function paint(){
   const ob=$('otpBox');
   if(R){if(o.otp&&s>=-1&&s<2){ob.classList.remove('hide');ob.innerHTML=`${o.dId?'<div class="nocx" role="note">🛡️ Vì sự an toàn của bạn đừng hủy chuyến, cảm ơn.</div>':''}<h2>Mã lên xe</h2><div class="otpbig">${esc(o.otp[0])}</div><p class="mute" style="margin:0;text-align:center">Đọc mã này cho tài xế khi lên xe. Tài xế chỉ bắt đầu chuyến khi đúng mã, giúp bạn lên đúng xe, đúng người.</p>`}else ob.classList.add('hide')}
   else if(o.otp&&!o.ret&&!(o.fd&&!o.paid&&!(o.fd.tm&&o.fd.st!=='cho'))&&s>=-1&&s<STEPS.length-1){const multi=o.drops.length>1,nd=o.drops.filter((_,i)=>o.okd?.[i]||o.nok?.[i]).length;
-    ob.classList.remove('hide');ob.innerHTML=`<h2>${multi?`Mã nhận hàng · ${nd}/${o.drops.length} điểm xong`:'Mã nhận hàng'}</h2><p class="mute" style="margin:0 0 8px">${o.fd?'Đọc mã này cho tài xế khi nhận món.':'Gửi mã cho người nhận. Tài xế chỉ hoàn tất đơn khi người nhận đọc đúng mã, tránh giao nhầm người.'}</p>`+
+    ob.classList.remove('hide');ob.innerHTML=`<h2>${multi?`Mã nhận hàng · ${nd}/${o.drops.length} điểm xong`:'Mã nhận hàng'}</h2><p class="mute" style="margin:0 0 8px">${o.fd?(o.fd.ch?'Đọc mã này cho tài xế khi nhận hàng.':'Đọc mã này cho tài xế khi nhận món.'):'Gửi mã cho người nhận. Tài xế chỉ hoàn tất đơn khi người nhận đọc đúng mã, tránh giao nhầm người.'}</p>`+
     (multi&&o.seq?'<p class="mute" style="margin:0 0 6px;font-size:13px">🧭 Tài xế đã sắp xếp thứ tự giao cho đường ngắn nhất.</p>':'')+
     (E=>VC.seqOf(o).map((i,pos)=>{const d=o.drops[i],et=E&&E.find(x=>x.k===i);return `<div class="row" style="align-items:center"><span>${multi?`<b>${pos+1}.</b> `:''}${esc(d)}${o.rcv?.[i]?`<br><span class="mute">${esc(o.rcv[i].n)}</span>`:''}${multi&&i===0&&o.cod?`<br><span class="mute">Thu hộ ${fmt(o.cod)} ở điểm này</span>`:''}${multi&&et&&et.t&&s>=1&&s<4?`<br><span class="mute">🕒 Dự kiến khoảng ${new Date(et.t).toTimeString().slice(0,5)}</span>`:''}</span>${o.okd?.[i]?'<span class="pill ok">✓ Đã giao</span>':o.nok?.[i]?`<span class="pill bad" title="${esc(o.nok[i].why)}">✗ Không nhận</span>`:`<span class="otp">${esc(o.otp[i])}</span>`}</div>`}).join(''))(multi?VC.stopEta(o):null)+
     (o.nok||[]).map((x,i)=>x?`<p class="mute" style="margin:6px 0 0">Điểm ${i+1} không nhận: ${esc(x.why)}. Tài xế giao tiếp các điểm còn lại rồi mang gói này về cho bạn.</p>`:'').join('')}
@@ -1428,7 +1428,7 @@ function vatSheet(o){
       orders=updOrder(o.id,x=>{x.vat=v});closeSheet(true);toast('Đã gửi yêu cầu hoá đơn VAT')}});
 }
 function again(o){
-  if(o.fd){if(!daOn()){toast('Mục Đồ ăn đang tạm đóng.');return}daLd().then(()=>{VC.da.lai(o);show('vBook');doAn(true)}).catch(daNo);return}
+  if(o.fd){if(!(o.fd.ch?chOn():daOn())){toast(o.fd.ch?'Mục Cửa hàng đang tạm đóng.':'Mục Đồ ăn đang tạm đóng.');return}daLd().then(()=>{VC.da.lai(o);show('vBook');doAn(true,o.fd.ch)}).catch(daNo);return}
   if(VC.isRide(o)){const ds=o.drops||[o.to];const L=!o.tow&&(o.at||AN_XE.includes(o.vid));setSvc(o.tow?'tow':L?'lich':'ride');if(L){st.lk=o.cho?2:1;st.ng=o.cho?o.cho.n:1}if(o.tow&&o.car){$('carT').value=o.car.t;$('carP').value=o.car.p;$('carS').value=o.car.s}$('from').value=o.from;$('to').value=ds[0];st.stops=ds.slice(1);
     if(o.vid){st.veh=o.vid;st.auto=false}st.want=o.dId||'';stopsRender();show('vBook');render();if(VC.buoc)VC.buoc.toi();toast(o.dId&&!st.want?'Đã điền lại chuyến cũ. Chuyến dưới '+PKM()+' km nên NVC tự chọn tài xế.':o.dId?'Đã điền lại chuyến cũ, chọn sẵn tài xế '+o.drv[0]+'.':'Đã điền lại chuyến cũ');return}
   setSvc('goods');
@@ -1458,7 +1458,7 @@ function repickSheet(o){const no=[o.want,...(o.wantHist||[]).map(h=>h.id)],F=fav
 let seg='run';
 let khoOpen=false,khoWait=0; // đơn cũ đã cất: đang mở danh sách; đã chờ nạp
 // Tên mục khách đã đặt; đơn giao hàng ghi loại hàng
-const tagOf=o=>o.fd?'🍜 <span data-raw>'+esc(o.fd.n)+'</span>':VC.isTow(o)?'🚨 Cứu hộ · '+esc(o.what):VC.isRide(o)?(o.at?'📅 Đặt xe dài ngày':'🚗 Đặt xe đi lại'):esc(o.what);
+const tagOf=o=>o.fd?(o.fd.ch?'🛍️':'🍜')+' <span data-raw>'+esc(o.fd.n)+'</span>':VC.isTow(o)?'🚨 Cứu hộ · '+esc(o.what):VC.isRide(o)?(o.at?'📅 Đặt xe dài ngày':'🚗 Đặt xe đi lại'):esc(o.what);
 function list(){
   orders=VC.orders();const u=me(),el=$('list');
   document.querySelectorAll('#oSeg button').forEach(b=>b.classList.toggle('on',b.dataset.seg===seg));
@@ -1851,10 +1851,10 @@ addEventListener('storage',e=>{
 function setMode(m){st.mode=m;document.querySelectorAll('#mode [data-m]').forEach(c=>c.classList.toggle('on',c.dataset.m===m))}
 // Dải xe chở khách ở trang chủ (chế độ giao hàng): bấm là chuyển sang Đặt xe đi lại với xe đó
 // Đồ ăn (vc-da.js): thay chỗ các ô đặt xe, chỉ hiện khi chủ bật ở trang quản lý
-const daOn=()=>{if(VC.srv&&VC.srv.on)return !!VC.srv.da;const c=load('vc_quan',{});return !!(c.cfg&&c.cfg.kh)},daDang=()=>$('vBook').classList.contains('food'),daNo=()=>toast('Không tải được. Kiểm tra mạng rồi thử lại.');
-let daP=null;const daLd=()=>daP||(daP=VC.need('vc-quan-kt.js').then(()=>VC.need('vc-da.js')).then(()=>VC.da.init({me,auth,place,pinSet,sheet,closeSheet,don:myOrders,xem:(id,k)=>{orders=VC.orders();if(k){cur=orders.find(x=>x.id===id)||cur;paintKey='';paint()}else track(id)}}),e=>{daP=null;throw e}));
-function doAn(on){$('vBook').classList.toggle('food',on);document.querySelectorAll('#svc [data-svc]').forEach(b=>{const k=on?b.dataset.svc==='food':b.dataset.svc===st.svc;b.classList.toggle('on',k);b.setAttribute('aria-selected',k)});if(view==='vBook'){$('bar').classList.toggle('hide',on);if(on)$('hTitle').textContent='Đồ ăn'}if(on)daLd().then(()=>VC.da.mo($('daB'))).catch(daNo)}
-let daC=null;function daUI(){const on=daOn();if(daC!==null&&daC!==on&&daDang()&&VC.da)VC.da.mo($('daB'));daC=on} // ô Đồ ăn luôn hiện; chủ vừa bật hay tắt thì vẽ lại trang đang mở
+const daOn=()=>{if(VC.srv&&VC.srv.on)return !!VC.srv.da;const c=load('vc_quan',{});return !!(c.cfg&&c.cfg.kh)},chOn=()=>VC.srv&&VC.srv.on?!!VC.srv.chh:!!(load('vc_quan',{}).cfg||{}).chKh,daDang=()=>$('vBook').classList.contains('food'),daNo=()=>toast('Không tải được. Kiểm tra mạng rồi thử lại.');
+let daP=null;const daLd=()=>daP||(daP=VC.need('vc-quan-kt.js').then(()=>VC.need('vc-sh.js')).then(()=>VC.need('vc-da.js')).then(()=>VC.da.init({me,auth,place,pinSet,sheet,closeSheet,don:myOrders,xem:(id,k)=>{orders=VC.orders();if(k){cur=orders.find(x=>x.id===id)||cur;paintKey='';paint()}else track(id)}}),e=>{daP=null;throw e}));
+function doAn(on,ch){$('vBook').classList.toggle('food',on);document.querySelectorAll('#svc button').forEach(b=>{const k=on?ch?!!b.dataset.sap:b.dataset.svc==='food':b.dataset.svc===st.svc;b.classList.toggle('on',k);b.setAttribute('aria-selected',k)});if(view==='vBook'){$('bar').classList.toggle('hide',on);if(on)$('hTitle').textContent=ch?'Cửa hàng':'Đồ ăn'}if(on)daLd().then(()=>VC.da.mo($('daB'),ch?1:0)).catch(daNo)}
+let daC=null;function daUI(){const on=daOn()+'|'+chOn();$('chSap').classList.toggle('hide',chOn());if(daC!==null&&daC!==on&&daDang()&&VC.da)VC.da.mo($('daB'));daC=on} // ô Đồ ăn luôn hiện; chủ vừa bật hay tắt thì vẽ lại trang đang mở
 function setSvc(s){if(daDang())doAn(false);
   if(st.svc!==s){st.vk[st.svc]=st.veh;st.svc=s;st.opt={};st.veh=s==='tow'?'tow':st.vk[s]||(s==='ride'||s==='lich'?'c4':st.veh);st.auto=s==='ride'?!st.vk.ride:s==='goods'&&st.auto;if(s==='tow')st.stops=[];if(s!=='lich')setWhen('now')}
   if(s==='lich'&&st.when!=='later')setWhen('later',henMacDinh());
@@ -1865,7 +1865,7 @@ function setSvc(s){if(daDang())doAn(false);
   $('note').placeholder=T?'Ví dụ: xe đỗ sát lề phải, bật đèn khẩn cấp':R?'Ví dụ: đón ở cổng số 2, mặc áo xanh':'Ví dụ: gọi trước khi đến';$('at').setAttribute('aria-label',T?'Giờ hẹn xe cứu hộ đến':'Giờ hẹn đón');
   if(view==='vBook')$('hTitle').textContent=T?'Cứu hộ ô tô':s==='lich'?'Đặt xe dài ngày':R?'Bạn muốn đi đâu?':TITLES.vBook;
   stopsRender();payOpts();render()}
-$('svc').addEventListener('click',e=>{const b=e.target.closest('[data-svc]');if(e.target.closest('[data-sap]')){sheet('<h2 id="shT">Cửa hàng</h2><p>Mua hàng ở cửa hàng gần bạn, tài xế giao tận nơi. Mục này sắp có. Bây giờ bạn đặt được đồ ăn, hoặc gửi hàng từ cửa hàng ở mục Giao hàng.</p>',()=>{});return}if(b&&b.dataset.svc==='food'){doAn(true);return}if(b&&(b.dataset.svc!==st.svc||daDang())){setSvc(b.dataset.svc);$('addrCard').scrollIntoView({block:'nearest',behavior:'smooth'})}});
+$('svc').addEventListener('click',e=>{const b=e.target.closest('[data-svc]');if(e.target.closest('[data-sap]')){if(chOn()){doAn(true,1);return}sheet('<h2 id="shT">Cửa hàng</h2><p>Mua hàng ở cửa hàng gần bạn, tài xế giao tận nơi. Mục này sắp có. Bây giờ bạn đặt được đồ ăn, hoặc gửi hàng từ cửa hàng ở mục Giao hàng.</p><p class="mute">Bạn có cửa hàng? <a class="link" href="quan.html?ch=1" style="display:inline-block;min-height:44px;line-height:44px">Đăng ký bán trên NVC</a></p>',()=>{});return}if(b&&b.dataset.svc==='food'){doAn(true);return}if(b&&(b.dataset.svc!==st.svc||daDang())){setSvc(b.dataset.svc);$('addrCard').scrollIntoView({block:'nearest',behavior:'smooth'})}});
 $('rEdit').onclick=()=>{st.rOv={n:'',p:''};riderRender();$('rdn').focus()};$('rider').addEventListener('click',e=>{if(e.target.id==='rMe'){st.rOv=null;riderRender()}});
 
 // ====== Sự kiện màn hình đặt đơn ======
@@ -1928,7 +1928,7 @@ $('rate').addEventListener('input',e=>{if(e.target.id==='rateMsg')rs.msg=e.targe
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
 
 // ====== Ngôn ngữ: tiếng Anh dùng chung en.js ======
-VC.loadEn(['en-c.js','en-da.js','en-t.js']);
+VC.loadEn(['en-c.js','en-da.js','en-t.js','en-sh.js']);
 
 // ====== Khởi động ======
 $('what').value='Tài liệu'; // hai ô địa chỉ để trống: khách tự nhập, tránh đặt nhầm chỗ
