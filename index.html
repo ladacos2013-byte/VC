@@ -268,7 +268,10 @@ label.addBtn{display:grid;place-items:center;cursor:pointer}
 #vBook.ride .goods,#vBook:not(.ride) .rideonly,#vBook.ride:not(.lich):not(.tow) .noride{display:none!important}
 .v:disabled{opacity:.45;cursor:not-allowed}
 .otpbig{font-size:44px;font-weight:800;letter-spacing:12px;color:var(--acc);text-align:center;margin:4px 0}
-#costCard{padding:12px 16px}#costCard .btn2{white-space:nowrap;flex:none}#costCard .chips{margin:8px 0 0}#promo::placeholder{text-transform:none}#promoOk{color:var(--ok);font-weight:700;margin-top:6px}
+#costCard{padding:12px 16px}#costCard .btn2{white-space:nowrap;flex:none}#costCard .chips{margin:8px 0 0}#promo::placeholder{text-transform:none}
+/* Chữ gợi ý ô điểm giao và điểm lấy nháy nhẹ để khách chú ý nhập (tắt khi máy bật giảm chuyển động) */
+@keyframes phNhay{50%{color:transparent}}#to::placeholder,#from::placeholder{animation:phNhay 1.4s ease-in-out infinite}
+#promoOk{color:var(--ok);font-weight:700;margin-top:6px}
 #bill{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
 #bill .row{padding:2px 0}#bill .row.t{margin-top:4px;padding-top:6px}#bill .row.t:first-child{border-top:0;margin-top:0;padding-top:2px}
 #bill .etab{padding:6px 12px;gap:10px;margin:6px 0;border-width:1px;border-radius:12px}#bill .etab .ei{width:26px;height:26px}#bill .etab .ei svg{width:16px;height:16px}#bill .etab>div{flex:1;display:flex;align-items:baseline;flex-wrap:wrap;gap:0 8px}#bill .etab .lb{margin-right:auto}#bill .etab .big{font-size:22px}#bill .etab .day{font-size:14px;margin:0}
