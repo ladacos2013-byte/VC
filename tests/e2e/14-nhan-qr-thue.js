@@ -14,7 +14,7 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,seed,T,U,SH,ERR})=>{
      const o=VC.orders().find(x=>x.id==='VC800001'),l=VC.trackLink(o,0,true);return {n:m.length,big:L.length,f:fin(m,0,0)&&fin(m,0,m.length-7)&&fin(m,m.length-7,0),id:VC.qrOrderId(l),id2:VC.qrOrderId(' vc800001 '),otp:/4321/.test(decodeURIComponent(l))}});
    ok(qr.n===21&&qr.big>21&&(qr.big-17)%4===0&&qr.f,'mã QR: phiên bản đúng theo độ dài, đủ 3 ô định vị',qr);ok(qr.id==='VC800001'&&qr.id2==='VC800001'&&!qr.otp,'quét link trên nhãn ra mã đơn, nhãn không lộ mã nhận hàng',qr);
    // Chi tiết đơn: bản đồ thật, in nhãn mỗi điểm giao một nhãn
-   await c.evaluate(()=>track('VC800001','vOrders'));await c.waitForSelector('#rmap svg.map');ok(/VC800001/.test(await c.getAttribute('#rmap svg.map','aria-label'))&&await c.locator('#rmap svg.map image').count()>0&&/OpenStreetMap/.test(await c.locator('#rmap').innerText()),'chi tiết đơn: bản đồ OpenStreetMap có tuyến và ghi nguồn');
+   await c.evaluate(()=>track('VC800001','vOrders'));await c.waitForSelector('#rmap svg.map');ok(/VC800001/.test(await c.getAttribute('#rmap svg.map','aria-label'))&&await c.locator('#rmap svg.map image.vn[data-f]').count()===1&&await c.locator('#rmap svg.map polyline').count()>0&&!/openstreetmap\.org/.test(await c.locator('#rmap').innerHTML()),'chi tiết đơn: bản đồ có tuyến, có chỗ cho nền VIETMAP, không tải ảnh OpenStreetMap');
    ok(await c.locator('#rmap ul.mapL li').count()>=2,'bản đồ chi tiết đơn kèm danh sách điểm cho trình đọc màn hình');
    if(SH)await c.locator('#rmap').screenshot({path:SH+'/52-ban-do.png'});
    const [lp]=await Promise.all([c.waitForEvent('popup'),c.click('[data-act="label"]')]);await lp.waitForSelector('section.lb');const lt=T(await lp.locator('body').innerText());
