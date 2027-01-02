@@ -52,19 +52,22 @@ module.exports=x=>{const {S,P,J,now,audit,viewer,limit,pushChu,gon}=x,kv=k=>P((S
     nl={t:now(),u:u.slice(0,90),m:e.ma,st:e.st||0};if(e.ma==='khoa')NGHI.nen=now()+6e5;else if(e.ma!=='ko'&&++hl>=6){hl=0;NGHI.nen=now()+1e4}if(e.ma!=='ko'||u===STYLE)en=e.ma;
     if(PH.test(u)&&!ep&&e.ma!=='khoa')return {t:KIEU.pbf,b:Buffer.alloc(0),tam:1}; // thiếu phông: vẽ bản đồ không có dải chữ đó
     throw e}}finally{ra()}}
+  // Ô vector chuẩn bắt đầu bằng byte 1a (lớp bản đồ). Thử lần lượt gzip, zstd, zlib, brotli, deflate, có thể nén hai lần; không ra thì null
+  const zlib=require('zlib'),GH={maxOutputLength:16e6},laO=b=>{if(b[0]!==0x1a)return false;let n=0,k=0,i=1;for(;i<6&&i<b.length;i++){n+=(b[i]&127)*2**k;k+=7;if(b[i]<128)break}return i+1+n<=b.length};
+  function giaiNen(b,sau=0){if(laO(b))return b;if(sau>2)return null;const thu=f=>{try{return f&&giaiNen(f(b,GH),sau+1)}catch(e){return null}};if(b[0]===0x1f&&b[1]===0x8b)return thu(zlib.gunzipSync);if(b.length>4&&b.readUInt32LE(0)===0xfd2fb528)return thu(zlib.zstdDecompressSync);return thu(zlib.inflateSync)||thu(zlib.brotliDecompressSync)||thu(zlib.inflateRawSync)}
   async function lay1(u,ep){const c=cfg(),k=c.tkey||c.key||'',hong=(m,s)=>Object.assign(loi(m),{st:s||0}),o=ONEN.test(u);let r,b;
     try{r=await (x.fetch||fetch)(URL0.replace('/api/','/')+u+'?'+new URLSearchParams({apikey:k}),{headers:{referer:'https://nvc68.com/'},signal:AbortSignal.timeout(8e3)});if(r.ok&&r.status!==204)b=Buffer.from(await r.arrayBuffer())}catch(e){throw hong('mang')}
     if([401,403,423].includes(r.status)&&!PH.test(u))throw hong('khoa',r.status);if(r.status===429)throw hong('nhanh',429);if(r.status>=500)throw hong('mang',r.status);
     if((o||PH.test(u))&&(r.status===204||r.status===404&&!ep))b=Buffer.alloc(0); // ô không có gì để vẽ, phông không có dải chữ này
     else if(!r.ok||!b||b.length>4e6||/text\/html/.test((r.headers&&r.headers.get('content-type'))||''))throw hong('ko',r.status);
     // VIETMAP có thể gửi tệp đã nén sẵn mà không ghi: giải nén, không thì điện thoại đọc không ra
-    if(b[0]===0x1f&&b[1]===0x8b)try{b=require('zlib').gunzipSync(b,{maxOutputLength:16e6})}catch(e){throw hong('ko',r.status)}
-    if(o&&/\.(pbf|mvt)$/.test(u)&&b.length&&b[0]!==0x1a)throw Object.assign(hong('ko',r.status),{dau:b.subarray(0,4).toString('hex')}); // không phải ô bản đồ vector
+    if(o&&/\.(pbf|mvt)$/.test(u)&&b.length){const g=giaiNen(b),h=k=>String((r.headers&&r.headers.get(k))||'-').slice(0,40);if(!g)throw Object.assign(hong('ko',r.status),{dau:b.subarray(0,16).toString('hex')+' '+b.length+' '+h('content-type')+' '+h('content-encoding')});b=g}
+    else if(b[0]===0x1f&&b[1]===0x8b)try{b=zlib.gunzipSync(b,GH)}catch(e){throw hong('ko',r.status)}
     const d=u.slice(u.lastIndexOf('.')+1);if(d==='json'){let t=b.toString('utf8');for(const s of new Set([c.tkey,c.key]))if(s)t=t.split(s).join('');try{JSON.parse(t)}catch(e){throw hong('ko',r.status)}b=Buffer.from(t)}
     en='';if(o&&++nt%25===0){const n=nay();n.n++;put('vmn',n)}return {t:KIEU[d],b}}
   // Dừng ở 70% số lượt trong ngày để còn lượt cho tìm địa chỉ và chỉ đường. Trả {t, b}, hoặc {e: mã HTTP}
   async function vecApi(u,ip){if(!hopLe(u))return {e:404};const c=cfg(),h=NEN.get(u);if(!on())return {e:503};if(h&&now()-h.h<864e5)return h;if(NGHI.nen>now()||nay().n>=c.max*.7)return {e:503};if(limit('nen:'+ip,900,6e4)||limit('nend:'+ip,15e3,864e5))return {e:429};
-    if(!DANG.has(u))DANG.set(u,lay(u).then(r=>r.tam?r:giu(u,{...r,h:now()}),e=>({e:e.ma==='ko'?404:503})).finally(()=>DANG.delete(u)));return DANG.get(u)}
+    if(!DANG.has(u))DANG.set(u,lay(u).then(r=>r.tam?r:giu(u,{...r,h:now()}),e=>({e:e.ma==='ko'?404:503,d:e.dau||e.ma+' '+(e.st||0)})).finally(()=>DANG.delete(u)));return DANG.get(u)}
   // Thử thật: tải kiểu bản đồ, rồi một ô ở Hà Nội lấy từ nguồn vector đầu tiên của kiểu đó
   async function thuNen(){const bo=s=>String(s).replace(/^https:\/\/maps\.vietmap\.vn\//,'').split('?')[0],g=async u=>JSON.parse((await lay(u,1)).b),s=await g(STYLE);let v=Object.values(s.sources||{}).find(z=>z&&z.type==='vector');if(!v||!Array.isArray(s.layers)||!s.layers.length)return false;if(!v.tiles&&v.url)v=await g(bo(v.url));
     const m=bo((v.tiles||[])[0]||'').replace('{z}',14).replace('{x}',13008).replace('{y}',7212);return hopLe(m)&&(await lay(m,1)).b.length>0}
