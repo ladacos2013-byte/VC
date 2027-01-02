@@ -645,8 +645,8 @@ function leg(a,b,v){const z=VC.dg&&VC.dg.km(a,b,v||st.veh);if(z)return z; // b�
 }
 function km(){ // thiếu vị trí của bất kỳ điểm nào thì chưa có quãng đường, chưa có giá
   const D=drops(),P=[$('from').value,...D].map(place);if(!D.length||P.some(p=>!p)||(VC.dg&&VC.dg.cho(P,D.length>1||choOn())))return null;
-  let d=0;for(let i=1;i<P.length;i++)d+=leg(P[i-1],P[i]);
-  return {d:Math.max(1,Math.round(d*10)/10),n:P.length-1};
+  let d=0,p=0;for(let i=1;i<P.length;i++){d+=leg(P[i-1],P[i]);const m=VC.dg&&VC.dg.phut&&VC.dg.phut(P[i-1],P[i],st.veh);p=m&&p>=0?p+m:-1} // p: phút chạy theo đường thật, -1 khi chưa biết
+  return {d:Math.max(1,Math.round(d*10)/10),n:P.length-1,p:p>0?Math.round(p):0};
 }
 const AT_MIN=15; // giờ hẹn lấy sớm nhất: sau lúc đặt 15 phút
 const atBad=()=>{const t=atTime();return st.when==='later'&&t!=null&&(t<Date.now()+(AT_MIN-1)*60000||(ride()&&!tow()&&t>Date.now()+LICH_MAX*864e5))};
@@ -816,11 +816,11 @@ function codUI(){const el=$('codNote'),inp=$('cod'),q=codOk(),T=TH(),v=codVal();
   el.innerHTML=v>T.toiDa?`<span style="color:var(--bad)">Thu hộ tối đa ${fmt(T.toiDa)} mỗi đơn.</span>`
    :v?`Phí thu hộ <b>${fmt(codFee(v))}</b>. Tài xế <b>ứng trước ${fmt(v)}</b> tiền mặt cho bạn khi lấy hàng, rồi thu lại của người nhận${multiDrop()?' <b>ở điểm giao 1</b>':''}.`
    :`Tài xế ứng trước tiền hàng cho bạn khi lấy hàng. Phí ${tiers}. Tối đa ${fmt(T.toiDa)}.`}
-// Giờ hứa giao: thời gian tài xế đến + chạy + bốc dỡ, cộng dư 20% rồi làm tròn lên 5 phút
+// Giờ hứa giao: thời gian tài xế đến + chạy (phút theo đường thật của bản đồ; giờ cao điểm thêm 25%, tối đa 30 phút) + bốc dỡ, cộng dư 20% rồi làm tròn lên 5 phút
 function etaPromise(c){
   if(c&&st.mode==='pool')return poolDue();
   if(!c||st.mode!=='now'||choOn())return null;const v=c.v,k=c.k;
-  const two=v.id==='bike'||v.id==='xm',m=(v.eta+k.d*(two?3:4)+(k.n-1)*(ride()?5:8)+(ride()?2:two?3:10))*(st.opt.fast?1:1.2);
+  const two=v.id==='bike'||v.id==='xm',t=VC.phutDi(k.d,two,k.p),m=(v.eta+t+(peak()?Math.min(30,t*.25):0)+(k.n-1)*(ride()?5:8)+(ride()?2:two?3:10))*(st.opt.fast?1:1.2);
   return (atTime()||Date.now())+Math.ceil(m/5)*5*60000;
 }
 const ICK='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 10V7a6 6 0 0 1 12 0v3"/><rect x="4" y="10" width="16" height="12" rx="2"/></svg>';
@@ -1118,7 +1118,7 @@ function confirmBook(u){{const k=tatOf();if(k){tatMsg(k);return}}
     pool:st.mode==='pool'?poolDay():'',bv:(BV()[+$('bv').value]||[''])[0],
     geo:(a=>a&&{a:[a.lat,a.lng],b:(z=>[z.lat,z.lng])(place(dl[dl.length-1].a))})(place($('from').value)),
     gp:[$('from').value,...dl.map(d=>d.a)].map(place).map(p=>p?[p.lat,p.lng]:null),
-    gk:1,gx:1,...(VC.dg&&VC.dg.on()?{dg:1}:{}),eta:etaPromise(c),manual,want:want?want.id:'',wantN:want?want.n:'',pickFee:want?c.pf:0,...(want?{pickCut:VC.pickCfg().hoaHongPhanTram/100,wantMin:VC.pickHoldMin(atTime()),wantT:Date.now(),...(c.pdisc?{pickDisc:c.pdisc}:{})}:{}),s:0,ts:[Date.now()],drv:manual?null:[pick.n,pick.plate,pick.ph,pick.id],chat:[]};
+    gk:1,gx:1,...(VC.dg&&VC.dg.on()?{dg:1}:{}),...(c.k.p?{pdi:c.k.p}:{}),eta:etaPromise(c),manual,want:want?want.id:'',wantN:want?want.n:'',pickFee:want?c.pf:0,...(want?{pickCut:VC.pickCfg().hoaHongPhanTram/100,wantMin:VC.pickHoldMin(atTime()),wantT:Date.now(),...(c.pdisc?{pickDisc:c.pdisc}:{})}:{}),s:0,ts:[Date.now()],drv:manual?null:[pick.n,pick.plate,pick.ph,pick.id],chat:[]};
   if(ride()){const R=st.rOv?{n:st.rOv.n.trim(),p:normPh(st.rOv.p)}:{n:u.n,p:u.ph};
     Object.assign(o,{kind:'ride',rn:R.n,rp:R.p,rcv:[],otp:[String(1000+Math.floor(Math.random()*9000))],pics:[],val:0,ins:false,
       what:'Chở khách',cod:0,codFee:0,codDrv:0,bv:'',pool:'',retFee:0,sn:u.n,sp:u.ph});

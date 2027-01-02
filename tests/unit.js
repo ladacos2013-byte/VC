@@ -259,5 +259,9 @@ console.log('8. Đồng bộ với máy chủ (hàng đợi, gộp khi hai nơi 
   e.updOrder('K1',o=>{o.s=4;o.ts=[0,1,2,3,4].map(()=>Date.now())});const L=e.ledger('T2');
   ok(L.rent===2*4e5&&L.bonus===0&&L.bal===8e5+1e5-90909,'đối soát người thuê xe: nợ = 2 ngày thuê + VAT 9.091 của chuyến khách trả thẳng',[L.rent,L.bonus,L.bal]);
   e.updOrder('K3',o=>{o.s=4;o.ts=[0,1,2,3,4].map(()=>Date.now())});ok(e.ledger('T4').bal===1e5-70909,'xe chính chủ chưa có tài khoản: cầm 100.000 tiền mặt, nộp NVC 29.091',e.ledger('T4').bal);
+  // Phút chạy: có phút theo đường thật thì dùng, vô lý thì bỏ; đường dài không tính như trong phố. Máy chủ và app phải ra cùng số
+  {const M=require('../server/nvc-gio.js'),G=M.phutDi,F=e.phutDi,X=[[165,0,156],[165,0],[165,1],[6.24,0,24.2],[5,0],[165,0,5],[165,0,5000],[30,1,0,2.4],[1,0,2]];ok(X.every(x=>G(...x)===F(...x)),'phút chạy: máy chủ và app tính giống nhau',X.map(x=>[G(...x),F(...x)]));
+   ok(F(165,0,156)===156&&F(5,0)===20&&F(165,0)===240&&F(165,0,5)===240&&F(165,0,5000)===240,'165 km ô tô: theo bản đồ 156 phút, không có bản đồ 4 giờ');
+   const t=Date.now()-6e4,g={id:'G',kind:'goods',vid:'van',manual:true,s:2,ts:[t,t,t],t,eta:t+1,km:165,drops:['B']},z={...g,pdi:156},f=o=>(e.gioMoc(o)-t)/6e4;ok(f(z)===195&&f(g)===295&&M.moc(z)===e.gioMoc(z)&&M.moc(g)===e.gioMoc(g),'giao hàng đường dài: mốc giờ giao theo đường thật',[f(z),f(g)])}
   const p=e.profit(n0*H-864e5*3,Date.now()+H);ok(p.rent===8e5,'báo cáo lợi nhuận cộng tiền thuê xe',p.rent)}
  console.log(`\n${pass} đạt, ${fail} lỗi`);process.exit(fail?1:0)})().catch(e=>{console.error(e);process.exit(1)});
