@@ -77,7 +77,7 @@ const FEE=0.2; // NVC hưởng 20% tiền khách trả; tài xế nhận phần 
 // o.vt: % VAT nằm trong giá, ghi lúc đặt. Đơn đặt trước bản 2.99.0 không có o.vt: tài xế 80%, làm tròn nghìn như cũ
 // o.thue: tài xế thuê xe NVC68 (vc-thue.js), hưởng 100% sau VAT, trả tiền thuê mỗi ngày
 const vatIn=(o,x)=>o.vt?Math.round(x*o.vt/(100+o.vt)):0,chia=(o,x,c=FEE)=>(o.thue&&(c=0),o.vt?x-vatIn(o,x)-Math.round(x*c):vnd(x*(1-c)));
-const VERSION='2.117.5';
+const VERSION='2.118.0';
 
 // Trạng thái đơn
 const STEPS=['Đang tìm tài xế','Tài xế đang đến lấy hàng','Đã lấy hàng','Đang giao','Giao thành công'];
