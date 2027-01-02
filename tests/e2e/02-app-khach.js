@@ -9,6 +9,9 @@ module.exports=async({b,nc,page,phone,ok,see,until,shot,seed,T,U,SH,ERR})=>{
    const t0=await c.evaluate(()=>calc().total);await c.click('#pickCard [data-want="D5"]');await c.waitForTimeout(300);const t1=await c.evaluate(()=>calc().total);
    ok(t1-t0===500000,'chọn tài xế Quang cộng 500.000 đ',t1-t0);
    ok(await c.innerText('#pickCard [data-want="D5"] .cn')==='✓ Đã chọn'&&await c.innerText('#pickCard [data-want="D10"] .cn')==='Chọn'&&await c.innerText('#pickCard .pk.auto .cn')==='Chọn','mỗi tài xế có nút Chọn, người đang chọn ghi Đã chọn');
+   {const r=await c.evaluate(()=>{const W=document.getElementById('pickCard'),E=[...W.querySelectorAll('*')].map(e=>[e,parseFloat(getComputedStyle(e).fontSize)*1.25]);E.forEach(([e,f])=>{e.style.fontSize=f+'px'});
+     const x=[...W.querySelectorAll('.pk')].map(p=>{const P=p.getBoundingClientRect(),t=p.children[1].getBoundingClientRect(),n=p.querySelector('.cn').getBoundingClientRect();return [t.width/P.width,n.top>=t.bottom-1,n.right<=P.right+1]});E.forEach(([e])=>{e.style.fontSize=''});return x});
+     ok(r.length>2&&r.every(x=>x[0]>.65&&x[1]&&x[2]),'máy bật chữ to: chữ trong thẻ tài xế dùng hết bề ngang, nút Chọn nằm dưới',r)}
    await c.click('#pickCard .pk.auto .cn');await c.waitForTimeout(300);ok(await c.evaluate(()=>calc().total)===t0,'bấm Chọn ở dòng NVC tự chọn: bỏ phí chọn tài xế');
    {const r=await c.evaluate(()=>{const g=VC.pickList;VC.pickList=()=>[];render();const e=document.getElementById('pickCard'),x=[e.innerText,!!e.querySelector('.pkfee'),e.querySelectorAll('.pk').length];VC.pickList=g;render();return x});ok(/Hiện chưa có tài xế .+ nào để bạn tự chọn/.test(r[0])&&!r[1]&&r[2]===1,'chưa có tài xế loại xe này: báo rõ, không hiện phí chọn',r)}
    await c.click('#pickCard [data-want="D10"]');await c.waitForTimeout(300);const t2=await c.evaluate(()=>calc().total);
