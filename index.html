@@ -837,6 +837,7 @@ function bill(){veRn();ctRn();
   $('promoGo').textContent=st.promo&&c&&!c.perr?'Bỏ mã':'Áp dụng';{const d=c&&c.disc&&st.promo,e=$('promoOk');e.classList.toggle('hide',!d);e.innerHTML=d?`<span>Đã giảm</span> ${fmt(c.disc)}`:''}
   $('promo').value=st.promo||$('promo').value;payRender(c?c.total:0);
   $('go').disabled=!ok;$('goP').textContent=c?fmt(c.total):'';$('goP').parentElement.classList.toggle('hide',!c);$('go').firstElementChild.textContent=!c?'Nhập địa chỉ để xem giá':st.when==='later'?(ride()?'Đặt lịch':'Hẹn giao'):ride()?'Đặt xe':'Đặt '+c.v.n.replace(/^X/,'x');if(VC.gv)VC.gv.rn();if(VC.buoc)VC.buoc.rn(c,ok);
+  $('go').classList.toggle('hide',!$('from').value.trim()||!$('to').value.trim()); // chưa đủ hai địa chỉ: không hiện thanh nổi, khỏi che ô nhập
 }
 // Chỉ gợi ý mã cấp riêng cho khách; mã chung thì khách tự gõ
 function promoChips(){
