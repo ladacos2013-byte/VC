@@ -49,7 +49,7 @@ module.exports=x=>{const {S,P,J,now,audit,viewer,limit,pushChu,gon}=x,kv=k=>P((S
     try{r=await (x.fetch||fetch)(URL0.replace('/api/','/')+u+'?'+new URLSearchParams({apikey:k}),{headers:{referer:'https://nvc68.com/'},signal:AbortSignal.timeout(8e3)});if(r.ok&&r.status!==204)b=Buffer.from(await r.arrayBuffer())}catch(e){throw hong('mang',4e3)}
     if([401,403,423].includes(r.status))throw hong('khoa',6e5,r.status);if(r.status===429)throw hong('nhanh',6e4,429);if(r.status>=500)throw hong('mang',4e3,r.status); // nghỉ ngắn để lần app tự thử lại còn kịp
     
-    if(o&&(r.status===204||r.status===404&&!ep))b=Buffer.alloc(0); // ô không có gì để vẽ
+    if((o||/^maps\/fonts\//.test(u))&&(r.status===204||r.status===404&&!ep))b=Buffer.alloc(0); // ô không có gì để vẽ, phông không có dải chữ này
     else if(!r.ok||!b||b.length>4e6||/text\/html/.test((r.headers&&r.headers.get('content-type'))||'')){if(u===STYLE)throw hong('ko',3e4,r.status);throw Object.assign(loi('ko'),{st:r.status})}
     const d=u.slice(u.lastIndexOf('.')+1);if(d==='json'){let t=b.toString('utf8');for(const s of new Set([c.tkey,c.key]))if(s)t=t.split(s).join('');try{JSON.parse(t)}catch(e){throw Object.assign(loi('ko'),{st:r.status})}b=Buffer.from(t)}
     en='';if(o&&++nt%25===0){const n=nay();n.n++;put('vmn',n)}return {t:KIEU[d],b}}
