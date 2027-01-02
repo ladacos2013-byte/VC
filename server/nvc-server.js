@@ -970,7 +970,7 @@ function makeServer(o={}){
   const GIO=require('./nvc-gio.js')({now,duong:async(c,v)=>{if(VM.on())try{return await VM.chang(c,v)}catch(e){}const r=await BD.duongApi({c:[c],v,ve:1},null),z=r[0]===200&&r[1].r[0];return z?z[v]:null}});
   const AT=require('./nvc-at.js')({GIO,nhay:GL.nhay,S,P,J,row,recOf,now,limit,audit,viewer,pushAdm,ntOk,pushTo:(w,d)=>{if(o.push!==false)pushTo(w,d);if(o.onPush)o.onPush(w,d)}});
   const SMS=require('./nvc-sms.js')({S,P,J,now,audit,viewer,pushChu,say:m=>say(m),sig:id=>AT.sig(id),site:String(o.site||'https://nvc68.com').replace(/\/$/,''),normPh,fetch:o.smsFetch,bao:DV.bao});
-  const VM=require('./nvc-vm.js')({S,P,J,now,audit,viewer,limit,pushChu:chuP,gon:require('./nvc-bd.js').gon,fetch:o.vmFetch}); // VIETMAP; trả null thì dùng bản đồ dự phòng BD
+  const VM=require('./nvc-vm.js')({S,P,J,now,audit,viewer,limit,pushChu:chuP,gon:require('./nvc-bd.js').gon,fetch:o.vmFetch,cho:o.vmCho}); // VIETMAP; trả null thì dùng bản đồ dự phòng BD
   const QL=require('./nvc-ql.js')({db,S,P,J,now,audit,viewer,pushChu:chuP,recOf,row}); // giới hạn, ngân sách, thứ tự nhà cung cấp AI
   const AI=require('./nvc-ai.js')({QL,S,P,J,now,audit,viewer,limit,recOf,row,maint:()=>maintOn(),fetch:o.aiFetch,env:o.env}); // NVC68 AI: đặt xe bằng giọng nói
   const CL=require('./nvc-cl.js')({QL,S,P,J,now,audit,viewer,limit,recOf,row,maint:()=>maintOn(),fetch:o.clFetch,env:o.env}); // Claude, Groq hiểu câu khó cho bản giọng nói miễn phí
