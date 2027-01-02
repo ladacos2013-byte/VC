@@ -1153,7 +1153,7 @@ function listen(o={}){
       if(body.length>2048&&/\bgzip\b/.test(req.headers['accept-encoding']||'')){body=require('zlib').gzipSync(body,{level:5});H['content-encoding']='gzip'}res.writeHead(c,H);res.end(body)};
     if(req.method==='GET'&&u.startsWith('/api/anh/')){const a=S.quanAnh(u.slice(9));if(!a)return out([404,{err:'not found'}]);res.writeHead(200,{'content-type':a.type,'content-length':a.buf.length,'cache-control':'public, max-age=31536000, immutable','x-content-type-options':'nosniff'});return res.end(a.buf)}
     // Nền bản đồ VIETMAP (vector), server/nvc-vm.js. Dữ liệu chữ và ô bản đồ thì nén gzip
-    if(req.method==='GET'&&u.startsWith('/api/ve/')){S.ve(u.slice(8),ip).catch(()=>({e:503})).then(a=>{if(a.e)return out([a.e,{err:'nen'}]);const H={'content-type':a.t,'cache-control':'public, max-age=86400','x-content-type-options':'nosniff',vary:'accept-encoding'};let b=a.b;
+    if(req.method==='GET'&&u.startsWith('/api/ve/')){S.ve(u.slice(8),ip).catch(()=>({e:503})).then(a=>{if(a.e)return out([a.e,{err:'nen',d:a.d}]);const H={'content-type':a.t,'cache-control':'public, max-age=86400','x-content-type-options':'nosniff',vary:'accept-encoding'};let b=a.b;
       if(b.length>1024&&!/^image/.test(a.t)&&/\bgzip\b/.test(req.headers['accept-encoding']||'')){b=a.gz||(a.gz=require('zlib').gzipSync(b,{level:5}));H['content-encoding']='gzip'}H['content-length']=b.length;res.writeHead(200,H);res.end(b)});return}
     if(req.method==='GET')return out(S.api('GET',u,null,ip));
     if(u==='/api/bak'&&S.bakFile){let B='';req.on('data',d=>{B+=d;if(B.length>1e4)req.destroy()});req.on('end',()=>{let b={};try{b=JSON.parse(B||'{}')}catch(e){}
