@@ -1,6 +1,7 @@
 // NVC – nền bản đồ VIETMAP dạng vector (chỉ tải khi có bản đồ cần vẽ). Thêm VC.vec.
 // Mọi bản đồ trong app vẫn vẽ bằng SVG: mỗi bản đồ có một thẻ <image class="vn" data-f="z,ox,oy,w,h"> (mức phóng, góc trái trên và cỡ khung, tính theo ô 256 điểm).
 // Một bản đồ VIETMAP ẩn vẽ đúng khung đó rồi chụp thành ảnh đặt vào thẻ, nên cả trang chỉ dùng một bộ vẽ. data-m: bản đồ kéo được, vẽ rộng hơn khung để kéo không hở.
+// Dùng thư viện trọn bộ của VIETMAP: luồng phụ nằm sẵn trong tệp chính (worker-src blob:) và có phần đọc ô bản đồ của họ; tệp luồng phụ tách rời thì không có.
 // Dữ liệu lấy qua máy chủ NVC (/api/ve, server/nvc-vm.js), trên máy khách không có khoá. Lỗi thì tự thử lại 2 lần, rồi báo khách và hiện nút Thử lại.
 (function(){const VC=window.VC;if(!VC||VC.vec)return;
 if(window.VCEN){Object.assign(VCEN.D,{'Tải lại nền':'Reload map','Đang tải bản đồ…':'Loading map…','Máy này chưa vẽ được bản đồ. Thử lại':'This device cannot draw the map. Try again'});VCEN.P.unshift([/^Chưa tải được bản đồ \((\w+)\)\. Thử lại$/,'Map could not load ($1). Try again'])}
@@ -23,7 +24,7 @@ function bo(){const m=M;M=null;try{m&&m.remove()}catch(x){}if(hop)hop.remove();h
 const doi=(m,ev)=>new Promise((ok,no)=>{let t=0;const het=()=>{if(document.hidden)t=setTimeout(het,1500);else if(ev==='idle'&&m._dl){m._no=null;ok()}else no(new Error('cham'))}; // quá lâu mà đã có ô bản đồ: dùng phần đã vẽ
   t=setTimeout(het,12e3);m._no=x=>{m._no=null;clearTimeout(t);no(x)};const xong=()=>{m._co=1;m._no=m._ok=null;clearTimeout(t);ok()};m._ok=ev==='idle'?xong:null;m.once(ev,xong)});
 const webgl=()=>{if(M)return true;try{const c=document.createElement('canvas'),x=c.getContext('webgl2')||c.getContext('webgl');if(!x)return false;const q=x.getExtension('WEBGL_lose_context');if(q)q.loseContext();return true}catch(x){return false}};
-async function mo(){if(M)return M;if(!window.vietmapgl){nap=nap||tai(LIB+'vietmap-gl.js');try{await nap}catch(x){nap=null;throw x}}const gl=window.vietmapgl,api=srv().api;gl.setWorkerUrl(new URL(LIB+'vietmap-gl-csp-worker.js',location.href).href);
+async function mo(){if(M)return M;if(!window.vietmapgl){nap=nap||tai(LIB+'vietmap-gl.js');try{await nap}catch(x){nap=null;throw x}}const gl=window.vietmapgl,api=srv().api;
   hop=document.createElement('div');hop.setAttribute('aria-hidden','true');hop.inert=true;hop.style.cssText='position:fixed;left:0;top:0;width:320px;height:180px;overflow:hidden;visibility:hidden;pointer-events:none;z-index:-1';document.body.append(hop);
   let m;try{m=new gl.Map({container:hop,style:GOC+'maps/styles/tm/style.json',center:[105.85,21.03],zoom:12,interactive:false,attributionControl:false,preserveDrawingBuffer:true,fadeDuration:0,trackResize:false,renderWorldCopies:false,pixelRatio:Math.min(2,window.devicePixelRatio||1),
     transformRequest:u=>({url:u.startsWith(GOC)?api+'ve/'+u.slice(GOC.length).split('?')[0]:u})});M=m;m.on('styledata',()=>{m._kieu=1});const im=()=>{clearTimeout(m._h);m._h=setTimeout(()=>m._ok&&m._ok(),1500)}; // có ô hỏng thì bản đồ không tự báo xong: 1,5 giây không có gì mới là xong

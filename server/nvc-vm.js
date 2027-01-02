@@ -61,13 +61,14 @@ module.exports=x=>{const {S,P,J,now,audit,viewer,limit,pushChu,gon}=x,kv=k=>P((S
     if((o||PH.test(u))&&(r.status===204||r.status===404&&!ep))b=Buffer.alloc(0); // ô không có gì để vẽ, phông không có dải chữ này
     else if(!r.ok||!b||b.length>4e6||/text\/html/.test((r.headers&&r.headers.get('content-type'))||''))throw hong('ko',r.status);
     // VIETMAP có thể gửi tệp đã nén sẵn mà không ghi: giải nén, không thì điện thoại đọc không ra
-    if(o&&/\.(pbf|mvt)$/.test(u)&&b.length){const g=giaiNen(b),h=k=>String((r.headers&&r.headers.get(k))||'-').slice(0,40);if(!g)throw Object.assign(hong('ko',r.status),{dau:b.subarray(0,16).toString('hex')+' '+b.length+' '+h('content-type')+' '+h('content-encoding')});b=g}
+    // Ô có định dạng riêng của VIETMAP thì chuyển nguyên vẹn, thư viện của họ trên điện thoại tự đọc
+    if(o&&/\.(pbf|mvt)$/.test(u)&&b.length)b=giaiNen(b)||b;
     else if(b[0]===0x1f&&b[1]===0x8b)try{b=zlib.gunzipSync(b,GH)}catch(e){throw hong('ko',r.status)}
     const d=u.slice(u.lastIndexOf('.')+1);if(d==='json'){let t=b.toString('utf8');for(const s of new Set([c.tkey,c.key]))if(s)t=t.split(s).join('');try{JSON.parse(t)}catch(e){throw hong('ko',r.status)}b=Buffer.from(t)}
     en='';if(o&&++nt%25===0){const n=nay();n.n++;put('vmn',n)}return {t:KIEU[d],b}}
   // Dừng ở 70% số lượt trong ngày để còn lượt cho tìm địa chỉ và chỉ đường. Trả {t, b}, hoặc {e: mã HTTP}
   async function vecApi(u,ip){if(!hopLe(u))return {e:404};const c=cfg(),h=NEN.get(u);if(!on())return {e:503};if(h&&now()-h.h<864e5)return h;if(NGHI.nen>now()||nay().n>=c.max*.7)return {e:503};if(limit('nen:'+ip,900,6e4)||limit('nend:'+ip,15e3,864e5))return {e:429};
-    if(!DANG.has(u))DANG.set(u,lay(u).then(r=>r.tam?r:giu(u,{...r,h:now()}),e=>({e:e.ma==='ko'?404:503,d:e.dau||e.ma+' '+(e.st||0)})).finally(()=>DANG.delete(u)));return DANG.get(u)}
+    if(!DANG.has(u))DANG.set(u,lay(u).then(r=>r.tam?r:giu(u,{...r,h:now()}),e=>({e:e.ma==='ko'?404:503,d:e.ma+' '+(e.st||0)})).finally(()=>DANG.delete(u)));return DANG.get(u)}
   // Thử thật: tải kiểu bản đồ, rồi một ô ở Hà Nội lấy từ nguồn vector đầu tiên của kiểu đó
   async function thuNen(){const bo=s=>String(s).replace(/^https:\/\/maps\.vietmap\.vn\//,'').split('?')[0],g=async u=>JSON.parse((await lay(u,1)).b),s=await g(STYLE);let v=Object.values(s.sources||{}).find(z=>z&&z.type==='vector');if(!v||!Array.isArray(s.layers)||!s.layers.length)return false;if(!v.tiles&&v.url)v=await g(bo(v.url));
     const m=bo((v.tiles||[])[0]||'').replace('{z}',14).replace('{x}',13008).replace('{y}',7212);return hopLe(m)&&(await lay(m,1)).b.length>0}
@@ -77,7 +78,7 @@ module.exports=x=>{const {S,P,J,now,audit,viewer,limit,pushChu,gon}=x,kv=k=>P((S
     if(b.op==='luu'){const k=typeof b.key==='string'?b.key.trim():'',cu=kv('vmc');if(k?!/^[A-Za-z0-9_-]{16,200}$/.test(k):!cu.key)return [400,{err:'dang'}];const tk=typeof b.tkey==='string'?b.tkey.trim():'';if(tk&&!/^[A-Za-z0-9_-]{16,200}$/.test(tk))return [400,{err:'dang'}];const m=Math.round(+b.max);if(!(m>=100&&m<=200000))return [400,{err:'max'}];const c={...cu,key:k||cu.key,...(tk?{tkey:tk}:{}),max:m,off:b.on?0:1};put('vmc',c);
       if(c.off){audit(who,'Tắt VIETMAP','');return out()}
       // Thử thật từng phần để báo ngay phần nào chưa chạy
-      const T={},thu=async(t,f)=>{try{T[t]=await f()?'ok':'ko'}catch(e){T[t]=LOI.includes(e.ma)?e.ma:'ko';if(t==='nen'){if(e.st)T.ma=e.st;if(e.dau)T.dau=e.dau}}};await thu('tim',async()=>{const r=await tim('Bệnh viện Bạch Mai',null,1);return r[0]&&await ghim(r[0].r,1)});if(T.tim==='khoa'){put('vmc',cu);put('vme',{});return [400,{err:'khoa'}]}await thu('duong',()=>duong(HN,[21.0089,105.7985],'m',1));
+      const T={},thu=async(t,f)=>{try{T[t]=await f()?'ok':'ko'}catch(e){T[t]=LOI.includes(e.ma)?e.ma:'ko';if(t==='nen'&&e.st)T.ma=e.st}};await thu('tim',async()=>{const r=await tim('Bệnh viện Bạch Mai',null,1);return r[0]&&await ghim(r[0].r,1)});if(T.tim==='khoa'){put('vmc',cu);put('vme',{});return [400,{err:'khoa'}]}await thu('duong',()=>duong(HN,[21.0089,105.7985],'m',1));
       await thu('nen',thuNen);if(T.nen!=='ok'&&!en)en=T.nen;if(T.nen==='ok')for(const [k,v] of [...NEN])if(!ONEN.test(k)){nb-=v.b.length;NEN.delete(k)}if(tk&&T.nen==='khoa'){put('vmc',{...c,tkey:cu.tkey});if(cu.tkey){delete NGHI.nen;en=''}} // khoá nền sai: giữ khoá nền cũ
       for(const z in NGHI)if(z!=='nen'||T.nen==='ok')delete NGHI[z];put('vme',{});audit(who,'Bật VIETMAP',`tối đa ${m} lượt/ngày`);return out({T})}
     if(b.op==='xoa'){put('vmc',{});put('vme',{});audit(who,'Xoá khoá VIETMAP','');return out()}
