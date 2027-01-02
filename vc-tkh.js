@@ -64,7 +64,7 @@ function bulkPlace(){for(const k of ['goods','bulk'])if(tatOn()[k]){tatMsg(k);re
     const pick=dv.find(d=>VC.canTake(d,{vid:r.vid}))||dv[0]||{n:'Minh',plate:'59-X1 234.56',ph:'0901000001',id:'D1'},a=place(r.from),b=place(r.to),cf=(r.lines.find(l=>/^Phí thu hộ/.test(l[0]))||[0,0])[1];
     const o={id,t:now,at:r.at,uid:u.ph,sn:r.K&&r.K.cn||u.n,sp:r.K&&r.K.cp||u.ph,...(r.K?{kid:r.K.id}:{}),from:r.from,to:r.to,drops:[r.to],rcv:[{n:r.rn,p:r.rp}],otp:[String(1000+Math.floor(Math.random()*9000))],pics:[],val:0,ins:false,what:r.what,
       vid:r.vid,veh:r.v.n,km:r.km,lines:r.lines,sub:r.total,disc:0,promo:'',off:0,memD:0,biz:own.ph,total:r.total,retFee:vnd(r.lines[0][1]*RETP()/100),cod:cf?r.cod:0,codFee:cf,codDrv:vnd(cf*TH().taiXeHuongPhanTram/100),note:r.note,pay:'Công nợ doanh nghiệp',
-      pool:'',bv:'',geo:{a:[a.lat,a.lng],b:[b.lat,b.lng]},gp:[[a.lat,a.lng],[b.lat,b.lng]],gk:1,gx:1,eta:(r.at||now)+Math.ceil(((r.v.eta||10)+r.km/25*60+10)*1.2/5)*5*60000,manual,want:'',wantN:'',pickFee:0,s:0,ts:[now],drv:manual?null:[pick.n,pick.plate,pick.ph,pick.id],chat:[],bulk:now,lot};
+      pool:'',bv:'',geo:{a:[a.lat,a.lng],b:[b.lat,b.lng]},gp:[[a.lat,a.lng],[b.lat,b.lng]],gk:1,gx:1,eta:(r.at||now)+Math.ceil(((r.v.eta||10)+VC.phutDi(r.km,r.v.id==='bike',0,2.4)+10)*1.2/5)*5*60000,manual,want:'',wantN:'',pickFee:0,s:0,ts:[now],drv:manual?null:[pick.n,pick.plate,pick.ph,pick.id],chat:[],bulk:now,lot};
     made.push(o)}
   saveOrders([...made.reverse(),...A]);updUser(u.ph,x=>{x.lots=[{id:lot,t:now,n:made.length,f:BULK.f||''},...(x.lots||[])].slice(0,50)});X.orders=VC.orders();BULK=null;return made.length}
 // Nhắc hạn công nợ trên trang doanh nghiệp: sắp đến hạn hoặc đã quá hạn (quá hạn thì tạm dừng đặt trả sau)

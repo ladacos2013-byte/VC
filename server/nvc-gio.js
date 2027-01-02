@@ -3,6 +3,8 @@
 // Kết quả nằm trong kv gps:<đơn>.gio = {t: lúc tính, e:{điểm giao: giờ tới}, f:{điểm giao: giờ tính lần đầu}}
 'use strict';
 const MIN=6e4,R=d=>d*Math.PI/180;
+// Phút chạy. that: phút theo đường thật (bỏ qua nếu vô lý: quá 110 km/giờ hoặc dưới 10 km/giờ). Không có thì 15 km đầu tính như trong phố, phần xa hơn tính như đường dài. Giống phutDi trong vc-core.js
+const phutDi=(km,two,that,a)=>that>=km*.55&&that<=km*6+15?that:Math.min(km,15)*(a||(two?3:4))+Math.max(0,km-15)*(two?1.9:1.2);
 const xa=(a,b)=>{const h=Math.sin(R(b[0]-a[0])/2)**2+Math.cos(R(a[0]))*Math.cos(R(b[0]))*Math.sin(R(b[1]-a[1])/2)**2;return 2*6371*Math.asin(Math.sqrt(h))}; // km
 const dai=P=>P.slice(1).reduce((s,b,i)=>s+xa(P[i],b),0),v2=o=>o.vid==='bike'||o.vid==='xm';
 // Phần đường còn lại (0 tới 1) khi xe ở p; null: xe đã rời đường này quá 150 m
@@ -14,12 +16,12 @@ function cham(L,td,t){if(L.length<2||!(td>0))return 1;let q=L[0],d=0;for(const x
 const them=(m,f)=>Math.min(m,20)*f+Math.max(0,m-20);
 const hang=o=>o.kind!=='ride'&&!o.pool&&!(o.lan2&&o.lan2.st==='ok');
 // Mốc lúc vừa lấy hàng (khi chưa có vị trí xe). Giống gioMoc trong vc-core.js
-function moc(o){if(!hang(o))return o.eta||0;if(!o.eta||(o.s|0)<2)return 0;const t=+(o.ts||[])[2],k=+o.km;if(!t||!k)return o.eta||0;return t+Math.ceil((k*(v2(o)?3:4)+((o.drops||[]).length-1)*8+5)*1.2/5)*5*MIN}
+function moc(o){if(!hang(o))return o.eta||0;if(!o.eta||(o.s|0)<2)return 0;const t=+(o.ts||[])[2],k=+o.km;if(!t||!k)return o.eta||0;return t+Math.ceil((phutDi(k,v2(o),+o.pdi)+((o.drops||[]).length-1)*8+5)*1.2/5)*5*MIN}
 const conLai=o=>{const n=(o.drops||[]).length,S=Array.isArray(o.seq)&&o.seq.length===n?o.seq:[...Array(n).keys()];return S.filter(k=>!(o.okd||[])[k]&&!(o.nok||[])[k])};
 const chay=o=>!!o&&hang(o)&&!o.cancel&&!o.ret&&((o.s|0)===2||(o.s|0)===3)&&Array.isArray(o.gp)&&o.gp.length===(o.drops||[]).length+1&&o.gp.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite));
 
 module.exports=x=>{const {now,duong}=x,NHO=new Map(); // đơn → {c: đang tính, k: điểm đang tới, k0: bắt đầu tới điểm đó, r: đường đang theo, N: các chặng sau}
-  const uoc=(a,b,o)=>{const km=xa(a,b)*1.35;return [km,km/(v2(o)?25:20)*60,[a,b]]};
+  const uoc=(a,b,o)=>{const km=xa(a,b)*1.35;return [km,phutDi(km,v2(o),0,v2(o)?2.4:3),[a,b]]};
   const hoi=async(a,b,o)=>{const z=await duong([a,b],v2(o)?'m':'o').catch(()=>null);return z&&z[1]>=0&&Array.isArray(z[2])&&z[2].length>1?z:null};
   // Đường tới điểm kế tiếp: đi đúng đường cũ thì dùng lại; rẽ đường khác hoặc đã 10 phút thì hỏi lại, cách nhau ít nhất 2 phút
   async function toi(n,o,p,q){const t=now(),r=n.r,f=r?con(r.z[2],p):null;if(r&&f!==null&&t-r.t<10*MIN)return [r.z[0]*f,r.z[1]*f];
@@ -33,4 +35,4 @@ module.exports=x=>{const {now,duong}=x,NHO=new Map(); // đơn → {c: đang tí
         const q=cu&&cu.e&&cu.e[K[i]];E[K[i]]=q&&q>t&&Math.abs(q-h)<MIN?q:Math.round(h)} // lệch dưới 1 phút thì giữ giờ cũ để đồng hồ khỏi nhấp nháy
       return {t,e:E,f:{...E,...(cu&&cu.f)}}}finally{n.c=0}}
   return {tinh,moc,chay}};
-Object.assign(module.exports,{con,cham,them,moc});
+Object.assign(module.exports,{con,cham,them,moc,phutDi});

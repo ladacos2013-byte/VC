@@ -1,7 +1,7 @@
 // Khách doanh nghiệp: ai được ghi nợ vào công ty nào, hạn mức nhân viên, khoá API tạo đơn, webhook báo trạng thái.
 // nvc-server.js nạp tệp này và truyền các hàm dùng chung vào (x). Dữ liệu nằm trong kv: api:<chủ>, apik:<băm khoá>, aref:<chủ>:<mã của shop>, whq (hàng đợi).
 'use strict';
-const crypto=require('crypto'),net=require('net'),DAK=require('../vc-da-kt.js');
+const crypto=require('crypto'),net=require('net'),DAK=require('../vc-da-kt.js'),{phutDi}=require('./nvc-gio.js');
 const VN=7*36e5,DAY=864e5,DEBT='Công nợ doanh nghiệp',vnd=n=>Math.round(n/1000)*1000;
 // ---- Địa chỉ mạng nội bộ: webhook không được gọi vào (chặn dò máy trong mạng của VPS)
 const BL=new net.BlockList();for(const [a,p] of [['0.0.0.0',8],['10.0.0.0',8],['100.64.0.0',10],['127.0.0.0',8],['169.254.0.0',16],['172.16.0.0',12],['192.0.0.0',24],['192.168.0.0',16],['198.18.0.0',15],['224.0.0.0',3]])BL.addSubnet(a,p,'ipv4');
@@ -57,7 +57,7 @@ module.exports=x=>{const {S,P,J,row,recOf,now,limit,store,audit,viewer,normPh,ex
     const t=now();let i=0,id;do{id='VC'+String(t+i++).slice(-6)}while(row('orders',id));
     const N=b.sender&&typeof b.sender==='object'?b.sender:{},sp=normPh(N.phone||''),ga=[q.A.lat,q.A.lng],gb=[q.B.lat,q.B.lng],o={id,t,at:null,uid:u.ph,sn:String(N.name||u.biz.name||u.n||'').replace(/[<>]/g,'').slice(0,60),sp:phOk(sp)?sp:u.ph,from:q.A.s,to:q.B.s,drops:[q.B.s],rcv:[{n:rn,p:rp}],otp:[String(crypto.randomInt(1000,10000))],pics:[],val:0,ins:false,what:String(b.goods||'Hàng hoá').replace(/[<>]/g,'').slice(0,80),
       vid:q.vid,veh:q.v.ten,km:q.km,lines:q.L,sub:q.total,disc:0,promo:'',off:0,memD:0,biz:u.ph,total:q.total,retFee:vnd(q.L[0][1]*((q.C.hoanHang||{}).phanTramCuocChinh??100)/100),cod:q.cod,codFee:q.cf,codDrv:vnd(q.cf*((q.C.thuHo||{}).taiXeHuongPhanTram??100)/100),note:String(b.note||'').replace(/[<>]/g,'').slice(0,300),pay:DEBT,
-      pool:'',bv:'',geo:{a:ga,b:gb},gp:[ga,gb],gk:1,eta:t+Math.ceil(((+q.v.phutDen||10)+q.km/25*60+10)*1.2/5)*3e5,manual:true,want:'',wantN:'',pickFee:0,s:0,ts:[t],drv:null,chat:[],api:1,...(ref?{ref}:{})};
+      pool:'',bv:'',geo:{a:ga,b:gb},gp:[ga,gb],gk:1,eta:t+Math.ceil(((+q.v.phutDen||10)+phutDi(q.km,/^(bike|xm)$/.test(q.vid),0,2.4)+10)*1.2/5)*3e5,manual:true,want:'',wantN:'',pickFee:0,s:0,ts:[t],drv:null,chat:[],api:1,...(ref?{ref}:{})};
     store('orders',id,o,'api:'+u.ph,null);if(ref)put('aref:'+u.ph+':'+ref,id);x.pushNew([o]);return [201,{...view(o),receiver_code:o.otp[0]}]}
 
   // ---- Chủ doanh nghiệp quản lý khoá và webhook trong app

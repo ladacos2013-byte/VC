@@ -12,6 +12,8 @@ let cho=0;async function hoi(L){L=L.filter(([a,b])=>lay(a,b)===undefined);for(le
     const ok=r&&r.ok&&Array.isArray(r.r);P.forEach(([a,b],j)=>KHO.set(ma(a,b),ok?{r:r.r[j]}:{r:null,h:Date.now()+6e4}))}if(KHO.size>600)for(const k of [...KHO.keys()].slice(0,300))KHO.delete(k)}
 // Km giữa hai điểm để tính cước, hoặc 0 (dùng công thức cũ). Cặp chưa hỏi thì ghi lại cho doi()
 function km(a,b,v){if(v==='-'||!bat())return 0;const z=lay(a,b);if(!z){MISS.set(ma(a,b),[a,b]);return 0}const x=z.r&&z.r[v==='bike'||v==='xm'?'m':'o'];return x?x[0]:0}
+// Phút chạy theo đường thật của cặp điểm đã có km, hoặc 0
+function phut(a,b,v){const z=bat()&&lay(a,b),x=z&&z.r&&z.r[v==='bike'||v==='xm'?'m':'o'];return x&&x[1]>0?x[1]:0}
 // Vừa tính xong mà còn cặp chưa biết đường: đi hỏi rồi gọi lại cb. Trả về true là phải chờ
 function doi(cb){if(!MISS.size)return false;const L=[...MISS.values()];MISS.clear();if(!bat())return false;hoi(L).then(cb);return true}
 // Lộ trình đang đặt (ve: có tính chiều về): chưa có km đường thật thì chờ, tối đa 8 giây
@@ -53,4 +55,4 @@ document.addEventListener('mousedown',e=>{if(box&&box.contains(e.target))e.preve
 document.addEventListener('click',e=>{const l=box&&e.target.closest&&e.target.closest('.dgb li');if(l)lua(+l.dataset.i)});
 document.addEventListener('keydown',e=>{if(!box||e.target!==el)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sang(idx+(e.key==='ArrowDown'?1:idx<0?0:-1))}else if(e.key==='Enter'&&idx>=0){e.preventDefault();e.stopPropagation();lua(idx)}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();const x=el;dong();el=x}},true);
 const st=document.createElement('style');st.textContent='.dgb{margin:6px 0 2px;border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}.dgb ul{list-style:none;margin:0;padding:0;max-height:320px;overflow:auto}.dgb li{display:flex;gap:10px;align-items:center;min-height:48px;padding:6px 12px;cursor:pointer;border-bottom:1px solid var(--line);font-size:15px;line-height:1.3}.dgb li b{font-weight:600}.dgb li small{display:block;color:var(--mute);font-size:13px}.dgb li[aria-selected=true],.dgb li:hover{background:var(--brand2)}.dgc{display:block;padding:6px 12px;color:var(--mute);font-size:12px}';document.head.appendChild(st);
-VC.dg={init(x){X=x;$=x.$;const a=document.activeElement;if(O(a))mo(a);X.render()},km,cho:choP,doi,on:bat,dang:()=>!!dangK,dc,ra,tam:a=>TAM[X&&X.aK(a)]||null,dong}})();
+VC.dg={phut,init(x){X=x;$=x.$;const a=document.activeElement;if(O(a))mo(a);X.render()},km,cho:choP,doi,on:bat,dang:()=>!!dangK,dc,ra,tam:a=>TAM[X&&X.aK(a)]||null,dong}})();
