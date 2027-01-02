@@ -141,6 +141,7 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
   - 25 ô bản đồ tính 1 lượt; máy chủ giữ lại tối đa 1 ngày và ngừng lấy nền khi đã dùng 70% số lượt trong ngày.
   - Tìm địa chỉ, chỉ đường dự phòng khi VIETMAP lỗi vẫn dùng dữ liệu trên máy chủ như trước.
   - Thư viện vẽ nằm ở `lib/vietmap` (bản 6.0.1, giấy phép BSD), chỉ tải khi mở bản đồ.
+- **Bản 2.116.1**: đơn Đồ ăn và Cửa hàng đang giao: thông báo nhắc khách đọc mã cho tài xế khi nhận (trước ghi nhầm là gửi mã cho người nhận). Sửa vòng viền nút chọn cách trả tiền bị méo.
 - **Bản 2.116.0**: mở mục **Cửa hàng** (tạp hoá, siêu thị nhỏ, rau trái cây, đồ gia dụng, mẹ và bé). **Mặc định tắt**, khách vẫn thấy "Sắp có". Bật ở tab Quán ăn › Cài đặt cửa hàng. Dùng chung trang đăng ký, duyệt, sổ tiền với quán ăn.
   - Cửa hàng đăng ký ở `quan.html?ch=1`, hoặc chọn "Hàng hoá" trong mẫu đăng ký. Phí cho cửa hàng mới 5% tiền hàng, tính vào sổ nợ phí, nộp theo kỳ như quán ăn. Loại đã đăng ký không đổi qua lại giữa quán ăn và cửa hàng.
   - Khách có hai cách trả, NVC không giữ tiền ở cách nào. **Trả khi nhận hàng** (tối đa 300.000 đ): tài xế trả cửa hàng lúc lấy, thu lại khi giao. **Chuyển khoản trước** (tối đa 2.000.000 đ): cửa hàng xác nhận còn hàng, khách quét mã QR vào thẳng tài khoản cửa hàng trong 15 phút rồi bấm Tôi đã chuyển khoản. Cửa hàng thấy tiền về, bấm Đã nhận đủ tiền thì app mới gọi tài xế. Tài xế chỉ thu phí giao.
