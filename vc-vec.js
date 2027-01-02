@@ -3,7 +3,7 @@
 // Một bản đồ VIETMAP ẩn vẽ đúng khung đó rồi chụp thành ảnh đặt vào thẻ, nên cả trang chỉ dùng một bộ vẽ. data-m: bản đồ kéo được, vẽ rộng hơn khung để kéo không hở.
 // Dữ liệu lấy qua máy chủ NVC (/api/ve, server/nvc-vm.js), trên máy khách không có khoá. Lỗi thì tự thử lại 2 lần, rồi báo khách và hiện nút Thử lại.
 (function(){const VC=window.VC;if(!VC||VC.vec)return;
-if(window.VCEN)Object.assign(VCEN.D,{'Chưa tải được bản đồ. Thử lại':'Map could not load. Try again'});
+if(window.VCEN)Object.assign(VCEN.D,{'Chưa tải được bản đồ. Thử lại':'Map could not load. Try again','Tải lại nền':'Reload map'});
 const GOC='https://maps.vietmap.vn/',LIB='lib/vietmap/',CHO=[2e3,6e3],KHO=[],HANG=new Map();let M=null,hop=null,nap=null,ban=0,hong=0,lan=0,hen=0;
 const srv=()=>{const s=VC.srv;return s&&s.on?s:null},doc=e=>{const a=(e.getAttribute('data-f')||'').split(',').map(Number);return a.length===5&&a.every(isFinite)&&a[3]>0&&a[4]>0?{z:a[0],x:a[1],y:a[2],w:a[3],h:a[4]}:null};
 const tai=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>{s.remove();no(new Error('lib'))};document.head.append(s)});
@@ -11,7 +11,8 @@ const tai=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.sr
 function dat(e,r,f){const s=2**(f.z-r.z);for(const [k,v] of [['x',r.x*s-f.x],['y',r.y*s-f.y],['width',r.w*s],['height',r.h*s]])e.setAttribute(k,v.toFixed(1));if(e.getAttribute('href')!==r.u)e.setAttribute('href',r.u);e.style.display=''}
 const du=(r,f)=>Math.abs(r.z-f.z)<.01&&r.x<=f.x+.5&&r.y<=f.y+.5&&r.x+r.w>=f.x+f.w-.5&&r.y+r.h>=f.y+f.h-.5;
 const cham=(r,f)=>{const s=2**(f.z-r.z);return Math.abs(f.z-r.z)<3&&r.x*s<f.x+f.w&&(r.x+r.w)*s>f.x&&r.y*s<f.y+f.h&&(r.y+r.h)*s>f.y};
-const nut=(e,co)=>{const v=e.ownerSVGElement,p=v&&v.parentNode;if(!p)return;const b=p.querySelector(':scope>[data-vnr]');if(!co){if(b)b.remove();return}if(b)return;v.insertAdjacentHTML('afterend',`<button type="button" class="${p.classList.contains('nmw')?'nmb tr':'link'}" data-vnr style="min-height:44px">Chưa tải được bản đồ. Thử lại</button>`)};
+const nut=(e,co)=>{const v=e.ownerSVGElement,p=v&&v.parentNode;if(!p)return;const b=p.querySelector(':scope>[data-vnr]');if(!co){if(b)b.remove();return}if(b)return;const n=p.classList.contains('nmw'); // bản đồ chỉ đường: nút ngắn, nằm trên bản đồ, xếp trên hàng nút có sẵn nên không đè nhau
+  v.insertAdjacentHTML('afterend',`<button type="button" class="${n?'nmb tr':'link'}" data-vnr style="min-height:44px${n?';bottom:74px;white-space:nowrap':''}">${n?'Tải lại nền':'Chưa tải được bản đồ. Thử lại'}</button>`)};
 function ve(e){const f=doc(e);if(!f)return;const k=e.getAttribute('data-f');if(e._k===k)return;e._k=k;const r=KHO.find(r=>du(r,f))||KHO.find(r=>cham(r,f));if(r)dat(e,r,f);else e.removeAttribute('href');
   if(r&&du(r,f)){HANG.delete(e);nut(e,0);return}if(!srv())return;HANG.set(e,1);if(hong){nut(e,1);return}clearTimeout(hen);hen=setTimeout(chay,e.hasAttribute('data-m')&&r?140:0)}
 const quet=()=>document.querySelectorAll('image.vn').forEach(ve);
