@@ -135,6 +135,12 @@ Máy chủ giữ dữ liệu chung cho cả 3 app. Khách đặt đơn trên đi
 - **Sức khoẻ hệ thống** (từ bản 2.23.0): đầu tab Bảo mật (chỉ chủ) có thẻ 🩺 gom chứng chỉ HTTPS, sao lưu (trên VPS, tải về máy, ngoài VPS, thử khôi phục), ổ đĩa, máy đang đăng nhập, mã 2 lớp, tài khoản lâu không dùng, lần khởi động lại. Xanh là ổn, vàng nên xem, đỏ cần sửa, kèm cách sửa.
 - **Tự khoá tài khoản không dùng** (từ bản 2.23.0): nhân viên (không phải chủ) quá 60 ngày không đăng nhập thì tự bị khoá, đăng xuất mọi máy, chủ nhận thông báo. Đổi số ngày hoặc tắt ở tab Bảo mật. Mở lại: `nvc quan-tri <tên> <vai trò>` (đặt mật khẩu mới).
 - **Tab Cuốc mới nhanh hơn**: với nhiều đơn cũ và hàng trăm cuốc chờ, tab Cuốc mới của tài xế mở trong khoảng nửa giây (trước có lúc hơn 10 giây).
+- **Bản 2.117.0**: nền bản đồ dùng **bản đồ vector của VIETMAP** (`/api/ve`), thay ảnh PNG (`/api/nen`, đã bỏ) vì tài liệu VIETMAP không còn ảnh PNG cho bản đồ đường phố. Bỏ hẳn ảnh nền OpenStreetMap.
+  - Vẫn dùng khoá **Public Tile** ở Bảng giá › Bản đồ VIETMAP › Khoá nền bản đồ. Máy chủ lấy dữ liệu hộ và gỡ khoá trước khi trả, nên khoá không lộ.
+  - Không tải được nền: app tự thử lại 2 lần, rồi hiện "Chưa tải được bản đồ. Thử lại". Tuyến đường, điểm và giá vẫn có. Nút Lưu và thử ghi kèm mã HTTP khi VIETMAP trả lỗi.
+  - 25 ô bản đồ tính 1 lượt; máy chủ giữ lại tối đa 1 ngày và ngừng lấy nền khi đã dùng 70% số lượt trong ngày.
+  - Tìm địa chỉ, chỉ đường dự phòng khi VIETMAP lỗi vẫn dùng dữ liệu trên máy chủ như trước.
+  - Thư viện vẽ nằm ở `lib/vietmap` (bản 6.0.1, giấy phép BSD), chỉ tải khi mở bản đồ.
 - **Bản 2.116.1**: đơn Đồ ăn và Cửa hàng đang giao: thông báo nhắc khách đọc mã cho tài xế khi nhận (trước ghi nhầm là gửi mã cho người nhận). Sửa vòng viền nút chọn cách trả tiền bị méo.
 - **Bản 2.116.0**: mở mục **Cửa hàng** (tạp hoá, siêu thị nhỏ, rau trái cây, đồ gia dụng, mẹ và bé). **Mặc định tắt**, khách vẫn thấy "Sắp có". Bật ở tab Quán ăn › Cài đặt cửa hàng. Dùng chung trang đăng ký, duyệt, sổ tiền với quán ăn.
   - Cửa hàng đăng ký ở `quan.html?ch=1`, hoặc chọn "Hàng hoá" trong mẫu đăng ký. Phí cho cửa hàng mới 5% tiền hàng, tính vào sổ nợ phí, nộp theo kỳ như quán ăn. Loại đã đăng ký không đổi qua lại giữa quán ăn và cửa hàng.

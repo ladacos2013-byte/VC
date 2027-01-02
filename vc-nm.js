@@ -12,7 +12,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>.nmw{position:relative;heig
 @media(prefers-reduced-motion:no-preference){.nmh{animation:nmh 2s ease-out infinite}@keyframes nmh{from{r:14px;opacity:.45}to{r:34px;opacity:0}}}</style>`);
 // Khung bản đồ: m = {z, C (toạ độ ô bản đồ ở mức 0), tay (khách đã tự kéo), S (chỗ đang vẽ xe), d}
 function tao(el){const to=!!el.closest('dialog');el.innerHTML=`<svg class="map" ${to?'role="application" tabindex="0"':'role="img"'}><g class="tl"></g><g class="rt"></g><g class="mks"></g><text class="cr" text-anchor="end" font-size="10" fill="#222" stroke="#fff" stroke-width="3" paint-order="stroke"></text></svg>${to?'<button type="button" class="nmb hide" data-nmv>◎ Về giữa đường đi</button>':'<button type="button" class="nmb" data-nmo>⛶ Mở to</button>'}${VC.lite()?'<button type="button" class="nmb tr" data-nmn>Hiện nền bản đồ</button>':''}`;
-  const m=el._m={el,to,sv:el.firstChild,z:15,C:[0,0],tay:0,o:new Map(),nen:!VC.lite(),w:0,h:0};m.sv.querySelector('.cr').textContent=VC.nenC();
+  const m=el._m={el,to,sv:el.firstChild,z:15,C:[0,0],tay:0,nen:!VC.lite(),w:0,h:0};m.sv.querySelector('.cr').textContent=VC.nenC();
   el.addEventListener('click',e=>{if(e.target.closest('[data-nmn]')){m.nen=1;e.target.remove();ve(m)}else if(e.target.closest('[data-nmv]')){m.tay=0;vua(m);ve(m)}else if(!to)mo()});
   new ResizeObserver(()=>{if(co(m)){if(!m.tay)vua(m);ve(m)}}).observe(el);if(to)tay(m);return m}
 // Đo khung; true khi cỡ vừa đổi. Đo ngay lúc vẽ lần đầu để không chớp bản đồ trống
@@ -20,9 +20,8 @@ function co(m){const r=m.el.isConnected&&m.el.getBoundingClientRect();if(!r||!r.
 function vua(m){const d=m.d;if(!d||!m.w)return;const A=d.P.map(x=>x.p).concat(d.L);if(!A.length)return;const X=A.map(XA),Y=A.map(YA),x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y),t=m.to?130:52,b=m.to?70:46;
   m.z=Math.max(4,Math.min(17,Math.log2(Math.min((m.w-88)/Math.max(1e-9,x1-x0),(m.h-t-b)/Math.max(1e-9,y1-y0)))));m.C=[(x0+x1)/2,(y0+y1)/2-(t-b)/2/2**m.z]}
 const px=(m,p)=>[(XA(p)-m.C[0])*2**m.z+m.w/2,(YA(p)-m.C[1])*2**m.z+m.h/2].map(v=>Math.round(v*10)/10);
-function ve(m){if(!m.w||!m.d)return;const g=m.sv.querySelector('.tl'),zi=Math.max(4,Math.min(18,Math.round(m.z))),n=2**zi,s=256*2**(m.z-zi),ox=m.C[0]*2**m.z-m.w/2,oy=m.C[1]*2**m.z-m.h/2,moi=new Map();
-  if(m.nen)for(let x=Math.floor(ox/s);x*s<ox+m.w;x++)for(let y=Math.floor(oy/s);y*s<oy+m.h;y++)if(y>=0&&y<n){const u=VC.nenU(zi,((x%n)+n)%n,y);let e=m.o.get(u);if(!e){e=document.createElementNS(NS,'image');e.setAttribute('href',u);g.appendChild(e)}e.setAttribute('x',(x*s-ox).toFixed(1));e.setAttribute('y',(y*s-oy).toFixed(1));e.setAttribute('width',(s+.6).toFixed(1));e.setAttribute('height',(s+.6).toFixed(1));moi.set(u,e)}
-  m.o.forEach((e,u)=>{if(!moi.has(u))e.remove()});m.o=moi;
+function ve(m){if(!m.w||!m.d)return;const g=m.sv.querySelector('.tl');
+  if(m.nen){const f=[m.z,m.C[0]*2**m.z-m.w/2,m.C[1]*2**m.z-m.h/2,m.w,m.h];if(!g.firstChild)g.innerHTML=VC.nenT(...f,m.to);VC.nenF(g.firstChild,...f)}
   const L=(m.duoi||[]).concat(m.d.L),Q=L.map(p=>px(m,p)),pt=Q.map(q=>q.join(',')).join(' '),da=m.d.dash?'2 11':'none';let h='';
   if(L.length>1){h=(m.d.dash?'':`<polyline points="${pt}" fill="none" stroke="#fff" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${pt}" fill="none" stroke="#1b0a7a" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/>`)+`<polyline points="${pt}" fill="none" stroke="#3d2bff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="${da}"/>`;
     if(m.d.t){let D=0;for(let i=1;i<Q.length;i++)D+=Math.hypot(Q[i][0]-Q[i-1][0],Q[i][1]-Q[i-1][1]);if(D>90){let k=D/2,i=1;for(;i<Q.length-1;i++){const e=Math.hypot(Q[i][0]-Q[i-1][0],Q[i][1]-Q[i-1][1]);if(k<=e)break;k-=e}const a=Q[i-1],b=Q[i],e=Math.hypot(b[0]-a[0],b[1]-a[1])||1,x=a[0]+(b[0]-a[0])*k/e,y=a[1]+(b[1]-a[1])*k/e,w=m.d.t.length*9.5+18,l=x-w-16<6,X0=l?x+14:x-w-14;
