@@ -575,7 +575,7 @@ function sameWay(x,y){if(!x.geo||!y.geo)return false;const r=v=>v*Math.PI/180;
 // ---- Giờ giao của đơn giao hàng: chỉ có sau khi tài xế đã lấy hàng, máy chủ tính lại theo vị trí và tốc độ thật của xe (server/nvc-gio.js)
 // Đơn ghép có hạn riêng, đơn hẹn giao lại lần 2 theo giờ đã hẹn, đi xe theo giờ báo lúc đặt: vẫn dùng o.eta
 const gioHang=o=>!isRide(o)&&!o.pool&&!(o.lan2&&o.lan2.st==='ok');
-// Phút chạy. that: phút theo đường thật lưu lúc đặt (o.pdi; bỏ qua nếu vô lý). Không có thì 15 km đầu tính như trong phố, phần xa hơn tính như đường dài. Giống server/nvc-gio.js
+// Phút chạy. that: phút theo đường thật (o.pdi), vô lý thì bỏ. Giống server/nvc-gio.js
 const phutDi=(km,two,that,a)=>that>=km*.55&&that<=km*6+15?that:Math.min(km,15)*(a||(two?3:4))+Math.max(0,km-15)*(two?1.9:1.2);
 // Mốc tính lúc vừa lấy hàng: dùng khi chưa có vị trí xe, và để biết giao sớm hay trễ. Chưa lấy hàng: 0
 function gioMoc(o){if(!gioHang(o))return o.eta||0;if(!o.eta||stage(o)<2)return 0;const t=o.manual?+(o.ts||[])[2]:0,k=+o.km;if(!t||!k)return o.eta||0;return t+Math.ceil((phutDi(k,o.vid==='bike'||o.vid==='xm',+o.pdi)+((o.drops||[]).length-1)*8+5)*1.2/5)*5*60000}
